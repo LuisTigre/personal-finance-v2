@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Copilot Money - Onboarding</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f7;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            max-width: 1440px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 32px;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        .header-title {
+            color: #8b8b8b;
+            font-size: 14px;
+        }
+
+        .header-nav {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .nav-step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #8b8b8b;
+            font-size: 14px;
+        }
+
+        .nav-step.active {
+            color: #1a1a1a;
+            font-weight: 500;
+        }
+
+        .nav-arrow {
+            color: #d1d1d1;
+        }
+
+        .header-icons {
+            display: flex;
+            gap: 16px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #8b8b8b;
+            font-size: 18px;
+            padding: 4px;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            height: 4px;
+            background: #e5e5e5;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #4a6cf7;
+            transition: width 0.3s ease;
+        }
+
+        /* Main Content */
+        .main-content {
+            display: flex;
+            flex: 1;
+            position: relative;
+        }
+
+        .left-panel {
+            flex: 1;
+            padding: 60px 80px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .right-panel {
+            width: 480px;
+            background: #fafafa;
+            padding: 60px 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #8b8b8b;
+            font-size: 14px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            margin-bottom: 40px;
+            padding: 8px 0;
+        }
+
+        .back-btn:hover {
+            color: #1a1a1a;
+        }
+
+        h1 {
+            font-size: 36px;
+            color: #1a1a1a;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            color: #6b6b6b;
+            font-size: 16px;
+            line-height: 1.5;
+            margin-bottom: 40px;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: #1a1a1a;
+            color: white;
+            border: none;
+            padding: 16px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: #2a2a2a;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #1a1a1a;
+            border: 1px solid #e5e5e5;
+            padding: 16px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            border-color: #1a1a1a;
+        }
+
+        /* Account Types */
+        .account-types {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .account-type {
+            background: white;
+            border: 1px solid #e5e5e5;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .account-type:hover {
+            border-color: #1a1a1a;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .account-type-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .account-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .account-info h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+
+        .account-info p {
+            font-size: 14px;
+            color: #8b8b8b;
+        }
+
+        .account-amount {
+            color: #8b8b8b;
+            font-size: 14px;
+        }
+
+        /* Institution Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 {
+            text-align: center;
+            color: #8b8b8b;
+            font-size: 14px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 32px;
+        }
+
+        .institution-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .institution-btn {
+            background: #f5f5f7;
+            border: none;
+            border-radius: 12px;
+            padding: 32px 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .institution-btn:hover {
+            background: #e8e8ea;
+            transform: translateY(-2px);
+        }
+
+        .institution-logo {
+            height: 32px;
+            margin-bottom: 8px;
+        }
+
+        .modal-footer {
+            text-align: center;
+            padding-top: 24px;
+            border-top: 1px solid #e5e5e5;
+        }
+
+        .modal-link {
+            color: #6b6b6b;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .modal-link:hover {
+            color: #1a1a1a;
+        }
+
+        /* Net Worth Widget */
+        .net-worth-card {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 32px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+
+        .net-worth-title {
+            font-size: 18px;
+            color: #1a1a1a;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .net-worth-amounts {
+            display: flex;
+            gap: 48px;
+            margin-bottom: 32px;
+        }
+
+        .amount-group h4 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .amount-label {
+            font-size: 13px;
+            color: #8b8b8b;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .dot-blue {
+            background: #4a6cf7;
+        }
+
+        .dot-red {
+            background: #ef4444;
+        }
+
+        .assets-section h5 {
+            font-size: 12px;
+            color: #8b8b8b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        .asset-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f5f5f7;
+        }
+
+        .asset-name {
+            color: #6b6b6b;
+            font-size: 14px;
+        }
+
+        .asset-value {
+            color: #1a1a1a;
+            font-weight: 500;
+        }
+
+        .asset-percent {
+            color: #8b8b8b;
+            font-size: 13px;
+            margin-left: 8px;
+        }
+
+        /* Notifications */
+        .notification-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .notification-item {
+            background: white;
+            border: 1px solid #e5e5e5;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            gap: 16px;
+        }
+
+        .notification-icon {
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-content h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 6px;
+        }
+
+        .notification-content p {
+            font-size: 14px;
+            color: #6b6b6b;
+            line-height: 1.5;
+        }
+
+        .toggle-switch {
+            width: 48px;
+            height: 28px;
+            background: #e5e5e5;
+            border-radius: 14px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: #4a6cf7;
+        }
+
+        .toggle-knob {
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .toggle-switch.active .toggle-knob {
+            left: 22px;
+        }
+
+        /* Transaction Types */
+        .tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        .tab {
+            background: none;
+            border: none;
+            padding: 12px 24px;
+            font-size: 15px;
+            cursor: pointer;
+            color: #8b8b8b;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: #1a1a1a;
+            font-weight: 500;
+            border-bottom-color: #4a6cf7;
+        }
+
+        .transaction-item {
+            background: white;
+            border: 1px solid #e5e5e5;
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .transaction-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .transaction-checkbox {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #d1d1d1;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .transaction-name {
+            font-size: 15px;
+            color: #1a1a1a;
+        }
+
+        .transaction-category {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .category-shops {
+            background: #fce7f3;
+            color: #db2777;
+        }
+
+        .category-subscriptions {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .category-eating-out {
+            background: #d9f99d;
+            color: #65a30d;
+        }
+
+        .transaction-amount {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .intelligence-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #4a6cf7;
+            font-size: 14px;
+            margin: 24px 0;
+        }
+
+        /* Review */
+        .review-card {
+            background: white;
+            border: 1px solid #e5e5e5;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .review-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .review-card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .review-link {
+            color: #8b8b8b;
+            text-decoration: none;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .review-link:hover {
+            color: #4a6cf7;
+        }
+
+        .review-amount {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .review-label {
+            color: #8b8b8b;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .category-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .category-tag {
+            padding: 8px 16px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .category-tag.active {
+            background: #fce7f3;
+            color: #db2777;
+        }
+
+        .category-tag.inactive {
+            background: #f5f5f7;
+            color: #d1d1d1;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin-top: 24px;
+            padding-bottom: 32px;
+        }
+
+        .footer-link {
+            color: #8b8b8b;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .footer-link:hover {
+            color: #1a1a1a;
+        }
+
+        /* Manual Account Modal */
+        .manual-account-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #1a1a1a;
+        }
+
+        .form-input {
+            padding: 12px 16px;
+            border: 1px solid #e5e5e5;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #4a6cf7;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* Collapsible Section */
+        .collapsible-section {
+            margin-top: 16px;
+        }
+
+        .collapsible-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            color: #8b8b8b;
+            font-size: 14px;
+            padding: 8px 0;
+        }
+
+        .collapsible-header:hover {
+            color: #1a1a1a;
+        }
+
+        .chevron {
+            transition: transform 0.3s;
+        }
+
+        .chevron.open {
+            transform: rotate(180deg);
+        }
+
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .collapsible-content.open {
+            max-height: 500px;
+        }
+
+        /* Account List */
+        .account-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .account-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+        }
+
+        .account-item-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .loading-skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 8px;
+        }
+
+        @keyframes loading {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-title">ATEST Budgeting App Ever? | Copilot Money</div>
+            <div class="header-nav" id="headerNav">
+                <span class="nav-step active" id="step1Nav">Accounts</span>
+                <span class="nav-arrow">›</span>
+                <span class="nav-step" id="step2Nav">Notifications</span>
+                <span class="nav-arrow">›</span>
+                <span class="nav-step" id="step3Nav">Transaction Types</span>
+                <span class="nav-arrow">›</span>
+                <span class="nav-step" id="step4Nav">Subscription</span>
+                <span class="nav-arrow">›</span>
+                <span class="nav-step" id="step5Nav">Review</span>
+            </div>
+            <div class="header-icons">
+                <button class="icon-btn">⊞</button>
+                <button class="icon-btn">✕</button>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 20%"></div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Step 1: Link Bank Accounts -->
+            <div id="step1" class="left-panel">
+                <button class="back-btn">
+                    <span>←</span> Back
+                </button>
+
+                <h1>Link bank accounts</h1>
+                <p class="subtitle">Securely give Copilot read-only access to automatically keep track of your accounts. We don't sell or share your data.</p>
+
+                <button class="btn-primary" id="addAccountBtn">
+                    <span>+</span> Add Account
+                </button>
+
+                <div class="account-types" style="margin-top: 32px;">
+                    <div class="account-type">
+                        <div class="account-type-left">
+                            <div class="account-icon" style="background: #e3f2fd;">💳</div>
+                            <div class="account-info">
+                                <h3>Banks</h3>
+                                <p>Credit cards, Cash, Checking, Sav...</p>
+                            </div>
+                        </div>
+                        <div class="account-amount">$0.00</div>
+                    </div>
+
+                    <div class="account-type">
+                        <div class="account-type-left">
+                            <div class="account-icon" style="background: #e8f5e9;">📊</div>
+                            <div class="account-info">
+                                <h3>Investments</h3>
+                                <p>Brokerages, Retirement Accounts</p>
+                            </div>
+                        </div>
+                        <div class="account-amount">
+                            <div>$0.00</div>
+                            <div style="color: #d1d1d1; font-size: 12px;">± $0.00</div>
+                        </div>
+                    </div>
+
+                    <div class="account-type">
+                        <div class="account-type-left">
+                            <div class="account-icon" style="background: #fce4ec;">💎</div>
+                            <div class="account-info">
+                                <h3>Crypto</h3>
+                                <p>Exchanges, Wallets, Holdings</p>
+                            </div>
+                        </div>
+                        <div class="account-amount">$0.00</div>
+                    </div>
+
+                    <div class="account-type">
+                        <div class="account-type-left">
+                            <div class="account-icon" style="background: #e1f5fe;">🏠</div>
+                            <div class="account-info">
+                                <h3>Real estate</h3>
+                                <p>Zestimate, Rentcast</p>
+                            </div>
+                        </div>
+                        <div class="account-amount">$0.00</div>
+                    </div>
+
+                    <div class="account-type">
+                        <div class="account-type-left">
+                            <div class="account-icon" style="background: #fff3e0;">🏦</div>
+                            <div class="account-info">
+                                <h3>Loans</h3>
+                                <p>Mortgages, Student Loans, etc.</p>
+                            </div>
+                        </div>
+                        <div class="account-amount">$0.00</div>
+                    </div>
+                </div>
+
+                <div class="collapsible-section">
+                    <div class="collapsible-header" id="othersToggle">
+                        <span class="chevron">▼</span>
+                        <span>Others</span>
+                    </div>
+                    <div class="collapsible-content" id="othersContent">
+                        <div class="account-item" style="margin-top: 16px;">
+                            <div class="account-item-icon" style="background: #4ade80;">•</div>
+                            <div style="flex: 1;">
+                                <div style="font-weight: 500; color: #1a1a1a;">Manual account</div>
+                                <div style="font-size: 13px; color: #8b8b8b;">Manual Account</div>
+                            </div>
+                            <div style="color: #1a1a1a; font-weight: 500;">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-primary" style="margin-top: 40px;" id="continueStep1">Continue</button>
+
+                <div class="footer-links">
+                    <a href="#" class="footer-link">Learn More</a>
+                    <a href="#" class="footer-link">Try Demo Mode</a>
+                    <a href="#" class="footer-link">Privacy Policy</a>
+                </div>
+            </div>
+
+            <!-- Step 2: Notifications -->
+            <div id="step2" class="left-panel" style="display: none;">
+                <button class="back-btn" onclick="goToStep(1)">
+                    <span>←</span> Back
+                </button>
+
+                <h1>Notifications</h1>
+                <p class="subtitle">Choose the notifications you'd like to receive</p>
+
+                <div class="notification-list">
+                    <div class="notification-item">
+                        <div class="notification-icon">💰</div>
+                        <div class="notification-content">
+                            <h3>Income updates</h3>
+                            <p>We'll let you know the moment you get paid.</p>
+                        </div>
+                        <div class="toggle-switch" onclick="this.classList.toggle('active')">
+                            <div class="toggle-knob"></div>
+                        </div>
+                    </div>
+
+                    <div class="notification-item">
+                        <div class="notification-icon">📊</div>
+                        <div class="notification-content">
+                            <h3>Track spending habits</h3>
+                            <p>We'll let you know how your spending changes week by week.</p>
+                        </div>
+                        <div class="toggle-switch" onclick="this.classList.toggle('active')">
+                            <div class="toggle-knob"></div>
+                        </div>
+                    </div>
+
+                    <div class="notification-item">
+                        <div class="notification-icon">🏦</div>
+                        <div class="notification-content">
+                            <h3>Prevent overdraft fees</h3>
+                            <p>We'll help you steer clear of expensive overdraft fees by letting you know when your balance is running low.</p>
+                        </div>
+                        <div class="toggle-switch" onclick="this.classList.toggle('active')">
+                            <div class="toggle-knob"></div>
+                        </div>
+                    </div>
+
+                    <div class="notification-item">
+                        <div class="notification-icon">👑</div>
+                        <div class="notification-content">
+                            <h3>Large purchase alerts</h3>
+                            <p>We'll send a notification when a big transaction appears in your account to make sure it was really you.</p>
+                        </div>
+                        <div class="toggle-switch" onclick="this.classList.toggle('active')">
+                            <div class="toggle-knob"></div>
+                        </div>
+                    </div>
+
+                    <div class="notification-item">
+                        <div class="notification-icon">🔔</div>
+                        <div class="notification-content">
+                            <h3>Stick to your budgets</h3>
+                            <p>We'll let you know how you're doing with your budgets so you don't have to.</p>
+                        </div>
+                        <div class="toggle-switch" onclick="this.classList.toggle('active')">
+                            <div class="toggle-knob"></div>
+                        </div>
+                    </div>
+
+                    <div class="notification-item">
+                        <div class="notification-icon">💳</div>
+                        <div class="notification-content">
+                            <h3>Build good credit</h3>
+                            <p>We'll keep you informed about your credit card utilization so you can keep a low balance and build better credit over time.</p>
+                        </div>
+                        <div class="toggle-switch" onclick="this.classList.toggle('active')">
+                            <div class="toggle-knob"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-primary" style="margin-top: 40px;" onclick="goToStep(3)">Continue</button>
+            </div>
+
+            <!-- Step 3: Transaction Types -->
+            <div id="step3" class="left-panel" style="display: none;">
+                <button class="back-btn" onclick="goToStep(2)">
+                    <span>←</span> Back
+                </button>
+
+                <h1>Transaction types</h1>
+                <p class="subtitle">Not all transactions mean the same thing. We use three different types to classify them in the app.</p>
+
+                <div class="tabs">
+                    <button class="tab active">Regular</button>
+                    <button class="tab">Internal</button>
+                    <button class="tab">Income</button>
+                </div>
+
+                <h2 style="font-size: 24px; margin-bottom: 12px; font-weight: 600;">Regular transactions</h2>
+                <p style="color: #8b8b8b; margin-bottom: 12px;">Money spent is considered a regular transaction.</p>
+                <p style="color: #8b8b8b; margin-bottom: 32px;">These transactions are automatically classified and organized into categories so it's easy to track your spending.</p>
+
+                <div class="transaction-item">
+                    <div class="transaction-left">
+                        <div class="transaction-name">Apple Store</div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <span class="transaction-category category-shops">🛍️ SHOPS</span>
+                        <span class="transaction-amount">$1,032.34</span>
+                    </div>
+                </div>
+
+                <div class="transaction-item">
+                    <div class="transaction-left">
+                        <div class="transaction-checkbox"></div>
+                        <div class="transaction-name">Spotify</div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <span class="transaction-category category-subscriptions">📱 SUBSCRIPTIONS</span>
+                        <span class="transaction-amount">$9.99</span>
+                    </div>
+                </div>
+
+                <div class="intelligence-badge">
+                    <span>✨</span>
+                    <strong>Powered by Copilot Intelligence</strong>
+                </div>
+
+                <p style="color: #8b8b8b; font-size: 14px; line-height: 1.6;">Copilot learns from your behavior to categorize transactions automatically. Review transactions and Copilot will get smarter.</p>
+
+                <div class="transaction-item" style="margin-top: 24px;">
+                    <div class="transaction-left">
+                        <button class="transaction-checkbox" style="background: #4a6cf7; border-color: #4a6cf7; color: white; display: flex; align-items: center; justify-content: center;">✓</button>
+                        <div class="transaction-name">Dig Inn - 52nd Street</div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <span class="transaction-category category-eating-out">🍴 EATING OUT</span>
+                        <span class="transaction-amount">$9.99</span>
+                    </div>
+                </div>
+
+                <button class="btn-primary" style="margin-top: 40px;" onclick="goToStep(4)">Continue</button>
+
+                <div class="footer-links">
+                    <a href="#" class="footer-link">Learn more</a>
+                </div>
+            </div>
+
+            <!-- Step 4: Subscription (placeholder) -->
+            <div id="step4" class="left-panel" style="display: none;">
+                <button class="back-btn" onclick="goToStep(3)">
+                    <span>←</span> Back
+                </button>
+
+                <h1>Choose your plan</h1>
+                <p class="subtitle">Select a subscription plan to continue</p>
+
+                <div style="background: white; border: 2px solid #4a6cf7; border-radius: 16px; padding: 32px; margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <h3 style="font-size: 24px; font-weight: 600;">Pro Plan</h3>
+                        <div style="font-size: 28px; font-weight: 700; color: #4a6cf7;">$8/mo</div>
+                    </div>
+                    <ul style="list-style: none; color: #6b6b6b; line-height: 2;">
+                        <li>✓ Unlimited account connections</li>
+                        <li>✓ Advanced budgeting tools</li>
+                        <li>✓ Investment tracking</li>
+                        <li>✓ Priority support</li>
+                    </ul>
+                </div>
+
+                <button class="btn-primary" onclick="goToStep(5)">Continue</button>
+
+                <div class="footer-links">
+                    <a href="#" class="footer-link">Skip for now</a>
+                </div>
+            </div>
+
+            <!-- Step 5: Review -->
+            <div id="step5" class="left-panel" style="display: none;">
+                <button class="back-btn" onclick="goToStep(4)">
+                    <span>←</span> Back
+                </button>
+
+                <h1>Review Your Finances</h1>
+                <p class="subtitle">Let's double-check and make sure everything is accurate.</p>
+
+                <div class="review-card">
+                    <div class="review-card-header">
+                        <h3 class="review-card-title">Monthly Income</h3>
+                        <a href="#" class="review-link">Review →</a>
+                    </div>
+                    <div class="review-amount">$8,170.70</div>
+                    <div class="review-label">earned last month</div>
+                </div>
+
+                <div class="review-card">
+                    <div class="review-card-header">
+                        <h3 class="review-card-title">Spending Categories</h3>
+                        <a href="#" class="review-link">Review →</a>
+                    </div>
+                    <div style="font-size: 48px; font-weight: 700; color: #1a1a1a;">3</div>
+                    <div class="review-label">Active Categories</div>
+                    
+                    <div class="category-grid">
+                        <span class="category-tag active">💝 DONATIONS</span>
+                        <span class="category-tag active">🏥 PERSONAL CARE</span>
+                        <span class="category-tag active">📦 OTHER</span>
+                        <span class="category-tag inactive">🏦 BANK & INSTITUTE</span>
+                        <span class="category-tag inactive">💄 BEAUTY</span>
+                        <span class="category-tag inactive">🚗 CAR</span>
+                        <span class="category-tag inactive">👶 CHILDREN</span>
+                        <span class="category-tag inactive">👔 CLOTHING</span>
+                        <span class="category-tag inactive">💃 DANCE</span>
+                        <span class="category-tag inactive">📚 EDUCATION</span>
+                        <span class="category-tag inactive">🎬 ENTERTAINMENT</span>
+                        <span class="category-tag inactive">🛒 GROCERIES</span>
+                        <span class="category-tag inactive">💪 GYM</span>
+                        <span class="category-tag inactive">🏥 HEALTHCARE</span>
+                        <span class="category-tag inactive">🏠 HOME</span>
+                        <span class="category-tag inactive">🎓 LOANS</span>
+                        <span class="category-tag inactive">💍 MORTGAGE</span>
+                        <span class="category-tag inactive">🎵 MUSIC</span>
+                        <span class="category-tag inactive">🏖️ RECREATION</span>
+                        <span class="category-tag inactive">🍽️ RESTAURANTS</span>
+                        <span class="category-tag inactive">🚗 RIDESHARE</span>
+                        <span class="category-tag inactive">🛍️ SHOPS</span>
+                        <span class="category-tag inactive">⚽ SPORTS</span>
+                        <span class="category-tag inactive">📱 SUBSCRIPTIONS</span>
+                    </div>
+                </div>
+
+                <button class="btn-primary" style="margin-top: 40px;" onclick="alert('Setup Complete! 🎉')">Finish Reviewing</button>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="right-panel">
+                <div class="net-worth-card">
+                    <h3 class="net-worth-title">Total Net Worth</h3>
+                    <div class="net-worth-amounts">
+                        <div class="amount-group">
+                            <h4 id="assetsAmount">$0</h4>
+                            <div class="amount-label">
+                                <span class="dot dot-blue"></span>
+                                in assets
+                            </div>
+                        </div>
+                        <div class="amount-group">
+                            <h4 id="debtAmount">$0</h4>
+                            <div class="amount-label">
+                                <span class="dot dot-red"></span>
+                                in debt
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="assets-section" id="assetsList">
+                        <h5>ASSETS</h5>
+                        <div class="asset-item">
+                            <span class="asset-name">Depository</span>
+                            <div>
+                                <span class="asset-percent">0%</span>
+                                <span class="asset-value">$0.00</span>
+                            </div>
+                        </div>
+                        <div class="asset-item">
+                            <span class="asset-name">Investment</span>
+                            <div>
+                                <span class="asset-percent">0%</span>
+                                <span class="asset-value">$0.00</span>
+                            </div>
+                        </div>
+                        <div class="asset-item">
+                            <span class="asset-name">Crypto</span>
+                            <div>
+                                <span class="asset-percent">0%</span>
+                                <span class="asset-value">$0.00</span>
+                            </div>
+                        </div>
+                        <div class="asset-item">
+                            <span class="asset-name">Real Estate</span>
+                            <div>
+                                <span class="asset-percent">0%</span>
+                                <span class="asset-value">$0.00</span>
+                            </div>
+                        </div>
+                        <div class="asset-item">
+                            <span class="asset-name">Vehicle</span>
+                            <div>
+                                <span class="asset-percent">0%</span>
+                                <span class="asset-value">$0.00</span>
+                            </div>
+                        </div>
+                        <div class="asset-item">
+                            <span class="asset-name">Other</span>
+                            <div>
+                                <span class="asset-percent">0%</span>
+                                <span class="asset-value">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Institution Selection Modal -->
+    <div class="modal-overlay" id="institutionModal">
+        <div class="modal">
+            <h2>SELECT YOUR INSTITUTION</h2>
+            <div class="institution-grid">
+                <button class="institution-btn" onclick="selectInstitution('Chase')">
+                    <div style="font-weight: 600; font-size: 18px; color: #0a4e96;">CHASE ◉</div>
+                </button>
+                <button class="institution-btn" onclick="selectInstitution('Bank of America')">
+                    <div style="height: 32px; display: flex; align-items: center;">
+                        <div style="color: #e31837; font-size: 20px;">🏛️</div>
+                        <div style="font-size: 11px; font-weight: 600; color: #012169; margin-left: 4px;">BANK OF AMERICA</div>
+                    </div>
+                </button>
+                <button class="institution-btn" onclick="selectInstitution('Capital One')">
+                    <div style="font-weight: 700; font-size: 16px; color: #004879;">Capital<span style="color: #c8102e;">One</span></div>
+                </button>
+                <button class="institution-btn" onclick="selectInstitution('American Express')">
+                    <div style="font-weight: 600; font-size: 14px; color: #006fcf;">AMERICAN<br>EXPRESS</div>
+                </button>
+                <button class="institution-btn" onclick="selectInstitution('PNC')">
+                    <div style="font-weight: 700; font-size: 20px; color: #f47920;">◉ PNC</div>
+                </button>
+                <button class="institution-btn" onclick="selectInstitution('Fidelity')">
+                    <div style="font-weight: 700; font-size: 18px; color: #70b745;">Fidelity</div>
+                </button>
+                <button class="institution-btn" onclick="selectInstitution('Apple')">
+                    <div style="font-size: 32px;"></div>
+                </button>
+                <button class="institution-btn" onclick="selectInstitution('Venmo')">
+                    <div style="font-weight: 600; font-size: 18px; color: #3d95ce;">venmo</div>
+                </button>
+            </div>
+
+            <div class="modal-footer">
+                <a href="#" class="modal-link">Link other institutions through Plaid</a>
+                <br><br>
+                <a href="#" class="modal-link" onclick="openManualAccount()">Not on Plaid? Try other ways to connect</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Account Modal -->
+    <div class="modal-overlay" id="manualAccountModal">
+        <div class="modal" style="max-width: 500px;">
+            <h2>ADD MANUAL ACCOUNT</h2>
+            <div class="manual-account-form">
+                <div class="form-group">
+                    <label class="form-label">Account Name</label>
+                    <input type="text" class="form-input" placeholder="e.g., Honda Civic" id="accountName">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Current Value</label>
+                    <input type="number" class="form-input" placeholder="$0.00" id="accountValue">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Account Type</label>
+                    <select class="form-input" id="accountType">
+                        <option>Manual Account</option>
+                        <option>Vehicle</option>
+                        <option>Property</option>
+                        <option>Other Asset</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button class="btn-secondary" onclick="closeManualAccount()">Cancel</button>
+                    <button class="btn-primary" onclick="addManualAccount()">Add Account</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let netWorth = { assets: 0, debt: 0 };
+
+        // Navigation
+        function goToStep(step) {
+            document.getElementById(`step${currentStep}`).style.display = 'none';
+            document.getElementById(`step${currentStep}Nav`).classList.remove('active');
+            
+            currentStep = step;
+            document.getElementById(`step${currentStep}`).style.display = 'flex';
+            document.getElementById(`step${currentStep}Nav`).classList.add('active');
+            
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const progress = (currentStep / 5) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        // Modals
+        document.getElementById('addAccountBtn').addEventListener('click', () => {
+            document.getElementById('institutionModal').classList.add('active');
+        });
+
+        function selectInstitution(name) {
+            document.getElementById('institutionModal').classList.remove('active');
+            // Simulate loading account
+            setTimeout(() => {
+                const value = 21050;
+                netWorth.assets += value;
+                updateNetWorth();
+                showManualAccountAdded(name, value);
+            }, 1000);
+        }
+
+        function openManualAccount() {
+            document.getElementById('institutionModal').classList.remove('active');
+            document.getElementById('manualAccountModal').classList.add('active');
+        }
+
+        function closeManualAccount() {
+            document.getElementById('manualAccountModal').classList.remove('active');
+        }
+
+        function addManualAccount() {
+            const name = document.getElementById('accountName').value || 'Manual Account';
+            const value = parseFloat(document.getElementById('accountValue').value) || 21050;
+            
+            netWorth.assets += value;
+            updateNetWorth();
+            closeManualAccount();
+            showManualAccountAdded(name, value);
+        }
+
+        function showManualAccountAdded(name, value) {
+            const othersContent = document.getElementById('othersContent');
+            const accountItem = document.createElement('div');
+            accountItem.className = 'account-item fade-in';
+            accountItem.innerHTML = `
+                <div class="account-item-icon" style="background: #4ade80;">•</div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 500; color: #1a1a1a;">${name}</div>
+                    <div style="font-size: 13px; color: #8b8b8b;">Manual Account</div>
+                </div>
+                <div style="color: #1a1a1a; font-weight: 500;">$${value.toLocaleString('en-US', {minimumFractionDigits: 2})}</div>
+            `;
+            othersContent.appendChild(accountItem);
+            
+            // Open the collapsible
+            document.getElementById('othersContent').classList.add('open');
+        }
+
+        function updateNetWorth() {
+            document.getElementById('assetsAmount').textContent = 
+                '$' + netWorth.assets.toLocaleString('en-US', {minimumFractionDigits: 2});
+            document.getElementById('debtAmount').textContent = 
+                '$' + netWorth.debt.toLocaleString('en-US', {minimumFractionDigits: 2});
+        }
+
+        // Others collapsible
+        document.getElementById('othersToggle').addEventListener('click', () => {
+            const content = document.getElementById('othersContent');
+            const chevron = document.querySelector('#othersToggle .chevron');
+            content.classList.toggle('open');
+            chevron.classList.toggle('open');
+        });
+
+        // Continue button for step 1
+        document.getElementById('continueStep1').addEventListener('click', () => {
+            goToStep(2);
+        });
+
+        // Close modal on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.classList.remove('active');
+                }
+            });
+        });
+
+        // Simulate some data updates
+        setTimeout(() => {
+            if (currentStep === 1 && netWorth.assets > 0) {
+                // Update asset breakdown
+                document.querySelector('.assets-section .asset-item:last-child .asset-value').textContent = 
+                    '$' + netWorth.assets.toLocaleString('en-US', {minimumFractionDigits: 2});
+                document.querySelector('.assets-section .asset-item:last-child .asset-percent').textContent = '100%';
+            }
+        }, 2000);
+    </script>
+</body>
+</html>
