@@ -64,11 +64,17 @@ export default function TransactionDetail({ transaction }: Props) {
 
       {/* ── Top Header Bar ── */}
       <div className="flex-shrink-0 px-10 py-6 border-b border-white/[0.03] flex items-center justify-between">
-        <h3 className="text-[18px] font-extrabold text-white">Regular transaction</h3>
-        <div className="flex items-center gap-2">
-          <HeaderButton label="Split" />
-          <HeaderButton icon="sync" label="Recurring" />
-          <button className="w-10 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all">
+        <h3 className="text-[18px] font-extrabold text-white tracking-tight">Regular transaction</h3>
+        <div className="flex items-center gap-3">
+          <button title="Split" className="flex items-center gap-2 px-4 h-10 rounded-xl bg-[#0a1425] border border-white/5 text-[13px] font-bold text-[#8a94a6] hover:text-white transition-all shadow-sm">
+            <span className="material-symbols-outlined text-[18px]">call_split</span>
+            <span>Split</span>
+          </button>
+          <button title="Recurring" className="flex items-center gap-2 px-4 h-10 rounded-xl bg-[#0a1425] border border-white/5 text-[13px] font-bold text-[#8a94a6] hover:text-white transition-all shadow-sm">
+            <span className="material-symbols-outlined text-[18px]">cached</span>
+            <span>Recurring</span>
+          </button>
+          <button className="w-10 h-10 rounded-xl bg-[#0a1425] border border-white/5 flex items-center justify-center text-[#8a94a6] hover:text-white transition-all shadow-sm">
             <span className="material-symbols-outlined text-[20px]">more_horiz</span>
           </button>
         </div>
