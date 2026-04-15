@@ -14,68 +14,74 @@ export default function AccountDetailView({ account }: AccountDetailViewProps) {
 
   return (
     <div className="p-8 space-y-8">
-      {/* Account Header */}
-      <div className="flex justify-between items-start">
-        <div className="space-y-6">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[#5b96f1] flex items-center justify-center text-white shadow-xl shadow-[#5b96f1]/20">
-              <span className={account.icon.length > 2 ? "material-symbols-outlined text-[20px]" : "text-[24px]"}>
-                {account.icon}
-              </span>
-            </div>
-            <div>
-              <div className="flex items-center gap-3 mb-1">
-                <span className="app-text-label tabular-nums">{account.maskedNumber}</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-white/10" />
-                <span className="app-text-data !text-[#8a94a6]">{account.connectionAge}</span>
-              </div>
-              <h2 className="app-text-title">{account.name}</h2>
-            </div>
-          </div>
+      {/* Top Row: Icon & Status */}
+      <div className="flex justify-between items-center">
+        <div className="w-10 h-10 rounded-full bg-[#5b96f1] flex items-center justify-center text-white shadow-lg overflow-hidden border border-white/10">
+          <span className={account.icon.length > 2 ? "material-symbols-outlined text-[18px]" : "text-[20px]"}>
+            {account.icon}
+          </span>
         </div>
+        <div className="bg-[#22c55e]/15 px-3 py-1 rounded-full app-text-label !text-[#22c55e] flex items-center gap-1.5 border border-[#22c55e]/10">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />
+          21.23%
+        </div>
+      </div>
 
-        <div className="text-right">
-          <div className="bg-[#22c55e]/10 px-3 py-1 rounded-full app-text-label !text-[#22c55e] inline-block mb-3">
-             <span className="material-symbols-outlined text-[14px] align-middle mr-1">trending_up</span> 21.00%
-          </div>
-          <h3 className="app-text-title tabular-nums text-right">{fmt(account.balance)}</h3>
+      {/* Main Row: Title & Balance */}
+      <div className="flex justify-between items-baseline">
+        <h2 className="app-text-title !text-[24px] tracking-tight">{account.name}</h2>
+        <div className="flex items-center gap-3">
+          <span className="app-text-title !text-[20px] tabular-nums">{fmt(account.balance)}</span>
           {account.limit && (
-              <p className="app-text-data !text-[#486e9e] text-right">{fmt(account.limit)} limit</p>
+            <>
+              <span className="text-[#4e617d] font-light text-[18px]">/</span>
+              <span className="app-text-data !text-[#4e617d] !text-[14px] tabular-nums mt-1">{fmt(account.limit)}</span>
+            </>
           )}
         </div>
       </div>
 
-      {/* Account Large Chart */}
-      <div className="relative pt-2">
-        <div className="flex justify-center gap-3 mb-6">
+      {/* Account Large Chart Area */}
+      <div className="relative pt-4 space-y-10">
+        <div className="h-28 relative overflow-visible">
+          <svg className="w-full h-full overflow-visible" viewBox="0 0 1000 100" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="detailGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#22c55e" stopOpacity="0.15" />
+                <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path 
+               d={`${account.detailChartPath} L 1000 100 L 0 100 Z`}
+               fill="url(#detailGrad)"
+            />
+            <path 
+               d={account.detailChartPath} 
+               fill="none" 
+               stroke="#22c55e" 
+               strokeWidth="3.5" 
+               strokeLinecap="round" 
+               strokeLinejoin="round" 
+               filter="drop-shadow(0 0 8px rgba(34, 197, 94, 0.4))"
+            />
+            <circle cx="1000" cy="20" r="5" className="fill-[#020914] stroke-[#22c55e] stroke-[3]" />
+          </svg>
+        </div>
+
+        <div className="flex justify-center gap-2">
           {ranges.map(range => (
             <button
               key={range}
               onClick={() => setActiveRange(range)}
               className={`app-text-label px-4 py-1.5 rounded-full transition-all ${
                 activeRange === range 
-                  ? 'bg-white !text-black' 
-                  : '!text-[#4e617d] hover:text-white'
+                  ? 'bg-[#1e293b] !text-white' 
+                  : '!text-[#4e617d] hover:!text-white'
               }`}
             >
               {range}
             </button>
           ))}
-        </div>
-
-        <div className="h-16 relative overflow-visible">
-          <svg className="w-full h-full overflow-visible" viewBox="0 0 1000 100" preserveAspectRatio="none">
-            <path 
-               d={account.detailChartPath} 
-               fill="none" 
-               stroke="#22c55e" 
-               strokeWidth="4" 
-               strokeLinecap="round" 
-               strokeLinejoin="round" 
-               filter="drop-shadow(0 0 8px rgba(34, 197, 94, 0.5))"
-            />
-            <circle cx="1000" cy="20" r="6" className="fill-[#020914] stroke-[#22c55e] stroke-[4]" />
-          </svg>
         </div>
       </div>
     </div>

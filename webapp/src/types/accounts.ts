@@ -28,4 +28,9 @@ export interface AccountSummaryData {
   netWorthChange: number;
   netWorthTrend: 'up' | 'down';
   netWorthPath: string;
+  assets: number;
+  assetsChange: number;
+  debt: number;
+  debtChange: number;
+  debtPath: string;
 }

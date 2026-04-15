@@ -11,7 +11,12 @@ const SUMMARY_DATA: AccountSummaryData = {
   totalNetWorth: 48100,
   netWorthChange: 36.50,
   netWorthTrend: 'up',
-  netWorthPath: "M0,100 L300,100 L360,60 L400,40",
+  netWorthPath: "M0,90 L300,90 L360,60 L400,40",
+  assets: 123127,
+  assetsChange: 906.56,
+  debt: 957.13,
+  debtChange: 61.63,
+  debtPath: "M0,110 L300,110 L360,110 L400,110",
 };
 
 const ACCOUNTS: AccountRecord[] = [

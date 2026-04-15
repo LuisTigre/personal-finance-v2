@@ -13,51 +13,77 @@ export default function NetWorthChartCard({ data }: NetWorthChartCardProps) {
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
 
   return (
-    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-5 text-white relative flex flex-col items-center">
+    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-6 text-white relative flex flex-col">
       {/* Settings Icon (Benchmark Detail) */}
-      <div className="absolute top-4 right-4 text-[#4e617d] hover:text-white transition-colors cursor-pointer">
-        <span className="material-symbols-outlined text-[16px]">settings</span>
+      <div className="absolute top-5 right-6 text-[#4e617d] hover:text-white transition-colors cursor-pointer">
+        <span className="material-symbols-outlined text-[20px]">settings</span>
       </div>
 
-      {/* Summary Text */}
-      <div className="text-center mt-0 mb-4">
-        <p className="app-text-label !text-[#486e9e] mb-1">Net worth</p>
-        <h2 className="app-text-title !leading-tight mb-1">{fmt(data.totalNetWorth)}</h2>
-        <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full app-text-label bg-[#22c55e]/10 !text-[#22c55e]`}>
-          <span className="material-symbols-outlined text-[12px]">north_east</span>
-          {data.netWorthChange.toFixed(2)}%
+      {/* Summary Header: Assets & Debt */}
+      <div className="flex justify-center gap-20 mb-8 mt-2">
+        {/* Assets Column */}
+        <div className="text-center">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#5b96f1]" />
+            <p className="app-text-label !text-[#a1a1a1]">Assets</p>
+          </div>
+          <h2 className="app-text-title !text-[20px] mb-2">{fmt(data.assets)}</h2>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full app-text-label bg-[#22c55e]/10 !text-[#22c55e] !font-bold">
+            <span className="material-symbols-outlined text-[14px]">north_east</span>
+            {data.assetsChange.toFixed(2)}%
+          </div>
+        </div>
+
+        {/* Debt Column */}
+        <div className="text-center">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#ff7e33]" />
+            <p className="app-text-label !text-[#a1a1a1]">Debt</p>
+          </div>
+          <h2 className="app-text-title !text-[20px] mb-2">{fmt(data.debt)}</h2>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full app-text-label bg-[#22c55e]/10 !text-[#22c55e] !font-bold">
+            <span className="material-symbols-outlined text-[14px]">south_east</span>
+            {data.debtChange.toFixed(2)}%
+          </div>
         </div>
       </div>
 
-      {/* Chart */}
-      <div className="w-full h-20 relative mb-4">
+      {/* Dual line Chart */}
+      <div className="w-full h-32 relative mb-6">
         <svg className="w-full h-full overflow-visible" viewBox="0 0 400 120" preserveAspectRatio="none">
           <defs>
-            <linearGradient id="nwGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#22c55e" stopOpacity="0.2" />
-              <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
+            <linearGradient id="assetGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#5b96f1" stopOpacity="0.1" />
+              <stop offset="100%" stopColor="#5b96f1" stopOpacity="0" />
             </linearGradient>
-            <filter id="nwGlow">
-              <feGaussianBlur stdDeviation="3" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
+            <linearGradient id="debtGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ff7e33" stopOpacity="0.05" />
+              <stop offset="100%" stopColor="#ff7e33" stopOpacity="0" />
+            </linearGradient>
           </defs>
-          <path d={`${data.netWorthPath} L 400 120 L 0 120 Z`} fill="url(#nwGrad)" />
-          <path d={data.netWorthPath} fill="none" stroke="#22c55e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" filter="drop-shadow(0 0 6px rgba(34, 197, 94, 0.4))" />
-          <circle cx="400" cy="40" r="5" className="fill-[#050b14] stroke-[#22c55e] stroke-[3]" />
+          
+          {/* Asset Line (Blue) */}
+          <path d={`${data.netWorthPath} L 400 120 L 0 120 Z`} fill="url(#assetGrad)" />
+          <path d={data.netWorthPath} fill="none" stroke="#5b96f1" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="400" cy="40" r="4" className="fill-[#050b14] stroke-[#5b96f1] stroke-[3]" />
+
+          {/* Debt Line (Orange) */}
+          <path d={`${data.debtPath} L 400 120 L 0 120 Z`} fill="url(#debtGrad)" opacity="0.5" />
+          <path d={data.debtPath} fill="none" stroke="#ff7e33" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="400" cy="110" r="4" className="fill-[#050b14] stroke-[#ff7e33] stroke-[3]" />
         </svg>
       </div>
 
       {/* Time Selector */}
-      <div className="flex gap-2">
+      <div className="flex justify-center gap-3">
         {ranges.map(range => (
           <button
             key={range}
             onClick={() => setActiveRange(range)}
-            className={`app-text-label px-3 py-1 rounded-full transition-all ${
+            className={`app-text-label px-4 py-1.5 rounded-full transition-all ${
               activeRange === range 
-                ? 'bg-[#1e293b] text-white shadow-lg shadow-[#000]' 
-                : '!text-[#4e617d] hover:!text-[#8a94a6]'
+                ? 'bg-[#1e293b]/80 text-white shadow-lg shadow-[#000]/40' 
+                : '!text-[#4e617d] hover:!text-white'
             }`}
           >
             {range}
