@@ -115,7 +115,7 @@ export default function CategorySheet({
   return (
     <div className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden no-scrollbar bg-[#020914]/30 relative">
 
-      <div className="px-12 py-10 flex flex-col gap-14">
+      <div className="px-8 py-8 flex flex-col gap-10">
          
          {/* ── IDENTITY SECTION (DYNAMIC EDIT) ── */}
          <div className="flex justify-between items-start">
@@ -151,21 +151,21 @@ export default function CategorySheet({
                        </div>
 
                        <div className="flex-1 min-w-0 flex items-center gap-4">
-                          {isEditing ? (
-                            <input 
-                              type="text"
-                              value={edited?.label || ''}
-                              onChange={(e) => setEdited(prev => prev ? { ...prev, label: e.target.value } : null)}
-                              className="bg-transparent border-none p-0 text-[36px] font-extrabold text-white focus:ring-0 focus:outline-none w-full tracking-tighter"
-                              autoFocus
-                            />
+                           {isEditing ? (
+                             <input 
+                               type="text"
+                               value={edited?.label || ''}
+                               onChange={(e) => setEdited(prev => prev ? { ...prev, label: e.target.value } : null)}
+                               className="bg-transparent border-none p-0 text-[18px] font-extrabold text-white focus:ring-0 focus:outline-none w-full tracking-tighter"
+                               autoFocus
+                             />
                           ) : (
-                            <h2 className="text-[36px] font-extrabold text-white tracking-tighter leading-none truncate">{category.label}</h2>
+                             <h2 className="text-[22px] font-extrabold text-white tracking-tight leading-none truncate">{category.label}</h2>
                           )}
                        </div>
                     </div>
                  ) : (
-                    <h2 className="text-[32px] font-extrabold text-white tracking-tighter">All Regular Categories</h2>
+                    <h2 className="text-[22px] font-extrabold text-white tracking-tight">All Regular Categories</h2>
                  )}
               </div>
               {!category && (
@@ -211,19 +211,19 @@ export default function CategorySheet({
 
                {/* Budget amount */}
                {isEditing ? (
-                 <div className="flex items-center justify-end group">
-                   <span className="text-[24px] font-bold text-[#486e9e] mr-1 transition-colors group-focus-within:text-[#5b96f1]">$</span>
-                   <input 
-                      type="number"
-                      value={edited?.budget || 0}
-                      onChange={(e) => setEdited(prev => prev ? { ...prev, budget: Number(e.target.value) } : null)}
-                      className="bg-transparent border-none p-0 text-right text-[38px] font-extrabold text-white focus:ring-0 w-32 tracking-tighter tabular-nums"
-                   />
-                 </div>
-               ) : (
-                   <h4 className="text-[38px] font-extrabold text-white tracking-tighter leading-none">{category ? fmt(category.spent) : fmt(totalSpent)}</h4>
-               )}
-               <p className="text-[14px] font-bold text-[#8a94a6] mt-2">{category ? `${fmt((isEditing ? (edited?.budget || 0) : category.budget) - category.spent)} left` : `$1,363.72 left`}</p>
+                  <div className="flex items-center justify-end group">
+                    <span className="text-[18px] font-bold text-[#486e9e] mr-1 transition-colors group-focus-within:text-[#5b96f1]">$</span>
+                    <input 
+                       type="number"
+                       value={edited?.budget || 0}
+                       onChange={(e) => setEdited(prev => prev ? { ...prev, budget: Number(e.target.value) } : null)}
+                       className="bg-transparent border-none p-0 text-right text-[28px] font-extrabold text-white focus:ring-0 w-28 tracking-tighter tabular-nums"
+                    />
+                  </div>
+                ) : (
+                    <h4 className="text-[28px] font-extrabold text-white tracking-tighter leading-none">{category ? fmt(category.spent) : fmt(totalSpent)}</h4>
+                )}
+                <p className="text-[12px] font-bold text-[#486e9e] mt-1">{category ? `${fmt((isEditing ? (edited?.budget || 0) : category.budget) - category.spent)} left` : `$1,363.72 left`}</p>
             </div>
          </div>
 
@@ -292,25 +292,25 @@ export default function CategorySheet({
 
          {/* Metrics Grid */}
          <section>
-            <div className="flex items-center gap-2 mb-8 px-6">
-               <h4 className="text-[18px] font-extrabold text-white">Key metrics</h4>
-               <span className="material-symbols-outlined text-[18px] text-[#486e9e]/50 cursor-help">help</span>
+            <div className="flex items-center gap-2 mb-4 px-4">
+               <h4 className="text-[15px] font-extrabold text-white">Key metrics</h4>
+               <span className="material-symbols-outlined text-[16px] text-[#486e9e]/50 cursor-help">help</span>
             </div>
             <div className="space-y-0 text-[#8a94a6]">
-                <div className="flex items-center px-10 py-2 text-[11px] font-extrabold text-[#486e9e]/60 uppercase tracking-[1.5px] mb-4">
-                   <span className="w-24">Year</span>
+                <div className="flex items-center px-6 py-2 text-[10px] font-extrabold text-[#486e9e]/60 uppercase tracking-[1.5px] border-b border-white/[0.03] mb-1">
+                   <span className="w-20">Year</span>
                    <span className="flex-1 text-right">Spent per year</span>
-                   <span className="w-36 text-right">Avg monthly spend</span>
+                   <span className="w-32 text-right">Avg monthly spend</span>
                 </div>
                 {[
                    { year: '2025', spent: '$31,310.87', avg: '$205.60' },
                    { year: '2024', spent: '$28,455.12', avg: '$177.20' },
                    { year: '2023', spent: '$12,980.40', avg: '$13.71' },
                 ].map(row => (
-                   <div key={row.year} className="flex h-14 items-center px-10 rounded-xl hover:bg-white/[0.02] border-b border-white/[0.03] transition-all group">
-                      <div className="w-24 text-[15px] font-bold text-white/50 group-hover:text-white transition-colors">{row.year}</div>
-                      <div className="flex-1 text-right text-[15px] font-extrabold text-white/90 group-hover:text-white tabular-nums">{row.spent}</div>
-                      <div className="w-36 text-right text-[15px] font-extrabold text-[#5b96f1] group-hover:text-[#6da2f3] tabular-nums">{row.avg}</div>
+                   <div key={row.year} className="flex h-10 items-center px-6 rounded-lg hover:bg-white/[0.02] border-b border-white/[0.01] transition-all group">
+                      <div className="w-20 text-[13px] font-bold text-white/40 group-hover:text-white transition-colors">{row.year}</div>
+                      <div className="flex-1 text-right text-[13px] font-extrabold text-white/90 group-hover:text-white tabular-nums">{row.spent}</div>
+                      <div className="w-32 text-right text-[13px] font-extrabold text-[#5b96f1] group-hover:text-[#6da2f3] tabular-nums">{row.avg}</div>
                    </div>
                 ))}
             </div>

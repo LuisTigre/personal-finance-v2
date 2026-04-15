@@ -98,44 +98,34 @@ export default function CategoriesList({
   return (
     <div className="w-full flex flex-col overflow-hidden bg-[#010810]/50 h-full">
       
-      {/* ── Header Area ── */}
-      <div className="flex-shrink-0 px-6 pt-6 pb-2 border-b border-white/[0.03]">
-
-        <div className="flex items-center gap-4 mb-4">
-           <div className="flex-1 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center px-4 gap-3 focus-within:border-[#5b96f1] transition-all group shadow-inner">
-              <span className="material-symbols-outlined text-[18px] text-[#486e9e] group-focus-within:text-[#5b96f1]">search</span>
-              <input 
-                type="text" 
-                placeholder="Search categories..." 
-                className="bg-transparent border-none p-0 flex-1 text-[13px] font-bold text-white placeholder-[#2d3b4f] focus:ring-0"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-           </div>
-        </div>
-      </div>
 
       <div className="flex-1 overflow-y-auto no-scrollbar">
         {/* Category Summary Aggregated Block */}
-        <div className="px-6 py-6">
-          <div className="bg-[#050b14] border border-white/5 rounded-2xl p-8 flex items-center justify-between">
+        <div className="px-6 py-2">
+          <div className="bg-[#050b14]/50 border border-white/5 rounded-xl p-5 flex items-center justify-between">
             <div className="flex-1">
-               <div className="text-[38px] font-extrabold text-white mb-2 tracking-tighter">${Math.round(totalSpent)}</div>
-               <div className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[2px]">spent in Nov</div>
+               <div className="text-[28px] font-extrabold text-white mb-1 tracking-tighter leading-none">
+                  ${Math.round(totalSpent).toLocaleString()}
+               </div>
+               <div className="text-[12px] font-bold text-[#4a5568] lowercase">spent in Nov</div>
             </div>
             
-            <SegmentDonut categories={categories} totalBudget={totalBudget} />
+            <div className="scale-60 -mx-6 shrink-0">
+               <SegmentDonut categories={categories} totalBudget={totalBudget} />
+            </div>
 
             <div className="flex-1 text-right">
-               <div className="text-[38px] font-extrabold text-white mb-2 tracking-tighter">${Math.round(totalBudget)}</div>
-               <div className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[2px]">total budget</div>
+               <div className="text-[28px] font-extrabold text-white mb-1 tracking-tighter leading-none">
+                  ${Math.round(totalBudget).toLocaleString()}
+               </div>
+               <div className="text-[12px] font-bold text-[#4a5568] lowercase">total budget</div>
             </div>
           </div>
         </div>
 
       {/* Regular Categories Sidebar List */}
       <div className="flex-1">
-        <div className="flex items-center px-6 py-4 border-b border-white/[0.03] sticky top-0 bg-[#010810] z-20">
+        <div className="flex items-center px-6 py-2 border-b border-white/[0.03] sticky top-0 bg-[#010810] z-20">
            <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px] w-52">
              <span className="material-symbols-outlined text-[18px]">expand_more</span>
              Regular Categories
@@ -146,15 +136,6 @@ export default function CategoriesList({
         </div>
         
         <div className="pb-32">
-           <div 
-             className={`group flex items-center px-6 py-3.5 cursor-pointer border-b border-white/[0.01] transition-all border-l-2 ${!selectedCategoryId ? 'bg-white/[0.06] border-[#5b96f1]' : 'hover:bg-white/[0.03] border-transparent'}`}
-             onClick={() => onSelect(null)}
-           >
-              <div className="w-52 shrink-0 flex items-center gap-3 ml-6">
-                 <div className="w-2 h-2 rounded-full bg-white/40" />
-                 <span className="text-[14px] font-bold">All Regular Categories</span>
-              </div>
-           </div>
 
           {categories
              .filter(cat => cat.label.toLowerCase().includes(search.toLowerCase()))
