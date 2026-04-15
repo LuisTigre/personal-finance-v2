@@ -20,8 +20,8 @@ export default function AccountListItem({ account, isSelected, onClick }: Accoun
     >
       {/* Left: Metadata */}
       <div className="flex items-center gap-4 flex-[1.5]">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-[20px] transition-transform group-hover:scale-110 shadow-lg ${isSelected ? 'bg-[#5b96f1] text-white' : 'bg-white/5 text-[#8a94a6]'}`}>
-          <span className="material-symbols-outlined">{account.icon}</span>
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-[20px] transition-transform group-hover:scale-110 shadow-lg overflow-hidden select-none ${isSelected ? 'bg-[#5b96f1] text-white' : 'bg-white/5 text-[#8a94a6]'}`}>
+          <span className="material-symbols-outlined pointer-events-none">{account.icon}</span>
         </div>
         <div>
           <div className="flex items-center gap-2">

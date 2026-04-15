@@ -25,6 +25,7 @@ const ACCOUNTS: AccountRecord[] = [
     changePercent: 21.00,
     trend: 'up',
     sparklinePath: "M0,20 L50,20 L80,10 L100,10",
+    detailChartPath: "M 0 100 L 400 100 L 700 100 L 900 20 L 1000 20",
     icon: 'credit_card',
     category: 'Credit cards'
   },
@@ -37,7 +38,8 @@ const ACCOUNTS: AccountRecord[] = [
     changePercent: 10.10,
     trend: 'up',
     sparklinePath: "M0,35 L40,35 L60,15 L100,35",
-    icon: 'apple',
+    detailChartPath: "M 0 100 L 300 100 L 600 60 L 800 10 L 1000 10",
+    icon: 'payments',
     category: 'Credit cards'
   },
   {
@@ -49,6 +51,7 @@ const ACCOUNTS: AccountRecord[] = [
     changePercent: 7.07,
     trend: 'up',
     sparklinePath: "M0,30 L60,30 L100,30",
+    detailChartPath: "M 0 100 L 600 100 L 900 40 L 1000 40",
     icon: 'credit_card',
     category: 'Credit cards'
   },
@@ -61,6 +64,7 @@ const ACCOUNTS: AccountRecord[] = [
     changePercent: 82.43,
     trend: 'up',
     sparklinePath: "M0,30 L60,30 L80,10 L100,10",
+    detailChartPath: "M 0 100 L 200 100 L 500 40 L 1000 30",
     icon: 'account_balance',
     category: 'Depository'
   },
@@ -73,6 +77,7 @@ const ACCOUNTS: AccountRecord[] = [
     changePercent: 16.98,
     trend: 'up',
     sparklinePath: "M0,30 L60,30 L80,10 L100,10",
+    detailChartPath: "M 0 100 L 400 100 L 800 20 L 1000 20",
     icon: 'payments',
     category: 'Depository'
   }

@@ -54,13 +54,16 @@ export default function TransactionRow({ tx, isSelected, onSelect, onCategoryCha
       </div>
 
       {/* ── Merchant Info ── */}
-      <div className="flex-1 min-w-0 mr-4">
+      <div className="flex-1 min-w-0 mr-4 flex items-center gap-3">
         <p className={`${compact ? 'text-[14px]' : 'text-[15px]'} font-bold truncate transition-colors ${isSelected ? 'text-white' : 'text-white/90 group-hover:text-white'}`}>
           {tx.merchant}
         </p>
-        <div className="flex items-center gap-2 mt-0.5">
-           <span className="text-[12px] font-bold text-[#486e9e]">{tx.account}</span>
-        </div>
+        {tx.account && (
+          <>
+            <div className="w-[1px] h-3 bg-white/10" />
+            <span className="text-[13px] font-bold text-[#486e9e] truncate">{tx.account}</span>
+          </>
+        )}
       </div>
 
       {/* ── Category Area ── */}

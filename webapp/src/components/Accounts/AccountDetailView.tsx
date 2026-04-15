@@ -64,7 +64,7 @@ export default function AccountDetailView({ account }: AccountDetailViewProps) {
         <div className="h-24 relative overflow-visible">
           <svg className="w-full h-full overflow-visible" viewBox="0 0 1000 100" preserveAspectRatio="none">
             <path 
-               d="M 0 100 L 800 100 L 950 10 L 1000 10" 
+               d={account.detailChartPath} 
                fill="none" 
                stroke="#22c55e" 
                strokeWidth="4" 
@@ -72,7 +72,7 @@ export default function AccountDetailView({ account }: AccountDetailViewProps) {
                strokeLinejoin="round" 
                filter="drop-shadow(0 0 8px rgba(34, 197, 94, 0.5))"
             />
-            <circle cx="1000" cy="10" r="6" className="fill-[#020914] stroke-[#22c55e] stroke-[4]" />
+            <circle cx="1000" cy="20" r="6" className="fill-[#020914] stroke-[#22c55e] stroke-[4]" />
           </svg>
         </div>
       </div>

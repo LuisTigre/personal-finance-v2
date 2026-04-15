@@ -10,6 +10,7 @@ export interface AccountRecord {
   sparklinePath: string;
   icon: string;
   category: 'Credit cards' | 'Depository' | 'Investments';
+  detailChartPath: string;
 }
 
 export interface AccountTransaction {

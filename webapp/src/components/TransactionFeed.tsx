@@ -16,45 +16,6 @@ export default function TransactionFeed({ groups, selectedId, onSelect, onCatego
   return (
     <div className="flex flex-col w-full h-full overflow-hidden bg-[#010810]/50">
       
-      {/* ── Header: Search & Filters ── */}
-      <div className="flex-shrink-0 px-6 pt-6 pb-2 border-b border-white/[0.03]">
-        <div className="flex items-center justify-between mb-6">
-           <h2 className="text-[20px] font-extrabold text-white">Transactions</h2>
-           <div className="flex items-center gap-2">
-              <button className="p-2 rounded-lg bg-white/[0.03] border border-white/5 text-[#486e9e] hover:text-white transition-colors">
-                 <span className="material-symbols-outlined text-[18px]">tune</span>
-              </button>
-              <button className="p-2 rounded-lg bg-white/[0.03] border border-white/5 text-[#486e9e] hover:text-white transition-colors">
-                 <span className="material-symbols-outlined text-[18px]">download</span>
-              </button>
-           </div>
-        </div>
-
-        <div className="flex items-center gap-4 mb-4">
-           <div className="flex-1 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center px-4 gap-3 focus-within:border-[#5b96f1] transition-all group shadow-inner">
-              <span className="material-symbols-outlined text-[18px] text-[#486e9e] group-focus-within:text-[#5b96f1]">search</span>
-              <input 
-                type="text" 
-                placeholder="Search description..." 
-                className="bg-transparent border-none p-0 flex-1 text-[13px] font-bold text-white placeholder-[#2d3b4f] focus:ring-0"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-           </div>
-           
-           <div className="flex items-center p-1 rounded-xl bg-white/[0.02] border border-white/[0.03]">
-              {['All', 'Unreviewed', 'Income'].map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f as any)}
-                  className={`px-4 h-8 rounded-lg text-[11px] font-extrabold uppercase tracking-[1px] transition-all ${filter === f ? 'bg-[#5b96f1] text-white shadow-lg shadow-[#5b96f1]/20' : 'text-[#486e9e] hover:text-white'}`}
-                >
-                  {f}
-                </button>
-              ))}
-           </div>
-        </div>
-      </div>
 
       {/* ── Scrollable List ── */}
       <div className="flex-1 overflow-y-auto no-scrollbar relative">
@@ -93,9 +54,9 @@ export default function TransactionFeed({ groups, selectedId, onSelect, onCatego
                      <span className="text-[13px] font-bold text-white">1 selected</span>
                   </div>
                   <div className="flex items-center gap-2">
-                     <BulkAction icon="pie_chart" label="Categorize" />
+                     <BulkAction icon="pie_chart" label="Category" />
                      <BulkAction icon="sell" label="Tag" />
-                     <BulkAction icon="delete" label="Exclude" />
+                     <BulkAction icon="flag" label="Goal" />
                      <button className="w-10 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-colors">
                         <span className="material-symbols-outlined text-[20px]">more_horiz</span>
                      </button>
