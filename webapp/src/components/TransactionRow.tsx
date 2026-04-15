@@ -34,54 +34,48 @@ export default function TransactionRow({ tx, isSelected, onSelect, onCategoryCha
   return (
     <div
       onClick={() => onSelect(tx.id)}
-      className={`
-        group flex items-center ${compact ? 'px-3 py-3' : 'px-6 py-4'} rounded-2xl mb-1 cursor-pointer transition-all duration-300 relative border-l-4
-        ${isSelected 
-          ? 'bg-[#162442] border-[#5b96f1] shadow-[0_4px_12px_rgba(0,0,0,0.3)] translate-x-1' 
-          : 'hover:bg-white/[0.025] hover:translate-x-0.5 border-transparent'
-        }
-      `}
+      className={`table-row-condensed ${isSelected ? 'is-selected' : ''}`}
     >
       {/* ── Checkbox Area ── */}
       <div className={`
-        w-5 h-5 rounded-md flex-shrink-0 flex items-center justify-center transition-all ${compact ? 'mr-3' : 'mr-4'}
+        w-4 h-4 rounded flex-shrink-0 flex items-center justify-center transition-all mr-4
         ${isSelected 
           ? 'bg-[#5b96f1] border-[#5b96f1] text-white' 
           : 'border border-[#1e293b] text-transparent group-hover:border-[#5b96f1]/50'
         }
       `}>
-        <span className="material-symbols-outlined text-[14px] font-bold">check</span>
+        <span className="material-symbols-outlined text-[12px] font-bold">check</span>
       </div>
 
       {/* ── Merchant Info ── */}
-      <div className="flex-1 min-w-0 mr-4 flex items-center gap-3">
-        <p className={`${compact ? 'text-[14px]' : 'text-[15px]'} font-bold truncate transition-colors ${isSelected ? 'text-white' : 'text-white/90 group-hover:text-white'}`}>
+      <div className="flex-1 min-w-0 mr-4 flex items-center gap-2">
+        <p className="table-text-primary">
           {tx.merchant}
         </p>
         {tx.account && (
           <>
-            <div className="w-[1px] h-3 bg-white/10" />
-            <span className="text-[13px] font-bold text-[#486e9e] truncate">{tx.account}</span>
+            <div className="w-[1px] h-2.5 bg-white/10" />
+            <span className="table-text-secondary">{tx.account}</span>
           </>
         )}
       </div>
 
       {/* ── Category Area ── */}
-      <div className={`relative ${compact ? 'w-32' : 'w-44'} shrink-0 px-4 flex justify-end`}>
+      <div className="relative w-32 shrink-0 px-4 flex justify-end">
         {tx.category ? (
           <button
             onClick={(e) => { e.stopPropagation(); setPickerOpen(!pickerOpen); }}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.5px] transition-all hover:scale-105 ${tx.categoryClass} border border-white/5 shadow-sm truncate max-w-full`}
+            className={`table-tag-condensed ${tx.categoryClass} shadow-sm truncate max-w-full`}
           >
-            <span className="text-[12px]">{tx.categoryEmoji}</span>
+            <span className="text-[11px]">{tx.categoryEmoji}</span>
             <span className="truncate">{tx.category}</span>
           </button>
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); setPickerOpen(!pickerOpen); }}
-            className="flex items-center gap-1.5 text-[11px] font-bold text-[#2d3b4f] hover:text-[#486e9e] transition-colors"
+            className="flex items-center gap-1.5 text-[10px] font-bold text-[#2d3b4f] hover:text-[#486e9e] transition-colors"
           >
-            <span className="material-symbols-outlined text-[16px]">add_circle</span>
+            <span className="material-symbols-outlined text-[14px]">add_circle</span>
             Add
           </button>
         )}
@@ -95,7 +89,7 @@ export default function TransactionRow({ tx, isSelected, onSelect, onCategoryCha
       </div>
 
       {/* ── Amount Area ── */}
-      <div className={`${compact ? 'text-[15px]' : 'text-[16px]'} font-extrabold text-right tabular-nums w-24 shrink-0 transition-all ${tx.income ? 'text-[#22c55e]' : 'text-white'} ${isSelected ? 'scale-105' : ''}`}>
+      <div className={`table-text-amount ${tx.income ? 'text-[#22c55e]' : 'text-white'} ${isSelected ? 'scale-105' : ''}`}>
         {tx.income ? '+' : ''}{tx.amount}
       </div>
     </div>

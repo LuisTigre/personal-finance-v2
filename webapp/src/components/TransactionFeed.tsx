@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { TransactionGroup } from '../data/transactions';
 import TransactionRow from './TransactionRow';
 
@@ -12,20 +12,68 @@ interface Props {
 export default function TransactionFeed({ groups, selectedId, onSelect, onCategoryChange }: Props) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'All' | 'Unreviewed' | 'Income'>('All');
+  
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [isScrolling, setIsScrolling] = useState(false);
+  const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  // Sync scroll indicator
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const handleScroll = () => {
+      // Track progress
+      const scrollRange = el.scrollHeight - el.clientHeight;
+      if (scrollRange > 0) {
+        setScrollProgress(el.scrollTop / scrollRange);
+      }
+
+      // Action tracking (Fade in)
+      setIsScrolling(true);
+      
+      // Clear previous timeout and set new one to fade out
+      if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
+      scrollTimeout.current = setTimeout(() => {
+        setIsScrolling(false);
+      }, 1000);
+    };
+
+    el.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', handleScroll);
+      if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
+    };
+  }, [groups]);
 
   return (
-    <div className="flex flex-col w-full h-full overflow-hidden bg-[#010810]/50">
+    <div className="flex flex-col w-full h-full overflow-hidden bg-[#010810]/50 relative">
+      
+      {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}
+      <div className="absolute top-[72px] bottom-[116px] right-0 w-px z-[100] pointer-events-none">
+        <div 
+          className={`absolute right-0 w-[4px] h-12 bg-[#334155] rounded-full translate-x-1/2 transition-all duration-500 shadow-[0_0_8px_rgba(0,0,0,0.5)] ${isScrolling ? 'opacity-70 scale-x-100' : 'opacity-0 scale-x-50'}`}
+          style={{ 
+            top: `${scrollProgress * 100}%`,
+            marginTop: scrollProgress > 0.5 ? '-48px' : '0px'
+          }}
+        />
+      </div>
       
 
       {/* ── Scrollable List ── */}
-      <div className="flex-1 overflow-y-auto no-scrollbar relative">
+      <div 
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto no-scrollbar relative"
+      >
         {groups.map((group) => (
           <div key={group.dateLabel}>
-            <div className="sticky top-0 z-10 bg-[#010810]/90 backdrop-blur-md px-6 py-4">
-              <span className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[2px]">{group.dateLabel}</span>
+            <div className="table-header-condensed">
+              <span className="table-text-header">{group.dateLabel}</span>
             </div>
             
-            <div className="px-3">
+            <div className="px-0">
               {group.items.map((tx) => (
                 <TransactionRow
                   key={tx.id}

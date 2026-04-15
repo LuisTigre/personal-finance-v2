@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { Transaction } from '../data/transactions';
 
 interface Props {
@@ -46,6 +46,40 @@ export default function TransactionDetail({ transaction }: Props) {
   const [tags, setTags] = useState<string[]>([]);
   const [addingTag, setAddingTag] = useState(false);
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [isScrolling, setIsScrolling] = useState(false);
+  const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  // Sync scroll indicator
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const handleScroll = () => {
+      // Track progress
+      const scrollRange = el.scrollHeight - el.clientHeight;
+      if (scrollRange > 0) {
+        setScrollProgress(el.scrollTop / scrollRange);
+      }
+
+      // Action tracking (Fade in)
+      setIsScrolling(true);
+      
+      // Clear previous timeout and set new one to fade out
+      if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
+      scrollTimeout.current = setTimeout(() => {
+        setIsScrolling(false);
+      }, 1000);
+    };
+
+    el.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', handleScroll);
+      if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
+    };
+  }, [transaction]);
+
   if (!transaction) {
     return (
       <div className="w-full h-full flex items-center justify-center text-[#486e9e] font-manrope bg-[#020914]/30">
@@ -60,10 +94,24 @@ export default function TransactionDetail({ transaction }: Props) {
   const similar = SIMILAR[transaction.merchant] ?? [];
 
   return (
-    <div className="w-full h-full flex flex-col bg-[#020914] font-manrope overflow-hidden">
+    <div className="w-full h-full flex flex-col bg-[#020914] font-manrope overflow-hidden relative">
+      
+      {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}
+      <div className="absolute top-[48px] bottom-4 left-0 w-px z-[100] pointer-events-none">
+        <div 
+          className={`absolute left-0 w-[4px] h-12 bg-[#334155] rounded-full -translate-x-1/2 transition-all duration-500 shadow-[0_0_8px_rgba(0,0,0,0.5)] ${isScrolling ? 'opacity-70 scale-x-100' : 'opacity-0 scale-x-50'}`}
+          style={{ 
+            top: `${scrollProgress * 100}%`,
+            marginTop: scrollProgress > 0.5 ? '-48px' : '0px'
+          }}
+        />
+      </div>
 
       {/* ── Scrollable Content Area ── */}
-      <div className="flex-1 overflow-y-auto no-scrollbar px-10 pt-12 pb-24 space-y-12">
+      <div 
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto no-scrollbar px-6 pt-12 pb-24 space-y-12"
+      >
 
         {/* Transaction Identity Section */}
         <section className="space-y-1">
@@ -174,39 +222,39 @@ export default function TransactionDetail({ transaction }: Props) {
                   <span className="text-[13px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">{group.month}</span>
                   <span className="text-[18px] font-extrabold text-white tabular-nums">{group.total.replace('(', '').replace(')', '')}</span>
                 </div>
-                <div className="space-y-6">
+                <div className="space-y-1">
                   {group.items.map((item, i) => (
                     <div key={i}>
-                      <span className="text-[10px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] mb-2 block ml-1">{item.day}</span>
-                      <div className="flex items-center px-4 py-3 rounded-xl hover:bg-white/[0.03] transition-all cursor-pointer group border-l-4 border-transparent hover:border-[#5b96f1]/30">
+                      <span className="table-text-header mb-1 block ml-1">{item.day}</span>
+                      <div className="table-row-condensed hover:bg-white/[0.03] px-4">
                         {/* Checkbox */}
-                        <div className="w-5 h-5 rounded-md border border-[#1e293b] mr-4 flex-shrink-0 flex items-center justify-center text-transparent group-hover:border-[#5b96f1]/50 transition-all">
-                          <span className="material-symbols-outlined text-[14px]">check</span>
+                        <div className="w-4 h-4 rounded border border-[#1e293b] mr-4 flex-shrink-0 flex items-center justify-center text-transparent group-hover:border-[#5b96f1]/50 transition-all">
+                          <span className="material-symbols-outlined text-[12px]">check</span>
                         </div>
 
                         {/* Name & Account */}
-                        <div className="flex-1 min-w-0 flex items-center gap-3">
-                          <span className="text-[14px] font-bold text-white truncate">{item.name}</span>
+                        <div className="flex-1 min-w-0 flex items-center gap-2">
+                          <span className="table-text-primary text-white">{item.name}</span>
                           {item.account && (
                             <>
-                              <div className="w-[1px] h-3 bg-white/10" />
-                              <span className="text-[12px] font-bold text-[#486e9e] truncate">{item.account}</span>
+                              <div className="w-[1px] h-2.5 bg-white/10" />
+                              <span className="table-text-secondary">{item.account}</span>
                             </>
                           )}
                         </div>
 
                         {/* Category Tag */}
-                        <div className="w-32 shrink-0 px-4 flex justify-end">
+                        <div className="w-28 shrink-0 px-2 flex justify-end">
                           {item.category && (
-                            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-[0.5px] ${item.categoryClass} border border-white/5`}>
-                              <span className="text-[12px]">{item.categoryEmoji}</span>
+                            <div className={`table-tag-condensed ${item.categoryClass} !text-[8px]`}>
+                              <span className="text-[11px]">{item.categoryEmoji}</span>
                               <span className="truncate">{item.category}</span>
                             </div>
                           )}
                         </div>
 
                         {/* Amount */}
-                        <span className="text-[14px] font-extrabold text-white tabular-nums w-20 text-right">{item.amount}</span>
+                        <span className="table-text-amount !w-20">{item.amount}</span>
                       </div>
                     </div>
                   ))}

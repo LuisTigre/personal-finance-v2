@@ -64,20 +64,45 @@
 
 @layer utilities {
   ::-webkit-scrollbar {
-    width: 6px;
+    width: 4px;
+    height: 4px;
   }
 
   ::-webkit-scrollbar-track {
-    background: #0f172a;
+    background: transparent;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #334155;
-    border-radius: 3px;
+    background: #1e293b;
+    border-radius: 10px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #475569;
+    background: #334155;
+  }
+
+  /* Thin scrollbar utility */
+  .thin-scrollbar::-webkit-scrollbar {
+    width: 2px;
+  }
+  .thin-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .thin-scrollbar::-webkit-scrollbar-thumb {
+    background: #1e293b;
+    border-radius: 10px;
+  }
+  .thin-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #334155;
+  }
+
+  /* Hide scrollbar utility */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 
   .sidebar-item-active {
@@ -122,6 +147,53 @@
 
   .slide-in {
       animation: tagSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* ── High-Density Table System ── */
+
+  .table-row-condensed {
+    @apply flex items-center px-6 py-1.5 rounded-lg mb-[1px] cursor-pointer transition-all duration-300 relative border-l-2 border-transparent;
+  }
+
+  .table-row-condensed:hover {
+    @apply bg-white/[0.025] translate-x-0.5;
+  }
+
+  .table-row-condensed.is-selected {
+    @apply bg-[#162442] border-[#5b96f1] shadow-[0_4px_12px_rgba(0,0,0,0.3)] translate-x-1;
+  }
+
+  .table-header-condensed {
+    @apply sticky top-0 z-10 bg-[#010810]/95 backdrop-blur-md px-6 py-1.5 border-b border-white/[0.02];
+  }
+
+  .table-text-header {
+    @apply text-[9px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px];
+  }
+
+  .table-text-primary {
+    @apply text-[13px] font-bold text-white/90 truncate transition-colors;
+  }
+
+  .table-row-condensed:hover .table-text-primary,
+  .table-row-condensed.is-selected .table-text-primary {
+    @apply text-white;
+  }
+
+  .table-text-secondary {
+    @apply text-[11px] font-bold text-[#486e9e] truncate;
+  }
+
+  .table-text-amount {
+    @apply text-[14px] font-extrabold tabular-nums w-24 shrink-0 text-right transition-all;
+  }
+
+  .table-tag-condensed {
+    @apply flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-[0.3px] border border-white/5 transition-all;
+  }
+
+  .table-tag-condensed:hover {
+    @apply scale-105;
   }
 
   /*

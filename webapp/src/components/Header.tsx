@@ -50,7 +50,7 @@ export default function Header() {
         <div className="flex-1 flex items-stretch min-w-0">
           
           {/* LEFT BUCKET (w-1/2 or full width if no divider) */}
-          <div className={`${isSplitPage ? 'w-1/2' : 'flex-1'} flex items-center px-5`}>
+          <div className={`${isSplitPage ? 'w-1/2' : 'flex-1'} flex items-center px-6`}>
             
             {/* Dashboard Title */}
 
@@ -141,9 +141,12 @@ export default function Header() {
           {/* THE AUTOMATED DIVIDER (only for split pages) */}
           {isSplitPage && <PanelDivider />}
 
+          {/* VIRTUAL DIVIDER (Mirrors PanelDivider for pixel-perfect 50/50 split) */}
+          {isSplitPage && <div className="w-px bg-white/[0.04] flex-shrink-0" />}
+
           {/* RIGHT BUCKET (flex-1) */}
           {isSplitPage && (
-            <div className="flex-1 flex items-center px-5">
+            <div className="flex-1 flex items-center px-6">
               {/* Categories Header (Right Side) */}
               {isCategories && (
                 <div className="flex items-center justify-end w-full gap-2">

@@ -34,6 +34,7 @@ export default function GoalFeed({ goals, selectedId, onSelect, totalSaved, tota
             </svg>
           </button>
 
+
           <div className="flex items-center justify-between">
             {/* Saved */}
             <div>
@@ -104,38 +105,32 @@ function GoalRow({ goal, isSelected, onSelect }: { goal: SavedGoal; isSelected: 
   return (
     <div
       onClick={onSelect}
-      className={`
-        flex items-center gap-4 px-4 py-3.5 rounded-xl border cursor-pointer transition-all
-        ${isSelected
-          ? 'bg-[#162442] border-[#4e96f1]/40'
-          : 'bg-[#0a101d] border-[#1e293b] hover:border-[#2d3b4f]'
-        }
-      `}
+      className={`table-row-condensed ${isSelected ? 'is-selected' : ''}`}
     >
       {/* Emoji */}
-      <span className="text-2xl flex-shrink-0">{goal.template.emoji}</span>
+      <span className="text-xl flex-shrink-0 ml-1">{goal.template.emoji}</span>
 
       {/* Name + progress */}
       <div className="flex-1 min-w-0">
-        <p className="text-[13px] font-semibold text-white truncate">{goal.template.name}</p>
-        <div className="flex items-center gap-2 mt-1.5">
+        <p className="table-text-primary">{goal.template.name}</p>
+        <div className="flex items-center gap-2 mt-1">
           <div className="flex-1 h-1 rounded-full bg-[#1e293b] overflow-hidden">
             <div
               className="h-full rounded-full bg-[#4e96f1] transition-all duration-700"
               style={{ width: `${pct}%` }}
             />
           </div>
-          <span className="text-[10px] text-[#4e617d] flex-shrink-0 tabular-nums">{pct.toFixed(0)}%</span>
+          <span className="table-text-secondary !text-[9px] flex-shrink-0 tabular-nums">{pct.toFixed(0)}%</span>
         </div>
       </div>
 
       {/* Amount */}
       <div className="text-right flex-shrink-0">
-        <p className="text-[13px] font-bold text-white tabular-nums">
+        <p className="table-text-amount !w-auto">
           ${goal.savedAmount.toLocaleString()}
         </p>
         {target > 0 && (
-          <p className="text-[10px] text-[#4e617d]">of ${target.toLocaleString()}</p>
+          <p className="table-text-secondary !text-[9px]">of ${target.toLocaleString()}</p>
         )}
       </div>
     </div>

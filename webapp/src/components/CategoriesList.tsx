@@ -168,29 +168,29 @@ export default function CategoriesList({
               </div>
            </div>
 
-           {categories
+          {categories
              .filter(cat => cat.label.toLowerCase().includes(search.toLowerCase()))
              .map(cat => (
               <div 
                 key={cat.id}
-                className={`group flex items-center px-6 py-4 cursor-pointer border-b border-white/[0.01] transition-all border-l-2 ${selectedCategoryId === cat.id ? 'bg-white/[0.06] border-[#5b96f1]' : 'hover:bg-white/[0.03] border-transparent'}`}
+                className={`table-row-condensed border-l-4 ${selectedCategoryId === cat.id ? 'is-selected' : ''}`}
                 onClick={() => onSelect(cat.id)}
               >
                 <div className="flex items-center gap-3 w-52 shrink-0">
-                  <div className="w-6 h-6 flex items-center justify-center shrink-0">
+                  <div className="w-4 h-4 flex items-center justify-center shrink-0">
                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: cat.color }} />
                   </div>
                   <span 
-                    className="text-[16px] transition-transform hover:scale-125 cursor-pointer"
+                    className="text-[13px] transition-transform hover:scale-125 cursor-pointer"
                     onClick={(e) => { e.stopPropagation(); onEdit(cat); }}
                   >
                     {cat.emoji}
                   </span>
-                  <span className="text-[15px] font-bold text-white group-hover:text-[#5b96f1] transition-colors">{cat.label}</span>
+                  <span className="table-text-primary ml-1">{cat.label}</span>
                 </div>
-                <div className="w-20 text-right shrink-0 font-bold text-white text-[15px] group-hover:text-[#5b96f1] transition-colors">{fmt(cat.spent)}</div>
+                <div className="w-20 text-right shrink-0 table-text-amount !w-20 !text-[13px]">{fmt(cat.spent)}</div>
                 <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={cat.spent} budget={cat.budget} color={cat.color} /></div>
-                <div className="w-20 text-right shrink-0 font-bold text-white text-[15px] group-hover:text-white transition-colors">{fmt(cat.budget)}</div>
+                <div className="w-20 text-right shrink-0 table-text-amount !w-20 !text-[13px] !text-white/60">{fmt(cat.budget)}</div>
               </div>
            ))}
         </div>
