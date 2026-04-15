@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import type { Transaction } from '../data/transactions';
+import TransactionRow from './TransactionRow';
 
 interface Props {
   transaction: Transaction | null;
@@ -27,15 +28,15 @@ const SIMILAR: Record<string, SimilarGroup[]> = {
     {
       month: 'November 2025', total: '($54.48)',
       items: [
-        { day: 'WED, NOV 5', name: 'Chipotle Mexican Grill', amount: '$23.87' },
-        { day: 'SUN, NOV 2', name: 'Chipotle Mexican Grill', amount: '$24.04' },
+        { day: 'WED, NOV 5', id: 'hist-1', name: 'Chipotle Mexican Grill', amount: '$23.87', account: 'Freedom Unlimi...', category: 'FOOD', categoryEmoji: '🍔', categoryClass: 'bg-cat-food/15 text-cat-food' },
+        { day: 'SUN, NOV 2', id: 'hist-2', name: 'Chipotle Mexican Grill', amount: '$24.04', account: 'Freedom Unlimi...', category: 'FOOD', categoryEmoji: '🍔', categoryClass: 'bg-cat-food/15 text-cat-food' },
       ],
     },
     {
       month: 'October 2025', total: '($123.76)',
       items: [
-        { day: 'TUE, OCT 28', name: 'Chipotle Mexican Grill', account: 'Freedom Unlimi...', categoryEmoji: '🍔', category: 'FOOD', categoryClass: 'bg-cat-food/15 text-cat-food', amount: '$23.87' },
-        { day: 'FRI, OCT 24', name: 'Chipotle Mexican Grill', account: 'Freedom Unlimi...', amount: '$24.04' },
+        { day: 'TUE, OCT 28', id: 'hist-3', name: 'Chipotle Mexican Grill', account: 'Freedom Unlimi...', categoryEmoji: '🍔', category: 'FOOD', categoryClass: 'bg-cat-food/15 text-cat-food', amount: '$23.87' },
+        { day: 'FRI, OCT 24', id: 'hist-4', name: 'Chipotle Mexican Grill', account: 'Freedom Unlimi...', categoryEmoji: '🍔', category: 'FOOD', categoryClass: 'bg-cat-food/15 text-cat-food', amount: '$24.04' },
       ],
     },
   ],
@@ -107,14 +108,13 @@ export default function TransactionDetail({ transaction }: Props) {
         />
       </div>
 
-      {/* ── Scrollable Content Area ── */}
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto no-scrollbar px-6 pt-3 pb-8 space-y-4"
+        className="flex-1 overflow-y-auto no-scrollbar pt-3 pb-8 space-y-4"
       >
 
         {/* Transaction Identity Section */}
-        <section className="space-y-0.5">
+        <section className="space-y-0.5 px-6">
           {/* Top Row: Date | Pending */}
           <div className="flex justify-between items-center mb-0.5">
             <div className="flex items-center gap-1.5 text-[#4e617d]">
@@ -126,7 +126,7 @@ export default function TransactionDetail({ transaction }: Props) {
 
           {/* Bottom Row: Merchant | Amount */}
           <div className="flex justify-between items-end">
-            <h1 className="text-[20px] font-extrabold text-white tracking-tight leading-[1.1] max-w-[280px]">
+            <h1 className="text-[17px] font-extrabold text-white tracking-tight leading-[1.1] max-w-[280px]">
               {transaction.merchant}
             </h1>
             <div className="text-right flex items-baseline gap-1">
@@ -138,23 +138,9 @@ export default function TransactionDetail({ transaction }: Props) {
           </div>
         </section>
 
-        {/* ── High-Density Tabs ── */}
-        <nav className="flex items-center gap-5 border-b border-white/[0.03]">
-          {['Overview', 'History', 'Insights'].map((tab, idx) => (
-            <button 
-              key={tab}
-              className={`pb-1.5 text-[10px] font-extrabold uppercase tracking-[1px] transition-all relative
-                ${idx === 0 ? 'text-white' : 'text-[#4e617d] hover:text-white/60'}
-              `}
-            >
-              {tab}
-              {idx === 0 && <div className="absolute bottom-[-1px] left-0 right-0 h-0.5 bg-[#5b96f1] rounded-full" />}
-            </button>
-          ))}
-        </nav>
 
         {/* Meta Section: Category, Account then Goal below */}
-        <section className="space-y-4 pt-1">
+        <section className="space-y-4 pt-1 px-6">
           <div className="grid grid-cols-2 gap-6">
             <div className="flex flex-col gap-1.5">
               <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Category</label>
@@ -189,10 +175,10 @@ export default function TransactionDetail({ transaction }: Props) {
           </div>
         </section>
 
-        <div className="h-px bg-white/[0.03]" />
+        <div className="h-px bg-white/[0.03] mx-6" />
 
         {/* ── Notes ── */}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5 px-6">
           <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Notes</label>
           <textarea
             value={note}
@@ -203,7 +189,7 @@ export default function TransactionDetail({ transaction }: Props) {
         </div>
 
         {/* ── Tags ── */}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5 px-6">
           <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Tags</label>
           <div className="flex flex-wrap gap-2">
             {tags.map(t => (
@@ -219,11 +205,11 @@ export default function TransactionDetail({ transaction }: Props) {
           </div>
         </div>
 
-        <div className="h-px bg-white/[0.03] !my-2" />
+        <div className="h-px bg-white/[0.03] !my-2 mx-6" />
 
         {/* ── Merchant History ── */}
         <section className="pb-4">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 px-6">
             <h3 className="text-[15px] font-extrabold text-white">Merchant History</h3>
             <button className="text-[11px] font-bold text-[#5b96f1] hover:text-white transition-colors">See all</button>
           </div>
@@ -231,51 +217,41 @@ export default function TransactionDetail({ transaction }: Props) {
           <div className="space-y-8">
             {similar.map(group => (
               <div key={group.month}>
-                <div className="flex items-center justify-between mb-6 border-b border-white/[0.05] pb-3">
+                <div className="flex items-center justify-between mb-6 border-b border-white/[0.05] pb-3 px-6">
                   <span className="text-[13px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">{group.month}</span>
                   <span className="text-[18px] font-extrabold text-white tabular-nums">{group.total.replace('(', '').replace(')', '')}</span>
                 </div>
                 <div className="space-y-1">
-                  {group.items.map((item, i) => (
-                    <div key={i}>
-                      <span className="table-text-header mb-1 block ml-1">{item.day}</span>
-                      <div className="table-row-condensed hover:bg-white/[0.03] px-4">
-                        {/* Checkbox */}
-                        <div className="w-4 h-4 rounded border border-[#1e293b] mr-4 flex-shrink-0 flex items-center justify-center text-transparent group-hover:border-[#5b96f1]/50 transition-all">
-                          <span className="material-symbols-outlined text-[12px]">check</span>
-                        </div>
+                  {group.items.map((item, i) => {
+                    // Adapt similar item to Transaction interface for reuse
+                    const txItem: Transaction = {
+                      id: `similar-${i}`,
+                      merchant: item.name,
+                      account: item.account || '',
+                      category: item.category || '',
+                      categoryEmoji: item.categoryEmoji || '',
+                      categoryClass: item.categoryClass || '',
+                      amount: item.amount,
+                      date: item.day,
+                      income: false,
+                    };
 
-                        {/* Name & Account */}
-                        <div className="flex-1 min-w-0 flex items-center gap-2">
-                          <span className="table-text-primary text-white">{item.name}</span>
-                          {item.account && (
-                            <>
-                              <div className="w-[1px] h-2.5 bg-white/10" />
-                              <span className="table-text-secondary">{item.account}</span>
-                            </>
-                          )}
-                        </div>
-
-                        {/* Category Tag */}
-                        <div className="w-28 shrink-0 px-2 flex justify-end">
-                          {item.category && (
-                            <div className={`table-tag-condensed ${item.categoryClass} !text-[8px]`}>
-                              <span className="text-[11px]">{item.categoryEmoji}</span>
-                              <span className="truncate">{item.category}</span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Amount */}
-                        <span className="table-text-amount !w-20">{item.amount}</span>
+                    return (
+                      <div key={i}>
+                        <span className="table-text-header mb-1 block ml-6">{item.day}</span>
+                        <TransactionRow 
+                          tx={txItem} 
+                          isSelected={false} 
+                          onSelect={() => {}} 
+                        />
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ))}
             {similar.length === 0 && (
-              <div className="py-12 text-center rounded-3xl border-2 border-dashed border-white/5 opacity-40">
+              <div className="py-12 text-center rounded-3xl border-2 border-dashed border-white/5 opacity-40 mx-6">
                 <p className="text-[13px] font-bold text-[#486e9e]">No other history for this merchant</p>
               </div>
             )}

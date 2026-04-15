@@ -105,12 +105,16 @@ function CategoryPicker({ onSelect, onClose }: { onSelect: (l: string, e: string
   }, [onClose]);
 
   return (
-    <div ref={ref} className="absolute top-full left-0 mt-2 z-[60] w-64 bg-[#0d1b32] border border-white/10 rounded-2xl shadow-3xl p-4 overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200">
-       <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto no-scrollbar py-1">
+    <div ref={ref} className="absolute top-full right-0 mt-1 z-[60] w-72 bg-[#0d1b32] border border-white/10 rounded-xl shadow-2xl p-2.5 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+       <div className="grid grid-cols-2 gap-1.5 max-h-64 overflow-y-auto no-scrollbar py-0.5">
           {CATEGORIES.map(c => (
-            <button key={c.label} onClick={() => onSelect(c.label, c.emoji, c.cls)} className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-extrabold uppercase hover:bg-white/5 transition-all text-left ${c.cls}/10`}>
-               <span className="text-[14px]">{c.emoji}</span>
-               <span className="truncate">{c.label}</span>
+            <button 
+              key={c.label} 
+              onClick={() => onSelect(c.label, c.emoji, c.cls)} 
+              className={`flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-[9px] font-extrabold uppercase hover:bg-white/5 transition-all text-left ${c.cls}/10 group/item`}
+            >
+               <span className="text-[12px] shrink-0">{c.emoji}</span>
+               <span className="truncate w-full leading-none">{c.label}</span>
             </button>
           ))}
        </div>
