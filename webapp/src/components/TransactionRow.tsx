@@ -44,7 +44,7 @@ export default function TransactionRow({ tx, isSelected, onSelect, onCategoryCha
     >
       {/* ── Checkbox Area ── */}
       <div className={`
-        w-5 h-5 rounded-md flex-shrink-0 flex items-center justify-center transition-all ${compact ? 'mr-4' : 'mr-6'}
+        w-5 h-5 rounded-md flex-shrink-0 flex items-center justify-center transition-all ${compact ? 'mr-3' : 'mr-4'}
         ${isSelected 
           ? 'bg-[#5b96f1] border-[#5b96f1] text-white' 
           : 'border border-[#1e293b] text-transparent group-hover:border-[#5b96f1]/50'
@@ -64,14 +64,14 @@ export default function TransactionRow({ tx, isSelected, onSelect, onCategoryCha
       </div>
 
       {/* ── Category Area ── */}
-      <div className={`relative ${compact ? 'w-32' : 'w-44'} shrink-0 px-4`}>
+      <div className={`relative ${compact ? 'w-32' : 'w-44'} shrink-0 px-4 flex justify-end`}>
         {tx.category ? (
           <button
             onClick={(e) => { e.stopPropagation(); setPickerOpen(!pickerOpen); }}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.5px] transition-all hover:scale-105 ${tx.categoryClass} border border-white/5 shadow-sm`}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.5px] transition-all hover:scale-105 ${tx.categoryClass} border border-white/5 shadow-sm truncate max-w-full`}
           >
             <span className="text-[12px]">{tx.categoryEmoji}</span>
-            {tx.category}
+            <span className="truncate">{tx.category}</span>
           </button>
         ) : (
           <button

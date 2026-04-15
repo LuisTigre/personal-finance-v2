@@ -7,6 +7,7 @@ import Goals from './pages/Goals'
 import CashFlow from './pages/CashFlow'
 import Accounts from './pages/Accounts'
 import Categories from './pages/Categories'
+import Recurring from './pages/Recurring'
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
             <Route path="/cashflow" element={<CashFlow />} />
             <Route path="/accounts" element={<Accounts />} />
             <Route path="/categories" element={<Categories />} />
+            <Route path="/recurrings" element={<Recurring />} />
           </Routes>
         </Layout>
       </BrowserRouter>

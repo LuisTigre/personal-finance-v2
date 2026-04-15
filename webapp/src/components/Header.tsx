@@ -30,7 +30,8 @@ export default function Header() {
   const isCashFlow     = path === '/cashflow';
   const isAccounts     = path === '/accounts';
   const isCategories   = path === '/categories';
-  const isSplitPage    = isTransactions || isGoals || isAccounts || isCategories;
+  const isRecurring    = path === '/recurrings';
+  const isSplitPage    = isTransactions || isGoals || isAccounts || isCategories || isRecurring;
 
   return (
     <header className="app-header w-full flex-shrink-0 flex items-center z-50 text-white">
@@ -77,6 +78,15 @@ export default function Header() {
                   <span className="material-symbols-outlined text-[16px]">rebase_edit</span>
                   Rebalance
                 </button>
+                <button className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
+                  <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">add</span>
+                </button>
+              </div>
+            )}
+
+            {isRecurring && (
+              <div className="flex items-center gap-2">
+                <span className="text-[14px] font-bold text-white tracking-tight">Recurrings</span>
                 <button className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
                   <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">add</span>
                 </button>
@@ -169,6 +179,18 @@ export default function Header() {
                     </button>
                     <IconBtn icon="more_horiz" />
                   </div>
+                </div>
+              )}
+
+              {/* Recurring Header (Right Side) */}
+              {isRecurring && (
+                <div className="flex items-center justify-between w-full">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[14px] font-bold text-white">Bi-Weekly recurring</span>
+                  </div>
+                  <button className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
+                    <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">more_horiz</span>
+                  </button>
                 </div>
               )}
 

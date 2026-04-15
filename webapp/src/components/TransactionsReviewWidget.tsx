@@ -59,13 +59,15 @@ export default function TransactionsReviewWidget() {
             </div>
             
             <div className="flex items-center gap-6">
-              <div 
-                key={`tag-${currentPage}-${index}`} 
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.5px] border border-white/5 animate-in fade-in slide-in-from-right-4 duration-500 shadow-sm ${txTagStyles[item.t] || 'bg-white/5 text-[#486e9e]'}`}
-                style={{ animationDelay: `${index * 50}ms` }}
-              >
-                <span className="text-[12px]">{item.i}</span>
-                <span>{item.c}</span>
+              <div className="w-36 flex justify-end">
+                <div 
+                  key={`tag-${currentPage}-${index}`} 
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.5px] border border-white/5 animate-in fade-in slide-in-from-right-4 duration-500 shadow-sm ${txTagStyles[item.t] || 'bg-white/5 text-[#486e9e]'} truncate max-w-full`}
+                  style={{ animationDelay: `${index * 50}ms` }}
+                >
+                  <span className="text-[12px]">{item.i}</span>
+                  <span className="truncate">{item.c}</span>
+                </div>
               </div>
               <span className="text-[16px] font-extrabold text-white tabular-nums w-20 text-right">{item.a}</span>
             </div>
