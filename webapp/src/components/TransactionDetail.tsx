@@ -61,7 +61,7 @@ export default function TransactionDetail({ transaction }: Props) {
 
   return (
     <div className="w-full h-full flex flex-col bg-[#020914] font-manrope overflow-hidden">
-      
+
       {/* ── Top Header Bar ── */}
       <div className="flex-shrink-0 px-10 py-6 border-b border-white/[0.03] flex items-center justify-between">
         <h3 className="text-[18px] font-extrabold text-white">Regular transaction</h3>
@@ -76,7 +76,7 @@ export default function TransactionDetail({ transaction }: Props) {
 
       {/* ── Scrollable Content Area ── */}
       <div className="flex-1 overflow-y-auto no-scrollbar px-10 pt-12 pb-24 space-y-12">
-        
+
         {/* Transaction Identity Section */}
         <section className="space-y-1">
           {/* Top Row: Date | Pending */}
@@ -87,7 +87,7 @@ export default function TransactionDetail({ transaction }: Props) {
             </div>
             <span className="text-[14px] font-extrabold text-[#4e617d]">Pending</span>
           </div>
-          
+
           {/* Bottom Row: Merchant | Amount */}
           <div className="flex justify-between items-start">
             <h1 className="text-[32px] font-extrabold text-white tracking-tight leading-tight">
@@ -124,43 +124,51 @@ export default function TransactionDetail({ transaction }: Props) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3">
+          {/* Goal Interaction */}
+          <div className="flex flex-col gap-4">
             <label className="text-[12px] font-extrabold text-[#4e617d]">Goal</label>
-            <button className="w-11 h-11 rounded-full bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all group self-start">
-              <span className="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">add</span>
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/5 text-[13px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
+              >
+                <span className="material-symbols-outlined text-[18px]">add</span>
+                <span>Add Goal</span>
+              </button>
+            </div>
           </div>
         </section>
 
         <div className="h-px bg-white/[0.03]" />
 
         {/* ── Notes ── */}
-        <section className="space-y-5">
+        <div className="flex flex-col gap-4">
           <label className="text-[12px] font-extrabold text-[#4e617d]">Notes</label>
-          <textarea 
+          <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Add details about this purchase..."
             className="w-full h-24 bg-white/[0.02] border border-white/5 rounded-2xl p-4 text-[14px] font-bold text-white placeholder-white/10 focus:outline-none focus:border-[#5b96f1] transition-all resize-none shadow-inner"
           />
-        </section>
+        </div>
 
         {/* ── Tags ── */}
-        <section className="space-y-5">
+        <div className="flex flex-col gap-4">
           <label className="text-[12px] font-extrabold text-[#4e617d]">Tags</label>
           <div className="flex flex-wrap gap-3">
             {tags.map(t => (
               <span key={t} className="px-3 py-1 rounded-lg bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[11px] font-extrabold text-[#5b96f1] uppercase">{t}</span>
             ))}
-            <button 
-              onClick={() => setAddingTag(true)} 
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/5 text-[13px] font-bold text-[#486e9e] hover:text-white transition-all group"
-            >
-              <span className="material-symbols-outlined text-[18px]">sell</span>
-              <span>Add tag</span>
-            </button>
+            <div className="flex flex-col gap-4">
+              <button
+                onClick={() => setAddingTag(true)}
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/5 text-[13px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
+              >
+                <span className="material-symbols-outlined text-[18px]">sell</span>
+                <span>Add tag</span>
+              </button>
+            </div>
           </div>
-        </section>
+        </div>
 
         <div className="h-px bg-white/[0.03]" />
 
@@ -170,7 +178,7 @@ export default function TransactionDetail({ transaction }: Props) {
             <h3 className="text-[18px] font-extrabold text-white">Merchant History</h3>
             <button className="text-[13px] font-bold text-[#5b96f1] hover:text-white transition-colors">See all history</button>
           </div>
-          
+
           <div className="space-y-8">
             {similar.map(group => (
               <div key={group.month}>
@@ -187,7 +195,7 @@ export default function TransactionDetail({ transaction }: Props) {
                         <div className="w-5 h-5 rounded-md border border-[#1e293b] mr-4 flex-shrink-0 flex items-center justify-center text-transparent group-hover:border-[#5b96f1]/50 transition-all">
                           <span className="material-symbols-outlined text-[14px]">check</span>
                         </div>
-                        
+
                         {/* Name & Account */}
                         <div className="flex-1 min-w-0 flex items-center gap-3">
                           <span className="text-[14px] font-bold text-white truncate">{item.name}</span>
