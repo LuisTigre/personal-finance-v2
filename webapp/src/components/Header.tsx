@@ -141,13 +141,20 @@ export default function Header() {
                      onClick={onEditCategory}
                      className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
                    >
-                      <span className="material-symbols-outlined text-[16px]">{isCategoryEditing ? 'save' : 'edit'}</span>
+                      <span className="material-symbols-outlined text-[16px]">{isCategoryEditing ? 'save_alt' : 'edit'}</span>
                       {isCategoryEditing ? 'Save Budget' : 'Edit Budget'}
                    </button>
-                   <button className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all">
-                      <span className="material-symbols-outlined text-[16px]">info</span>
-                      Turn Off Budgeting
-                   </button>
+                   
+                   {isCategoryEditing ? (
+                     <button className="w-7 h-7 flex items-center justify-center rounded-md border border-white/10 text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all">
+                       <span className="material-symbols-outlined text-[16px]">more_horiz</span>
+                     </button>
+                   ) : (
+                     <button className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all">
+                        <span className="material-symbols-outlined text-[16px]">info</span>
+                        Turn Off Budgeting
+                     </button>
+                   )}
                 </div>
               )}
 
