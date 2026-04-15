@@ -80,21 +80,21 @@ export default function TransactionDetail({ transaction }: Props) {
         {/* Transaction Identity Section */}
         <section className="space-y-1">
           {/* Top Row: Date | Pending */}
-          <div className="flex justify-between items-center mb-6">
+          <div className="flex justify-between items-center mb-1">
             <div className="flex items-center gap-2 text-[#4e617d]">
               <span className="material-symbols-outlined text-[18px]">calendar_today</span>
               <span className="text-[14px] font-bold">{transaction.date}</span>
             </div>
-            <span className="text-[14px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Pending</span>
+            <span className="text-[14px] font-extrabold text-[#4e617d]">Pending</span>
           </div>
           
           {/* Bottom Row: Merchant | Amount */}
-          <div className="flex justify-between items-end">
-            <h1 className="text-[32px] font-extrabold text-white tracking-tight leading-none">
+          <div className="flex justify-between items-start">
+            <h1 className="text-[32px] font-extrabold text-white tracking-tight leading-tight">
               {transaction.merchant}
             </h1>
-            <div className="text-right flex items-baseline gap-1">
-              <span className="text-[18px] font-bold text-white/30 tabular-nums self-start mt-1">$</span>
+            <div className="text-right flex items-baseline gap-1 mt-1">
+              <span className="text-[18px] font-bold text-white/30 tabular-nums">$</span>
               <h2 className="text-[42px] font-extrabold text-white tracking-tighter tabular-nums leading-none">
                 {transaction.amount.replace('$', '')}
               </h2>
@@ -102,29 +102,31 @@ export default function TransactionDetail({ transaction }: Props) {
           </div>
         </section>
 
-        {/* Meta Grid: Category, Account, Goal */}
-        <section className="flex items-start gap-12 pt-12">
-          <div className="flex flex-col gap-4">
-            <label className="text-[12px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] block leading-none">Category</label>
-            <div className={`inline-flex items-center gap-2 px-4 h-11 rounded-2xl text-[11px] font-extrabold uppercase tracking-[0.5px] border border-white/5 shadow-sm ${transaction.categoryClass || 'bg-white/5 text-white'}`}>
-              <span className="text-[14px]">{transaction.categoryEmoji}</span>
-              {transaction.category || 'UNCATEGORIZED'}
+        {/* Meta Section: Category, Account then Goal below */}
+        <section className="space-y-8 pt-6">
+          <div className="grid grid-cols-2 gap-8">
+            <div className="flex flex-col gap-3">
+              <label className="text-[12px] font-extrabold text-[#4e617d]">Category</label>
+              <div className={`inline-flex self-start items-center gap-2 px-4 h-11 rounded-2xl text-[11px] font-extrabold uppercase tracking-[0.5px] border border-white/5 shadow-sm ${transaction.categoryClass || 'bg-white/5 text-white'}`}>
+                <span className="text-[14px]">{transaction.categoryEmoji}</span>
+                {transaction.category || 'UNCATEGORIZED'}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <label className="text-[12px] font-extrabold text-[#4e617d]">Account</label>
+              <button className="flex items-center gap-3 px-5 h-11 rounded-xl bg-[#1e6ecd] text-white shadow-xl hover:bg-[#2577da] transition-all whitespace-nowrap self-start">
+                <div className="w-5 h-5 rounded-full bg-white flex items-center justify-center text-[#1e6ecd]">
+                  <span className="material-symbols-outlined text-[14px] font-extrabold">stat_0</span>
+                </div>
+                <span className="text-[14px] font-bold truncate max-w-[120px]">{transaction.account}</span>
+              </button>
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4">
-            <label className="text-[12px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] block leading-none">Account</label>
-            <button className="flex items-center gap-3 px-5 h-11 rounded-2xl bg-[#1e6ecd] text-white shadow-xl hover:bg-[#2577da] transition-all whitespace-nowrap">
-              <div className="w-5 h-5 rounded-full bg-white flex items-center justify-center text-[#1e6ecd]">
-                <span className="material-symbols-outlined text-[14px] font-extrabold">stat_0</span>
-              </div>
-              <span className="text-[14px] font-bold truncate max-w-[120px]">{transaction.account}</span>
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <label className="text-[12px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] block leading-none">Goal</label>
-            <button className="w-11 h-11 rounded-full bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all group">
+          <div className="flex flex-col gap-3">
+            <label className="text-[12px] font-extrabold text-[#4e617d]">Goal</label>
+            <button className="w-11 h-11 rounded-full bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all group self-start">
               <span className="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">add</span>
             </button>
           </div>
