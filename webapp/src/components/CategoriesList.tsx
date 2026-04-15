@@ -100,18 +100,6 @@ export default function CategoriesList({
       
       {/* ── Header Area ── */}
       <div className="flex-shrink-0 px-6 pt-6 pb-2 border-b border-white/[0.03]">
-        <div className="flex items-center justify-between mb-6">
-           <h2 className="text-[20px] font-extrabold text-white">Categories</h2>
-           <div className="flex items-center gap-2">
-              <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/5 text-[11px] font-extrabold text-[#486e9e] hover:text-white transition-colors">
-                 <span className="material-symbols-outlined text-[18px]">repartition</span>
-                 Rebalance
-              </button>
-              <button className="p-2 rounded-lg bg-white/[0.03] border border-white/5 text-[#486e9e] hover:text-white transition-colors">
-                 <span className="material-symbols-outlined text-[18px]">add</span>
-              </button>
-           </div>
-        </div>
 
         <div className="flex items-center gap-4 mb-4">
            <div className="flex-1 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center px-4 gap-3 focus-within:border-[#5b96f1] transition-all group shadow-inner">
