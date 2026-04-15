@@ -23,8 +23,8 @@ export default function RecurringSummaryCard({ leftToPay, paidSoFar }: Recurring
       <div className="absolute -right-4 -top-4 w-32 h-32 bg-[#5b96f1]/5 blur-[60px] rounded-full" />
       
       <div className="space-y-1 relative z-10">
-        <h4 className="text-[28px] font-extrabold text-white tracking-tighter">{fmt(leftToPay)}</h4>
-        <p className="text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">left to pay</p>
+        <h4 className="app-text-title !text-[28px]">{fmt(leftToPay)}</h4>
+        <p className="app-text-label">left to pay</p>
       </div>
 
       <div className="relative flex items-center justify-center">
@@ -57,8 +57,8 @@ export default function RecurringSummaryCard({ leftToPay, paidSoFar }: Recurring
       </div>
 
       <div className="text-right space-y-1 relative z-10">
-        <h4 className="text-[28px] font-extrabold text-white tracking-tighter">{fmt(paidSoFar)}</h4>
-        <p className="text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">paid so far</p>
+        <h4 className="app-text-title !text-[28px]">{fmt(paidSoFar)}</h4>
+        <p className="app-text-label">paid so far</p>
       </div>
     </div>
   );

@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import AddGoalModal from '../components/AddGoalModal';
-import GoalFeed from '../components/GoalFeed';
-import GoalDetail from '../components/GoalDetail';
+import AddGoalModal from '../components/Goals/AddGoalModal';
+import GoalFeed from '../components/Goals/GoalFeed';
+import GoalDetail from '../components/Goals/GoalDetail';
 import PanelDivider from '../components/PanelDivider';
 import { useHeaderActions } from '../contexts/HeaderActionsContext';
-import type { SavedGoal } from '../components/GoalFeed';
-import type { GoalTemplate } from '../components/AddGoalModal';
+import type { SavedGoal } from '../components/Goals/GoalFeed';
+import type { GoalTemplate } from '../components/Goals/AddGoalModal';
 
 export default function Goals() {
   const [goals, setGoals] = useState<SavedGoal[]>([]);

@@ -28,42 +28,41 @@ export default function AccountTransactionFeed({ transactions }: AccountTransact
   };
 
   return (
-    <div className="px-12 pb-24 space-y-12">
+    <div className="px-8 pb-24 space-y-8">
       {groups.map((group, idx) => (
-        <div key={idx} className="space-y-6">
-          <div className="flex justify-between items-center border-b border-white/5 pb-4">
-            <h5 className="text-[15px] font-bold text-white opacity-80">{group.title}</h5>
-            {group.total && <span className="text-[14px] font-bold text-[#8a94a6] tabular-nums">{fmt(group.total)}</span>}
+        <div key={idx} className="space-y-3">
+          <div className="flex justify-between items-center px-4 border-b border-white/[0.03] pb-2 mb-2">
+            <h5 className="app-text-label !text-[#486e9e]">{group.title}</h5>
+            {group.total && <span className="app-text-data !text-[#8a94a6] tabular-nums">{fmt(group.total)}</span>}
           </div>
 
-          {/* Ungrouped Items - Flush with headers per benchmark */}
-          <div className="space-y-0.5">
+          <div className="space-y-px">
             {group.items.map(tx => (
-              <div key={tx.id} className="flex items-center gap-5 p-4 -mx-4 rounded-xl hover:bg-white/[0.03] transition-all group cursor-pointer">
+              <div key={tx.id} className="table-row-condensed gap-4">
                 {/* Checkbox */}
-                <div className="flex-shrink-0 w-5 h-5 rounded-md border-2 border-white/10 flex items-center justify-center text-transparent group-hover:border-[#5b96f1] transition-all">
-                  <span className="material-symbols-outlined text-[16px]">check</span>
+                <div className="flex-shrink-0 w-4 h-4 rounded border border-white/10 flex items-center justify-center text-transparent group-hover:border-[#5b96f1] transition-all">
+                  <span className="material-symbols-outlined text-[12px]">check</span>
                 </div>
 
                 {/* Main Content: Merchant & Badges */}
                 <div className="flex-1 flex items-center justify-between min-w-0">
-                  <span className="text-[15px] font-bold text-white group-hover:text-[#5b96f1] transition-colors truncate mr-6">
+                  <span className="table-text-primary">
                     {tx.merchant}
                   </span>
 
                   <div className="flex items-center gap-4 flex-shrink-0">
                     {/* Count Badge Slot */}
-                    <div className="w-12 flex justify-end">
+                    <div className="w-10 flex justify-end">
                       {tx.count && (
-                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/5 text-[10px] font-extrabold text-[#486e9e]">
+                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 app-text-label !text-[9px]">
                           <span className="w-1 h-1 rounded-full bg-red-400" /> {tx.count}
                         </div>
                       )}
                     </div>
 
                     {/* Category Badge Slot */}
-                    <div className="w-28 flex justify-end">
-                      <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-extrabold uppercase tracking-[0.5px] truncate max-w-full ${getCategoryStyle(tx.category)}`}>
+                    <div className="w-24 flex justify-end">
+                      <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border app-text-label !text-[9px] truncate max-w-full ${getCategoryStyle(tx.category)}`}>
                         {tx.categoryEmoji} {tx.category.length > 8 ? `${tx.category.slice(0, 7)}...` : tx.category}
                       </div>
                     </div>
@@ -71,7 +70,7 @@ export default function AccountTransactionFeed({ transactions }: AccountTransact
                 </div>
 
                 {/* Amount */}
-                <span className="flex-shrink-0 w-24 text-right text-[16px] font-bold text-white tabular-nums tracking-tight">
+                <span className="table-text-amount">
                   {fmt(tx.amount)}
                 </span>
               </div>

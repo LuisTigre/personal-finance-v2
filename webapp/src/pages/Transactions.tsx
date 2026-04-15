@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { TRANSACTIONS } from '../data/transactions';
 import type { TransactionGroup } from '../data/transactions';
-import TransactionFeed from '../components/TransactionFeed';
-import TransactionDetail from '../components/TransactionDetail';
+import TransactionFeed from '../components/Transactions/TransactionFeed';
+import TransactionDetail from '../components/Transactions/TransactionDetail';
 import PanelDivider from '../components/PanelDivider';
 
 export default function Transactions() {

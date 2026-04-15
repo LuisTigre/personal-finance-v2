@@ -33,20 +33,20 @@ export default function RecurringDetail({ data }: RecurringDetailProps) {
                 <div className="w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-[36px] shadow-lg">
                   {data.icon}
                 </div>
-                <h2 className="text-[42px] font-extrabold text-white tracking-tighter leading-none">{data.merchant}</h2>
+                <h2 className="app-text-title !text-[28px]">{data.merchant}</h2>
              </div>
           </div>
 
           <div className="text-right space-y-1">
-             <p className="text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Next payment</p>
-             <h3 className="text-[36px] font-extrabold text-white tracking-tighter tabular-nums">{fmt(data.amount)}</h3>
-             <p className="text-[14px] font-bold text-[#8a94a6]">around {data.nextPaymentDate}</p>
+             <p className="app-text-label">Next payment</p>
+             <h3 className="app-text-title !text-[32px] tabular-nums">{fmt(data.amount)}</h3>
+             <p className="app-text-data text-[#8a94a6]">around {data.nextPaymentDate}</p>
           </div>
         </div>
 
         {/* Rules Section */}
         <div className="space-y-4">
-           <h5 className="text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[2px]">Rules</h5>
+           <h5 className="app-text-label">Rules</h5>
            <div className="flex flex-wrap gap-2">
               <RuleChip label="Named" value={data.merchant} />
               <RuleChip label="from" value={`${fmt(data.rules.minAmount)} to ${fmt(data.rules.maxAmount)}`} />
@@ -66,13 +66,13 @@ export default function RecurringDetail({ data }: RecurringDetailProps) {
            {/* Key Metrics */}
            <div className="max-w-2xl space-y-8">
               <div className="flex items-center gap-2">
-                <h5 className="text-[14px] font-bold text-white tracking-tight">Key metrics</h5>
+                <h5 className="app-text-title">Key metrics</h5>
                 <span className="material-symbols-outlined text-[18px] text-[#4e617d] cursor-help">help</span>
               </div>
               
               <div className="w-full space-y-6">
                 {/* Table Header */}
-                <div className="flex justify-between items-center text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px] pr-2">
+                <div className="flex justify-between items-center app-text-label pr-2">
                   <div className="w-20 text-[#486e9e]">Year</div>
                   <div className="flex-1 text-right">Spent per year</div>
                   <div className="flex-1 text-right">Avg transaction</div>
@@ -82,13 +82,13 @@ export default function RecurringDetail({ data }: RecurringDetailProps) {
                 <div className="space-y-5">
                   {data.metrics.map(m => (
                     <div key={m.year} className="flex justify-between items-center group">
-                      <div className="w-20 text-[14px] font-bold text-[#5b96f1] group-hover:text-white transition-colors">
+                      <div className="w-20 app-text-data !text-[#5b96f1] group-hover:text-white transition-colors">
                         {m.year}
                       </div>
-                      <div className="flex-1 text-right text-[14px] font-bold text-white tabular-nums">
+                      <div className="flex-1 text-right app-text-data tabular-nums">
                         {fmt(m.spentPerYear)}
                       </div>
-                      <div className="flex-1 text-right text-[14px] font-bold text-white tabular-nums">
+                      <div className="flex-1 text-right app-text-data tabular-nums">
                         {fmt(m.avgTransaction)}
                       </div>
                     </div>
@@ -101,8 +101,8 @@ export default function RecurringDetail({ data }: RecurringDetailProps) {
         {/* Historical Transactions List */}
         <div className="space-y-6 pt-6 pb-12">
            <div className="flex items-center justify-between">
-              <h5 className="text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[2px]">Transactions</h5>
-              <button className="text-[11px] font-extrabold text-[#5b96f1] uppercase tracking-[1px] px-2 py-1 rounded hover:bg-[#5b96f1]/10 transition-all">Add</button>
+              <h5 className="app-text-label">Transactions</h5>
+              <button className="app-text-label !text-[#5b96f1] px-2 py-1 rounded hover:bg-[#5b96f1]/10 transition-all">Add</button>
            </div>
            
            <div className="space-y-0.5">

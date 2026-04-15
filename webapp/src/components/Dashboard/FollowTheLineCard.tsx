@@ -1,5 +1,5 @@
 import React from 'react';
-import type { FollowTheLineData } from '../types/dashboard';
+import type { FollowTheLineData } from '../../types/dashboard';
 
 interface FollowTheLineCardProps {
   data: FollowTheLineData;
@@ -9,8 +9,8 @@ export default function FollowTheLineCard({ data }: FollowTheLineCardProps) {
   return (
     <div className="bg-[#050b14] border border-white/[0.05] rounded-[32px] p-10 text-white flex flex-col h-full relative overflow-visible">
       {/* Title & Description */}
-      <h2 className="text-[28px] font-bold mb-3 tracking-tight">{data.title}</h2>
-      <p className="text-[15px] text-[#718096] leading-relaxed mb-12 max-w-[90%]">
+      <h2 className="app-text-title !text-[28px] mb-3">{data.title}</h2>
+      <p className="app-text-data !text-[#718096] !font-medium leading-relaxed mb-12 max-w-[90%]">
         {data.description}
       </p>
 

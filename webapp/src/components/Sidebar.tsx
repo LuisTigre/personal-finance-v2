@@ -101,18 +101,18 @@ function AccountRow({ name, balance, dot }: { name: string; balance: string; dot
     <div className="flex items-center justify-between px-3 py-[7px] hover:bg-white/[0.03] rounded-lg transition-colors cursor-pointer group">
       <div className="flex items-center gap-2.5 min-w-0">
         <span className={`w-[6px] h-[6px] rounded-full flex-shrink-0 ${DOT[dot]}`} />
-        <span className="text-[13px] font-medium text-[#8a94a6] group-hover:text-white transition-colors truncate">{name}</span>
+        <span className="app-text-data !text-[#8a94a6] group-hover:text-white transition-colors truncate">{name}</span>
       </div>
-      <span className="text-[12px] font-semibold text-[#4e617d] ml-2 flex-shrink-0">{balance}</span>
+      <span className="app-text-label !text-[#4e617d] ml-2 flex-shrink-0 font-extrabold">{balance}</span>
     </div>
   );
 }
 
 function SectionHeader({ label }: { label: string }) {
   return (
-    <button className="flex items-center gap-1.5 px-3 py-2 w-full text-left hover:text-white transition-colors">
-      <span className="text-[13px] font-semibold text-[#8a94a6]">{label}</span>
-      <svg className="w-3 h-3 text-[#4e617d]" fill="currentColor" viewBox="0 0 20 20">
+    <button className="flex items-center gap-1.5 px-3 py-2 w-full text-left hover:text-white transition-colors group">
+      <span className="app-text-label !text-[#8a94a6] group-hover:text-white">{label}</span>
+      <svg className="w-3 h-3 text-[#4e617d] group-hover:text-white" fill="currentColor" viewBox="0 0 20 20">
         <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd"/>
       </svg>
     </button>
@@ -133,7 +133,7 @@ export default function Sidebar() {
           <input
             type="text"
             placeholder="Search"
-            className="w-full bg-white/[0.03] border border-white/10 rounded-lg py-[9px] pl-9 pr-3 text-[14px] text-white placeholder-[#8a94a6] focus:outline-none focus:ring-1 focus:ring-[#5b96f1]/40 transition-all"
+            className="w-full bg-white/[0.03] border border-white/10 rounded-lg py-[9px] pl-9 pr-3 app-text-data text-white placeholder-[#8a94a6] focus:outline-none focus:ring-1 focus:ring-[#5b96f1]/40 transition-all font-medium"
           />
         </div>
       </div>
@@ -146,10 +146,10 @@ export default function Sidebar() {
             to={to}
             end={end}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-[10px] rounded-lg text-[14px] font-semibold transition-all
+              `flex items-center gap-3 px-3 py-[10px] rounded-lg app-text-title transition-all
                ${isActive
-                 ? 'bg-[#5b96f1] text-black'
-                 : 'text-[#8a94a6] hover:text-white hover:bg-white/[0.05]'
+                 ? 'bg-[#5b96f1] !text-black'
+                 : '!text-[#8a94a6] hover:text-white hover:bg-white/[0.05]'
                }`
             }
           >
@@ -162,7 +162,7 @@ export default function Sidebar() {
       {/* My Accounts Section */}
       <div className="flex-1 overflow-y-auto px-1.5">
         {/* Section Title */}
-        <p className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[0.8px] px-3 mb-2">
+        <p className="app-text-label !text-[#4e617d] px-3 mb-2">
           My Accounts
         </p>
 
@@ -183,9 +183,9 @@ export default function Sidebar() {
         </div>
 
         {/* Investment (collapsed) */}
-        <button className="flex items-center gap-1.5 px-3 py-2 w-full text-left hover:text-white transition-colors">
-          <span className="text-[13px] font-semibold text-[#8a94a6]">Investment</span>
-          <svg className="w-3 h-3 text-[#4e617d] -rotate-90" fill="currentColor" viewBox="0 0 20 20">
+        <button className="flex items-center gap-1.5 px-3 py-2 w-full text-left hover:text-white transition-colors group">
+          <span className="app-text-label !text-[#8a94a6] group-hover:text-white">Investment</span>
+          <svg className="w-3 h-3 text-[#4e617d] -rotate-90 group-hover:text-white" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd"/>
           </svg>
         </button>
@@ -193,17 +193,17 @@ export default function Sidebar() {
 
       {/* Footer */}
       <div className="flex-shrink-0 px-1.5 pt-2 pb-3 border-t border-white/[0.05] space-y-0.5">
-        <a href="#" className="flex items-center gap-3 px-3 py-[9px] rounded-lg text-[14px] font-semibold text-[#ff7e33] hover:bg-white/[0.04] transition-all">
+        <a href="#" className="flex items-center gap-3 px-3 py-[9px] rounded-lg app-text-title !text-[#ff7e33] hover:bg-white/[0.04] transition-all">
           <span className="text-[16px]">🔥</span>
           Start here
         </a>
-        <a href="#" className="flex items-center gap-3 px-3 py-[9px] rounded-lg text-[14px] font-medium text-[#8a94a6] hover:text-white hover:bg-white/[0.04] transition-all">
+        <a href="#" className="flex items-center gap-3 px-3 py-[9px] rounded-lg app-text-title transition-all !text-[#8a94a6] hover:text-white hover:bg-white/[0.04] !font-medium">
           <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
           </svg>
           Get help
         </a>
-        <a href="#" className="flex items-center gap-3 px-3 py-[9px] rounded-lg text-[14px] font-medium text-[#8a94a6] hover:text-white hover:bg-white/[0.04] transition-all">
+        <a href="#" className="flex items-center gap-3 px-3 py-[9px] rounded-lg app-text-title transition-all !text-[#8a94a6] hover:text-white hover:bg-white/[0.04] !font-medium">
           <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
             <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>

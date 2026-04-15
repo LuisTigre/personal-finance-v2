@@ -73,7 +73,7 @@ export default function TransactionRow({ tx, isSelected, onSelect, onCategoryCha
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); setPickerOpen(!pickerOpen); }}
-            className="flex items-center gap-1.5 text-[10px] font-bold text-[#2d3b4f] hover:text-[#486e9e] transition-colors"
+            className="flex items-center gap-1.5 app-text-label !text-[#2d3b4f] hover:text-[#486e9e] transition-colors"
           >
             <span className="material-symbols-outlined text-[14px]">add_circle</span>
             Add
@@ -111,7 +111,7 @@ function CategoryPicker({ onSelect, onClose }: { onSelect: (l: string, e: string
             <button 
               key={c.label} 
               onClick={() => onSelect(c.label, c.emoji, c.cls)} 
-              className={`flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-[9px] font-extrabold uppercase hover:bg-white/5 transition-all text-left ${c.cls}/10 group/item`}
+              className={`flex items-center gap-1.5 px-2.5 h-7 rounded-lg app-text-label hover:bg-white/5 transition-all text-left ${c.cls}/10 group/item`}
             >
                <span className="text-[12px] shrink-0">{c.emoji}</span>
                <span className="truncate w-full leading-none">{c.label}</span>

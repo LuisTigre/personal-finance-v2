@@ -18,15 +18,17 @@ export default function AccountListItem({ account, isSelected, onClick }: Accoun
     >
       {/* Left: Metadata */}
       <div className="flex items-center gap-4 flex-[1.5]">
-        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[18px] transition-transform group-hover:scale-110 shadow-lg overflow-hidden select-none ${isSelected ? 'bg-[#5b96f1] text-white' : 'bg-white/5 text-[#8a94a6]'}`}>
-          <span className="material-symbols-outlined pointer-events-none">{account.icon}</span>
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-transform group-hover:scale-110 shadow-lg overflow-hidden select-none ${isSelected ? 'bg-[#5b96f1] text-white' : 'bg-white/5 text-[#8a94a6]'}`}>
+          <span className={account.icon.length > 2 ? "material-symbols-outlined text-[18px] pointer-events-none" : "text-[18px] pointer-events-none"}>
+            {account.icon}
+          </span>
         </div>
         <div>
           <div className="flex items-center gap-2">
             <h4 className="table-text-primary leading-tight">{account.name}</h4>
-            <span className="table-text-secondary tabular-nums !text-[12px] opacity-70">{account.maskedNumber}</span>
+            <span className="table-text-secondary tabular-nums opacity-70">{account.maskedNumber}</span>
           </div>
-          <p className="table-text-secondary !text-[10px] opacity-50">{account.connectionAge}</p>
+          <p className="table-text-secondary opacity-50">{account.connectionAge}</p>
         </div>
       </div>
 
@@ -46,8 +48,8 @@ export default function AccountListItem({ account, isSelected, onClick }: Accoun
 
       {/* Right: Balance & Change */}
       <div className="flex items-center gap-6 justify-end flex-1">
-        <div className="bg-[#22c55e]/10 px-2 py-0.5 rounded-full text-[9px] font-extrabold text-[#22c55e] border border-[#22c55e]/10">
-          <span className="text-[7px] mr-1">●</span> {account.changePercent.toFixed(1)}%
+        <div className="bg-[#22c55e]/10 px-2 py-0.5 rounded-full app-text-label !text-[#22c55e] border border-[#22c55e]/10">
+          <span className="text-[7px] mr-1 lowercase tracking-normal font-normal">●</span> {account.changePercent.toFixed(1)}%
         </div>
         <span className="table-text-amount !w-24 text-right">
           {fmt(account.balance)}

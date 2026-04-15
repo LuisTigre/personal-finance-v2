@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { NetWorthData } from '../types/dashboard';
+import type { NetWorthData } from '../../types/dashboard';
 
 interface NetWorthCardProps {
   data: NetWorthData;
@@ -20,7 +20,7 @@ export default function NetWorthCard({ data }: NetWorthCardProps) {
       <div className="flex justify-end mb-6">
         <Link 
           to="/accounts" 
-          className="text-[11px] font-extrabold text-[#8a94a6] hover:text-white transition-colors tracking-[1px] uppercase flex items-center gap-1"
+          className="app-text-label !text-[#8a94a6] hover:text-white transition-colors flex items-center gap-1"
         >
           Accounts
           <span className="material-symbols-outlined text-[14px]">north_east</span>
@@ -83,10 +83,10 @@ export default function NetWorthCard({ data }: NetWorthCardProps) {
           <button
             key={range}
             onClick={() => setActiveRange(range)}
-            className={`text-[12px] font-bold px-3 py-1.5 rounded-full transition-all ${
+            className={`app-text-label !px-3 !py-1.5 rounded-full transition-all ${
               activeRange === range 
-                ? 'bg-white/[0.08] text-white shadow-sm shadow-white/10' 
-                : 'text-[#4e617d] hover:text-[#8a94a6]'
+                ? 'bg-white/[0.08] !text-white shadow-sm shadow-white/10' 
+                : '!text-[#4e617d] hover:!text-[#8a94a6]'
             }`}
           >
             {range}
@@ -100,14 +100,14 @@ export default function NetWorthCard({ data }: NetWorthCardProps) {
 function StatGroup({ stat, fmt }: { stat: any; fmt: (n: number) => string }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="flex items-center gap-2 text-[14px] font-semibold text-white/90">
+      <div className="flex items-center gap-2 app-text-data text-white/90">
         <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: stat.color }} />
         {stat.label}
       </div>
-      <div className="text-[24px] font-extrabold tracking-tight">
+      <div className="app-text-title !text-[24px]">
         {fmt(stat.value)}
       </div>
-      <div className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${stat.trend === 'up' ? 'bg-[#22c55e]/12 text-[#4ade80]' : 'bg-[#ef4444]/12 text-[#f87171]'}`}>
+      <div className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full app-text-label ${stat.trend === 'up' ? 'bg-[#22c55e]/12 text-[#4ade80]' : 'bg-[#ef4444]/12 text-[#f87171]'}`}>
         <span className="material-symbols-outlined text-[13px]">{stat.trend === 'up' ? 'north_east' : 'south_east'}</span>
         {stat.changePercent.toFixed(2)}%
       </div>

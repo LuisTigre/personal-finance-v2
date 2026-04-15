@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Category } from './CategoriesList';
-import type { Transaction as SharedTransaction, TransactionGroup } from '../data/transactions';
+import type { Transaction as SharedTransaction, TransactionGroup } from '../../data/transactions';
 import CategoryHistoryRow from './CategoryHistoryRow';
 
 interface LegacyTransaction {
@@ -121,8 +121,8 @@ export default function CategorySheet({
          <div className="flex justify-between items-start">
             <div className="space-y-6 flex-1 pr-12">
               <div className="flex items-center gap-6">
-                 {category ? (
-                    <div className="flex-1 flex items-center gap-6">
+                  {category && (
+                     <div className="flex-1 flex items-center gap-6">
                        <div className="relative group">
                           <button 
                             disabled={!isEditing}
@@ -150,8 +150,8 @@ export default function CategorySheet({
                           )}
                        </div>
 
-                       <div className="flex-1 min-w-0 flex items-center gap-4">
-                           {isEditing ? (
+                       {isEditing && (
+                          <div className="flex-1 min-w-0">
                              <input 
                                type="text"
                                value={edited?.label || ''}
@@ -159,20 +159,16 @@ export default function CategorySheet({
                                className="bg-transparent border-none p-0 text-[15px] font-extrabold text-white focus:ring-0 focus:outline-none w-full tracking-tighter"
                                autoFocus
                              />
-                          ) : (
-                             <h2 className="text-[17px] font-extrabold text-white tracking-tight leading-none truncate">{category.label}</h2>
-                          )}
-                       </div>
+                          </div>
+                       )}
                     </div>
-                 ) : (
-                    <h2 className="text-[17px] font-extrabold text-white tracking-tight">All Regular Categories</h2>
                  )}
               </div>
               {!category && (
                 <div className="flex flex-wrap gap-2 pt-2">
                   {categories.filter(c => c.spent > 0).slice(0, 4).map(c => (
                     <div key={c.id} className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.05] border border-white/5 text-[10px] font-extrabold text-[#486e9e] tracking-[1px] uppercase">
-                      <span>{c.emoji}</span> {c.label}
+                      <span>{c.emoji}</span>
                     </div>
                   ))}
                   <div className="px-3 py-1 rounded-full bg-white/[0.05] border border-white/5 text-[10px] font-extrabold text-[#5b96f1] tracking-[1px] uppercase">+{Math.max(0, categories.length - 4)}</div>

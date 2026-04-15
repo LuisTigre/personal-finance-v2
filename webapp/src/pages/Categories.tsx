@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import PanelDivider from '../components/PanelDivider';
-import CategoriesList, { type Category } from '../components/CategoriesList';
-import CategorySheet from '../components/CategorySheet';
+import CategoriesList, { type Category } from '../components/Categories/CategoriesList';
+import CategorySheet from '../components/Categories/CategorySheet';
 import { useHeaderActions } from '../contexts/HeaderActionsContext';
+import SectionHeader from '../components/SectionHeader';
 
 // ─── Constants & Types ────────────────────────────────────────────────────────
 
@@ -106,7 +107,8 @@ export default function Categories() {
       <PanelDivider />
 
       {/* ── RIGHT PANEL: Detail (flex-1) ── */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-[#020914]/30">
+      <div className="flex-1 flex flex-col overflow-hidden bg-[#020914]/30 pt-10">
+        
         <CategorySheet 
           category={selectedCategory}
           monthlySpend={MONTHLY_SPEND}

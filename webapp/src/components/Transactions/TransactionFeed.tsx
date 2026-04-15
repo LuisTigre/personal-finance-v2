@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import type { TransactionGroup } from '../data/transactions';
+import type { TransactionGroup } from '../../data/transactions';
 import TransactionRow from './TransactionRow';
 
 interface Props {

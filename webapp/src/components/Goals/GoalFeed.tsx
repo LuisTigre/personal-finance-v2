@@ -41,7 +41,7 @@ export default function GoalFeed({ goals, selectedId, onSelect, totalSaved, tota
               <p className="text-xl font-bold text-white">
                 ${totalSaved.toLocaleString('en-US', { minimumFractionDigits: 0 })}
               </p>
-              <p className="text-xs text-[#4e617d] mt-0.5">saved in Nov</p>
+              <p className="app-text-label !text-[#4e617d] mt-0.5">saved in Nov</p>
             </div>
 
             {/* Donut */}
@@ -67,7 +67,7 @@ export default function GoalFeed({ goals, selectedId, onSelect, totalSaved, tota
               <p className="text-xl font-bold text-white">
                 ${toGo.toLocaleString('en-US', { minimumFractionDigits: 0 })}
               </p>
-              <p className="text-xs text-[#4e617d] mt-0.5">to go in Nov</p>
+              <p className="app-text-label !text-[#4e617d] mt-0.5">to go in Nov</p>
             </div>
           </div>
         </div>
@@ -130,7 +130,7 @@ function GoalRow({ goal, isSelected, onSelect }: { goal: SavedGoal; isSelected: 
           ${goal.savedAmount.toLocaleString()}
         </p>
         {target > 0 && (
-          <p className="table-text-secondary !text-[9px]">of ${target.toLocaleString()}</p>
+          <p className="app-text-label !text-[#4e617d]">of ${target.toLocaleString()}</p>
         )}
       </div>
     </div>

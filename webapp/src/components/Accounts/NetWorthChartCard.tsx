@@ -13,24 +13,24 @@ export default function NetWorthChartCard({ data }: NetWorthChartCardProps) {
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
 
   return (
-    <div className="bg-[#050b14] border border-white/[0.05] rounded-3xl p-8 text-white relative flex flex-col items-center">
+    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-5 text-white relative flex flex-col items-center">
       {/* Settings Icon (Benchmark Detail) */}
-      <div className="absolute top-6 right-6 text-[#4e617d] hover:text-white transition-colors cursor-pointer">
-        <span className="material-symbols-outlined text-[18px]">settings</span>
+      <div className="absolute top-4 right-4 text-[#4e617d] hover:text-white transition-colors cursor-pointer">
+        <span className="material-symbols-outlined text-[16px]">settings</span>
       </div>
 
       {/* Summary Text */}
-      <div className="text-center mt-2 mb-10">
-        <p className="text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px] mb-2">Net worth</p>
-        <h2 className="text-[32px] font-extrabold tracking-tight mb-2">{fmt(data.totalNetWorth)}</h2>
-        <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-[#22c55e]/10 text-[#22c55e]`}>
-          <span className="material-symbols-outlined text-[14px]">north_east</span>
+      <div className="text-center mt-0 mb-4">
+        <p className="app-text-label !text-[#486e9e] mb-1">Net worth</p>
+        <h2 className="app-text-title !leading-tight mb-1">{fmt(data.totalNetWorth)}</h2>
+        <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full app-text-label bg-[#22c55e]/10 !text-[#22c55e]`}>
+          <span className="material-symbols-outlined text-[12px]">north_east</span>
           {data.netWorthChange.toFixed(2)}%
         </div>
       </div>
 
       {/* Chart */}
-      <div className="w-full h-40 relative mb-8">
+      <div className="w-full h-20 relative mb-4">
         <svg className="w-full h-full overflow-visible" viewBox="0 0 400 120" preserveAspectRatio="none">
           <defs>
             <linearGradient id="nwGrad" x1="0" y1="0" x2="0" y2="1">
@@ -49,15 +49,15 @@ export default function NetWorthChartCard({ data }: NetWorthChartCardProps) {
       </div>
 
       {/* Time Selector */}
-      <div className="flex gap-4">
+      <div className="flex gap-2">
         {ranges.map(range => (
           <button
             key={range}
             onClick={() => setActiveRange(range)}
-            className={`text-[12px] font-bold px-3 py-1.5 rounded-full transition-all ${
+            className={`app-text-label px-3 py-1 rounded-full transition-all ${
               activeRange === range 
                 ? 'bg-[#1e293b] text-white shadow-lg shadow-[#000]' 
-                : 'text-[#4e617d] hover:text-[#8a94a6]'
+                : '!text-[#4e617d] hover:!text-[#8a94a6]'
             }`}
           >
             {range}

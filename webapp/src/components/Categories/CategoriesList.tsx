@@ -98,7 +98,6 @@ export default function CategoriesList({
   return (
     <div className="w-full flex flex-col overflow-hidden bg-[#010810]/50 h-full">
       
-
       <div className="flex-1 overflow-y-auto no-scrollbar">
         {/* Category Summary Aggregated Block */}
         <div 
@@ -107,10 +106,10 @@ export default function CategoriesList({
         >
           <div className="bg-[#050b14]/50 border border-white/5 rounded-xl p-5 flex items-center justify-between group-hover:bg-white/[0.02] transition-colors">
             <div className="flex-1">
-               <div className="text-[28px] font-extrabold text-white mb-1 tracking-tighter leading-none">
+               <div className="app-text-title !text-[28px] mb-1">
                   ${Math.round(totalSpent).toLocaleString()}
                </div>
-               <div className="text-[12px] font-bold text-[#4a5568] lowercase">spent in Nov</div>
+               <div className="app-text-label !lowercase">spent in Nov</div>
             </div>
             
             <div className="scale-60 -mx-6 shrink-0">
@@ -118,10 +117,10 @@ export default function CategoriesList({
             </div>
 
             <div className="flex-1 text-right">
-               <div className="text-[28px] font-extrabold text-white mb-1 tracking-tighter leading-none">
+               <div className="app-text-title !text-[28px] mb-1">
                   ${Math.round(totalBudget).toLocaleString()}
                </div>
-               <div className="text-[12px] font-bold text-[#4a5568] lowercase">total budget</div>
+               <div className="app-text-label !lowercase">total budget</div>
             </div>
           </div>
         </div>
@@ -132,13 +131,13 @@ export default function CategoriesList({
           className="flex items-center px-6 py-2 border-b border-white/[0.03] sticky top-0 bg-[#010810] z-20 cursor-pointer hover:bg-white/[0.02] transition-colors"
           onClick={() => onSelect(null)}
         >
-           <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px] w-52">
+           <div className="flex items-center gap-1.5 app-text-label w-52">
              <span className="material-symbols-outlined text-[18px]">expand_more</span>
              Regular Categories
            </div>
-           <div className="w-20 text-right text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px] shrink-0">Spent</div>
-           <div className="flex-1 mx-8 text-center text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Progress</div>
-           <div className="w-20 text-right text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px] shrink-0">Budget</div>
+           <div className="w-20 text-right app-text-label shrink-0">Spent</div>
+           <div className="flex-1 mx-8 text-center app-text-label">Progress</div>
+           <div className="w-20 text-right app-text-label shrink-0">Budget</div>
         </div>
         
         <div className="pb-32">
@@ -163,9 +162,9 @@ export default function CategoriesList({
                   </span>
                   <span className="table-text-primary ml-1">{cat.label}</span>
                 </div>
-                <div className="w-20 text-right shrink-0 table-text-amount !w-20 !text-[13px]">{fmt(cat.spent)}</div>
+                <div className="w-20 text-right shrink-0 app-text-data !w-20">{fmt(cat.spent)}</div>
                 <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={cat.spent} budget={cat.budget} color={cat.color} /></div>
-                <div className="w-20 text-right shrink-0 table-text-amount !w-20 !text-[13px] !text-white/60">{fmt(cat.budget)}</div>
+                <div className="w-20 text-right shrink-0 app-text-data !w-20 !text-white/60">{fmt(cat.budget)}</div>
               </div>
            ))}
         </div>

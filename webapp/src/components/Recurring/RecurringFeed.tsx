@@ -1,4 +1,4 @@
-import { RECURRING_ITEMS, type RecurringItem } from '../data/recurrings';
+import { RECURRING_ITEMS, type RecurringItem } from '../../data/recurrings';
 import RecurringSummaryCard from './RecurringSummaryCard';
 
 interface RecurringFeedProps {

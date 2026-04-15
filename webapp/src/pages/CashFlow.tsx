@@ -75,11 +75,11 @@ function TrendBadge({ pct, vsValue, vsLabel }: { pct: number; vsValue: number; v
   const isUp = pct > 0;
   return (
     <div className="flex items-center gap-2 mt-2">
-      <div className={`flex items-center gap-1 h-6 px-2 rounded-md text-[13px] font-bold ${isUp ? 'bg-green-500/15 text-green-500' : 'bg-red-500/15 text-red-500'}`}>
+      <div className={`flex items-center gap-1 h-6 px-2 rounded-md app-text-data ${isUp ? 'bg-green-500/15 text-green-500' : 'bg-red-500/15 text-red-500'}`}>
         <span className="material-symbols-outlined text-[15px]">{isUp ? 'trending_up' : 'trending_down'}</span>
         {Math.abs(pct).toFixed(2)}%
       </div>
-      <span className="text-[13px] text-[#4e617d]">
+      <span className="app-text-data !text-[#4e617d]">
         vs <span className="text-[#22c55e] font-semibold">{fmt(vsValue)}</span> in {vsLabel}
       </span>
     </div>
@@ -108,9 +108,9 @@ export default function CashFlow() {
         <div className="bg-[#080b14] border border-[#1e293b] rounded-2xl p-6">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <p className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] mb-4">Net income</p>
-              <p className="text-[13px] font-bold text-[#8a94a6] mb-1">{displayMonth.month} {displayMonth.year}</p>
-              <h3 className={`text-[32px] font-bold ${displayMonth.netIncome >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
+              <p className="app-text-label mb-4">Net income</p>
+              <p className="app-text-data !text-[#8a94a6] mb-1">{displayMonth.month} {displayMonth.year}</p>
+              <h3 className={`app-text-title !text-[32px] ${displayMonth.netIncome >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
                 {fmt(displayMonth.netIncome)}
               </h3>
               <TrendBadge 
@@ -194,7 +194,7 @@ export default function CashFlow() {
                 />
 
                 {/* Date Label */}
-                <span className="mt-2 text-[11px] font-bold text-[#4e617d] group-hover:text-white transition-colors">
+                <span className="mt-2 app-text-label group-hover:text-white transition-colors">
                   {m.month} '{m.year % 100}
                 </span>
               </div>
@@ -209,9 +209,9 @@ export default function CashFlow() {
           <div className="bg-[#080b14] border border-[#1e293b] rounded-2xl p-6 relative overflow-visible">
             <div className="flex items-center justify-between mb-8">
               <div>
-                <p className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] mb-4">Spend</p>
-                <p className="text-[13px] font-bold text-[#8a94a6] mb-1">{displayMonth.month} {displayMonth.year}</p>
-                <h3 className="text-[32px] font-bold text-white">
+                <p className="app-text-label mb-4">Spend</p>
+                <p className="app-text-data !text-[#8a94a6] mb-1">{displayMonth.month} {displayMonth.year}</p>
+                <h3 className="app-text-title !text-[32px] text-white">
                   {fmt(displayMonth.spend)}
                 </h3>
                 <TrendBadge 
@@ -287,9 +287,9 @@ export default function CashFlow() {
           <div className="bg-[#080b14] border border-[#1e293b] rounded-2xl p-6 relative overflow-hidden">
              <div className="flex items-center justify-between mb-8">
                 <div>
-                  <p className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] mb-4">Income</p>
-                  <p className="text-[13px] font-bold text-[#8a94a6] mb-1">{displayMonth.month} {displayMonth.year}</p>
-                  <h3 className="text-[32px] font-bold text-[#22c55e]">
+                  <p className="app-text-label mb-4">Income</p>
+                  <p className="app-text-data !text-[#8a94a6] mb-1">{displayMonth.month} {displayMonth.year}</p>
+                  <h3 className="app-text-title !text-[32px] text-[#22c55e]">
                     {fmt(displayMonth.income)}
                   </h3>
                 </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import type { CategoryBudget } from '../types/dashboard';
+import type { CategoryBudget } from '../../types/dashboard';
 
 interface TopCategoriesCardProps {
   categories: CategoryBudget[];
@@ -14,10 +14,10 @@ export default function TopCategoriesCard({ categories }: TopCategoriesCardProps
     <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-8 text-white h-full flex flex-col">
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
-        <h3 className="text-[18px] font-bold">Top categories</h3>
+        <h3 className="app-text-title">Top categories</h3>
         <Link 
           to="/categories" 
-          className="text-[12px] font-extrabold text-[#8a94a6] hover:text-white transition-colors tracking-[1px] uppercase flex items-center gap-1"
+          className="app-text-label !text-[#8a94a6] hover:text-white transition-colors flex items-center gap-1"
         >
           View all
           <span className="material-symbols-outlined text-[14px]">north_east</span>
@@ -78,13 +78,13 @@ function CategoryRow({ cat, fmt }: { cat: CategoryBudget; fmt: (n: number) => st
       />
       
       {/* Name */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 min-w-0">
         <span className="text-[15px]">{cat.emoji}</span>
-        <span className="text-[15px] font-semibold text-white truncate">{cat.label}</span>
+        <span className="app-text-data text-white truncate">{cat.label}</span>
       </div>
 
       {/* Current Spend */}
-      <div className="text-right text-[15px] font-bold text-white tabular-nums">
+      <div className="text-right app-text-data text-white tabular-nums">
         {fmt(cat.spent)}
       </div>
 
@@ -94,7 +94,7 @@ function CategoryRow({ cat, fmt }: { cat: CategoryBudget; fmt: (n: number) => st
       </div>
 
       {/* Budget Total */}
-      <div className="text-right text-[15px] font-bold text-white tabular-nums">
+      <div className="text-right app-text-data text-white tabular-nums">
         {fmt(cat.budget)}
       </div>
     </div>

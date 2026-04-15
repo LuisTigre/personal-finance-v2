@@ -1,10 +1,10 @@
-import TopCategoriesCard from '../components/TopCategoriesCard';
-import NetCashFlowCard from '../components/NetCashFlowCard';
-import NetWorthCard from '../components/NetWorthCard';
-import FollowTheLineCard from '../components/FollowTheLineCard';
+import TopCategoriesCard from '../components/Dashboard/TopCategoriesCard';
+import NetCashFlowCard from '../components/Dashboard/NetCashFlowCard';
+import NetWorthCard from '../components/Dashboard/NetWorthCard';
+import FollowTheLineCard from '../components/Dashboard/FollowTheLineCard';
 import type { CategoryBudget, CashFlowData, NetWorthData, FollowTheLineData } from '../types/dashboard';
 import PanelDivider from '../components/PanelDivider';
-import TransactionsReviewWidget from '../components/TransactionsReviewWidget';
+import TransactionsReviewWidget from '../components/Transactions/TransactionsReviewWidget';
 
 // ─── Constants & Types ────────────────────────────────────────────────────────
 const TOP_CATEGORIES: CategoryBudget[] = [
@@ -79,7 +79,7 @@ function SpendingChart() {
        </svg>
        
        <div className="absolute bottom-12 right-4 bg-[#22c55e]/15 border border-[#22c55e]/30 px-3 py-1 rounded-md">
-          <span className="text-[11px] font-extrabold text-[#22c55e]">$100 under</span>
+          <span className="app-text-label !text-[#22c55e]">$100 under</span>
        </div>
     </div>
   );
@@ -108,15 +108,15 @@ export default function Dashboard() {
         <div className="grid grid-cols-12 gap-8">
            <div className="col-span-12 lg:col-span-7 bg-[#080b14] border border-[#1e293b] rounded-2xl p-8">
               <div className="flex justify-between items-center mb-10">
-                 <h3 className="text-[18px] font-extrabold text-white">Transactions to review</h3>
-                 <button className="flex items-center gap-1.5 text-[13px] font-bold text-[#8a94a6] hover:text-white transition-colors">
+                 <h3 className="app-text-title">Transactions to review</h3>
+                 <button className="flex items-center gap-1.5 app-text-data !text-[#8a94a6] hover:text-white transition-colors">
                     View all
                     <span className="material-symbols-outlined text-[18px]">chevron_right</span>
                  </button>
               </div>
               <TransactionsReviewWidget />
               <div className="mt-10 pt-6 border-t border-white/[0.03] flex justify-end">
-                 <button className="h-11 px-8 rounded-xl bg-white/[0.06] hover:bg-white/10 text-[14px] font-extrabold text-white transition-all">
+                 <button className="h-11 px-8 rounded-xl bg-white/[0.06] hover:bg-white/10 app-text-title transition-all">
                     Mark 6 as reviewed
                  </button>
               </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import PanelDivider from '../components/PanelDivider';
-import RecurringFeed from '../components/RecurringFeed';
-import RecurringDetail from '../components/RecurringDetail';
+import RecurringFeed from '../components/Recurring/RecurringFeed';
+import RecurringDetail from '../components/Recurring/RecurringDetail';
 import { MOCK_RECURRING_DETAIL, RECURRING_ITEMS } from '../data/recurrings';
 
 export default function Recurring() {

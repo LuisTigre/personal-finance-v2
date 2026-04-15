@@ -101,15 +101,8 @@ export default function Accounts() {
       
       {/* ── LEFT PANEL: Account Feed (50%) ── */}
       <div className="w-1/2 flex flex-col overflow-hidden border-r border-white/5">
-        {/* Panel Header */}
-        <div className="flex-shrink-0 px-8 py-8 flex justify-between items-center">
-          <h2 className="text-[20px] font-extrabold text-white">Accounts</h2>
-          <button className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[#5b96f1] hover:bg-[#5b96f1]/10 transition-all">
-            <span className="material-symbols-outlined text-[20px]">add</span>
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto no-scrollbar pt-2">
+        
+        <div className="flex-1 overflow-y-auto no-scrollbar pt-10">
           {/* Net Worth Summary Chart */}
           <div className="px-8 mb-12">
             <NetWorthChartCard data={SUMMARY_DATA} />
@@ -125,7 +118,7 @@ export default function Accounts() {
                 <div key={cat} className="mb-8">
                   <div className="px-8 py-3 flex items-center gap-2 group cursor-pointer">
                     <span className="material-symbols-outlined text-[18px] text-[#4e617d]">expand_more</span>
-                    <h5 className="text-[12px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px] group-hover:text-white transition-colors">
+                    <h5 className="app-text-label !text-[#486e9e] group-hover:text-white transition-colors">
                       {cat}
                     </h5>
                     <span className="material-symbols-outlined text-[16px] text-[#486e9e] opacity-0 group-hover:opacity-100 transition-opacity ml-1">visibility</span>

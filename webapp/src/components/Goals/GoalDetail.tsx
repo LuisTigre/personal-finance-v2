@@ -32,9 +32,9 @@ export default function GoalDetail({ goal }: Props) {
         <div className="flex items-center gap-4 mb-8">
           <span className="text-5xl">{goal.template.emoji}</span>
           <div>
-            <h2 className="text-[22px] font-bold text-white">{goal.template.name}</h2>
+            <h2 className="app-text-title !text-[22px]">{goal.template.name}</h2>
             {target > 0 && (
-              <p className="text-sm text-[#4e617d] mt-0.5">Goal: ${target.toLocaleString()}</p>
+              <p className="app-text-data text-[#4e617d] mt-0.5">Goal: ${target.toLocaleString()}</p>
             )}
           </div>
         </div>
@@ -100,8 +100,8 @@ export default function GoalDetail({ goal }: Props) {
 function StatRow({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <div className="flex items-center justify-between">
-      <span className="text-xs text-[#4e617d]">{label}</span>
-      <span className={`text-sm font-bold tabular-nums ${color}`}>{value}</span>
+      <span className="app-text-label">{label}</span>
+      <span className={`app-text-data tabular-nums ${color}`}>{value}</span>
     </div>
   );
 }
