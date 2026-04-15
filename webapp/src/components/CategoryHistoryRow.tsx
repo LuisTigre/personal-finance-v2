@@ -9,27 +9,27 @@ export default function CategoryHistoryRow({ tx, isSelected = false }: HistoryRo
   return (
     <div
       className={`
-        group flex items-center px-6 py-3.5 rounded-2xl mb-1 cursor-pointer transition-all duration-300 relative border-l-4
+        group flex items-center px-4 py-1 rounded-lg mb-0.5 cursor-pointer transition-all duration-300 relative border-l-2
         ${isSelected 
-          ? 'bg-[#162442] border-[#5b96f1] shadow-[0_4px_12px_rgba(0,0,0,0.3)] translate-x-1' 
-          : 'hover:bg-white/[0.025] hover:translate-x-0.5 border-transparent'
+          ? 'bg-[#162442]/80 border-[#5b96f1] shadow-[0_4px_8px_rgba(0,0,0,0.2)]' 
+          : 'hover:bg-white/[0.02] border-transparent'
         }
       `}
     >
       {/* ── Date Column (Left) ── */}
-      <div className="w-24 shrink-0 text-[14px] font-bold text-[#486e9e] transition-colors group-hover:text-white/60">
+      <div className="w-20 shrink-0 text-[11px] font-bold text-[#486e9e]/60 transition-colors group-hover:text-white/60">
         {tx.date}
       </div>
 
       {/* ── Merchant Info (Center) ── */}
       <div className="flex-1 min-w-0 mr-4">
-        <p className="text-[14px] font-bold truncate transition-colors text-white/90 group-hover:text-white">
+        <p className="text-[12px] font-bold truncate transition-colors text-white/80 group-hover:text-white">
           {tx.merchant}
         </p>
       </div>
 
       {/* ── Amount Area (Right) ── */}
-      <div className={`text-[15px] font-extrabold text-right tabular-nums w-24 shrink-0 transition-all ${tx.income ? 'text-[#22c55e]' : 'text-white'}`}>
+      <div className={`text-[12px] font-extrabold text-right tabular-nums w-24 shrink-0 transition-all ${tx.income ? 'text-[#22c55e]' : 'text-white/90'}`}>
         {tx.income ? '+' : ''}{tx.amount}
       </div>
     </div>

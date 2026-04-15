@@ -6,7 +6,7 @@ interface AccountTransactionFeedProps {
 }
 
 export default function AccountTransactionFeed({ transactions }: AccountTransactionFeedProps) {
-  const fmt = (num: number) => 
+  const fmt = (num: number) =>
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
 
   // Simple grouping for demonstration
@@ -50,7 +50,7 @@ export default function AccountTransactionFeed({ transactions }: AccountTransact
                   <span className="text-[15px] font-bold text-white group-hover:text-[#5b96f1] transition-colors truncate mr-6">
                     {tx.merchant}
                   </span>
-                  
+
                   <div className="flex items-center gap-4 flex-shrink-0">
                     {/* Count Badge Slot */}
                     <div className="w-12 flex justify-end">

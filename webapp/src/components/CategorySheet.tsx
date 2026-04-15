@@ -115,7 +115,7 @@ export default function CategorySheet({
   return (
     <div className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden no-scrollbar bg-[#020914]/30 relative">
 
-      <div className="px-8 py-8 flex flex-col gap-10">
+      <div className="px-6 py-6 flex flex-col gap-6">
          
          {/* ── IDENTITY SECTION (DYNAMIC EDIT) ── */}
          <div className="flex justify-between items-start">
@@ -156,16 +156,16 @@ export default function CategorySheet({
                                type="text"
                                value={edited?.label || ''}
                                onChange={(e) => setEdited(prev => prev ? { ...prev, label: e.target.value } : null)}
-                               className="bg-transparent border-none p-0 text-[18px] font-extrabold text-white focus:ring-0 focus:outline-none w-full tracking-tighter"
+                               className="bg-transparent border-none p-0 text-[15px] font-extrabold text-white focus:ring-0 focus:outline-none w-full tracking-tighter"
                                autoFocus
                              />
                           ) : (
-                             <h2 className="text-[22px] font-extrabold text-white tracking-tight leading-none truncate">{category.label}</h2>
+                             <h2 className="text-[17px] font-extrabold text-white tracking-tight leading-none truncate">{category.label}</h2>
                           )}
                        </div>
                     </div>
                  ) : (
-                    <h2 className="text-[22px] font-extrabold text-white tracking-tight">All Regular Categories</h2>
+                    <h2 className="text-[17px] font-extrabold text-white tracking-tight">All Regular Categories</h2>
                  )}
               </div>
               {!category && (
@@ -212,18 +212,18 @@ export default function CategorySheet({
                {/* Budget amount */}
                {isEditing ? (
                   <div className="flex items-center justify-end group">
-                    <span className="text-[18px] font-bold text-[#486e9e] mr-1 transition-colors group-focus-within:text-[#5b96f1]">$</span>
+                    <span className="text-[15px] font-bold text-[#486e9e] mr-1 transition-colors group-focus-within:text-[#5b96f1]">$</span>
                     <input 
                        type="number"
                        value={edited?.budget || 0}
                        onChange={(e) => setEdited(prev => prev ? { ...prev, budget: Number(e.target.value) } : null)}
-                       className="bg-transparent border-none p-0 text-right text-[28px] font-extrabold text-white focus:ring-0 w-28 tracking-tighter tabular-nums"
+                       className="bg-transparent border-none p-0 text-right text-[20px] font-extrabold text-white focus:ring-0 w-24 tracking-tighter tabular-nums"
                     />
                   </div>
                 ) : (
-                    <h4 className="text-[28px] font-extrabold text-white tracking-tighter leading-none">{category ? fmt(category.spent) : fmt(totalSpent)}</h4>
+                    <h4 className="text-[22px] font-extrabold text-white tracking-tighter leading-none">{category ? fmt(category.spent) : fmt(totalSpent)}</h4>
                 )}
-                <p className="text-[12px] font-bold text-[#486e9e] mt-1">{category ? `${fmt((isEditing ? (edited?.budget || 0) : category.budget) - category.spent)} left` : `$1,363.72 left`}</p>
+                <p className="text-[10px] font-bold text-[#486e9e] mt-0.5">{category ? `${fmt((isEditing ? (edited?.budget || 0) : category.budget) - category.spent)} left` : `$1,363.72 left`}</p>
             </div>
          </div>
 
@@ -231,16 +231,16 @@ export default function CategorySheet({
 
          {/* spending bar chart */}
          <div className="relative">
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex justify-between items-center mb-4">
                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#ef4444]" />
-                  <span className="text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Historical Spending Analysis</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444]" />
+                  <span className="text-[9px] font-extrabold text-[#486e9e]/80 uppercase tracking-[1px]">Historical Spending Analysis</span>
                </div>
-               <button className="flex items-center gap-1 px-3 py-1 rounded bg-white/[0.03] border border-white/5 text-[11px] font-extrabold text-[#486e9e]">
-                  Every item <span className="material-symbols-outlined text-[16px]">expand_more</span>
+               <button className="flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.03] border border-white/5 text-[9px] font-extrabold text-[#486e9e]">
+                  Every item <span className="material-symbols-outlined text-[14px]">expand_more</span>
                </button>
             </div>
-            <div className="h-52 flex flex-col justify-end relative">
+            <div className="h-40 flex flex-col justify-end relative">
               {/* The Horizontal Threshold Line (Exact Gradient) */}
               <div 
                 className="absolute top-1/2 left-0 right-0 h-px z-10" 
@@ -256,7 +256,7 @@ export default function CategorySheet({
               </div>
 
               {/* Bars Wrapper (Space-Between) */}
-              <div className="flex items-end justify-between h-36 z-0 px-1 mb-4">
+               <div className="flex items-end justify-between h-28 z-0 px-1 mb-2">
                 {monthlySpend.map((m, i) => {
                   const threshold = category ? (isEditing ? (edited?.budget || 0) : category.budget) : 200;
                   const isOver = m.spent > threshold;
@@ -266,7 +266,7 @@ export default function CategorySheet({
                   return (
                     <div key={i} className="flex flex-col items-center group relative h-full justify-end">
                        <div 
-                         className={`w-2 rounded-full transition-all duration-500 ${isOver ? 'bg-[#ff1744]' : 'bg-[#00c853]'} ${m.spent < threshold * 0.1 ? 'opacity-40' : ''}`} 
+                         className={`w-1.5 rounded-full transition-all duration-500 ${isOver ? 'bg-[#ff1744]' : 'bg-[#00c853]'} ${m.spent < threshold * 0.1 ? 'opacity-40' : ''}`} 
                          style={{ height: `${barHeight}%` }} 
                        />
                     </div>
@@ -316,39 +316,12 @@ export default function CategorySheet({
             </div>
          </section>
 
-         <div className="h-px bg-white/[0.03] my-12" />
 
          {/* Bottom Content Area */}
-         <section className="pb-20">
-            <div className="flex items-center justify-between mb-6 px-6">
-               <h4 className="text-[18px] font-extrabold text-white">Transactions</h4>
-               <button className="text-[13px] font-bold text-[#5b96f1] hover:text-white transition-colors">View all</button>
-            </div>
-
-            {/* Search & Filter Header (Inside Sheet) */}
-            <div className="flex items-center gap-4 mb-8 px-6">
-               <div className="flex-1 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center px-4 gap-3 focus-within:border-[#5b96f1] transition-all group shadow-inner">
-                  <span className="material-symbols-outlined text-[18px] text-[#486e9e] group-focus-within:text-[#5b96f1]">search</span>
-                  <input 
-                    type="text" 
-                    placeholder="Search..." 
-                    className="bg-transparent border-none p-0 flex-1 text-[13px] font-bold text-white placeholder-[#2d3b4f] focus:ring-0"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-               </div>
-               
-               <div className="flex items-center p-1 rounded-xl bg-white/[0.02] border border-white/[0.03]">
-                  {['All', 'Unreviewed', 'Income'].map((f) => (
-                    <button
-                      key={f}
-                      onClick={() => setFilter(f as any)}
-                      className={`px-3 h-8 rounded-lg text-[10px] font-extrabold uppercase tracking-[1px] transition-all ${filter === f ? 'bg-[#5b96f1] text-white shadow-lg shadow-[#5b96f1]/20' : 'text-[#486e9e] hover:text-white'}`}
-                    >
-                      {f}
-                    </button>
-                  ))}
-               </div>
+          <section className="pb-10">
+            <div className="flex items-center justify-between mb-3 px-2">
+               <h4 className="text-[14px] font-extrabold text-white">Transactions</h4>
+               <button className="text-[11px] font-bold text-[#5b96f1] hover:text-white transition-colors">View all</button>
             </div>
 
             <div className="flex-1 overflow-y-auto no-scrollbar relative">
@@ -365,8 +338,8 @@ export default function CategorySheet({
 
                 return (
                   <div key={group.dateLabel}>
-                    <div className="sticky top-0 z-20 bg-[#010810]/90 backdrop-blur-md px-6 py-4">
-                      <span className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[2px]">
+                     <div className="sticky top-0 z-20 bg-[#010810]/90 backdrop-blur-md px-2 py-2">
+                      <span className="text-[10px] font-extrabold text-[#486e9e]/60 uppercase tracking-[1.5px]">
                         {group.dateLabel}
                       </span>
                     </div>

@@ -101,8 +101,11 @@ export default function CategoriesList({
 
       <div className="flex-1 overflow-y-auto no-scrollbar">
         {/* Category Summary Aggregated Block */}
-        <div className="px-6 py-2">
-          <div className="bg-[#050b14]/50 border border-white/5 rounded-xl p-5 flex items-center justify-between">
+        <div 
+          className="px-6 py-2 cursor-pointer group"
+          onClick={() => onSelect(null)}
+        >
+          <div className="bg-[#050b14]/50 border border-white/5 rounded-xl p-5 flex items-center justify-between group-hover:bg-white/[0.02] transition-colors">
             <div className="flex-1">
                <div className="text-[28px] font-extrabold text-white mb-1 tracking-tighter leading-none">
                   ${Math.round(totalSpent).toLocaleString()}
@@ -125,7 +128,10 @@ export default function CategoriesList({
 
       {/* Regular Categories Sidebar List */}
       <div className="flex-1">
-        <div className="flex items-center px-6 py-2 border-b border-white/[0.03] sticky top-0 bg-[#010810] z-20">
+        <div 
+          className="flex items-center px-6 py-2 border-b border-white/[0.03] sticky top-0 bg-[#010810] z-20 cursor-pointer hover:bg-white/[0.02] transition-colors"
+          onClick={() => onSelect(null)}
+        >
            <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px] w-52">
              <span className="material-symbols-outlined text-[18px]">expand_more</span>
              Regular Categories
