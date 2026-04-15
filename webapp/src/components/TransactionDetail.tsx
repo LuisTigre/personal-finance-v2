@@ -134,27 +134,31 @@ export default function TransactionDetail({ transaction }: Props) {
 
         <div className="h-px bg-white/[0.03]" />
 
-        {/* ── Notes & Tags ── */}
-        <section className="flex gap-10">
-          <div className="flex-1">
-            <label className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[2px] mb-4 block">Note</label>
-            <textarea 
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Add details about this purchase..."
-              className="w-full h-24 bg-white/[0.02] border border-white/5 rounded-2xl p-4 text-[14px] font-bold text-white placeholder-white/10 focus:outline-none focus:border-[#5b96f1] transition-all resize-none shadow-inner"
-            />
-          </div>
-          <div className="w-64">
-            <label className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[2px] mb-4 block">Tags</label>
-            <div className="flex flex-wrap gap-2">
-              {tags.map(t => (
-                <span key={t} className="px-3 py-1 rounded-lg bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[11px] font-extrabold text-[#5b96f1] uppercase">{t}</span>
-              ))}
-              <button onClick={() => setAddingTag(true)} className="w-10 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all">
-                <span className="material-symbols-outlined text-[18px]">sell</span>
-              </button>
-            </div>
+        {/* ── Notes ── */}
+        <section className="space-y-5">
+          <label className="text-[12px] font-extrabold text-[#4e617d]">Notes</label>
+          <textarea 
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Add details about this purchase..."
+            className="w-full h-24 bg-white/[0.02] border border-white/5 rounded-2xl p-4 text-[14px] font-bold text-white placeholder-white/10 focus:outline-none focus:border-[#5b96f1] transition-all resize-none shadow-inner"
+          />
+        </section>
+
+        {/* ── Tags ── */}
+        <section className="space-y-5">
+          <label className="text-[12px] font-extrabold text-[#4e617d]">Tags</label>
+          <div className="flex flex-wrap gap-3">
+            {tags.map(t => (
+              <span key={t} className="px-3 py-1 rounded-lg bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[11px] font-extrabold text-[#5b96f1] uppercase">{t}</span>
+            ))}
+            <button 
+              onClick={() => setAddingTag(true)} 
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/5 text-[13px] font-bold text-[#486e9e] hover:text-white transition-all group"
+            >
+              <span className="material-symbols-outlined text-[18px]">sell</span>
+              <span>Add tag</span>
+            </button>
           </div>
         </section>
 
