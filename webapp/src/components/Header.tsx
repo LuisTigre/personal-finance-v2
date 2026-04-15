@@ -197,13 +197,21 @@ export default function Header() {
               {/* Transactions Header (Right Side tools) */}
               {isTransactions && (
                 <div className="flex items-center justify-between w-full">
-                  <div className="flex items-center gap-0.5 flex-shrink-0">
-                    <span className="text-[14px] font-bold text-white mr-3 whitespace-nowrap">
-                      Regular transaction
-                    </span>
-                    <IconBtn icon="call_split" label="Split" />
-                    <IconBtn icon="autorenew"  label="Recurring" />
-                    <IconBtn icon="more_horiz" />
+                  <span className="text-[14px] font-extrabold text-white whitespace-nowrap">
+                    Regular transaction
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 text-[12px] font-bold text-[#8a94a6] hover:text-white transition-all shadow-sm">
+                      <span className="material-symbols-outlined text-[16px]">call_split</span>
+                      <span>Split</span>
+                    </button>
+                    <button className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 text-[12px] font-bold text-[#8a94a6] hover:text-white transition-all shadow-sm">
+                      <span className="material-symbols-outlined text-[16px]">cached</span>
+                      <span>Recurring</span>
+                    </button>
+                    <button className="w-8 h-8 rounded-lg bg-[#0a1425] border border-white/5 flex items-center justify-center text-[#8a94a6] hover:text-white transition-all shadow-sm">
+                      <span className="material-symbols-outlined text-[18px]">more_horiz</span>
+                    </button>
                   </div>
                 </div>
               )}
