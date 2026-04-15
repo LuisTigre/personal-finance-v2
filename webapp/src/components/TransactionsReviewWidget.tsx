@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 const PAGES = [
   [
@@ -11,20 +11,20 @@ const PAGES = [
   [
       { id: '2-1', m: "Starbucks", c: "COFFEE", i: "☕", a: "$19.99", t: "coffee" },
       { id: '2-2', m: "Jacobin", c: "SUBSCRIPTIONS", i: "💳", a: "$29.95", t: "subs" },
-      { id: '2-3', m: "Apple TV", c: "ENTERTAINMENT", i: "🍿", a: "$12.99", t: "shops" },
-      { id: '2-4', m: "Lemonade", c: "INSURANCE", i: "☂️", a: "$73.12", t: "travel" },
+      { id: '2-3', m: "Apple TV", c: "ENTERTAINMENT", i: "🍿", a: "$12.99", t: "subs" },
+      { id: '2-4', m: "Lemonade", c: "INSURANCE", i: "☂️", a: "$73.12", t: "health" },
       { id: '2-5', m: "Lyft", c: "TRAVEL", i: "🚙", a: "$21.35", t: "car" }
   ]
 ];
 
-const tagStyles: Record<string, string> = {
-  health: "text-cat-health bg-cat-health/15",
-  groceries: "text-cat-groceries bg-cat-groceries/15",
-  subs: "text-cat-subs bg-cat-subs/15",
-  shops: "text-cat-shops bg-cat-shops/15",
-  car: "text-cat-car bg-cat-car/15",
-  travel: "text-cat-travel bg-cat-travel/15",
-  coffee: "text-cat-coffee bg-cat-coffee/15",
+const txTagStyles: Record<string, string> = {
+  health: "bg-cat-health/15 text-cat-health",
+  groceries: "bg-cat-groceries/15 text-cat-groceries",
+  subs: "bg-cat-subs/15 text-cat-subs",
+  shops: "bg-cat-shops/15 text-cat-shops",
+  car: "bg-cat-car/15 text-cat-car",
+  travel: "bg-cat-travel/15 text-cat-travel",
+  coffee: "bg-cat-coffee/15 text-cat-coffee",
 };
 
 export default function TransactionsReviewWidget() {
@@ -40,51 +40,37 @@ export default function TransactionsReviewWidget() {
   const data = PAGES[currentPage];
 
   return (
-    <div 
-      className="card-bg rounded-2xl p-6 relative flex flex-col h-full font-manrope" 
-      style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden', willChange: 'transform' }}
-    >
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-lg font-medium text-text-main m-0">Transactions to review</h2>
-        <div className="text-sm text-text-dimmed hover:text-text-main flex items-center transition-colors cursor-pointer">
-          View all <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-        </div>
-      </div>
-      
-      <div className="text-xs font-bold text-text-dimmed opacity-70 uppercase tracking-widest mb-3">
-        TODAY
+    <div className="flex flex-col gap-1.5 font-manrope">
+      <div className="text-[10px] font-extrabold text-[#486e9e] opacity-70 uppercase tracking-[2px] mb-4">
+        Today
       </div>
 
-      <div className="flex flex-col gap-1 flex-1">
+      <div className="flex flex-col gap-1">
         {data.map((item, index) => (
-          <div key={`${item.id}-row`} className="flex items-center py-3 px-4 hover:bg-slate-800/50 rounded-xl transition-all cursor-pointer group -mx-4">
-            <div className="flex-1 flex items-center">
-              <div className="w-8 h-8 rounded bg-slate-800 flex items-center justify-center mr-3 text-xs text-text-dimmed font-bold">
-                {item.id.startsWith('1') ? 'R' : 'S'}
+          <div 
+            key={`${item.id}-row`} 
+            className="group flex items-center px-5 py-4 rounded-2xl bg-white/[0.02] border border-transparent hover:bg-white/[0.04] hover:border-white/5 transition-all cursor-pointer"
+          >
+            <div className="flex-1 flex items-center min-w-0 pr-4">
+              <div className="w-9 h-9 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center mr-4 text-[14px] font-bold text-white/50 group-hover:text-white transition-all">
+                {item.m.charAt(0)}
               </div>
-              <span className="text-sm font-medium text-text-main">{item.m}</span>
+              <span className="text-[15px] font-bold text-white truncate">{item.m}</span>
             </div>
             
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center gap-6">
               <div 
                 key={`tag-${currentPage}-${index}`} 
-                className={`slide-in category-tag border flex items-center opacity-0 ${tagStyles[item.t] || 'bg-slate-900/30 text-text-dimmed border-slate-800'}`}
-                style={{ animationDelay: `${index * 0.04}s` }}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.5px] border border-white/5 animate-in fade-in slide-in-from-right-4 duration-500 shadow-sm ${txTagStyles[item.t] || 'bg-white/5 text-[#486e9e]'}`}
+                style={{ animationDelay: `${index * 50}ms` }}
               >
-                <span className="mr-1.5">{item.i}</span>
+                <span className="text-[12px]">{item.i}</span>
                 <span>{item.c}</span>
               </div>
-              <span className="text-sm font-semibold text-text-main">{item.a}</span>
+              <span className="text-[16px] font-extrabold text-white tabular-nums w-20 text-right">{item.a}</span>
             </div>
           </div>
         ))}
-      </div>
-      
-      <div className="mt-8 flex justify-center">
-        <button className="bg-slate-900 hover:bg-slate-800 text-text-main text-sm font-semibold py-2 px-6 rounded-lg border border-slate-700 flex items-center transition-all">
-          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-          Mark all as reviewed
-        </button>
       </div>
     </div>
   );

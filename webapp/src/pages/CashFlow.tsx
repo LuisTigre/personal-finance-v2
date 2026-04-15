@@ -138,6 +138,37 @@ export default function CashFlow() {
               <div className="border-t border-white/[0.03] w-full" />
             </div>
 
+            {/* SVG Trend Line */}
+            <svg 
+              className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
+              viewBox="0 0 1000 200"
+              preserveAspectRatio="none"
+            >
+              <path
+                d={DATA.map((m, i) => {
+                  const x = (i / (DATA.length - 1)) * 1000;
+                  // Map net income to a 200px height. 100 is the $0 baseline.
+                  const y = 140 - (m.prevYearNet / 250); 
+                  return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
+                }).join(' ')}
+                fill="none"
+                stroke="rgba(255,255,255,0.4)"
+                strokeWidth="2"
+                strokeDasharray="6 6"
+              />
+              {/* Nodes on the line for more detail */}
+              {DATA.map((m, i) => (
+                <circle 
+                  key={i} 
+                  cx={(i / (DATA.length - 1)) * 1000} 
+                  cy={140 - (m.prevYearNet / 250)} 
+                  r="3" 
+                  fill="white" 
+                  className="opacity-40" 
+                />
+              ))}
+            </svg>
+
             {/* Bars */}
             {DATA.map((m, i) => (
               <div 
@@ -157,8 +188,8 @@ export default function CashFlow() {
                   `}
                   style={{
                     height: `${Math.max(2, Math.min(60, Math.abs(m.netIncome) / 100))}px`,
-                    marginBottom: m.netIncome >= 0 ? '41px' : 'auto',
-                    marginTop: m.netIncome < 0 ? '41px' : 'auto',
+                    marginBottom: m.netIncome >= 0 ? '60px' : 'auto', // Aligned to visual baseline
+                    marginTop: m.netIncome < 0 ? '60px' : 'auto',
                   }}
                 />
 
@@ -166,9 +197,6 @@ export default function CashFlow() {
                 <span className="mt-2 text-[11px] font-bold text-[#4e617d] group-hover:text-white transition-colors">
                   {m.month} '{m.year % 100}
                 </span>
-
-                {/* Line Path (Conceptual DASHED line from benchmark) */}
-                <div className="absolute inset-0 pointer-events-none opacity-20 border-b-2 border-dashed border-white/40 translate-y-[-41px]" />
               </div>
             ))}
           </div>
@@ -198,18 +226,38 @@ export default function CashFlow() {
               </button>
             </div>
 
-            {/* Stacked Chart (Mock) */}
-            <div className="h-32 flex items-end justify-between px-2 relative">
+            {/* Stacked Chart */}
+            <div className="h-40 flex items-end justify-between px-2 relative">
+               
+               {/* SVG Trend Line for Spend */}
+               <svg 
+                  className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
+                  viewBox="0 0 1000 200"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d={DATA.map((m, i) => {
+                      const x = (i / (DATA.length - 1)) * 1000;
+                      const y = 160 - (m.prevYearSpend / 100); 
+                      return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
+                    }).join(' ')}
+                    fill="none"
+                    stroke="rgba(255,255,255,0.2)"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 4"
+                  />
+               </svg>
+
                {DATA.map((m) => (
                  <div key={m.month} className="group flex-1 flex flex-col items-center relative">
                    <div className="flex flex-col-reverse w-4 gap-0.5 z-10">
                       {m.spendBreakdown.map((b, bi) => (
-                        <div key={bi} className="rounded-sm" style={{ height: `${b.amount / 100}px`, backgroundColor: b.color }} />
+                        <div key={bi} className="rounded-sm" style={{ height: `${b.amount / 50}px`, backgroundColor: b.color }} />
                       ))}
                    </div>
                    <span className="mt-2 text-[10px] font-bold text-[#4e617d]">{m.month}</span>
 
-                   {/* HOVER TOOLTIP (THE "DEEPER LOOK") */}
+                   {/* HOVER TOOLTIP */}
                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-all scale-95 group-hover:scale-100 origin-bottom">
                       <div className="bg-[#0a1425] border border-[#1e293b] rounded-xl shadow-2xl p-4 w-56">
                          <div className="flex justify-between items-center pb-2 mb-2 border-b border-white/10">
@@ -235,8 +283,8 @@ export default function CashFlow() {
             </div>
           </div>
 
-          {/* Income Card (Mock) */}
-          <div className="bg-[#080b14] border border-[#1e293b] rounded-2xl p-6">
+          {/* Income Card */}
+          <div className="bg-[#080b14] border border-[#1e293b] rounded-2xl p-6 relative overflow-hidden">
              <div className="flex items-center justify-between mb-8">
                 <div>
                   <p className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] mb-4">Income</p>
@@ -250,10 +298,31 @@ export default function CashFlow() {
                   <span className="material-symbols-outlined text-[16px]">north_east</span>
                 </button>
              </div>
-             <div className="h-32 flex items-end justify-between px-2">
+             
+             <div className="h-40 flex items-end justify-between px-2 relative">
+                {/* SVG Trend Line for Income */}
+                <svg 
+                  className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
+                  viewBox="0 0 1000 200"
+                  preserveAspectRatio="none"
+                >
+                    <path
+                      d={DATA.map((m, i) => {
+                        const x = (i / (DATA.length - 1)) * 1000;
+                        const y = 160 - (m.income / 50); 
+                        return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
+                      }).join(' ')}
+                      fill="none"
+                      stroke="#22c55e"
+                      strokeWidth="1.5"
+                      strokeDasharray="4 4"
+                      className="opacity-20"
+                    />
+                </svg>
+
                 {DATA.map(m => (
                   <div key={m.month} className="flex-1 flex flex-col items-center">
-                    <div className="w-2.5 bg-blue-500 rounded-t-sm" style={{ height: `${m.income / 150}px` }} />
+                    <div className="w-2.5 bg-blue-500 rounded-t-sm" style={{ height: `${m.income / 50}px` }} />
                     <span className="mt-2 text-[10px] font-bold text-[#4e617d]">{m.month}</span>
                   </div>
                 ))}

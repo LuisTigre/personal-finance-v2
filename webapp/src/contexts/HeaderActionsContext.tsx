@@ -3,23 +3,40 @@ import { createContext, useContext, useState, useCallback } from 'react';
 interface HeaderActions {
   onAddGoal?: () => void;
   setOnAddGoal: (fn: (() => void) | undefined) => void;
+  onEditCategory?: () => void;
+  setOnEditCategory: (fn: (() => void) | undefined) => void;
+  isCategoryEditing: boolean;
+  setIsCategoryEditing: (v: boolean) => void;
 }
 
 const HeaderActionsContext = createContext<HeaderActions>({
   onAddGoal: undefined,
   setOnAddGoal: () => {},
+  onEditCategory: undefined,
+  setOnEditCategory: () => {},
+  isCategoryEditing: false,
+  setIsCategoryEditing: () => {},
 });
 
 export function HeaderActionsProvider({ children }: { children: React.ReactNode }) {
   const [onAddGoal, setOnAddGoalRaw] = useState<(() => void) | undefined>(undefined);
+  const [onEditCategory, setOnEditCategoryRaw] = useState<(() => void) | undefined>(undefined);
+  const [isCategoryEditing, setIsCategoryEditing] = useState(false);
 
   const setOnAddGoal = useCallback((fn: (() => void) | undefined) => {
-    // Wrap in a function to prevent useState treating it as an updater
     setOnAddGoalRaw(fn ? () => fn : undefined);
   }, []);
 
+  const setOnEditCategory = useCallback((fn: (() => void) | undefined) => {
+    setOnEditCategoryRaw(fn ? () => fn : undefined);
+  }, []);
+
   return (
-    <HeaderActionsContext.Provider value={{ onAddGoal, setOnAddGoal }}>
+    <HeaderActionsContext.Provider value={{ 
+      onAddGoal, setOnAddGoal,
+      onEditCategory, setOnEditCategory,
+      isCategoryEditing, setIsCategoryEditing
+    }}>
       {children}
     </HeaderActionsContext.Provider>
   );

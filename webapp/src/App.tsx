@@ -5,6 +5,8 @@ import Dashboard from './pages/Dashboard'
 import Transactions from './pages/Transactions'
 import Goals from './pages/Goals'
 import CashFlow from './pages/CashFlow'
+import Accounts from './pages/Accounts'
+import Categories from './pages/Categories'
 
 function App() {
   return (
@@ -16,6 +18,8 @@ function App() {
             <Route path="/transactions" element={<Transactions />} />
             <Route path="/goals" element={<Goals />} />
             <Route path="/cashflow" element={<CashFlow />} />
+            <Route path="/accounts" element={<Accounts />} />
+            <Route path="/categories" element={<Categories />} />
           </Routes>
         </Layout>
       </BrowserRouter>

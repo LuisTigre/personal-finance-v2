@@ -7,8 +7,6 @@ import PanelDivider from '../components/PanelDivider';
 
 export default function Transactions() {
   const [selectedId, setSelectedId] = useState<string>('1');
-
-  // Lift groups into state so category changes propagate to both panels
   const [groups, setGroups] = useState<TransactionGroup[]>(TRANSACTIONS);
 
   const allTransactions = groups.flatMap((g) => g.items);
@@ -31,21 +29,21 @@ export default function Transactions() {
   }
 
   return (
-    <div className="flex flex-1 overflow-hidden font-manrope">
-      {/* Left panel — 50% */}
+    <div className="flex flex-1 overflow-hidden font-manrope bg-[#010810]">
+      {/* ── LEFT PANEL: Feed (50%) ── */}
       <div className="w-1/2 flex flex-col overflow-hidden">
         <TransactionFeed
           groups={groups}
           selectedId={selectedId}
           onSelect={setSelectedId}
-          onCategoryChange={(id, cat, emoji, cls) => handleCategoryChange(id, cat, emoji, cls)}
+          onCategoryChange={handleCategoryChange}
         />
       </div>
 
       <PanelDivider />
 
-      {/* Right panel — 50% */}
-      <div className="w-1/2 flex flex-col overflow-hidden">
+      {/* ── RIGHT PANEL: Detail (flex-1) ── */}
+      <div className="flex-1 flex flex-col overflow-hidden bg-[#020914]/30">
         <TransactionDetail
           transaction={selectedTransaction}
         />

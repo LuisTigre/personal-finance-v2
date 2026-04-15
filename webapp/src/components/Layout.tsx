@@ -12,7 +12,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <Header />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
-        <main className={`flex-1 overflow-hidden flex flex-col text-slate-200 ${isTransactions || location.pathname === '/goals' || location.pathname === '/cashflow' ? '' : 'overflow-y-auto p-8'}`}>
+        <main className="flex-1 overflow-hidden flex flex-col text-slate-200">
           {children}
         </main>
       </div>

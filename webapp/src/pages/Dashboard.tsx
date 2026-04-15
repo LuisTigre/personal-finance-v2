@@ -1,225 +1,204 @@
-import { useEffect, useRef } from 'react';
+import PanelDivider from '../components/PanelDivider';
 import TransactionsReviewWidget from '../components/TransactionsReviewWidget';
 
-export default function Dashboard() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+// ─── Constants & Types ────────────────────────────────────────────────────────
+const TOP_CATEGORIES = [
+  { label: 'Food & Drink', spent: 368, budget: 500, emoji: '🍕', color: '#f97316' },
+  { label: 'Restaurants', spent: 84, budget: 200, emoji: '🍔', color: '#22c55e' },
+  { label: 'Groceries', spent: 263, budget: 250, emoji: '🥑', color: '#ef4444' },
+  { label: 'Coffee', spent: 21, budget: 50, emoji: '☕', color: '#22c55e' },
+  { label: 'Necessities', spent: 645, budget: 1000, emoji: '🏠', color: '#f97316' },
+];
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+function fmt(num: number) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
+}
 
-    function drawChart() {
-      if (!canvas || !ctx) return;
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * devicePixelRatio;
-      canvas.height = rect.height * devicePixelRatio;
-      ctx.scale(devicePixelRatio, devicePixelRatio);
+// ─── Sub-components ───────────────────────────────────────────────────────────
 
-      const width = rect.width;
-      const height = rect.height;
-
-      // Draw dashed reference line
-      ctx.beginPath();
-      ctx.setLineDash([5, 5]);
-      ctx.moveTo(0, height * 0.7);
-      ctx.lineTo(width, height * 0.4);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Draw actual spending path
-      const points = [
-        [0, 0.85], [0.15, 0.8], [0.2, 0.7], [0.3, 0.82], [0.35, 0.72],
-        [0.45, 0.75], [0.55, 0.65], [0.65, 0.8], [0.75, 0.6], [0.8, 0.65],
-        [0.9, 0.4], [1, 0.42]
-      ];
-
-      ctx.beginPath();
-      ctx.moveTo(0, points[0][1] * height);
-
-      // Gradient for line
-      const gradient = ctx.createLinearGradient(0, 0, width, 0);
-      gradient.addColorStop(0, '#f97316'); // Orange
-      gradient.addColorStop(0.3, '#f97316');
-      gradient.addColorStop(0.6, '#22c55e'); // Green
-      gradient.addColorStop(1, '#22c55e');
-
-      for (let i = 1; i < points.length; i++) {
-        const x = points[i][0] * width;
-        const y = points[i][1] * height;
-        ctx.lineTo(x, y);
-      }
-
-      ctx.strokeStyle = gradient;
-      ctx.lineWidth = 3;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.stroke();
-
-      // Draw end point
-      const lastX = points[points.length - 1][0] * width;
-      const lastY = points[points.length - 1][1] * height;
-      ctx.beginPath();
-      ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#22c55e';
-      ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
-    drawChart();
-    window.addEventListener('resize', drawChart);
-    return () => window.removeEventListener('resize', drawChart);
-  }, []);
-
+function SpendingChart() {
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="grid grid-cols-12 gap-6">
-        
-        {/* BEGIN: MonthlySpendingCard */}
-        <div className="col-span-12 lg:col-span-7 card-bg rounded-2xl p-6 relative overflow-hidden font-manrope">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-medium text-text-main">Monthly spending</h2>
-            <a className="text-sm text-text-dimmed hover:text-text-main flex items-center transition-colors" href="#">
-              Transactions <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-            </a>
-          </div>
-          <div className="text-center mt-4">
-            <div className="text-4xl font-bold text-text-main">$1,000 spent</div>
-            <div className="text-sm text-text-dimmed">$500 spent last month</div>
-          </div>
-          {/* Line Chart Simulation */}
-          <div className="mt-8 h-48 relative" data-purpose="spending-chart">
-            <canvas ref={canvasRef} className="w-full h-full" id="spendingChart"></canvas>
-            <div className="absolute bottom-16 right-4 bg-green-900/40 text-green-400 text-xs font-bold py-1 px-3 rounded-md border border-green-800">
-              $100 under
-            </div>
-          </div>
-        </div>
-
-        {/* BEGIN: NetWorthCard */}
-        <div className="col-span-12 lg:col-span-5 card-bg rounded-2xl p-6 font-manrope">
-          <div className="flex justify-between items-center mb-8">
-            <h2 className="text-lg font-medium text-text-main">Net worth</h2>
-            <a className="text-sm text-text-dimmed hover:text-text-main flex items-center transition-colors" href="#">
-              Accounts <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-            </a>
-          </div>
-          <div className="grid grid-cols-2 gap-8 mb-10">
-            <div>
-              <div className="flex items-center text-xs text-text-dimmed font-medium mb-1 uppercase tracking-wider">
-                <span className="w-2 h-2 rounded-full bg-blue-500 mr-2"></span> Assets
-              </div>
-              <div className="text-3xl font-bold text-text-main">$100,000</div>
-              <div className="mt-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-900/30 text-green-400">
-                <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" clipRule="evenodd" d="M5.293 9.707a1 1 0 010-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 01-1.414 1.414L11 7.414V15a1 1 0 11-2 0V7.414L6.707 9.707a1 1 0 01-1.414 0z"></path></svg>
-                32%
-              </div>
-            </div>
-            <div>
-              <div className="flex items-center text-xs text-text-dimmed font-medium mb-1 uppercase tracking-wider">
-                <span className="w-2 h-2 rounded-full bg-orange-400 mr-2"></span> Debts
-              </div>
-              <div className="text-3xl font-bold text-text-main">$5,000</div>
-              <div className="mt-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-900/30 text-red-400">
-                <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" clipRule="evenodd" d="M14.707 10.293a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L9 12.586V5a1 1 0 012 0v7.586l2.293-2.293a1 1 0 011.414 0z"></path></svg>
-                16%
-              </div>
-            </div>
-          </div>
-          <div className="space-y-6">
-            <div className="relative pt-1">
-              <div className="overflow-hidden h-2 mb-4 text-xs flex rounded bg-[#1e293b]">
-                <div className="shadow-none flex flex-col text-center whitespace-nowrap text-text-main justify-center bg-blue-500" style={{ width: '100%' }}></div>
-                <div className="absolute -right-1 top-0 w-2 h-2 rounded-full border-2 border-white bg-blue-500"></div>
-              </div>
-            </div>
-            <div className="relative pt-1">
-              <div className="overflow-hidden h-2 mb-4 text-xs flex rounded bg-[#1e293b]">
-                <div className="shadow-none flex flex-col text-center whitespace-nowrap text-text-main justify-center bg-orange-500" style={{ width: '100%' }}></div>
-                <div className="absolute -right-1 top-0 w-2 h-2 rounded-full border-2 border-white bg-orange-500"></div>
-              </div>
-            </div>
-          </div>
-          {/* Time Selector */}
-          <div className="mt-12 flex justify-center space-x-6 text-xs font-medium text-text-dimmed">
-            <button className="hover:text-text-main transition-colors">1W</button>
-            <button className="hover:text-text-main transition-colors">1M</button>
-            <button className="hover:text-text-main transition-colors">3M</button>
-            <button className="px-2 py-1 bg-slate-800 rounded text-text-main">YTD</button>
-            <button className="hover:text-text-main transition-colors">1Y</button>
-            <button className="hover:text-text-main transition-colors">ALL</button>
-          </div>
-        </div>
-
-        {/* BEGIN: TransactionsReview */}
-        <div className="col-span-12 lg:col-span-7 flex flex-col h-full">
-           <TransactionsReviewWidget />
-        </div>
-
-        {/* BEGIN: TopCategories */}
-        <div className="col-span-12 lg:col-span-5 flex flex-col font-manrope space-y-6">
-          <div className="card-bg rounded-2xl p-6 flex-1">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-lg font-medium text-text-main">Top categories</h2>
-              <a className="text-sm text-text-dimmed hover:text-text-main flex items-center transition-colors" href="#">
-                Categories <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-              </a>
-            </div>
-            <div className="space-y-4">
-              
-              {/* Food & Drink */}
-              <div className="flex flex-col">
-                <div className="flex justify-between items-center text-sm mb-2">
-                  <div className="flex items-center">
-                    <button className="mr-2 text-text-dimmed"><svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"></path></svg></button>
-                    <span className="w-5 h-5 flex items-center justify-center rounded bg-purple-600/20 text-purple-400 text-[10px] mr-2">2</span>
-                    <span className="text-text-dimmed">Food &amp; Drink</span>
-                    <span className="ml-4 font-semibold text-text-main">$368</span>
-                  </div>
-                  <span className="text-text-dimmed">$500</span>
-                </div>
-                <div className="w-full bg-slate-800 rounded-full h-2">
-                  <div className="bg-orange-500 h-2 rounded-full" style={{ width: '73.6%' }}></div>
-                </div>
-              </div>
-
-              {/* Necessities */}
-              <div className="flex flex-col">
-                <div className="flex justify-between items-center text-sm mb-2">
-                  <div className="flex items-center">
-                    <button className="mr-2 text-green-500"><svg className="w-3 h-3 -rotate-90" fill="currentColor" viewBox="0 0 20 20"><path d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"></path></svg></button>
-                    <span className="w-5 h-5 flex items-center justify-center rounded bg-green-600/20 text-green-400 text-[10px] mr-2">5</span>
-                    <span className="text-text-dimmed">Necessities</span>
-                    <span className="ml-4 font-semibold text-text-main">$645</span>
-                  </div>
-                  <span className="text-text-dimmed">$1,000</span>
-                </div>
-                <div className="w-full bg-slate-800 rounded-full h-2 relative">
-                  <div className="bg-orange-500/50 border border-orange-500/80 h-2 rounded-full" style={{ width: '64.5%' }}></div>
-                  <div className="absolute top-0 right-0 h-2 w-px bg-slate-500"></div>
-                </div>
-              </div>
-            </div>
-          </div>
+    <div className="relative h-48 w-full mt-8">
+       <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+          {/* Reference Dashed Line */}
+          <path d="M 0 70 L 100 40" stroke="white" strokeWidth="1" strokeDasharray="5 5" strokeOpacity="0.1" fill="none" />
           
-          {/* Next two weeks card */}
-          <div className="card-bg rounded-2xl p-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-lg font-medium text-text-main m-0">Next two weeks</h2>
-              <a className="text-sm text-text-dimmed hover:text-text-main flex items-center transition-colors" href="#">
-                Recurrings <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-              </a>
-            </div>
-          </div>
+          {/* Main Spending Line - Multi-color Path Simulation */}
+          <path 
+            d="M 0 85 L 15 80 L 20 70 L 30 82 L 35 72 L 45 75 L 55 65 L 65 80 L 75 60 L 80 65 L 90 40 L 98 42" 
+            fill="none" 
+            stroke="#22c55e" 
+            strokeWidth="3" 
+            strokeLinecap="round" 
+            strokeLinejoin="round"
+          />
+          {/* Terminal node */}
+          <circle cx="98" cy="42" r="2.5" fill="#22c55e" stroke="white" strokeWidth="1.5" />
+       </svg>
+       
+       <div className="absolute bottom-12 right-4 bg-[#22c55e]/15 border border-[#22c55e]/30 px-3 py-1 rounded-md">
+          <span className="text-[11px] font-extrabold text-[#22c55e]">$100 under</span>
+       </div>
+    </div>
+  );
+}
+
+function CategoryRow({ cat }: { cat: typeof TOP_CATEGORIES[0] }) {
+  const pct = Math.min(100, (cat.spent / cat.budget) * 100);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-3">
+          <div className="w-5 h-5 flex items-center justify-center rounded bg-white/[0.03] text-[12px]">{cat.emoji}</div>
+          <span className="text-[13px] font-bold text-white/50">{cat.label}</span>
+          <span className="text-[13px] font-extrabold text-white ml-2">{fmt(cat.spent)}</span>
         </div>
-        
+        <span className="text-[13px] font-bold text-white/30">{fmt(cat.budget)}</span>
+      </div>
+      <div className="h-2 bg-white/[0.03] rounded-full overflow-hidden">
+        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, backgroundColor: cat.color }} />
       </div>
     </div>
   );
 }
+
+export default function Dashboard() {
+  return (
+    <div className="flex-1 overflow-y-auto px-10 py-10 bg-[#010810] font-manrope">
+      <div className="max-w-[1400px] mx-auto space-y-8">
+        
+        {/* TOP ROW: Spending & Net Worth */}
+        <div className="grid grid-cols-12 gap-8">
+          
+          {/* Monthly Spending */}
+          <div className="col-span-12 lg:col-span-7 bg-[#080b14] border border-[#1e293b] rounded-2xl p-8">
+            <div className="flex justify-between items-center mb-10">
+               <h3 className="text-[18px] font-extrabold text-white">Monthly spending</h3>
+               <button className="flex items-center gap-1.5 text-[13px] font-bold text-[#8a94a6] hover:text-white transition-colors">
+                  Transactions
+                  <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+               </button>
+            </div>
+            
+            <div className="text-center">
+               <div className="text-[36px] font-extrabold text-white tracking-tight">$1,000 spent</div>
+               <div className="text-[14px] font-bold text-[#4e617d] mt-1">$500 spent last month</div>
+            </div>
+
+            <SpendingChart />
+          </div>
+
+          {/* Net Worth */}
+          <div className="col-span-12 lg:col-span-5 bg-[#080b14] border border-[#1e293b] rounded-2xl p-8 flex flex-col">
+            <div className="flex justify-between items-center mb-10">
+               <h3 className="text-[18px] font-extrabold text-white">Net worth</h3>
+               <button className="flex items-center gap-1.5 text-[13px] font-bold text-[#8a94a6] hover:text-white transition-colors">
+                  Accounts
+                  <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+               </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-8 mb-12">
+               <div>
+                  <div className="flex items-center gap-2 mb-2">
+                     <span className="w-2 h-2 rounded-full bg-[#007aff]" />
+                     <span className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Assets</span>
+                  </div>
+                  <div className="text-[32px] font-extrabold text-white tracking-tight">$100,000</div>
+                  <div className="inline-flex items-center gap-1 mt-2 px-2 py-0.5 rounded-full bg-[#22c55e]/10 text-[11px] font-extrabold text-[#22c55e]">
+                     <span className="material-symbols-outlined text-[14px]">north</span>
+                     32%
+                  </div>
+               </div>
+               <div>
+                  <div className="flex items-center gap-2 mb-2">
+                     <span className="w-2 h-2 rounded-full bg-[#f97316]" />
+                     <span className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Debts</span>
+                  </div>
+                  <div className="text-[32px] font-extrabold text-white tracking-tight">$5,000</div>
+                  <div className="inline-flex items-center gap-1 mt-2 px-2 py-0.5 rounded-full bg-[#ef4444]/10 text-[11px] font-extrabold text-[#ef4444]">
+                     <span className="material-symbols-outlined text-[14px]">south</span>
+                     16%
+                  </div>
+               </div>
+            </div>
+
+            <div className="space-y-8 flex-1">
+               <div className="relative">
+                  <div className="h-2.5 bg-white/[0.03] rounded-full overflow-hidden">
+                     <div className="h-full bg-[#007aff] rounded-full w-full" />
+                  </div>
+                  <div className="absolute right-[-4px] top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 border-white bg-[#007aff] shadow-lg shadow-[#007aff]/30" />
+               </div>
+               <div className="relative">
+                  <div className="h-2.5 bg-white/[0.03] rounded-full overflow-hidden">
+                     <div className="h-full bg-[#f97316] rounded-full w-full" />
+                  </div>
+                  <div className="absolute right-[-4px] top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 border-white bg-[#f97316] shadow-lg shadow-[#f97316]/30" />
+               </div>
+            </div>
+
+            <div className="mt-auto flex justify-center gap-6 pt-10 border-t border-white/[0.03]">
+               {['1W', '1M', '3M', 'YTD', '1Y', 'ALL'].map(t => (
+                 <button 
+                  key={t}
+                  className={`text-[11px] font-extrabold tracking-[1px] px-3 py-1.5 rounded-lg transition-all ${t === 'YTD' ? 'bg-[#1e293b] text-white' : 'text-[#4e617d] hover:text-white'}`}
+                 >
+                   {t}
+                 </button>
+               ))}
+            </div>
+          </div>
+        </div>
+
+        {/* MIDDLE ROW: Reviews & Categories */}
+        <div className="grid grid-cols-12 gap-8">
+           <div className="col-span-12 lg:col-span-7 bg-[#080b14] border border-[#1e293b] rounded-2xl p-8">
+              <div className="flex justify-between items-center mb-10">
+                 <h3 className="text-[18px] font-extrabold text-white">Transactions to review</h3>
+                 <button className="flex items-center gap-1.5 text-[13px] font-bold text-[#8a94a6] hover:text-white transition-colors">
+                    View all
+                    <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                 </button>
+              </div>
+              <TransactionsReviewWidget />
+              <div className="mt-10 pt-6 border-t border-white/[0.03] flex justify-end">
+                 <button className="h-11 px-8 rounded-xl bg-white/[0.06] hover:bg-white/10 text-[14px] font-extrabold text-white transition-all">
+                    Mark 6 as reviewed
+                 </button>
+              </div>
+           </div>
+
+           <div className="col-span-12 lg:col-span-5 flex flex-col gap-8">
+              <div className="bg-[#080b14] border border-[#1e293b] rounded-2xl p-8 flex-1">
+                 <div className="flex justify-between items-center mb-10">
+                    <h3 className="text-[18px] font-extrabold text-white">Top categories</h3>
+                    <button className="flex items-center gap-1.5 text-[13px] font-bold text-[#8a94a6] hover:text-white transition-colors">
+                       Categories
+                       <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                    </button>
+                 </div>
+                 <div className="space-y-6">
+                    {TOP_CATEGORIES.map(cat => (
+                       <CategoryRow key={cat.label} cat={cat} />
+                    ))}
+                 </div>
+              </div>
+
+              <div className="bg-[#080b14] border border-[#1e293b] rounded-2xl p-8 h-[160px]">
+                 <div className="flex justify-between items-center">
+                    <h3 className="text-[18px] font-extrabold text-white">Next two weeks</h3>
+                    <button className="flex items-center gap-1.5 text-[13px] font-bold text-[#8a94a6] hover:text-white transition-colors">
+                       Recurrings
+                       <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                    </button>
+                 </div>
+              </div>
+           </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+

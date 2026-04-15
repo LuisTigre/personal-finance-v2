@@ -22,13 +22,15 @@ function VDivider() {
 
 export default function Header() {
   const location = useLocation();
-  const { onAddGoal } = useHeaderActions();
+  const { onAddGoal, onEditCategory, isCategoryEditing } = useHeaderActions();
 
   const path = location.pathname;
   const isTransactions = path === '/transactions';
   const isGoals        = path === '/goals';
   const isCashFlow     = path === '/cashflow';
-  const isSplitPage    = isTransactions || isGoals;
+  const isAccounts     = path === '/accounts';
+  const isCategories   = path === '/categories';
+  const isSplitPage    = isTransactions || isGoals || isAccounts || isCategories;
 
   return (
     <header className="app-header w-full flex-shrink-0 flex items-center z-50 text-white">
@@ -50,11 +52,7 @@ export default function Header() {
           <div className={`${isSplitPage ? 'w-1/2' : 'flex-1'} flex items-center px-5`}>
             
             {/* Dashboard Title */}
-            {!isTransactions && !isGoals && !isCashFlow && (
-              <h1 className="text-[14px] font-bold font-manrope tracking-tight text-[#324A69] m-0">
-                Dashboard
-              </h1>
-            )}
+
 
             {/* Cash Flow Header */}
             {isCashFlow && (
@@ -68,6 +66,30 @@ export default function Header() {
                 <div className="bg-[#1e293b]/30 rounded-lg px-3 py-1 text-[12px] font-bold cursor-pointer hover:bg-[#1e293b]/50 transition-colors">
                   Previous period
                 </div>
+              </div>
+            )}
+
+            {/* Categories Header (Left Side) */}
+            {isCategories && (
+              <div className="flex items-center gap-2">
+                <span className="text-[14px] font-bold text-white tracking-tight">Categories</span>
+                <button className="flex items-center gap-1.5 h-7 px-3 rounded-md bg-white/[0.06] hover:bg-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white transition-all">
+                  <span className="material-symbols-outlined text-[16px]">rebase_edit</span>
+                  Rebalance
+                </button>
+                <button className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
+                  <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">add</span>
+                </button>
+              </div>
+            )}
+
+            {/* Accounts Header (Left Side) */}
+            {isAccounts && (
+              <div className="flex items-center gap-2">
+                <span className="text-[14px] font-bold text-white tracking-tight">Accounts</span>
+                <button className="w-5 h-5 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
+                  <span className="material-symbols-outlined text-[14px] text-[#8a94a6]">add</span>
+                </button>
               </div>
             )}
 
@@ -112,6 +134,37 @@ export default function Header() {
           {/* RIGHT BUCKET (flex-1) */}
           {isSplitPage && (
             <div className="flex-1 flex items-center px-5">
+              {/* Categories Header (Right Side) */}
+              {isCategories && (
+                <div className="flex items-center justify-end w-full gap-2">
+                   <button 
+                     onClick={onEditCategory}
+                     className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
+                   >
+                      <span className="material-symbols-outlined text-[16px]">{isCategoryEditing ? 'save' : 'edit'}</span>
+                      {isCategoryEditing ? 'Save Budget' : 'Edit Budget'}
+                   </button>
+                   <button className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all">
+                      <span className="material-symbols-outlined text-[16px]">info</span>
+                      Turn Off Budgeting
+                   </button>
+                </div>
+              )}
+
+              {/* Accounts Header (Right Side) */}
+              {isAccounts && (
+                <div className="flex items-center justify-between w-full">
+                  <span className="text-[14px] font-bold text-white">Credit Card</span>
+                  <div className="flex items-center gap-1.5">
+                    <button className="flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all">
+                      <span className="material-symbols-outlined text-[16px]">settings</span>
+                      Manage connection
+                    </button>
+                    <IconBtn icon="more_horiz" />
+                  </div>
+                </div>
+              )}
+
               {/* Transactions Header (Right Side tools) */}
               {isTransactions && (
                 <div className="flex items-center justify-between w-full">
