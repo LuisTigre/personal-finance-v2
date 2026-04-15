@@ -41,24 +41,14 @@ const SIMILAR: Record<string, SimilarGroup[]> = {
   ],
 };
 
-function fmt(num: number) {
-  return new Intl.NumberFormat('en-US', { 
-    style: 'currency', 
-    currency: 'USD', 
-    maximumFractionDigits: (num % 1 === 0 ? 0 : 2) 
-  }).format(num);
-}
-
-// ─── Main Component ───────────────────────────────────────────────────────────
 export default function TransactionDetail({ transaction }: Props) {
   const [note, setNote] = useState('');
   const [tags, setTags] = useState<string[]>([]);
-  const [newTag, setNewTag] = useState('');
   const [addingTag, setAddingTag] = useState(false);
 
   if (!transaction) {
     return (
-      <div className="w-full h-full flex items-center justify-center text-[#486e9e] font-manrope">
+      <div className="w-full h-full flex items-center justify-center text-[#486e9e] font-manrope bg-[#020914]/30">
         <div className="text-center opacity-40">
           <span className="material-symbols-outlined text-[64px] block mb-4">analytics</span>
           <p className="text-[14px] font-bold tracking-tight uppercase tracking-[1px]">Select a transaction to deep-dive</p>
@@ -70,140 +60,175 @@ export default function TransactionDetail({ transaction }: Props) {
   const similar = SIMILAR[transaction.merchant] ?? [];
 
   return (
-    <div className="w-full h-full flex flex-col overflow-y-auto no-scrollbar font-manrope">
+    <div className="w-full h-full flex flex-col bg-[#020914] font-manrope overflow-hidden">
       
-      {/* ── Header Area ── */}
-      <div className="px-10 pt-10 pb-12 flex flex-col gap-10">
-         <div className="flex justify-between items-start">
-            <div className="flex items-center gap-6">
-               <div className="w-16 h-16 rounded-2xl bg-[#0a1425] border border-white/10 flex items-center justify-center text-[24px] font-extrabold text-[#5b96f1] shadow-2xl">
-                  {transaction.merchant.charAt(0)}
-               </div>
-               <div>
-                  <h2 className="text-[32px] font-extrabold text-white tracking-tighter leading-none mb-3">{transaction.merchant}</h2>
-                  <div className="flex items-center gap-2">
-                     <span className="text-[12px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">{transaction.date}</span>
-                     <span className="w-1 h-1 rounded-full bg-white/10" />
-                     <span className="px-2 py-0.5 rounded-md bg-white/[0.03] border border-white/5 text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[0.5px]">Verified</span>
-                  </div>
-               </div>
-            </div>
-            
-            <div className="text-right">
-               <div className={`text-[38px] font-extrabold tracking-tighter leading-none mb-2 ${transaction.income ? 'text-[#22c55e]' : 'text-white'}`}>
-                  {transaction.income ? '+' : ''}{transaction.amount}
-               </div>
-               <p className="text-[13px] font-bold text-[#8a94a6]">Processed on SoFi Checking</p>
-            </div>
-         </div>
-
-         <div className="h-px bg-white/[0.03]" />
-
-         {/* ── Metadata Grid ── */}
-         <section className="grid grid-cols-3 gap-8">
-            <MetaItem label="Category" icon="pie_chart">
-               {transaction.category ? (
-                  <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-[0.5px] ${transaction.categoryClass} border border-white/5`}>
-                     <span>{transaction.categoryEmoji}</span> {transaction.category}
-                  </div>
-               ) : (
-                  <span className="text-[13px] font-bold text-[#486e9e]">Uncategorized</span>
-               )}
-            </MetaItem>
-            
-            <MetaItem label="Account" icon="account_balance">
-               <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/5 text-[11px] font-extrabold uppercase tracking-[0.5px] text-white">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#5b96f1]" /> {transaction.account || 'Checking'}
-               </div>
-            </MetaItem>
-
-            <MetaItem label="Goal" icon="flag">
-               <button className="w-10 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all">
-                  <span className="material-symbols-outlined text-[18px]">add</span>
-               </button>
-            </MetaItem>
-         </section>
-
-         <div className="h-px bg-white/[0.03]" />
-
-         {/* ── Note & Tags ── */}
-         <div className="flex gap-10">
-            <div className="flex-1">
-               <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[2px] mb-4 block">Note</label>
-               <textarea 
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Add details about this purchase..."
-                  className="w-full h-24 bg-[#0a1425]/50 border border-white/5 rounded-2xl p-4 text-[14px] font-bold text-white placeholder-white/10 focus:outline-none focus:border-[#5b96f1] transition-all resize-none"
-               />
-            </div>
-            <div className="w-64">
-               <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[2px] mb-4 block">Tags</label>
-               <div className="flex flex-wrap gap-2">
-                  {tags.map(t => (
-                     <span key={t} className="px-3 py-1 rounded-lg bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[11px] font-extrabold text-[#5b96f1] uppercase">{t}</span>
-                  ))}
-                  <button onClick={() => setAddingTag(true)} className="w-8 h-8 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all">
-                     <span className="material-symbols-outlined text-[16px]">sell</span>
-                  </button>
-               </div>
-            </div>
-         </div>
-
-         <div className="h-px bg-white/[0.03]" />
-
-         {/* ── Detailed History ── */}
-         <section className="pb-10">
-            <div className="flex items-center justify-between mb-8">
-               <h3 className="text-[18px] font-extrabold text-white">Merchant History</h3>
-               <button className="text-[13px] font-bold text-[#5b96f1] hover:text-white transition-colors">See all history</button>
-            </div>
-            
-            <div className="space-y-8">
-               {similar.map(group => (
-                  <div key={group.month}>
-                     <div className="flex items-center justify-between mb-4 border-b border-white/[0.03] pb-2">
-                        <span className="text-[12px] font-extrabold text-white uppercase tracking-[1px]">{group.month}</span>
-                        <span className="text-[11px] font-extrabold text-[#486e9e]">{group.total} total</span>
-                     </div>
-                     <div className="space-y-2">
-                        {group.items.map((item, i) => (
-                           <div key={i} className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-white/[0.03] transition-all cursor-pointer group">
-                              <div className="flex items-center gap-4">
-                                 <div className="w-1.5 h-1.5 rounded-full bg-white/10 group-hover:bg-[#5b96f1] transition-all" />
-                                 <div>
-                                    <p className="text-[14px] font-bold text-white">{item.day}</p>
-                                    <p className="text-[12px] font-bold text-[#486e9e]">{item.account || 'Checking'}</p>
-                                 </div>
-                              </div>
-                              <span className="text-[14px] font-extrabold text-white tabular-nums">{item.amount}</span>
-                           </div>
-                        ))}
-                     </div>
-                  </div>
-               ))}
-               {similar.length === 0 && (
-                  <div className="py-12 text-center rounded-3xl border-2 border-dashed border-white/5 opacity-40">
-                     <p className="text-[13px] font-bold text-[#486e9e]">No other history for this merchant</p>
-                  </div>
-               )}
-            </div>
-         </section>
+      {/* ── Top Header Bar ── */}
+      <div className="flex-shrink-0 px-10 py-6 border-b border-white/[0.03] flex items-center justify-between">
+        <h3 className="text-[18px] font-extrabold text-white">Regular transaction</h3>
+        <div className="flex items-center gap-2">
+          <HeaderButton label="Split" />
+          <HeaderButton icon="sync" label="Recurring" />
+          <button className="w-10 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all">
+            <span className="material-symbols-outlined text-[20px]">more_horiz</span>
+          </button>
+        </div>
       </div>
+
+      {/* ── Scrollable Content Area ── */}
+      <div className="flex-1 overflow-y-auto no-scrollbar px-10 pt-12 pb-24 space-y-12">
+        
+        {/* Transaction Identity Section */}
+        <section className="space-y-1">
+          {/* Top Row: Date | Pending */}
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center gap-2 text-[#4e617d]">
+              <span className="material-symbols-outlined text-[18px]">calendar_today</span>
+              <span className="text-[14px] font-bold">{transaction.date}</span>
+            </div>
+            <span className="text-[14px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Pending</span>
+          </div>
+          
+          {/* Bottom Row: Merchant | Amount */}
+          <div className="flex justify-between items-end">
+            <h1 className="text-[32px] font-extrabold text-white tracking-tight leading-none">
+              {transaction.merchant}
+            </h1>
+            <div className="text-right flex items-baseline gap-1">
+              <span className="text-[18px] font-bold text-white/30 tabular-nums self-start mt-1">$</span>
+              <h2 className="text-[42px] font-extrabold text-white tracking-tighter tabular-nums leading-none">
+                {transaction.amount.replace('$', '')}
+              </h2>
+            </div>
+          </div>
+        </section>
+
+        {/* Meta Grid: Category, Account, Goal */}
+        <section className="flex items-start gap-12 pt-12">
+          <div className="flex flex-col gap-4">
+            <label className="text-[12px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] block leading-none">Category</label>
+            <div className={`inline-flex items-center gap-2 px-4 h-11 rounded-2xl text-[11px] font-extrabold uppercase tracking-[0.5px] border border-white/5 shadow-sm ${transaction.categoryClass || 'bg-white/5 text-white'}`}>
+              <span className="text-[14px]">{transaction.categoryEmoji}</span>
+              {transaction.category || 'UNCATEGORIZED'}
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-4">
+            <label className="text-[12px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] block leading-none">Account</label>
+            <button className="flex items-center gap-3 px-5 h-11 rounded-2xl bg-[#1e6ecd] text-white shadow-xl hover:bg-[#2577da] transition-all whitespace-nowrap">
+              <div className="w-5 h-5 rounded-full bg-white flex items-center justify-center text-[#1e6ecd]">
+                <span className="material-symbols-outlined text-[14px] font-extrabold">stat_0</span>
+              </div>
+              <span className="text-[14px] font-bold truncate max-w-[120px]">{transaction.account}</span>
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <label className="text-[12px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] block leading-none">Goal</label>
+            <button className="w-11 h-11 rounded-full bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all group">
+              <span className="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">add</span>
+            </button>
+          </div>
+        </section>
+
+        <div className="h-px bg-white/[0.03]" />
+
+        {/* ── Notes & Tags ── */}
+        <section className="flex gap-10">
+          <div className="flex-1">
+            <label className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[2px] mb-4 block">Note</label>
+            <textarea 
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Add details about this purchase..."
+              className="w-full h-24 bg-white/[0.02] border border-white/5 rounded-2xl p-4 text-[14px] font-bold text-white placeholder-white/10 focus:outline-none focus:border-[#5b96f1] transition-all resize-none shadow-inner"
+            />
+          </div>
+          <div className="w-64">
+            <label className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[2px] mb-4 block">Tags</label>
+            <div className="flex flex-wrap gap-2">
+              {tags.map(t => (
+                <span key={t} className="px-3 py-1 rounded-lg bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[11px] font-extrabold text-[#5b96f1] uppercase">{t}</span>
+              ))}
+              <button onClick={() => setAddingTag(true)} className="w-10 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all">
+                <span className="material-symbols-outlined text-[18px]">sell</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <div className="h-px bg-white/[0.03]" />
+
+        {/* ── Merchant History ── */}
+        <section className="pb-10">
+          <div className="flex items-center justify-between mb-8">
+            <h3 className="text-[18px] font-extrabold text-white">Merchant History</h3>
+            <button className="text-[13px] font-bold text-[#5b96f1] hover:text-white transition-colors">See all history</button>
+          </div>
+          
+          <div className="space-y-8">
+            {similar.map(group => (
+              <div key={group.month}>
+                <div className="flex items-center justify-between mb-6 border-b border-white/[0.05] pb-3">
+                  <span className="text-[13px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">{group.month}</span>
+                  <span className="text-[18px] font-extrabold text-white tabular-nums">{group.total.replace('(', '').replace(')', '')}</span>
+                </div>
+                <div className="space-y-6">
+                  {group.items.map((item, i) => (
+                    <div key={i}>
+                      <span className="text-[10px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px] mb-2 block ml-1">{item.day}</span>
+                      <div className="flex items-center px-4 py-3 rounded-xl hover:bg-white/[0.03] transition-all cursor-pointer group border-l-4 border-transparent hover:border-[#5b96f1]/30">
+                        {/* Checkbox */}
+                        <div className="w-5 h-5 rounded-md border border-[#1e293b] mr-4 flex-shrink-0 flex items-center justify-center text-transparent group-hover:border-[#5b96f1]/50 transition-all">
+                          <span className="material-symbols-outlined text-[14px]">check</span>
+                        </div>
+                        
+                        {/* Name & Account */}
+                        <div className="flex-1 min-w-0 flex items-center gap-3">
+                          <span className="text-[14px] font-bold text-white truncate">{item.name}</span>
+                          {item.account && (
+                            <>
+                              <div className="w-[1px] h-3 bg-white/10" />
+                              <span className="text-[12px] font-bold text-[#486e9e] truncate">{item.account}</span>
+                            </>
+                          )}
+                        </div>
+
+                        {/* Category Tag */}
+                        <div className="w-32 shrink-0 px-4 flex justify-end">
+                          {item.category && (
+                            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-[0.5px] ${item.categoryClass} border border-white/5`}>
+                              <span className="text-[12px]">{item.categoryEmoji}</span>
+                              <span className="truncate">{item.category}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Amount */}
+                        <span className="text-[14px] font-extrabold text-white tabular-nums w-20 text-right">{item.amount}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {similar.length === 0 && (
+              <div className="py-12 text-center rounded-3xl border-2 border-dashed border-white/5 opacity-40">
+                <p className="text-[13px] font-bold text-[#486e9e]">No other history for this merchant</p>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+
     </div>
   );
 }
 
-function MetaItem({ label, icon, children }: { label: string; icon: string; children: React.ReactNode }) {
-   return (
-      <div className="space-y-3">
-         <div className="flex items-center gap-1.5 opacity-40">
-            <span className="material-symbols-outlined text-[16px]">{icon}</span>
-            <span className="text-[10px] font-extrabold uppercase tracking-[1.5px]">{label}</span>
-         </div>
-         <div className="flex items-center">
-            {children}
-         </div>
-      </div>
-   );
+function HeaderButton({ icon, label }: { icon?: string; label: string }) {
+  return (
+    <button className="flex items-center gap-2 px-4 h-10 rounded-xl bg-white/[0.03] border border-white/5 text-[13px] font-bold text-[#8a94a6] hover:text-white transition-all">
+      {icon && <span className="material-symbols-outlined text-[18px]">{icon}</span>}
+      {label}
+    </button>
+  );
 }
