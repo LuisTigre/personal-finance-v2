@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+@theme {
+  /* Core brand colors */
+  --color-main-bg: var(--bg-main);
+  --color-card-bg: var(--bg-card);
+  --color-hud-border: var(--border-hud);
+  --color-text-main: var(--text-main);
+  --color-text-dimmed: var(--text-muted);
+  --color-brand-blue: var(--brand-blue);
+
+  /* Category indicator colors */
+  --color-cat-health: var(--c-health);
+  --color-cat-groceries: var(--c-groceries);
+  --color-cat-subs: var(--c-subs);
+  --color-cat-shops: var(--c-shops);
+  --color-cat-car: var(--c-car);
+  --color-cat-travel: var(--c-travel);
+  --color-cat-coffee: var(--c-coffee);
+  --color-cat-food: var(--c-food);
+  --color-cat-donations: var(--c-donations);
+  --color-cat-gas: var(--c-gas);
+}
+
+:root {
+  /* Global Dashboard Backgrounds */
+  --bg-main: #080b14;
+  --bg-card: #0a101d;
+  /* Unified slightly darker card background from benchmark */
+  --border-hud: #1e293b;
+
+  /* Global Text */
+  --text-main: #ffffff;
+  /* Explicitly standardizing text-main to pure white */
+  --text-muted: #8a94a6;
+  --brand-blue: #4F88D7;
+
+  /* Category Tag Colors */
+  --c-health: #eab308;
+  --c-groceries: #22c55e;
+  --c-subs: #3eb4e4;
+  --c-shops: #f87171;
+  --c-car: #ef4444;
+  --c-travel: #a855f7;
+  --c-coffee: #c2994d;
+  --c-food: #f97316;
+  --c-donations: #f472b6;
+  --c-gas: #5ac8fa;
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-main);
+    background-color: var(--bg-main);
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+  }
+
+  .font-manrope {
+    font-family: 'Manrope', sans-serif;
+  }
+}
+
+@layer utilities {
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0f172a;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+
+  .sidebar-item-active {
+    background-color: #3b82f6;
+    color: var(--text-main);
+  }
+
+  .card-bg {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-hud);
+  }
+
+  .text-dimmed {
+    color: var(--text-muted);
+  }
+
+  .category-tag {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .progress-bar {
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--border-hud);
+  }
+
+  .app-header {
+    background-color: var(--bg-main);
+    border-bottom: 1px solid var(--border-hud);
+    height: 56px;
+  }
+
+  @keyframes tagSlideIn {
+      0% { opacity: 0; transform: translateX(12px); }
+      100% { opacity: 1; transform: translateX(0); }
+  }
+
+  .slide-in {
+      animation: tagSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /*
+   * Tailwind v4 safelist — keep all dynamic category classes alive.
+   * bg-cat-health/15 text-cat-health
+   * bg-cat-groceries/15 text-cat-groceries
+   * bg-cat-subs/15 text-cat-subs
+   * bg-cat-shops/15 text-cat-shops
+   * bg-cat-car/15 text-cat-car
+   * bg-cat-travel/15 text-cat-travel
+   * bg-cat-coffee/15 text-cat-coffee
+   * bg-cat-food/15 text-cat-food
+   * bg-cat-donations/15 text-cat-donations
+   * bg-cat-gas/15 text-cat-gas
+   */
+}
