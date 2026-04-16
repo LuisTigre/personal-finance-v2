@@ -126,8 +126,10 @@ export default function Dashboard() {
               {/* Top Categories Card */}
               <TopCategoriesCard categories={TOP_CATEGORIES} />
 
-              {/* Net Cash Flow Card */}
-              <NetCashFlowCard data={CASH_FLOW_DATA} />
+              {/* Net Cash Flow Card (High-Fidelity Build) */}
+              <div className="h-[480px]">
+                <NetCashFlowCard />
+              </div>
            </div>
         </div>
 
