@@ -61,26 +61,26 @@ function fmt(num: number) {
 function SpendingChart() {
   return (
     <div className="relative h-48 w-full mt-8">
-       <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-          {/* Reference Dashed Line */}
-          <path d="M 0 70 L 100 40" stroke="white" strokeWidth="1" strokeDasharray="5 5" strokeOpacity="0.1" fill="none" />
-          
-          {/* Main Spending Line - Multi-color Path Simulation */}
-          <path 
-            d="M 0 85 L 15 80 L 20 70 L 30 82 L 35 72 L 45 75 L 55 65 L 65 80 L 75 60 L 80 65 L 90 40 L 98 42" 
-            fill="none" 
-            stroke="#22c55e" 
-            strokeWidth="3" 
-            strokeLinecap="round" 
-            strokeLinejoin="round"
-          />
-          {/* Terminal node */}
-          <circle cx="98" cy="42" r="2.5" fill="#22c55e" stroke="white" strokeWidth="1.5" />
-       </svg>
-       
-       <div className="absolute bottom-12 right-4 bg-[#22c55e]/15 border border-[#22c55e]/30 px-3 py-1 rounded-md">
-          <span className="app-text-label !text-[#22c55e]">$100 under</span>
-       </div>
+      <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {/* Reference Dashed Line */}
+        <path d="M 0 70 L 100 40" stroke="white" strokeWidth="1" strokeDasharray="5 5" strokeOpacity="0.1" fill="none" />
+
+        {/* Main Spending Line - Multi-color Path Simulation */}
+        <path
+          d="M 0 85 L 15 80 L 20 70 L 30 82 L 35 72 L 45 75 L 55 65 L 65 80 L 75 60 L 80 65 L 90 40 L 98 42"
+          fill="none"
+          stroke="#22c55e"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Terminal node */}
+        <circle cx="98" cy="42" r="2.5" fill="#22c55e" stroke="white" strokeWidth="1.5" />
+      </svg>
+
+      <div className="absolute bottom-12 right-4 bg-[#22c55e]/15 border border-[#22c55e]/30 px-3 py-1 rounded-md">
+        <span className="app-text-label !text-[#22c55e]">$100 under</span>
+      </div>
     </div>
   );
 }
@@ -89,10 +89,10 @@ export default function Dashboard() {
   return (
     <div className="flex-1 overflow-y-auto px-10 py-10 bg-[#010810] font-manrope">
       <div className="max-w-[1400px] mx-auto space-y-8">
-        
+
         {/* TOP ROW: Spending & Net Worth */}
         <div className="grid grid-cols-12 gap-8">
-          
+
           {/* Monthly Spending (Follow the Line) */}
           <div className="col-span-12 lg:col-span-7 h-[360px]">
             <FollowTheLineCard data={FOLLOW_THE_LINE_DATA} />
@@ -106,31 +106,31 @@ export default function Dashboard() {
 
         {/* MIDDLE ROW: Reviews & Categories */}
         <div className="grid grid-cols-12 gap-8">
-           <div className="col-span-12 lg:col-span-7 bg-[#080b14] border border-[#1e293b] rounded-2xl p-8">
-              <div className="flex justify-between items-center mb-10">
-                 <h3 className="app-text-title">Transactions to review</h3>
-                 <button className="flex items-center gap-1.5 app-text-data !text-[#8a94a6] hover:text-white transition-colors">
-                    View all
-                    <span className="material-symbols-outlined text-[18px]">chevron_right</span>
-                 </button>
-              </div>
-              <TransactionsReviewWidget />
-              <div className="mt-10 pt-6 border-t border-white/[0.03] flex justify-end">
-                 <button className="h-11 px-8 rounded-xl bg-white/[0.06] hover:bg-white/10 app-text-title transition-all">
-                    Mark 6 as reviewed
-                 </button>
-              </div>
-           </div>
+          <div className="col-span-12 lg:col-span-7 bg-[#080b14] border border-[#1e293b] rounded-2xl p-8">
+            <div className="flex justify-between items-center mb-10">
+              <h3 className="app-text-title">Transactions to review</h3>
+              <button className="flex items-center gap-1.5 app-text-data !text-[#8a94a6] hover:text-white transition-colors">
+                View all
+                <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+              </button>
+            </div>
+            <TransactionsReviewWidget />
+            <div className="mt-10 pt-6 border-t border-white/[0.03] flex justify-end">
+              <button className="h-11 px-8 rounded-xl bg-white/[0.06] hover:bg-white/10 app-text-title transition-all">
+                Mark 6 as reviewed
+              </button>
+            </div>
+          </div>
 
-           <div className="col-span-12 lg:col-span-5 flex flex-col gap-8">
-              {/* Top Categories Card */}
-              <TopCategoriesCard categories={TOP_CATEGORIES} />
+          <div className="col-span-12 lg:col-span-5 flex flex-col gap-8">
+            {/* Top Categories Card */}
+            <TopCategoriesCard categories={TOP_CATEGORIES} />
 
-              {/* Net Cash Flow Card (High-Fidelity Build) */}
-              <div className="h-[480px]">
-                <NetCashFlowCard />
-              </div>
-           </div>
+            {/* Net Cash Flow Card (High-Fidelity Build) */}
+            <div className="h-[480px]">
+              <NetCashFlowCard />
+            </div>
+          </div>
         </div>
 
       </div>

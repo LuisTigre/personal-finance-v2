@@ -96,35 +96,39 @@ function ChartFrame({
   valueColor?: string;
 }) {
   return (
-    <div className={`bg-[#080b14] border border-[#1e293b] rounded-2xl p-6 relative overflow-visible ${className}`}>
-      <div className="flex items-center justify-between mb-8">
+    <div className={`bg-[#080b14] border border-[#1e293b] rounded-2xl p-4 md:p-5 relative overflow-hidden ${className}`}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
         <div>
-          <p className="app-text-label !text-[#a1a1a1] mb-2">{title}</p>
-          <p className="app-text-data !text-[#4e617d] mb-1">Jan 1 - Nov 7 2025</p>
-          <h3 className={`app-text-title !text-[32px] font-black ${valueColor}`}>{fmt(value)}</h3>
+          <p className="app-text-label !text-[#a1a1a1] mb-1 !text-[10px] uppercase tracking-wider">{title}</p>
+          <div className="flex flex-col md:flex-row md:items-baseline gap-2">
+            <h3 className={`app-text-title font-black ${valueColor} text-[20px] md:text-[24px] lg:text-[28px] leading-none`}>
+              {fmt(value)}
+            </h3>
+            <p className="app-text-data !text-[#4e617d] !text-[10px] uppercase font-bold">Jan 1 - Nov 7 2025</p>
+          </div>
           {pct !== undefined && vsValue !== undefined && (
-            <div className="flex items-center gap-2 mt-2">
-              <div className={`flex items-center gap-1 h-6 px-2 rounded-md app-text-data !text-[11px] font-black ${pct > 0 ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>
-                <span className="material-symbols-outlined text-[14px]">{pct > 0 ? 'trending_up' : 'trending_down'}</span>
+            <div className="flex flex-wrap items-center gap-2 mt-1.5">
+              <div className={`flex items-center gap-1 h-5 px-1.5 rounded-md app-text-data !text-[9px] font-black ${pct > 0 ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>
+                <span className="material-symbols-outlined text-[12px]">{pct > 0 ? 'trending_up' : 'trending_down'}</span>
                 {Math.abs(pct).toFixed(2)}%
               </div>
-              <span className="app-text-data !text-[#4e617d] !text-[11px]">
+              <span className="app-text-data !text-[#4e617d] !text-[9px] whitespace-nowrap">
                 vs <span className="text-[#a1a1a1] font-semibold">{fmt(vsValue)}</span> in {vsLabel}
               </span>
             </div>
           )}
         </div>
-        <button className="flex items-center gap-1.5 text-[11px] font-black text-[#4e617d] hover:text-white transition-all group">
+        <button className="flex items-center self-start sm:self-center gap-1.5 text-[9px] font-black text-[#4e617d] hover:text-white transition-all group shrink-0">
           VIEW MORE
-          <span className="material-symbols-outlined text-[15px] transition-transform group-hover:translate-x-0.5">north_east</span>
+          <span className="material-symbols-outlined text-[13px] transition-transform group-hover:translate-x-0.5">north_east</span>
         </button>
       </div>
 
-      <div className="h-48 flex relative mt-4">
+      <div className="h-28 md:h-32 lg:h-36 flex relative mt-2">
         {/* Y-Axis Rails */}
         <div className="absolute left-0 top-0 bottom-0 flex flex-col justify-between py-1 pointer-events-none z-10">
           {yAxisLabels.map((lbl, idx) => (
-             <span key={idx} className="app-text-data !text-[#4e617d] !text-[9px] font-bold">{lbl}</span>
+             <span key={idx} className="app-text-data !text-[#4e617d] !text-[8px] md:text-[9px] font-bold">{lbl}</span>
           ))}
         </div>
 
@@ -166,7 +170,7 @@ export default function CashFlow() {
 
   return (
     <div className="flex-1 flex flex-col font-manrope overflow-hidden text-white bg-[#010810]">
-      <div className="flex-1 overflow-y-auto p-8 max-w-[1400px] mx-auto w-full space-y-8">
+      <div className="flex-1 overflow-y-auto p-4 md:p-6 max-w-[1600px] mx-auto w-full space-y-4">
         
         {/* ── Net Income Card ── */}
         <ChartFrame
@@ -193,19 +197,19 @@ export default function CashFlow() {
               onMouseEnter={() => setHoveredIdx(i)}
               onMouseLeave={() => setHoveredIdx(null)}
             >
-              <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${activeIdx === i ? 'opacity-100' : 'opacity-0'}`} />
+              <div className={`absolute inset-0 -top-2 -bottom-2 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${activeIdx === i ? 'opacity-100' : 'opacity-0'}`} />
               <NowIndicator monthIdx={i} />
               <div 
                 className={`relative w-2 rounded-sm transition-all duration-300 z-10 ${m.netIncome >= 0 ? 'bg-[#22c55e]' : 'bg-[#ef4444]'} ${activeIdx === i ? 'w-4 scale-y-105' : 'hover:w-4'}`}
-                style={{ height: `${Math.max(2, Math.min(80, Math.abs(m.netIncome) / 60))}px`, marginBottom: m.netIncome >= 0 ? '60px' : 'auto', marginTop: m.netIncome < 0 ? '60px' : 'auto' }} 
+                style={{ height: `${Math.max(2, Math.min(60, Math.abs(m.netIncome) / 60))}px`, marginBottom: m.netIncome >= 0 ? '40px' : 'auto', marginTop: m.netIncome < 0 ? '40px' : 'auto' }} 
               />
-              <span className={`mt-2 app-text-label !text-[9px] !tracking-wider transition-colors ${activeIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{m.month}</span>
+              <span className={`mt-1.5 app-text-label !text-[8.5px] !tracking-wider transition-colors ${activeIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{m.month}</span>
             </div>
           ))}
         </ChartFrame>
 
         {/* ── Spend & Income Split ── */}
-        <div className="grid grid-cols-2 gap-8">
+        <div className="grid grid-cols-2 gap-4 md:gap-6 lg:gap-8">
           
           {/* Spend Card (Stacked) */}
           <ChartFrame
@@ -232,9 +236,49 @@ export default function CashFlow() {
                 >
                   <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${activeIdx === i ? 'opacity-100' : 'opacity-0'}`} />
                   <NowIndicator monthIdx={i} />
-                  <div className="flex flex-col-reverse w-2.5 gap-0.5 z-10 transition-all" style={{ marginBottom: '60px' }}>
+                  {/* HIGH-FIDELITY HOVER TOOLTIP */}
+                  <div 
+                    className={`
+                      absolute left-1/2 -translate-x-1/2 bottom-full mb-4 z-50 pointer-events-none transition-all duration-200 origin-bottom
+                      ${activeIdx === i ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}
+                    `}
+                  >
+                    <div className="bg-[#0a1425] border border-[#1e293b] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] p-5 w-64">
+                       <div className="flex justify-between items-center mb-4">
+                          <span className="text-[13px] font-black text-white">{m.month} {m.year}</span>
+                          <span className="text-[13px] font-black text-white">{fmt(m.spend)}</span>
+                       </div>
+                       
+                       <div className="h-[1px] bg-white/[0.08] w-full mb-4" />
+                       
+                       <div className="space-y-3">
+                          {m.spendBreakdown.map((b, bi) => (
+                            <div key={bi} className="flex items-center justify-between group/item">
+                               <div className="flex items-center gap-2.5">
+                                  <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: b.color }} />
+                                  {b.emoji && <span className="text-[14px]">{b.emoji}</span>}
+                                  <span className="text-[12px] font-bold text-[#8a94a6] group-hover/item:text-white transition-colors">{b.label}</span>
+                               </div>
+                               <span className="text-[12px] font-black text-white/90">{fmt(b.amount)}</span>
+                            </div>
+                          ))}
+                          {m.spendBreakdown.length > 0 && (
+                             <div className="flex items-center justify-between pt-1 opacity-60">
+                                <div className="flex items-center gap-2.5">
+                                   <div className="w-1.5 h-1.5 rounded-full bg-[#4e617d]" />
+                                   <span className="text-[12px] font-bold text-[#8a94a6]">All other categories...</span>
+                                </div>
+                                <span className="text-[12px] font-black text-white/90">$0.00</span>
+                             </div>
+                          )}
+                       </div>
+                    </div>
+                    {/* Tooltip Anchor Arrow */}
+                    <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-[#1e293b] mx-auto" />
+                  </div>
+                  <div className="flex flex-col-reverse w-2.5 gap-0.5 z-10 transition-all" style={{ marginBottom: '40px' }}>
                     {m.spendBreakdown.map((b, bi) => (
-                      <div key={bi} className="rounded-sm" style={{ height: `${Math.max(1, b.amount / 80)}px`, backgroundColor: b.color }} />
+                      <div key={bi} className="rounded-sm" style={{ height: `${Math.max(1, b.amount / 120)}px`, backgroundColor: b.color }} />
                     ))}
                   </div>
                   <span className={`mt-2 app-text-label !text-[9px] transition-colors ${activeIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{m.month}</span>
@@ -270,7 +314,7 @@ export default function CashFlow() {
                   <NowIndicator monthIdx={i} />
                   <div 
                     className={`relative w-2 rounded-sm bg-[#3b82f6] transition-all z-10 ${activeIdx === i ? 'w-4 scale-y-105' : 'hover:w-4'}`}
-                    style={{ height: `${Math.min(90, m.income / 100)}px`, marginBottom: '60px' }} 
+                    style={{ height: `${Math.min(60, m.income / 150)}px`, marginBottom: '40px' }} 
                   />
                   <span className={`mt-2 app-text-label !text-[9px] transition-colors ${activeIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{m.month}</span>
                 </div>
