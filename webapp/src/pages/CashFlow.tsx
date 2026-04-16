@@ -163,10 +163,11 @@ function NowIndicator({ monthIdx }: { monthIdx: number }) {
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function CashFlow() {
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [globalHoverIdx, setGlobalHoverIdx] = useState<number | null>(null);
+  const [localHoverIdx, setLocalHoverIdx] = useState<number | null>(null);
 
-  const activeIdx = hoveredIdx !== null ? hoveredIdx : NOW_MONTH;
-  const activeData = DATA[activeIdx];
+  const activeIdxForData = globalHoverIdx !== null ? globalHoverIdx : NOW_MONTH;
+  const activeData = DATA[activeIdxForData];
 
   return (
     <div className="flex-1 flex flex-col font-manrope overflow-hidden text-white bg-[#010810]">
@@ -175,7 +176,7 @@ export default function CashFlow() {
         {/* ── Net Income Card ── */}
         <ChartFrame
           title="Net income"
-          value={hoveredIdx !== null ? activeData.netIncome : CURR_PERIOD_NET}
+          value={globalHoverIdx !== null ? activeData.netIncome : CURR_PERIOD_NET}
           pct={getPct(activeData.netIncome, activeData.prevYearNet)}
           vsValue={activeData.prevYearNet}
           vsLabel={`${activeData.month} ${activeData.year - 1}`}
@@ -194,16 +195,16 @@ export default function CashFlow() {
             <div 
               key={i} 
               className="group relative flex-1 flex flex-col items-center select-none cursor-pointer"
-              onMouseEnter={() => setHoveredIdx(i)}
-              onMouseLeave={() => setHoveredIdx(null)}
+              onMouseEnter={() => setGlobalHoverIdx(i)}
+              onMouseLeave={() => setGlobalHoverIdx(null)}
             >
-              <div className={`absolute inset-0 -top-2 -bottom-2 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${activeIdx === i ? 'opacity-100' : 'opacity-0'}`} />
+              <div className={`absolute inset-0 -top-2 -bottom-2 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${globalHoverIdx === i ? 'opacity-100' : 'opacity-0'}`} />
               <NowIndicator monthIdx={i} />
               <div 
-                className={`relative w-2 rounded-sm transition-all duration-300 z-10 ${m.netIncome >= 0 ? 'bg-[#22c55e]' : 'bg-[#ef4444]'} ${activeIdx === i ? 'w-4 scale-y-105' : 'hover:w-4'}`}
+                className={`relative w-2 rounded-sm transition-all duration-300 z-10 ${m.netIncome >= 0 ? 'bg-[#22c55e]' : 'bg-[#ef4444]'} ${globalHoverIdx === i ? 'w-4 scale-y-105' : 'hover:w-4'}`}
                 style={{ height: `${Math.max(2, Math.min(60, Math.abs(m.netIncome) / 60))}px`, marginBottom: m.netIncome >= 0 ? '40px' : 'auto', marginTop: m.netIncome < 0 ? '40px' : 'auto' }} 
               />
-              <span className={`mt-1.5 app-text-label !text-[8.5px] !tracking-wider transition-colors ${activeIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{m.month}</span>
+              <span className={`mt-1.5 app-text-label !text-[8.5px] !tracking-wider transition-colors ${globalHoverIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{m.month}</span>
             </div>
           ))}
         </ChartFrame>
@@ -214,7 +215,7 @@ export default function CashFlow() {
           {/* Spend Card (Stacked) */}
           <ChartFrame
             title="Spend"
-            value={hoveredIdx !== null ? activeData.spend : CURR_PERIOD_SPEND}
+            value={globalHoverIdx !== null ? activeData.spend : CURR_PERIOD_SPEND}
             pct={getPct(activeData.spend, activeData.prevYearSpend)}
             vsValue={activeData.prevYearSpend}
             vsLabel={`${activeData.month} ${activeData.year - 1}`}
@@ -231,57 +232,55 @@ export default function CashFlow() {
                 <div 
                   key={i} 
                   className="group relative flex-1 flex flex-col items-center select-none cursor-pointer"
-                  onMouseEnter={() => setHoveredIdx(i)}
-                  onMouseLeave={() => setHoveredIdx(null)}
+                  onMouseEnter={() => {
+                     setGlobalHoverIdx(i);
+                     setLocalHoverIdx(i);
+                  }}
+                  onMouseLeave={() => {
+                     setGlobalHoverIdx(null);
+                     setLocalHoverIdx(null);
+                  }}
                 >
-                  <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${activeIdx === i ? 'opacity-100' : 'opacity-0'}`} />
+                  <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${globalHoverIdx === i ? 'opacity-100' : 'opacity-0'}`} />
                   <NowIndicator monthIdx={i} />
-                  {/* HIGH-FIDELITY HOVER TOOLTIP */}
+                  
+                  {/* HIGH-FIDELITY HOVER TOOLTIP (Active only if spent > 0 AND mouse is over chart) */}
+                  {m.spend > 0 && localHoverIdx === i && (
                     <div 
-                      className={`
-                        absolute left-1/2 -translate-x-1/2 bottom-full mb-4 z-[100] pointer-events-none transition-all duration-200 origin-bottom
-                        ${activeIdx === i ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}
-                      `}
+                      className="absolute left-1/2 -translate-x-1/2 bottom-full mb-4 z-[100] pointer-events-none transition-all duration-200 origin-bottom"
                     >
-                    <div className="bg-[#0a1425] border border-[#1e293b] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] p-5 w-64">
-                       <div className="flex justify-between items-center mb-4">
-                          <span className="text-[13px] font-black text-white">{m.month} {m.year}</span>
-                          <span className="text-[13px] font-black text-white">{fmt(m.spend)}</span>
-                       </div>
-                       
-                       <div className="h-[1px] bg-white/[0.08] w-full mb-4" />
-                       
-                       <div className="space-y-3">
-                          {m.spendBreakdown.map((b, bi) => (
-                            <div key={bi} className="flex items-center justify-between group/item">
-                               <div className="flex items-center gap-2.5">
-                                  <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: b.color }} />
-                                  {b.emoji && <span className="text-[14px]">{b.emoji}</span>}
-                                  <span className="text-[12px] font-bold text-[#8a94a6] group-hover/item:text-white transition-colors">{b.label}</span>
-                               </div>
-                               <span className="text-[12px] font-black text-white/90">{fmt(b.amount)}</span>
-                            </div>
-                          ))}
-                          {m.spendBreakdown.length > 0 && (
-                             <div className="flex items-center justify-between pt-1 opacity-60">
-                                <div className="flex items-center gap-2.5">
-                                   <div className="w-1.5 h-1.5 rounded-full bg-[#4e617d]" />
-                                   <span className="text-[12px] font-bold text-[#8a94a6]">All other categories...</span>
-                                </div>
-                                <span className="text-[12px] font-black text-white/90">$0.00</span>
-                             </div>
-                          )}
-                       </div>
+                      <div className="bg-[#0a1425] border border-[#1e293b] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] p-5 w-64">
+                         <div className="flex justify-between items-center mb-4">
+                            <span className="text-[13px] font-black text-white">{m.month} {m.year}</span>
+                            <span className="text-[13px] font-black text-white">{fmt(m.spend)}</span>
+                         </div>
+                         
+                         <div className="h-[1px] bg-white/[0.08] w-full mb-4" />
+                         
+                         <div className="space-y-3">
+                            {m.spendBreakdown.map((b, bi) => (
+                              <div key={bi} className="flex items-center justify-between group/item">
+                                 <div className="flex items-center gap-2.5">
+                                    <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: b.color }} />
+                                    {b.emoji && <span className="text-[14px]">{b.emoji}</span>}
+                                    <span className="text-[12px] font-bold text-[#8a94a6] group-hover/item:text-white transition-colors">{b.label}</span>
+                                 </div>
+                                 <span className="text-[12px] font-black text-white/90">{fmt(b.amount)}</span>
+                              </div>
+                            ))}
+                         </div>
+                      </div>
+                      {/* Tooltip Anchor Arrow */}
+                      <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-[#1e293b] mx-auto" />
                     </div>
-                    {/* Tooltip Anchor Arrow */}
-                    <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-[#1e293b] mx-auto" />
-                  </div>
+                  )}
+
                   <div className="flex flex-col-reverse w-2.5 gap-0.5 z-10 transition-all" style={{ marginBottom: '40px' }}>
                     {m.spendBreakdown.map((b, bi) => (
                       <div key={bi} className="rounded-sm" style={{ height: `${Math.max(1, b.amount / 120)}px`, backgroundColor: b.color }} />
                     ))}
                   </div>
-                  <span className={`mt-2 app-text-label !text-[9px] transition-colors ${activeIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{m.month}</span>
+                  <span className={`mt-2 app-text-label !text-[9px] transition-colors ${globalHoverIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{m.month}</span>
                 </div>
              ))}
           </ChartFrame>
@@ -289,7 +288,7 @@ export default function CashFlow() {
           {/* Income Card */}
           <ChartFrame
             title="Income"
-            value={hoveredIdx !== null ? activeData.income : CURR_PERIOD_INCOME}
+            value={globalHoverIdx !== null ? activeData.income : CURR_PERIOD_INCOME}
             pct={getPct(activeData.income, activeData.prevYearIncome)}
             vsValue={activeData.prevYearIncome}
             vsLabel={`${activeData.month} ${activeData.year - 1}`}
@@ -307,16 +306,16 @@ export default function CashFlow() {
                 <div 
                   key={i} 
                   className="group relative flex-1 flex flex-col items-center select-none cursor-pointer"
-                  onMouseEnter={() => setHoveredIdx(i)}
-                  onMouseLeave={() => setHoveredIdx(null)}
+                  onMouseEnter={() => setGlobalHoverIdx(i)}
+                  onMouseLeave={() => setGlobalHoverIdx(null)}
                 >
-                  <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${activeIdx === i ? 'opacity-100' : 'opacity-0'}`} />
+                  <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${globalHoverIdx === i ? 'opacity-100' : 'opacity-0'}`} />
                   <NowIndicator monthIdx={i} />
                   <div 
-                    className={`relative w-2 rounded-sm bg-[#3b82f6] transition-all z-10 ${activeIdx === i ? 'w-4 scale-y-105' : 'hover:w-4'}`}
+                    className={`relative w-2 rounded-sm bg-[#3b82f6] transition-all z-10 ${globalHoverIdx === i ? 'w-4 scale-y-105' : 'hover:w-4'}`}
                     style={{ height: `${Math.min(60, m.income / 150)}px`, marginBottom: '40px' }} 
                   />
-                  <span className={`mt-2 app-text-label !text-[9px] transition-colors ${activeIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{m.month}</span>
+                  <span className={`mt-2 app-text-label !text-[9px] transition-colors ${globalHoverIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{m.month}</span>
                 </div>
              ))}
           </ChartFrame>
