@@ -96,8 +96,8 @@ function ChartFrame({
   valueColor?: string;
 }) {
   return (
-    <div className={`bg-[#080b14] border border-[#1e293b] rounded-2xl p-4 md:p-5 relative overflow-hidden ${className}`}>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+    <div className={`bg-[#080b14] border border-[#1e293b] rounded-2xl p-4 md:p-5 relative overflow-visible ${className}`}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 relative z-0">
         <div>
           <p className="app-text-label !text-[#a1a1a1] mb-1 !text-[10px] uppercase tracking-wider">{title}</p>
           <div className="flex flex-col md:flex-row md:items-baseline gap-2">
@@ -124,7 +124,7 @@ function ChartFrame({
         </button>
       </div>
 
-      <div className="h-28 md:h-32 lg:h-36 flex relative mt-2">
+      <div className="h-28 md:h-32 lg:h-36 flex relative mt-2 z-50">
         {/* Y-Axis Rails */}
         <div className="absolute left-0 top-0 bottom-0 flex flex-col justify-between py-1 pointer-events-none z-10">
           {yAxisLabels.map((lbl, idx) => (
@@ -237,12 +237,12 @@ export default function CashFlow() {
                   <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${activeIdx === i ? 'opacity-100' : 'opacity-0'}`} />
                   <NowIndicator monthIdx={i} />
                   {/* HIGH-FIDELITY HOVER TOOLTIP */}
-                  <div 
-                    className={`
-                      absolute left-1/2 -translate-x-1/2 bottom-full mb-4 z-50 pointer-events-none transition-all duration-200 origin-bottom
-                      ${activeIdx === i ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}
-                    `}
-                  >
+                    <div 
+                      className={`
+                        absolute left-1/2 -translate-x-1/2 bottom-full mb-4 z-[100] pointer-events-none transition-all duration-200 origin-bottom
+                        ${activeIdx === i ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}
+                      `}
+                    >
                     <div className="bg-[#0a1425] border border-[#1e293b] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] p-5 w-64">
                        <div className="flex justify-between items-center mb-4">
                           <span className="text-[13px] font-black text-white">{m.month} {m.year}</span>
