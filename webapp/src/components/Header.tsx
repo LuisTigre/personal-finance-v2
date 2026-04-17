@@ -25,7 +25,7 @@ function VDivider() {
 
 export default function Header() {
   const location = useLocation();
-  const { onAddGoal, onEditCategory, isCategoryEditing } = useHeaderActions();
+  const { onAddGoal, onEditCategory, onRebalance, isCategoryEditing } = useHeaderActions();
   
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
   const filterBtnRef = useRef<HTMLDivElement>(null);
@@ -93,7 +93,10 @@ export default function Header() {
                 title="Categories"
                 actions={
                   <div className="flex items-center gap-2">
-                    <button className="flex items-center gap-1.5 h-7 px-3 rounded-md bg-white/[0.06] hover:bg-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white transition-all">
+                    <button 
+                      onClick={onRebalance}
+                      className="flex items-center gap-1.5 h-7 px-3 rounded-md bg-white/[0.06] hover:bg-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white transition-all"
+                    >
                       <span className="material-symbols-outlined text-[16px]">rebase_edit</span>
                       Rebalance
                     </button>

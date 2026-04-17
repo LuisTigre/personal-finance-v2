@@ -5,6 +5,8 @@ interface HeaderActions {
   setOnAddGoal: (fn: (() => void) | undefined) => void;
   onEditCategory?: () => void;
   setOnEditCategory: (fn: (() => void) | undefined) => void;
+  onRebalance?: () => void;
+  setOnRebalance: (fn: (() => void) | undefined) => void;
   isCategoryEditing: boolean;
   setIsCategoryEditing: (v: boolean) => void;
 }
@@ -14,6 +16,8 @@ const HeaderActionsContext = createContext<HeaderActions>({
   setOnAddGoal: () => {},
   onEditCategory: undefined,
   setOnEditCategory: () => {},
+  onRebalance: undefined,
+  setOnRebalance: () => {},
   isCategoryEditing: false,
   setIsCategoryEditing: () => {},
 });
@@ -21,6 +25,7 @@ const HeaderActionsContext = createContext<HeaderActions>({
 export function HeaderActionsProvider({ children }: { children: React.ReactNode }) {
   const [onAddGoal, setOnAddGoalRaw] = useState<(() => void) | undefined>(undefined);
   const [onEditCategory, setOnEditCategoryRaw] = useState<(() => void) | undefined>(undefined);
+  const [onRebalance, setOnRebalanceRaw] = useState<(() => void) | undefined>(undefined);
   const [isCategoryEditing, setIsCategoryEditing] = useState(false);
 
   const setOnAddGoal = useCallback((fn: (() => void) | undefined) => {
@@ -31,10 +36,15 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnEditCategoryRaw(fn ? () => fn : undefined);
   }, []);
 
+  const setOnRebalance = useCallback((fn: (() => void) | undefined) => {
+    setOnRebalanceRaw(fn ? () => fn : undefined);
+  }, []);
+
   return (
     <HeaderActionsContext.Provider value={{ 
       onAddGoal, setOnAddGoal,
       onEditCategory, setOnEditCategory,
+      onRebalance, setOnRebalance,
       isCategoryEditing, setIsCategoryEditing
     }}>
       {children}
