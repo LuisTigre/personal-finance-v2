@@ -83,10 +83,10 @@ export default function TransactionDetail({ transaction }: Props) {
 
   if (!transaction) {
     return (
-      <div className="w-full h-full flex items-center justify-center text-[#486e9e] font-manrope bg-[#020914]/30">
-        <div className="text-center opacity-40">
-          <span className="material-symbols-outlined text-[64px] block mb-4">analytics</span>
-          <p className="text-[14px] font-bold tracking-tight uppercase tracking-[1px]">Select a transaction to deep-dive</p>
+      <div className="w-full h-full flex items-center justify-center text-[#486e9e] font-manrope bg-[#010810]/50">
+        <div className="text-center opacity-40 animate-in fade-in zoom-in-95 duration-700">
+          <span className="material-symbols-outlined text-[64px] block mb-4 text-[#5b96f1]">analytics</span>
+          <p className="text-[14px] font-extrabold tracking-tight uppercase tracking-[2px] text-white/40">Select a transaction to deep-dive</p>
         </div>
       </div>
     );
@@ -152,11 +152,11 @@ export default function TransactionDetail({ transaction }: Props) {
 
             <div className="flex flex-col gap-1.5">
               <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Account</label>
-              <button className="flex items-center gap-2 px-2.5 h-7 rounded-lg bg-[#1e6ecd] text-white shadow-lg hover:bg-[#2577da] transition-all whitespace-nowrap self-start">
-                <div className="w-3.5 h-3.5 rounded-full bg-white flex items-center justify-center text-[#1e6ecd]">
+              <button className="flex items-center gap-2 px-3 h-7 rounded-lg bg-[#5b96f1] text-white shadow-[0_4px_12px_rgba(91,150,241,0.25)] hover:bg-[#6da2f3] hover:-translate-y-0.5 transition-all whitespace-nowrap self-start group">
+                <div className="w-3.5 h-3.5 rounded-full bg-white flex items-center justify-center text-[#5b96f1] group-hover:scale-110 transition-transform">
                   <span className="material-symbols-outlined text-[10px] font-extrabold">account_balance</span>
                 </div>
-                <span className="text-[10px] font-bold truncate max-w-[80px]">{transaction.account}</span>
+                <span className="text-[10px] font-extrabold truncate max-w-[80px] tracking-tight">{transaction.account}</span>
               </button>
             </div>
           </div>
@@ -183,8 +183,8 @@ export default function TransactionDetail({ transaction }: Props) {
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Add details..."
-            className="w-full h-16 bg-white/[0.02] border border-white/5 rounded-xl p-3 text-[12px] font-bold text-white placeholder-white/10 focus:outline-none focus:border-[#5b96f1] transition-all resize-none shadow-inner"
+            placeholder="Add details about this transaction..."
+            className="w-full h-16 bg-white/[0.02] border border-white/5 rounded-xl p-3 text-[12px] font-bold text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.04] transition-all resize-none shadow-inner"
           />
         </div>
 
