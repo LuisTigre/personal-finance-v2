@@ -40,12 +40,15 @@ const MONTHLY_SPEND = [
 ];
 
 const MOCK_TRANSACTIONS = [
-  { id: 't1', date: 'Oct 22', merchant: 'Banana Republic', amount: 69.99, category: 'Dates' },
-  { id: 't2', date: 'Oct 13', merchant: 'Uber', amount: 22.80, category: 'Food' },
-  { id: 't3', date: 'Oct 10', merchant: 'Flywheel', amount: 115.99, category: 'Gym' },
-  { id: 't4', date: 'Oct 8', merchant: 'H&M', amount: 37.77, category: 'Fun' },
-  { id: 't5', date: 'Oct 7', merchant: 'Uniqlo', amount: 94.30, category: 'Dates' },
-  { id: 't6', date: 'Sep 30', merchant: 'CVS', amount: 14.20, category: 'Donations' },
+  { id: 't1', date: 'Oct 22', merchant: 'Banana Republic', amount: 69.99, category: 'Dates', account: 'Chase Sapphire', income: false },
+  { id: 't2', date: 'Oct 13', merchant: 'Uber', amount: 22.80, category: 'Food', account: 'Freedom Unlimited®', income: false },
+  { id: 't3', date: 'Oct 10', merchant: 'Flywheel', amount: 115.99, category: 'Gym', account: 'Chase Sapphire', income: false },
+  { id: 't4', date: 'Oct 8', merchant: 'H&M', amount: 37.77, category: 'Fun', account: 'SoFi Checking', income: false },
+  { id: 't5', date: 'Oct 7', merchant: 'Uniqlo', amount: 94.30, category: 'Dates', account: 'Freedom Unlimited®', income: false },
+  { id: 't6', date: 'Sep 30', merchant: 'CVS', amount: 14.20, category: 'Donations', account: 'SoFi Checking', income: false },
+  { id: 't7', date: 'Sep 25', merchant: 'Equity Zenith', amount: 2400.00, category: 'Income', account: 'SoFi Savings', income: true },
+  { id: 't8', date: 'Nov 5', merchant: 'Chipotle', amount: 14.50, category: 'Food', account: 'Freedom Unlimited®', income: false },
+  { id: 't9', date: 'Nov 4', merchant: 'Gas Station', amount: 55.73, category: 'Gas & Tolls', account: 'Chase Sapphire', income: false },
 ];
 
 export default function Categories() {
