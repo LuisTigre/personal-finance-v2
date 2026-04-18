@@ -1,6 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { useEnvironment } from '../contexts/EnvironmentContext';
-import EnvironmentSelector from './Sidebar/EnvironmentSelector';
+import EnvironmentSwitcher from './Sidebar/EnvironmentSwitcher';
 
 // ─── Account data ────────────────────────────────────────────────────────────
 const CREDIT_CARDS = [
@@ -126,8 +125,12 @@ export default function Sidebar() {
   return (
     <aside className="w-64 flex-shrink-0 bg-[#050b14] border-r border-white/[0.05] flex flex-col font-manrope overflow-hidden">
 
+      <div className="pt-5 flex-shrink-0">
+        <EnvironmentSwitcher />
+      </div>
+
       {/* Search Bar */}
-      <div className="px-3 pt-5 pb-4">
+      <div className="px-3 pt-3 pb-4">
         <div className="relative">
           <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8a94a6]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
@@ -139,8 +142,6 @@ export default function Sidebar() {
           />
         </div>
       </div>
-
-      <EnvironmentSelector />
 
       {/* Primary Nav */}
       <nav className="flex-shrink-0 px-1.5 space-y-0.5 mb-6">
