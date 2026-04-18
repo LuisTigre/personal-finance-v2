@@ -49,7 +49,7 @@ export default function TransactionRow({ tx, isSelected, onSelect, onCategoryCha
 
       {/* ── Merchant & Account Info ── */}
       <div className="flex-1 min-w-0 flex items-center gap-2 group/text">
-        <p className="table-text-primary max-w-[50%] shrink-0">
+        <p className="table-text-primary max-w-[70%] shrink-0">
           {tx.merchant}
         </p>
         <div className="flex items-center gap-2 overflow-hidden">
@@ -63,7 +63,7 @@ export default function TransactionRow({ tx, isSelected, onSelect, onCategoryCha
       </div>
 
       {/* ── Category Area ── */}
-      <div className="relative w-40 shrink-0 px-4 flex justify-end">
+      <div className="relative w-48 shrink-0 px-4 flex justify-end">
         {tx.category ? (
           <button
             onClick={(e) => { e.stopPropagation(); setPickerOpen(!pickerOpen); }}

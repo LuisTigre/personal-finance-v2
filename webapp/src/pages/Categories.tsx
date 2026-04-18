@@ -4,6 +4,8 @@ import CategoriesList, { type Category } from '../components/Categories/Categori
 import CategorySheet from '../components/Categories/CategorySheet';
 import { useHeaderActions } from '../contexts/HeaderActionsContext';
 import SectionHeader from '../components/SectionHeader';
+import TransactionModal from '../components/Transactions/TransactionModal';
+import CategoryForm from '../components/Categories/CategoryForm';
 
 // ─── Constants & Types ────────────────────────────────────────────────────────
 
@@ -56,27 +58,32 @@ export default function Categories() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [saveTrigger, setSaveTrigger] = useState(0);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const { setOnEditCategory, setIsCategoryEditing } = useHeaderActions();
+  const { setOnEditCategory, setOnAddCategory, setIsCategoryEditing } = useHeaderActions();
 
   // Sync editing state to context so Header knows the label
   useEffect(() => {
     setIsCategoryEditing(isEditing);
   }, [isEditing, setIsCategoryEditing]);
 
-  // Register global header action — toggles edit/save
+  // Register global header actions
   useEffect(() => {
     setOnEditCategory(() => {
       if (isEditing) {
-        // Currently editing → trigger save
         setSaveTrigger(prev => prev + 1);
       } else {
-        // Not editing → enter edit mode
         setIsEditing(true);
       }
     });
-    return () => setOnEditCategory(undefined);
-  }, [setOnEditCategory, isEditing]);
+
+    setOnAddCategory(() => setIsModalOpen(true));
+
+    return () => {
+      setOnEditCategory(undefined);
+      setOnAddCategory(undefined);
+    };
+  }, [setOnEditCategory, setOnAddCategory, isEditing]);
 
   // Clean up on unmount
   useEffect(() => {
@@ -90,6 +97,15 @@ export default function Categories() {
   const handleSaveCategory = (updated: Category) => {
     setCategories(prev => prev.map(c => c.id === updated.id ? updated : c));
     setIsEditing(false);
+  };
+
+  const handleSaveNewCategory = (data: Omit<Category, 'id'>) => {
+    const newCat: Category = {
+      ...data,
+      id: Math.random().toString(36).substr(2, 9),
+    };
+    setCategories(prev => [...prev, newCat]);
+    setIsModalOpen(false);
   };
 
   return (
@@ -123,6 +139,17 @@ export default function Categories() {
           saveTrigger={saveTrigger}
         />
       </div>
+
+      <TransactionModal 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)}
+        title="New Category"
+      >
+        <CategoryForm 
+          onSave={handleSaveNewCategory} 
+          onCancel={() => setIsModalOpen(false)} 
+        />
+      </TransactionModal>
     </div>
   );
 }

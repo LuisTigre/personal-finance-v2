@@ -1,4 +1,6 @@
 import { NavLink } from 'react-router-dom';
+import { useEnvironment } from '../contexts/EnvironmentContext';
+import EnvironmentSelector from './Sidebar/EnvironmentSelector';
 
 // ─── Account data ────────────────────────────────────────────────────────────
 const CREDIT_CARDS = [
@@ -137,6 +139,8 @@ export default function Sidebar() {
           />
         </div>
       </div>
+
+      <EnvironmentSelector />
 
       {/* Primary Nav */}
       <nav className="flex-shrink-0 px-1.5 space-y-0.5 mb-6">

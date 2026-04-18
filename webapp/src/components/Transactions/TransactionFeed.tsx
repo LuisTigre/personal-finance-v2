@@ -93,7 +93,7 @@ export default function TransactionFeed({ groups, selectedId, onSelect, onCatego
       <div className="flex-shrink-0 relative">
          {/* Floating Toolbar */}
          {selectedId && (
-            <div className="absolute left-1/2 -translate-x-1/2 -top-11 z-50">
+            <div className="absolute left-1/2 -translate-x-1/2 -top-14 z-50">
                <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#0a1425] border border-[#1e293b] shadow-[0_16px_32px_rgba(0,0,0,0.6)] animate-in fade-in slide-in-from-bottom-2 duration-300">
                   <div className="flex items-center gap-2 pr-2.5 border-r border-white/5">
                      <div className="w-4 h-4 rounded bg-[#5b96f1] flex items-center justify-center">
@@ -114,7 +114,7 @@ export default function TransactionFeed({ groups, selectedId, onSelect, onCatego
          )}
 
          {/* Stats Summary Area */}
-         <div className="flex items-center justify-around px-8 py-4 bg-[#010810] border-t border-white/[0.03] shadow-[0_-12px_24px_rgba(0,0,0,0.5)]">
+         <div className="flex items-center justify-around px-8 py-4 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
             <Stat label="Total Income" value="$8,171" color="text-[#22c55e]" />
             <div className="w-px h-6 bg-white/[0.03]" />
             <Stat label="Total Spent" value="$5,636" color="text-white" />

@@ -156,7 +156,7 @@ export default function TransactionDetail({ transaction }: Props) {
                 <div className="w-3.5 h-3.5 rounded-full bg-white flex items-center justify-center text-[#5b96f1] group-hover:scale-110 transition-transform">
                   <span className="material-symbols-outlined text-[10px] font-extrabold">account_balance</span>
                 </div>
-                <span className="text-[10px] font-extrabold truncate max-w-[80px] tracking-tight">{transaction.account}</span>
+                <span className="text-[10px] font-extrabold truncate max-w-[140px] tracking-tight">{transaction.account}</span>
               </button>
             </div>
           </div>

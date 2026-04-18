@@ -221,7 +221,7 @@ export default function CategorySheet({
                {/* Spent Summary Data match Image benchmarks */}
                <div className="space-y-0.5">
                   <p className="text-[14px] font-bold text-white tracking-tight">Spent in Nov</p>
-                  <h4 className="text-[28px] font-extrabold text-white tracking-tighter leading-tight tabular-nums">
+                  <h4 className="text-[28px] font-extrabold text-white tracking-tighter leading-tight tabular-nums whitespace-nowrap">
                     {fmt(category ? (isEditing ? (edited?.spent || 0) : category.spent) : totalSpent)}
                   </h4>
                   <p className="text-[13px] font-bold text-[#486e9e] opacity-80 tabular-nums">

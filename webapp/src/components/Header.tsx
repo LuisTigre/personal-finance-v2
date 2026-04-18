@@ -25,7 +25,7 @@ function VDivider() {
 
 export default function Header() {
   const location = useLocation();
-  const { onAddGoal, onEditCategory, onRebalance, isCategoryEditing } = useHeaderActions();
+  const { onAddGoal, onEditCategory, onAddCategory, onAddTransaction, onRebalance, isCategoryEditing } = useHeaderActions();
   
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
   const filterBtnRef = useRef<HTMLDivElement>(null);
@@ -100,7 +100,10 @@ export default function Header() {
                       <span className="material-symbols-outlined text-[16px]">rebase_edit</span>
                       Rebalance
                     </button>
-                    <button className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
+                    <button 
+                      onClick={onAddCategory}
+                      className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors"
+                    >
                       <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">add</span>
                     </button>
                   </div>
@@ -176,7 +179,11 @@ export default function Header() {
                     </div>
                     <VDivider />
                     <IconBtn icon="search"  />
-                    <IconBtn icon="add"     />
+                    <IconBtn 
+                      icon="add" 
+                      onClick={onAddTransaction}
+                      isActive={false} // Modal handles its own state
+                    />
                     <div>
                       <IconBtn icon="download" />
                     </div>

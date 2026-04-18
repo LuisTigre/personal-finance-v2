@@ -1,0 +1,112 @@
+import { useState } from 'react';
+
+const EMOJIS = ['🏆', '🍔', '🏋️', '🎆', '🚗', '💳', '🎋', '🎁', '🎮', '🕹️', '✂️', '💼', '☂️', '🏖️', '✈️', '🎨', '🎸', '👟', '🍕', '☕', '🏠', '🛒', '🚲'];
+const COLORS = ['#f97316', '#eab308', '#22c55e', '#f043ca', '#2dd4bf', '#6366f1', '#ec4899', '#3b82f6', '#4e617d'];
+
+interface CategoryFormProps {
+  onSave: (data: any) => void;
+  onCancel: () => void;
+}
+
+export default function CategoryForm({ onSave, onCancel }: CategoryFormProps) {
+  const [label, setLabel] = useState('');
+  const [emoji, setEmoji] = useState(EMOJIS[0]);
+  const [budget, setBudget] = useState('');
+  const [color, setColor] = useState(COLORS[0]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      label,
+      emoji,
+      budget: parseFloat(budget) || 0,
+      spent: 0,
+      color,
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="space-y-4">
+        {/* Name Input */}
+        <div className="space-y-1.5">
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Category Name</label>
+          <input 
+            type="text"
+            required
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="e.g. Subscriptions"
+            className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
+          />
+        </div>
+
+        {/* Budget Input */}
+        <div className="space-y-1.5">
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Monthly Budget</label>
+          <div className="relative">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 font-bold">$</span>
+            <input 
+              type="number"
+              step="0.01"
+              required
+              value={budget}
+              onChange={(e) => setBudget(e.target.value)}
+              placeholder="0.00"
+              className="w-full bg-white/[0.03] border border-white/10 rounded-xl pl-8 pr-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all tabular-nums"
+            />
+          </div>
+        </div>
+
+        {/* Emoji Selector */}
+        <div className="space-y-1.5">
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Icon</label>
+          <div className="grid grid-cols-6 gap-2 bg-white/[0.03] border border-white/10 rounded-xl p-3 max-h-32 overflow-y-auto no-scrollbar">
+            {EMOJIS.map(e => (
+              <button
+                key={e}
+                type="button"
+                onClick={() => setEmoji(e)}
+                className={`w-10 h-10 flex items-center justify-center text-[18px] rounded-lg transition-all ${emoji === e ? 'bg-[#5b96f1]/20 border border-[#5b96f1]/40' : 'hover:bg-white/5 border border-transparent'}`}
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Color Selector */}
+        <div className="space-y-1.5">
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Color</label>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {COLORS.map(c => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setColor(c)}
+                className={`w-6 h-6 rounded-full border-2 transition-all ${color === c ? 'border-white scale-110' : 'border-transparent'}`}
+                style={{ backgroundColor: c }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="pt-4 flex gap-3">
+        <button 
+          type="button"
+          onClick={onCancel}
+          className="flex-1 py-4 rounded-2xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all"
+        >
+          Cancel
+        </button>
+        <button 
+          type="submit"
+          className="flex-2 py-4 px-8 rounded-2xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)] transition-all"
+        >
+          Create Category
+        </button>
+      </div>
+    </form>
+  );
+}
