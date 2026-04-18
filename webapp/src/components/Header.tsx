@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useHeaderActions } from '../contexts/HeaderActionsContext';
+import { useSidebar } from '../contexts/SidebarContext';
 import PanelDivider from './PanelDivider';
 import FilterMenu from './Transactions/FilterMenu';
 import SectionHeader from './SectionHeader';
@@ -26,6 +27,7 @@ function VDivider() {
 export default function Header() {
   const location = useLocation();
   const { onAddGoal, onEditCategory, onAddCategory, onAddTransaction, onRebalance, isCategoryEditing } = useHeaderActions();
+  const { isCollapsed, toggleSidebar } = useSidebar();
   
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
   const filterBtnRef = useRef<HTMLDivElement>(null);
@@ -44,13 +46,23 @@ export default function Header() {
     <header className="app-header w-full flex-shrink-0 flex items-center z-50 text-white">
       <div className="flex h-full w-full">
 
-        {/* ── Sidebar-aligned: refresh · ← · → ── */}
-        <div className="w-64 flex-shrink-0 flex items-center justify-end px-3 border-r border-[#1e293b]">
-          <div className="flex items-center gap-0.5">
-            <IconBtn icon="refresh"       />
-            <IconBtn icon="arrow_back"    />
-            <IconBtn icon="arrow_forward" />
+        {/* ── Sidebar-aligned: toggle · refresh · ← · → ── */}
+        <div className={`flex-shrink-0 flex items-center border-r border-[#1e293b] transition-all duration-300 ${isCollapsed ? 'w-[68px] justify-center px-0' : 'w-64 justify-between px-3'}`}>
+          <div className={`flex items-center gap-0.5 ${isCollapsed ? 'flex-col gap-2' : ''}`}>
+            <IconBtn icon="menu" onClick={toggleSidebar} />
+            {!isCollapsed && (
+              <>
+                <VDivider />
+                <IconBtn icon="refresh" />
+              </>
+            )}
           </div>
+          {!isCollapsed && (
+            <div className="flex items-center gap-0.5">
+              <IconBtn icon="arrow_back"    />
+              <IconBtn icon="arrow_forward" />
+            </div>
+          )}
         </div>
 
         {/* ── Main content area ── */}

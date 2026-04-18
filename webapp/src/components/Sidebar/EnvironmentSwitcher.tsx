@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { useEnvironment, type EnvironmentType } from '../../contexts/EnvironmentContext';
+import { useSidebar } from '../../contexts/SidebarContext';
 
 export default function EnvironmentSwitcher() {
   const { currentEnvironment, setEnvironment } = useEnvironment();
+  const { isCollapsed } = useSidebar();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -28,30 +30,36 @@ export default function EnvironmentSwitcher() {
   }, [isOpen]);
 
   return (
-    <div className="relative px-3 mb-4" ref={menuRef}>
+    <div className={`relative mb-4 transition-all duration-300 ${isCollapsed ? 'px-2' : 'px-3'}`} ref={menuRef}>
       {/* ── Trigger Block ── */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center gap-2.5 p-2 rounded-xl border border-white/5 transition-all duration-300 group
+        className={`w-full flex items-center rounded-xl border border-white/5 transition-all duration-300 group
+          ${isCollapsed ? 'justify-center p-1.5' : 'gap-2.5 p-2'}
           ${isOpen ? 'bg-white/[0.08] border-white/10' : 'bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/10'}`}
+        title={isCollapsed ? activeEnv.label : undefined}
       >
-        <div className="w-7 h-7 rounded-lg bg-[#1e293b] flex items-center justify-center text-white shrink-0 shadow-lg">
+        <div className={`rounded-lg bg-[#1e293b] flex items-center justify-center text-white shrink-0 shadow-lg transition-all duration-300 ${isCollapsed ? 'w-8 h-8' : 'w-7 h-7'}`}>
           <span className="material-symbols-outlined text-[16px]">{activeEnv.icon}</span>
         </div>
         
-        <div className="flex-1 text-left min-w-0">
-          <div className="app-text-title !text-[12px] leading-tight truncate">{activeEnv.label}</div>
-          <div className="app-text-label !text-[8.5px] !normal-case !tracking-normal !text-[#4e617d] mt-0.5 truncate uppercase !tracking-[0.5px]">Workspace</div>
-        </div>
+        {!isCollapsed && (
+          <>
+            <div className="flex-1 text-left min-w-0">
+              <div className="app-text-title !text-[12px] leading-tight truncate">{activeEnv.label}</div>
+              <div className="app-text-label !text-[8.5px] !normal-case !tracking-normal !text-[#4e617d] mt-0.5 truncate uppercase !tracking-[0.5px]">Workspace</div>
+            </div>
 
-        <span className={`material-symbols-outlined text-[16px] text-[#4e617d] transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
-          unfold_more
-        </span>
+            <span className={`material-symbols-outlined text-[16px] text-[#4e617d] transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
+              unfold_more
+            </span>
+          </>
+        )}
       </button>
 
       {/* ── Floating Dropdown Menu ── */}
       {isOpen && (
-        <div className="absolute top-full left-3 right-3 mt-1.5 z-[100] bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200">
+        <div className={`absolute top-full z-[100] bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200 ${isCollapsed ? 'left-full ml-2 w-56 -mt-10' : 'left-3 right-3 mt-1.5'}`}>
           <div className="p-1.5 flex flex-col gap-1">
             <div className="px-3 py-2 text-[9px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Switch Environment</div>
             

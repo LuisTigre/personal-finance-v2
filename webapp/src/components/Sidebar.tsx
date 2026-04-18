@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import EnvironmentSwitcher from './Sidebar/EnvironmentSwitcher';
+import { useSidebar } from '../contexts/SidebarContext';
 
 // ─── Account data ────────────────────────────────────────────────────────────
 const CREDIT_CARDS = [
@@ -98,22 +100,34 @@ const NAV_ITEMS = [
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function AccountRow({ name, balance, dot }: { name: string; balance: string; dot: string }) {
+  const { isCollapsed } = useSidebar();
   return (
-    <div className="flex items-center justify-between px-3 py-[7px] hover:bg-white/[0.03] rounded-lg transition-colors cursor-pointer group">
+    <div className={`flex items-center hover:bg-white/[0.03] rounded-lg transition-colors cursor-pointer group ${isCollapsed ? 'justify-center w-8 h-8 p-0' : 'justify-between px-3 py-[7px]'}`} title={isCollapsed ? name : undefined}>
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className={`w-[6px] h-[6px] rounded-full flex-shrink-0 ${DOT[dot]}`} />
-        <span className="app-text-data !text-[#8a94a6] group-hover:text-white transition-colors truncate">{name}</span>
+        <span className={`rounded-full flex-shrink-0 ${DOT[dot]} ${isCollapsed ? 'w-2 h-2' : 'w-[6px] h-[6px]'}`} />
+        {!isCollapsed && <span className="app-text-data !text-[#8a94a6] group-hover:text-white transition-colors truncate">{name}</span>}
       </div>
-      <span className="app-text-label !text-[#4e617d] ml-2 flex-shrink-0 font-extrabold">{balance}</span>
+      {!isCollapsed && <span className="app-text-label !text-[#4e617d] ml-2 flex-shrink-0 font-extrabold">{balance}</span>}
     </div>
   );
 }
 
-function SectionHeader({ label }: { label: string }) {
+interface SectionHeaderProps {
+  label: string;
+  isOpen: boolean;
+  onToggle: () => void;
+}
+
+function SectionHeader({ label, isOpen, onToggle }: SectionHeaderProps) {
+  const { isCollapsed } = useSidebar();
+  if (isCollapsed) return null;
   return (
-    <button className="flex items-center gap-1.5 px-3 py-2 w-full text-left hover:text-white transition-colors group">
+    <button 
+      onClick={onToggle}
+      className="flex items-center gap-1.5 px-3 py-2 w-full text-left hover:text-white transition-colors group"
+    >
       <span className="app-text-label !text-[#8a94a6] group-hover:text-white">{label}</span>
-      <svg className="w-3 h-3 text-[#4e617d] group-hover:text-white" fill="currentColor" viewBox="0 0 20 20">
+      <svg className={`w-3 h-3 text-[#4e617d] transition-transform duration-200 group-hover:text-white ${!isOpen ? '-rotate-90' : ''}`} fill="currentColor" viewBox="0 0 20 20">
         <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd"/>
       </svg>
     </button>
@@ -122,36 +136,53 @@ function SectionHeader({ label }: { label: string }) {
 
 // ─── Main Sidebar ─────────────────────────────────────────────────────────────
 export default function Sidebar() {
-  return (
-    <aside className="w-64 flex-shrink-0 bg-[#050b14] border-r border-white/[0.05] flex flex-col font-manrope overflow-hidden">
+  const { isCollapsed } = useSidebar();
+  
+  // State for collapsible sections
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    credit: true,
+    depository: true,
+    investment: false
+  });
 
-      <div className="pt-5 flex-shrink-0">
+  const toggleSection = (id: string) => {
+    setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  return (
+    <aside className={`flex-shrink-0 bg-[#050b14] border-r border-white/[0.05] flex flex-col font-manrope overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-[68px]' : 'w-64'}`}>
+
+      <div className={`pt-5 flex-shrink-0 ${isCollapsed ? 'px-2' : ''}`}>
         <EnvironmentSwitcher />
       </div>
 
-      {/* Search Bar */}
-      <div className="px-3 pt-3 pb-4">
-        <div className="relative">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8a94a6]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
-          </svg>
-          <input
-            type="text"
-            placeholder="Search"
-            className="w-full bg-white/[0.03] border border-white/10 rounded-lg py-[9px] pl-9 pr-3 app-text-data text-white placeholder-[#8a94a6] focus:outline-none focus:ring-1 focus:ring-[#5b96f1]/40 transition-all font-medium"
-          />
+      {/* Search Bar - Hidden in mini-mode for focus */}
+      {!isCollapsed && (
+        <div className="px-3 pt-3 pb-4">
+          <div className="relative">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8a94a6]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
+            </svg>
+            <input
+              type="text"
+              placeholder="Search"
+              className="w-full bg-white/[0.03] border border-white/10 rounded-lg py-[9px] pl-9 pr-3 app-text-data text-white placeholder-[#8a94a6] focus:outline-none focus:ring-1 focus:ring-[#5b96f1]/40 transition-all font-medium"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Primary Nav */}
-      <nav className="flex-shrink-0 px-1.5 space-y-0.5 mb-6">
+      <nav className={`flex-shrink-0 space-y-0.5 mb-6 ${isCollapsed ? 'px-2 items-center' : 'px-1.5'}`}>
         {NAV_ITEMS.map(({ to, label, end, icon }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
+            title={isCollapsed ? label : undefined}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-[10px] rounded-lg app-text-title transition-all
+              `flex items-center rounded-lg transition-all
+               ${isCollapsed ? 'justify-center w-10 h-10 p-0 mx-auto' : 'gap-3 px-3 py-[10px] w-full app-text-title'}
                ${isActive
                  ? 'bg-[#5b96f1] !text-black'
                  : '!text-[#8a94a6] hover:text-white hover:bg-white/[0.05]'
@@ -159,64 +190,78 @@ export default function Sidebar() {
             }
           >
             {icon}
-            {label}
+            {!isCollapsed && label}
           </NavLink>
         ))}
       </nav>
 
       {/* My Accounts Section */}
-      <div className="flex-1 overflow-y-auto px-1.5">
+      <div className={`flex-1 overflow-y-auto ${isCollapsed ? 'px-0 items-center overflow-x-hidden' : 'px-1.5'}`}>
         {/* Section Title */}
-        <p className="app-text-label !text-[#4e617d] px-3 mb-2">
-          My Accounts
-        </p>
+        {!isCollapsed && (
+          <p className="app-text-label !text-[#4e617d] px-3 mb-2">
+            My Accounts
+          </p>
+        )}
 
         {/* Credit Cards */}
-        <SectionHeader label="Credit cards" />
-        <div className="mb-3">
-          {CREDIT_CARDS.map((a) => (
-            <AccountRow key={a.name} {...a} />
-          ))}
-        </div>
+        <SectionHeader 
+          label="Credit cards" 
+          isOpen={openSections.credit} 
+          onToggle={() => toggleSection('credit')} 
+        />
+        {(openSections.credit || isCollapsed) && (
+          <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
+            {CREDIT_CARDS.map((a) => (
+              <AccountRow key={a.name} {...a} />
+            ))}
+          </div>
+        )}
 
         {/* Depository */}
-        <SectionHeader label="Depository" />
-        <div className="mb-3">
-          {DEPOSITORY.map((a) => (
-            <AccountRow key={a.name} {...a} />
-          ))}
-        </div>
+        <SectionHeader 
+          label="Depository" 
+          isOpen={openSections.depository} 
+          onToggle={() => toggleSection('depository')} 
+        />
+        {(openSections.depository || isCollapsed) && (
+          <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
+            {DEPOSITORY.map((a) => (
+              <AccountRow key={a.name} {...a} />
+            ))}
+          </div>
+        )}
 
         {/* Investment (collapsed) */}
-        <button className="flex items-center gap-1.5 px-3 py-2 w-full text-left hover:text-white transition-colors group">
-          <span className="app-text-label !text-[#8a94a6] group-hover:text-white">Investment</span>
-          <svg className="w-3 h-3 text-[#4e617d] -rotate-90 group-hover:text-white" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd"/>
-          </svg>
-        </button>
+        {!isCollapsed && (
+          <SectionHeader 
+            label="Investment" 
+            isOpen={openSections.investment} 
+            onToggle={() => toggleSection('investment')} 
+          />
+        )}
       </div>
 
       {/* Footer */}
-      <div className="flex-shrink-0 px-1.5 pt-2 pb-3 border-t border-white/[0.05] space-y-0.5">
-        <a href="#" className="flex items-center gap-3 px-3 py-[9px] rounded-lg app-text-title !text-[#ff7e33] hover:bg-white/[0.04] transition-all">
+      <div className={`flex-shrink-0 pt-2 pb-3 border-t border-white/[0.05] space-y-0.5 flex flex-col ${isCollapsed ? 'px-2 items-center' : 'px-1.5'}`}>
+        <a href="#" className={`flex items-center rounded-lg transition-all ${isCollapsed ? 'justify-center w-10 h-10 p-0' : 'gap-3 px-3 py-[9px] app-text-title'} !text-[#ff7e33] hover:bg-white/[0.04]`} title="Start here">
           <span className="text-[16px]">🔥</span>
-          Start here
+          {!isCollapsed && "Start here"}
         </a>
-        <a href="#" className="flex items-center gap-3 px-3 py-[9px] rounded-lg app-text-title transition-all !text-[#8a94a6] hover:text-white hover:bg-white/[0.04] !font-medium">
+        <a href="#" className={`flex items-center rounded-lg transition-all ${isCollapsed ? 'justify-center w-10 h-10 p-0' : 'gap-3 px-3 py-[9px] app-text-title'} !text-[#8a94a6] hover:text-white hover:bg-white/[0.04] !font-medium`} title="Get help">
           <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
           </svg>
-          Get help
+          {!isCollapsed && "Get help"}
         </a>
-        <a href="#" className="flex items-center gap-3 px-3 py-[9px] rounded-lg app-text-title transition-all !text-[#8a94a6] hover:text-white hover:bg-white/[0.04] !font-medium">
+        <a href="#" className={`flex items-center rounded-lg transition-all ${isCollapsed ? 'justify-center w-10 h-10 p-0' : 'gap-3 px-3 py-[9px] app-text-title'} !text-[#8a94a6] hover:text-white hover:bg-white/[0.04] !font-medium`} title="Settings">
           <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
             <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
           </svg>
-          Settings
+          {!isCollapsed && "Settings"}
         </a>
       </div>
-
     </aside>
   );
 }

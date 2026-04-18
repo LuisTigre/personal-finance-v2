@@ -10,24 +10,28 @@ import Accounts from './pages/Accounts'
 import Categories from './pages/Categories'
 import Recurring from './pages/Recurring'
 
+import { SidebarProvider } from './contexts/SidebarContext'
+
 function App() {
   return (
     <EnvironmentProvider>
-      <HeaderActionsProvider>
-        <BrowserRouter>
-          <Layout>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/transactions" element={<Transactions />} />
-              <Route path="/goals" element={<Goals />} />
-              <Route path="/cashflow" element={<CashFlow />} />
-              <Route path="/accounts" element={<Accounts />} />
-              <Route path="/categories" element={<Categories />} />
-              <Route path="/recurrings" element={<Recurring />} />
-            </Routes>
-          </Layout>
-        </BrowserRouter>
-      </HeaderActionsProvider>
+      <SidebarProvider>
+        <HeaderActionsProvider>
+          <BrowserRouter>
+            <Layout>
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/transactions" element={<Transactions />} />
+                <Route path="/goals" element={<Goals />} />
+                <Route path="/cashflow" element={<CashFlow />} />
+                <Route path="/accounts" element={<Accounts />} />
+                <Route path="/categories" element={<Categories />} />
+                <Route path="/recurrings" element={<Recurring />} />
+              </Routes>
+            </Layout>
+          </BrowserRouter>
+        </HeaderActionsProvider>
+      </SidebarProvider>
     </EnvironmentProvider>
   )
 }
