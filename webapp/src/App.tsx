@@ -9,29 +9,40 @@ import CashFlow from './pages/CashFlow'
 import Accounts from './pages/Accounts'
 import Categories from './pages/Categories'
 import Recurring from './pages/Recurring'
+import Settings from './pages/Settings'
 
 import { SidebarProvider } from './contexts/SidebarContext'
+import { TagsProvider } from './contexts/TagsContext'
+import { GoalsProvider } from './contexts/GoalsContext'
+import { TransactionsProvider } from './contexts/TransactionsContext'
 
 function App() {
   return (
     <EnvironmentProvider>
-      <SidebarProvider>
-        <HeaderActionsProvider>
-          <BrowserRouter>
-            <Layout>
-              <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/transactions" element={<Transactions />} />
-                <Route path="/goals" element={<Goals />} />
-                <Route path="/cashflow" element={<CashFlow />} />
-                <Route path="/accounts" element={<Accounts />} />
-                <Route path="/categories" element={<Categories />} />
-                <Route path="/recurrings" element={<Recurring />} />
-              </Routes>
-            </Layout>
-          </BrowserRouter>
-        </HeaderActionsProvider>
-      </SidebarProvider>
+      <TagsProvider>
+        <TransactionsProvider>
+          <GoalsProvider>
+            <SidebarProvider>
+              <HeaderActionsProvider>
+                <BrowserRouter>
+                  <Layout>
+                    <Routes>
+                      <Route path="/" element={<Dashboard />} />
+                      <Route path="/transactions" element={<Transactions />} />
+                      <Route path="/goals" element={<Goals />} />
+                      <Route path="/cashflow" element={<CashFlow />} />
+                      <Route path="/accounts" element={<Accounts />} />
+                      <Route path="/categories" element={<Categories />} />
+                      <Route path="/recurrings" element={<Recurring />} />
+                      <Route path="/settings" element={<Settings />} />
+                    </Routes>
+                  </Layout>
+                </BrowserRouter>
+              </HeaderActionsProvider>
+            </SidebarProvider>
+          </GoalsProvider>
+        </TransactionsProvider>
+      </TagsProvider>
     </EnvironmentProvider>
   )
 }

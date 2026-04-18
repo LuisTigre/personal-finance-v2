@@ -4,11 +4,11 @@ import GoalFeed from '../components/Goals/GoalFeed';
 import GoalDetail from '../components/Goals/GoalDetail';
 import PanelDivider from '../components/PanelDivider';
 import { useHeaderActions } from '../contexts/HeaderActionsContext';
-import type { SavedGoal } from '../components/Goals/GoalFeed';
+import { useGoals } from '../contexts/GoalsContext';
 import type { GoalTemplate } from '../components/Goals/AddGoalModal';
 
 export default function Goals() {
-  const [goals, setGoals] = useState<SavedGoal[]>([]);
+  const { goals, addGoal } = useGoals();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const { setOnAddGoal } = useHeaderActions();
@@ -21,7 +21,7 @@ export default function Goals() {
 
   const selectedGoal = goals.find((g) => g.id === selectedId) ?? null;
 
-  const totalSaved  = goals.reduce((s, g) => s + g.savedAmount, 0);
+  const totalSaved  = goals.reduce((s, g) => s + g.initialAmount, 0); // Temporary: will add transaction-based sums later
   const totalTarget = goals.reduce((s, g) => s + (parseFloat(g.targetAmount.replace(/[^0-9.]/g, '')) || 0), 0);
 
   function handleComplete(draft: {
@@ -34,14 +34,13 @@ export default function Goals() {
     if (!draft.template) return;
     const saved = Object.values(draft.accountAmounts)
       .reduce((s, v) => s + (parseFloat(v.replace(/[^0-9.]/g, '')) || 0), 0);
-    const newGoal: SavedGoal = {
+    
+    addGoal({
       id: crypto.randomUUID(),
       template: draft.template,
       targetAmount: draft.targetAmount,
-      savedAmount: saved,
-    };
-    setGoals((gs) => [...gs, newGoal]);
-    setSelectedId(newGoal.id);
+      initialAmount: saved,
+    });
     setShowModal(false);
   }
 

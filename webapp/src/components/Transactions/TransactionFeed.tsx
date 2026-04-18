@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { TransactionGroup } from '../../data/transactions';
 import TransactionRow from './TransactionRow';
 import { CATEGORIES, CategoryPicker } from './CategoryPicker';
+import { TagPicker } from './TagPicker';
 import FilterBar from './FilterBar';
 
 interface Filter {
@@ -18,10 +19,14 @@ interface Props {
   onToggleSelect: (id: string) => void;
   onSelectAll: (toggle: boolean) => void;
   onBulkCategoryChange: (category: string, emoji: string, cls: string) => void;
+  onBulkTagToggle: (tagId: string) => void;
+  onBulkClearTags: () => void;
+  onBulkGoalChange: (goalId: string | undefined) => void;
   activeFilters?: Filter[];
   onRemoveFilter?: (id: string) => void;
   onAddFilterClick?: () => void;
   onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string) => void;
+  onTagsChange?: (id: string, tagIds: string[]) => void;
 }
 
 export default function TransactionFeed({ 
@@ -32,10 +37,14 @@ export default function TransactionFeed({
   onToggleSelect,
   onSelectAll,
   onBulkCategoryChange,
+  onBulkTagToggle,
+  onBulkClearTags,
+  onBulkGoalChange,
   activeFilters = [], 
   onRemoveFilter = () => {},
   onAddFilterClick = () => {},
-  onCategoryChange 
+  onCategoryChange,
+  onTagsChange
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -43,14 +52,32 @@ export default function TransactionFeed({
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
   
   const [bulkPickerOpen, setBulkPickerOpen] = useState(false);
+  const [bulkTagPickerOpen, setBulkTagPickerOpen] = useState(false);
+  const [bulkGoalPickerOpen, setBulkGoalPickerOpen] = useState(false);
   const [bulkAnchorRect, setBulkAnchorRect] = useState<DOMRect | null>(null);
   const bulkCategoryRef = useRef<HTMLDivElement>(null);
+  const bulkTagRef = useRef<HTMLDivElement>(null);
+  const bulkGoalRef = useRef<HTMLDivElement>(null);
 
   const handleToggleBulkPicker = () => {
     if (bulkCategoryRef.current) {
       setBulkAnchorRect(bulkCategoryRef.current.getBoundingClientRect());
     }
     setBulkPickerOpen(!bulkPickerOpen);
+  };
+
+  const handleToggleBulkTagPicker = () => {
+    if (bulkTagRef.current) {
+      setBulkAnchorRect(bulkTagRef.current.getBoundingClientRect());
+    }
+    setBulkTagPickerOpen(!bulkTagPickerOpen);
+  };
+
+  const handleToggleBulkGoalPicker = () => {
+    if (bulkGoalRef.current) {
+      setBulkAnchorRect(bulkGoalRef.current.getBoundingClientRect());
+    }
+    setBulkGoalPickerOpen(!bulkGoalPickerOpen);
   };
 
   const allVisibleIds = groups.flatMap(g => g.items.map(i => i.id));
@@ -143,6 +170,7 @@ export default function TransactionFeed({
                   onSelect={onSelect}
                   onToggleSelect={onToggleSelect}
                   onCategoryChange={onCategoryChange}
+                  onTagsChange={(id, tags) => onTagsChange?.(id, tags)}
                 />
               ))}
             </div>
@@ -178,8 +206,55 @@ export default function TransactionFeed({
                      />
                   )}
                 </div>
-                <BulkAction icon="sell" label="Tag" />
-                <BulkAction icon="flag" label="Goal" />
+                <div className="relative" ref={bulkTagRef}>
+                  <BulkAction 
+                    icon="sell" 
+                    label="Tag" 
+                    onClick={handleToggleBulkTagPicker}
+                  />
+                  {bulkTagPickerOpen && (() => {
+                    const selectedTxs = groups.flatMap(g => g.items).filter(t => selectedIds.has(t.id));
+                    const allTagIds = new Set(selectedTxs.flatMap(t => t.tagIds));
+                    const sharedTagIds = Array.from(allTagIds).filter(tagId => 
+                      selectedTxs.every(t => t.tagIds.includes(tagId))
+                    );
+                    const partialTagIds = Array.from(allTagIds).filter(tagId => 
+                      !sharedTagIds.includes(tagId)
+                    );
+
+                    return (
+                      <TagPicker
+                        anchorRect={bulkAnchorRect}
+                        selectedTagIds={sharedTagIds}
+                        partialTagIds={partialTagIds}
+                        onToggle={(tagId) => onBulkTagToggle(tagId)}
+                        onClearAll={() => { onBulkClearTags(); setBulkTagPickerOpen(false); }}
+                        onClose={() => setBulkTagPickerOpen(false)}
+                      />
+                    );
+                  })()}
+                </div>
+                <div className="relative" ref={bulkGoalRef}>
+                  <BulkAction 
+                    icon="flag" 
+                    label="Goal" 
+                    onClick={handleToggleBulkGoalPicker}
+                  />
+                  {bulkGoalPickerOpen && (() => {
+                    const selectedTxs = groups.flatMap(g => g.items).filter(t => selectedIds.has(t.id));
+                    const firstGoalId = selectedTxs.find(t => t.goalId)?.goalId;
+                    const allHaveSameGoal = selectedTxs.length > 0 && selectedTxs.every(t => t.goalId === firstGoalId);
+
+                    return (
+                      <GoalPicker
+                        anchorRect={bulkAnchorRect}
+                        selectedGoalId={allHaveSameGoal ? firstGoalId : undefined}
+                        onSelect={(goalId) => { onBulkGoalChange(goalId); setBulkGoalPickerOpen(false); }}
+                        onClose={() => setBulkGoalPickerOpen(false)}
+                      />
+                    );
+                  })()}
+                </div>
                 <button 
                   onClick={() => onSelectAll(false)}
                   className="w-8 h-8 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-[#5b96f1] transition-colors"
