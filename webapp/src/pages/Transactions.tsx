@@ -16,7 +16,7 @@ export default function Transactions() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { setOnAddTransaction, setOnAddFilter, onOpenFilterMenu, setOnSearch } = useHeaderActions();
+  const { setOnAddTransaction, setOnAddFilter, onOpenFilterMenu, setOnSearch, sortConfig, setSortConfig } = useHeaderActions();
 
   const handleToggleSelect = useCallback((id: string) => {
     setSelectedIds(prev => {
@@ -109,22 +109,85 @@ export default function Transactions() {
   }, [setOnAddTransaction, setOnAddFilter, setOnSearch]);
 
   const filteredGroups = useMemo(() => {
-    return groups.map(group => ({
-      ...group,
-      items: group.items.filter(tx => {
-        const matchesSearch = !searchQuery || 
-          tx.merchant.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          tx.category.toLowerCase().includes(searchQuery.toLowerCase());
-        
-        const matchesFilters = activeFilters.length === 0 || activeFilters.every(f => {
+    // 1. Flatten all items first to apply filters and sorting globally if needed
+    let allItems = groups.flatMap(g => g.items.map(i => ({ ...i, dateLabel: g.dateLabel })));
+
+    // 2. Apply Filters
+    allItems = allItems.filter(tx => {
+      const matchesSearch = !searchQuery || 
+        tx.merchant.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        tx.category.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      if (!matchesSearch) return false;
+      if (activeFilters.length === 0) return true;
+
+      // Group active filters by type to apply OR logic within groups and AND across groups
+      const filterGroups: { [key: string]: typeof activeFilters } = {};
+      activeFilters.forEach(f => {
+        if (!filterGroups[f.type]) filterGroups[f.type] = [];
+        filterGroups[f.type].push(f);
+      });
+
+      // Transaction must match AT LEAST ONE filter in EVERY group
+      return Object.entries(filterGroups).every(([type, filters]) => {
+        return filters.some(f => {
           if (f.type === 'tag') return tx.tagIds?.includes(f.id);
+          if (f.type === 'account') return tx.account === f.id;
+          if (f.type === 'category') return tx.category === f.id;
+          if (f.type === 'type') {
+            if (f.id === 'income') return tx.income;
+            if (f.id === 'expense') return !tx.income;
+          }
           return true;
         });
+      });
+    });
 
-        return matchesSearch && matchesFilters;
-      })
-    })).filter(group => group.items.length > 0);
-  }, [groups, searchQuery, activeFilters]);
+    // 3. Apply Sorting
+    const parseAmt = (s: string) => parseFloat(s.replace(/[^0-9.]/g, '')) || 0;
+    
+    allItems.sort((a, b) => {
+      if (sortConfig?.key === 'amount') {
+        const valA = parseAmt(a.amount);
+        const valB = parseAmt(b.amount);
+        return sortConfig.direction === 'desc' ? valB - valA : valA - valB;
+      }
+      
+      // Default: Date sorting
+      const dateA = new Date(a.date).getTime();
+      const dateB = new Date(b.date).getTime();
+      const dir = sortConfig?.key === 'date' ? sortConfig.direction : 'desc'; // Default to newest if no sort set
+      return dir === 'desc' ? dateB - dateA : dateA - dateB;
+    });
+
+    // 4. Re-group or Flat-label
+    if (sortConfig?.key === 'amount') {
+      return [{
+        dateLabel: `SORTED BY ${sortConfig.label.toUpperCase()}`,
+        items: allItems
+      }];
+    }
+
+    // Standard date grouping (if not already grouped or if we need to re-group after filtering)
+    // For simplicity, if we are date-sorting, we'll re-group by the unique date labels from the original data
+    const grouped: { [key: string]: any[] } = {};
+    allItems.forEach(item => {
+      const label = item.dateLabel || item.date; // Use existing label if possible
+      if (!grouped[label]) grouped[label] = [];
+      grouped[label].push(item);
+    });
+
+    // Sort the groups themselves by date if needed
+    return Object.entries(grouped).map(([label, items]) => ({
+      dateLabel: label,
+      items
+    })).sort((a, b) => {
+      const dateA = new Date(a.items[0].date).getTime();
+      const dateB = new Date(b.items[0].date).getTime();
+      const dir = sortConfig?.key === 'date' ? sortConfig.direction : 'desc';
+      return dir === 'desc' ? dateB - dateA : dateA - dateB;
+    });
+  }, [groups, searchQuery, activeFilters, sortConfig]);
 
   const allTransactions = useMemo(() => filteredGroups.flatMap(g => g.items), [filteredGroups]);
   const selectedTransaction = useMemo(() => activeId ? (allTransactions.find(t => t.id === activeId) || null) : null, [allTransactions, activeId]);
@@ -148,6 +211,8 @@ export default function Transactions() {
           onAddFilterClick={onOpenFilterMenu}
           onCategoryChange={handleCategoryChange}
           onTagsChange={handleTagsChange}
+          sortConfig={sortConfig}
+          onRemoveSort={() => setSortConfig(null)}
         />
       </div>
 

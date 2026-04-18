@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { useTags } from '../../contexts/TagsContext';
+import { useTransactions } from '../../contexts/TransactionsContext';
+import { useHeaderActions } from '../../contexts/HeaderActionsContext';
+import { CATEGORIES } from './CategoryPicker';
 
 interface FilterMenuProps {
   onClose: () => void;
@@ -9,7 +12,12 @@ interface FilterMenuProps {
 
 export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
   const { tags } = useTags();
+  const { groups } = useTransactions();
+  const { setSortConfig } = useHeaderActions();
   const [activeSubMenu, setActiveSubMenu] = useState<string | null>(null);
+
+  // Dynamically extract unique accounts
+  const accounts = Array.from(new Set(groups.flatMap(g => g.items.map(i => i.account)))).filter(Boolean).sort();
 
   const DATE_PRESETS = [
     { label: 'This week', range: 'Today – Today' },
@@ -58,8 +66,20 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
       {/* Primary Menu */}
       <div className="w-56 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl">
         <div className="px-3 py-2 text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px] border-b border-white/[0.03]">Filter by</div>
-        <MenuItem icon="credit_card" label="Account" hasSubmenu />
-        <MenuItem icon="category" label="Category" hasSubmenu />
+        <MenuItem 
+          icon="credit_card" 
+          label="Account" 
+          hasSubmenu 
+          isActive={activeSubMenu === 'account'}
+          onHover={() => setActiveSubMenu('account')}
+        />
+        <MenuItem 
+          icon="category" 
+          label="Category" 
+          hasSubmenu 
+          isActive={activeSubMenu === 'category'}
+          onHover={() => setActiveSubMenu('category')}
+        />
         <MenuItem
           icon="calendar_month"
           label="Date"
@@ -76,19 +96,152 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
           isActive={activeSubMenu === 'tag'}
           onHover={() => setActiveSubMenu('tag')}
         />
-        <MenuItem icon="view_in_ar" label="Type" hasSubmenu />
+        <MenuItem 
+          icon="view_in_ar" 
+          label="Type" 
+          hasSubmenu 
+          isActive={activeSubMenu === 'type'}
+          onHover={() => setActiveSubMenu('type')}
+        />
 
         <div className="px-3 py-2 text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px] border-t border-b border-white/[0.03] mt-2">Sort by</div>
-        <MenuItem icon="calendar_today" label="Date" hasSubmenu />
-        <MenuItem icon="payments" label="Amount" hasSubmenu />
+        <MenuItem 
+          icon="calendar_today" 
+          label="Date" 
+          hasSubmenu 
+          isActive={activeSubMenu === 'sort-date'}
+          onHover={() => setActiveSubMenu('sort-date')}
+        />
+        <MenuItem 
+          icon="payments" 
+          label="Amount" 
+          hasSubmenu 
+          isActive={activeSubMenu === 'sort-amount'}
+          onHover={() => setActiveSubMenu('sort-amount')}
+        />
 
         <div
           className="px-3 py-3 border-t border-white/[0.03] text-[11px] font-bold text-[#486e9e] hover:text-[#5b96f1] cursor-pointer transition-colors mt-2"
-          onClick={(e) => { e.stopPropagation(); onClose(); }}
+          onClick={(e) => { 
+            e.stopPropagation(); 
+            setSortConfig(null);
+            activeSubMenu === null && onClose(); // Only close if not in a submenu reset
+          }}
         >
-          Reset all
+          Reset sorting
         </div>
       </div>
+
+      {/* Account Sub-menu */}
+      {activeSubMenu === 'account' && (
+        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+          <div className="py-2">
+            {accounts.map((acc) => (
+              <div
+                key={acc}
+                className="flex items-center gap-3 px-4 py-2 hover:bg-white/[0.04] cursor-pointer group"
+                onClick={() => {
+                  onSelect?.({ id: acc, label: acc, type: 'account' });
+                  onClose();
+                }}
+              >
+                <span className="text-[13px] font-semibold text-white/80 group-hover:text-white truncate">{acc}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Category Sub-menu */}
+      {activeSubMenu === 'category' && (
+        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+          <div className="py-2 max-h-80 overflow-y-auto no-scrollbar">
+            {CATEGORIES.map((c) => (
+              <div
+                key={c.label}
+                className="flex items-center gap-3 px-4 py-2 hover:bg-white/[0.04] cursor-pointer group"
+                onClick={() => {
+                  onSelect?.({ id: c.label, label: c.label, type: 'category' });
+                  onClose();
+                }}
+              >
+                <span className="text-[16px]">{c.emoji}</span>
+                <span className="text-[13px] font-semibold text-white/80 group-hover:text-white">{c.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Type Sub-menu */}
+      {activeSubMenu === 'type' && (
+        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+          <div className="py-2">
+            {[
+              { id: 'income', label: 'Income', icon: 'trending_up' },
+              { id: 'expense', label: 'Expense', icon: 'trending_down' },
+            ].map((t) => (
+              <div
+                key={t.id}
+                className="flex items-center gap-3 px-4 py-2 hover:bg-white/[0.04] cursor-pointer group"
+                onClick={() => {
+                  onSelect?.({ id: t.id, label: t.label, type: 'type' });
+                  onClose();
+                }}
+              >
+                <span className="material-symbols-outlined text-[18px] text-[#486e9e]">{t.icon}</span>
+                <span className="text-[13px] font-semibold text-white/80 group-hover:text-white uppercase tracking-wider">{t.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sort Date Sub-menu */}
+      {activeSubMenu === 'sort-date' && (
+        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+          <div className="py-2">
+            {[
+              { id: 'newest', label: 'Newest first', dir: 'desc' },
+              { id: 'oldest', label: 'Oldest first', dir: 'asc' },
+            ].map((s) => (
+              <div
+                key={s.id}
+                className="flex items-center gap-3 px-4 py-2 hover:bg-white/[0.04] cursor-pointer group"
+                onClick={() => {
+                  setSortConfig({ key: 'date', direction: s.dir as any, label: s.label });
+                  onClose();
+                }}
+              >
+                <span className="text-[13px] font-semibold text-white/80 group-hover:text-white">{s.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sort Amount Sub-menu */}
+      {activeSubMenu === 'sort-amount' && (
+        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+          <div className="py-2">
+            {[
+              { id: 'high', label: 'Highest amount', dir: 'desc' },
+              { id: 'low', label: 'Lowest amount', dir: 'asc' },
+            ].map((s) => (
+              <div
+                key={s.id}
+                className="flex items-center gap-3 px-4 py-2 hover:bg-white/[0.04] cursor-pointer group"
+                onClick={() => {
+                  setSortConfig({ key: 'amount', direction: s.dir as any, label: s.label });
+                  onClose();
+                }}
+              >
+                <span className="text-[13px] font-semibold text-white/80 group-hover:text-white">{s.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Tag Sub-menu */}
       {activeSubMenu === 'tag' && (

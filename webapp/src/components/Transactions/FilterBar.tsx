@@ -10,10 +10,12 @@ interface FilterBarProps {
   activeFilters: Filter[];
   onRemove: (id: string) => void;
   onAddClick: () => void;
+  sortConfig?: { key: string; direction: string; label: string } | null;
+  onRemoveSort?: () => void;
 }
 
-export default function FilterBar({ activeFilters, onRemove, onAddClick }: FilterBarProps) {
-  if (activeFilters.length === 0) {
+export default function FilterBar({ activeFilters, onRemove, onAddClick, sortConfig, onRemoveSort }: FilterBarProps) {
+  if (activeFilters.length === 0 && !sortConfig) {
     return null;
   }
 
@@ -38,6 +40,25 @@ export default function FilterBar({ activeFilters, onRemove, onAddClick }: Filte
           </button>
         </div>
       ))}
+
+      {sortConfig && (
+        <div 
+          className="flex items-center gap-2 h-7 px-2.5 rounded-lg bg-[#5b96f1]/20 border border-[#5b96f1]/40 animate-in fade-in zoom-in-95 duration-200"
+        >
+          <span className="material-symbols-outlined text-[14px] text-[#5b96f1]">
+            {sortConfig.key === 'amount' ? 'payments' : 'swap_vert'}
+          </span>
+          <span className="text-[11px] font-bold text-white whitespace-nowrap">
+            {sortConfig.label}
+          </span>
+          <button 
+            onClick={onRemoveSort}
+            className="w-4 h-4 flex items-center justify-center rounded-full hover:bg-[#5b96f1]/30 text-[#5b96f1] transition-colors"
+          >
+            <span className="material-symbols-outlined text-[12px]">close</span>
+          </button>
+        </div>
+      )}
       
       <button 
         onClick={onAddClick}
@@ -49,16 +70,19 @@ export default function FilterBar({ activeFilters, onRemove, onAddClick }: Filte
 
       <div className="ml-auto flex items-center gap-2.5">
          <span className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">
-           {activeFilters.length} {activeFilters.length === 1 ? 'filter' : 'filters'} applied
+           {activeFilters.length + (sortConfig ? 1 : 0)} {(activeFilters.length + (sortConfig ? 1 : 0)) === 1 ? 'modifier' : 'modifiers'} applied
          </span>
          <div className="w-px h-3 bg-white/5" />
          <button 
-           onClick={() => activeFilters.forEach(f => onRemove(f.id))}
+           onClick={() => {
+             activeFilters.forEach(f => onRemove(f.id));
+             onRemoveSort?.();
+           }}
            className="text-[10px] font-extrabold text-[#486e9e] hover:text-white uppercase tracking-[1px] transition-colors"
          >
            Clear all
          </button>
-      </div>
+       </div>
     </div>
   );
 }

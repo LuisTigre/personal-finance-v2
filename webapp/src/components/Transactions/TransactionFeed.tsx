@@ -27,6 +27,8 @@ interface Props {
   onAddFilterClick?: () => void;
   onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string) => void;
   onTagsChange?: (id: string, tagIds: string[]) => void;
+  sortConfig?: { key: 'date' | 'amount'; direction: 'asc' | 'desc'; label: string } | null;
+  onRemoveSort?: () => void;
 }
 
 export default function TransactionFeed({ 
@@ -44,7 +46,9 @@ export default function TransactionFeed({
   onRemoveFilter = () => {},
   onAddFilterClick = () => {},
   onCategoryChange,
-  onTagsChange
+  onTagsChange,
+  sortConfig,
+  onRemoveSort
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -119,6 +123,8 @@ export default function TransactionFeed({
         activeFilters={activeFilters} 
         onRemove={onRemoveFilter}
         onAddClick={onAddFilterClick}
+        sortConfig={sortConfig}
+        onRemoveSort={onRemoveSort}
       />
 
       {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}

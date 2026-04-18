@@ -1,5 +1,11 @@
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
+interface SortConfig {
+  key: 'date' | 'amount';
+  direction: 'asc' | 'desc';
+  label: string;
+}
+
 interface HeaderActions {
   onAddGoal?: () => void;
   setOnAddGoal: (fn: (() => void) | undefined) => void;
@@ -22,6 +28,9 @@ interface HeaderActions {
   // Search Signal
   onSearch?: (query: string) => void;
   setOnSearch: (fn: ((q: string) => void) | undefined) => void;
+  // Sorting State
+  sortConfig: SortConfig | null;
+  setSortConfig: (config: SortConfig | null) => void;
 }
 
 const HeaderActionsContext = createContext<HeaderActions>({
@@ -43,6 +52,8 @@ const HeaderActionsContext = createContext<HeaderActions>({
   setOnOpenFilterMenu: () => { },
   onSearch: undefined,
   setOnSearch: () => { },
+  sortConfig: null,
+  setSortConfig: () => { },
 });
 
 export function HeaderActionsProvider({ children }: { children: React.ReactNode }) {
@@ -56,6 +67,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   const [onAddFilter, setOnAddFilterRaw] = useState<((f: { id: string; label: string; type: string }) => void) | undefined>(undefined);
   const [onOpenFilterMenu, setOnOpenFilterMenuRaw] = useState<(() => void) | undefined>(undefined);
   const [onSearch, setOnSearchRaw] = useState<((q: string) => void) | undefined>(undefined);
+  const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
 
   const setOnAddGoal = useCallback((fn: (() => void) | undefined) => {
     setOnAddGoalRaw(fn ? () => fn : undefined);
@@ -98,7 +110,8 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onAddCategory, setOnAddCategory,
     onAddFilter, setOnAddFilter,
     onOpenFilterMenu, setOnOpenFilterMenu,
-    onSearch, setOnSearch
+    onSearch, setOnSearch,
+    sortConfig, setSortConfig
   }), [
     onAddGoal, setOnAddGoal,
     onEditCategory, setOnEditCategory,
@@ -108,7 +121,8 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onAddCategory, setOnAddCategory,
     onAddFilter, setOnAddFilter,
     onOpenFilterMenu, setOnOpenFilterMenu,
-    onSearch, setOnSearch
+    onSearch, setOnSearch,
+    sortConfig, setSortConfig
   ]);
 
   return (
