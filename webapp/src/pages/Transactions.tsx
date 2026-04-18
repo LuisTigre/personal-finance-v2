@@ -112,6 +112,21 @@ export default function Transactions() {
     );
   }
 
+  const handleBulkCategoryChange = (
+    category: string,
+    categoryEmoji: string,
+    categoryClass: string,
+  ) => {
+    setGroups((prev) =>
+      prev.map((g) => ({
+        ...g,
+        items: g.items.map((t) =>
+          selectedIds.has(t.id) ? { ...t, category, categoryEmoji, categoryClass } : t
+        ),
+      }))
+    );
+  };
+
   const handleRemoveFilter = (filterId: string) => {
     setActiveFilters(prev => prev.filter(f => f.id !== filterId));
   };
@@ -127,6 +142,7 @@ export default function Transactions() {
           onSelect={handleRowClick}
           onToggleSelect={handleToggleSelect}
           onSelectAll={handleSelectAll}
+          onBulkCategoryChange={handleBulkCategoryChange}
           activeFilters={activeFilters}
           onRemoveFilter={handleRemoveFilter}
           onAddFilterClick={onOpenFilterMenu}

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import type { TransactionGroup } from '../../data/transactions';
-import TransactionRow from './TransactionRow';
+import TransactionRow, { CATEGORIES, CategoryPicker } from './TransactionRow';
 import FilterBar from './FilterBar';
 
 interface Filter {
@@ -16,6 +16,7 @@ interface Props {
   onSelect: (id: string) => void;
   onToggleSelect: (id: string) => void;
   onSelectAll: (toggle: boolean) => void;
+  onBulkCategoryChange: (category: string, emoji: string, cls: string) => void;
   activeFilters?: Filter[];
   onRemoveFilter?: (id: string) => void;
   onAddFilterClick?: () => void;
@@ -29,6 +30,7 @@ export default function TransactionFeed({
   onSelect, 
   onToggleSelect,
   onSelectAll,
+  onBulkCategoryChange,
   activeFilters = [], 
   onRemoveFilter = () => {},
   onAddFilterClick = () => {},
@@ -38,6 +40,8 @@ export default function TransactionFeed({
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isScrolling, setIsScrolling] = useState(false);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
+  
+  const [bulkPickerOpen, setBulkPickerOpen] = useState(false);
 
   const allVisibleIds = groups.flatMap(g => g.items.map(i => i.id));
   const isAllSelected = allVisibleIds.length > 0 && allVisibleIds.every(id => selectedIds.has(id));
@@ -149,8 +153,22 @@ export default function TransactionFeed({
                 </div>
                 <span className="text-[11px] font-bold text-white whitespace-nowrap">{selectedIds.size} selected</span>
               </div>
-              <div className="flex items-center gap-1.5">
-                <BulkAction icon="pie_chart" label="Category" />
+              <div className="flex items-center gap-1.5 relative">
+                <div className="relative">
+                  <BulkAction 
+                    icon="pie_chart" 
+                    label="Category" 
+                    onClick={() => setBulkPickerOpen(!bulkPickerOpen)} 
+                  />
+                  {bulkPickerOpen && (
+                    <div className="absolute bottom-full left-0 mb-4 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                       <CategoryPicker
+                         onSelect={(l, e, c) => { onBulkCategoryChange(l, e, c); setBulkPickerOpen(false); }}
+                         onClose={() => setBulkPickerOpen(false)}
+                       />
+                    </div>
+                  )}
+                </div>
                 <BulkAction icon="sell" label="Tag" />
                 <BulkAction icon="flag" label="Goal" />
                 <button 
@@ -180,9 +198,12 @@ export default function TransactionFeed({
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function BulkAction({ icon, label }: { icon: string; label: string }) {
+function BulkAction({ icon, label, onClick }: { icon: string; label: string; onClick?: () => void }) {
   return (
-    <button className="flex items-center gap-2 px-3 h-8 rounded-lg bg-white/[0.03] border border-white/5 text-[11px] font-bold text-white hover:bg-white/[0.06] transition-all">
+    <button 
+      onClick={onClick}
+      className={`flex items-center gap-2 px-3 h-8 rounded-lg border border-white/5 text-[11px] font-bold text-white transition-all ${onClick ? 'bg-white/[0.05] hover:bg-white/[0.1] hover:-translate-y-0.5' : 'bg-white/[0.03] opacity-60'}`}
+    >
       <span className="material-symbols-outlined text-[16px] text-[#486e9e]">{icon}</span>
       {label}
     </button>

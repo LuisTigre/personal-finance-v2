@@ -103,7 +103,7 @@ export default function TransactionRow({ tx, isActive, isSelected, onSelect, onT
   );
 }
 
-function CategoryPicker({ onSelect, onClose }: { onSelect: (l: string, e: string, c: string) => void; onClose: () => void }) {
+export function CategoryPicker({ onSelect, onClose }: { onSelect: (l: string, e: string, c: string) => void; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     function handle(e: MouseEvent) { if (ref.current && !ref.current.contains(e.target as Node)) onClose(); }
