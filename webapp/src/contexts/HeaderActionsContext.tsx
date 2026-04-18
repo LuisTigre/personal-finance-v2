@@ -52,7 +52,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   const [onAddTransaction, setOnAddTransactionRaw] = useState<(() => void) | undefined>(undefined);
   const [onAddCategory, setOnAddCategoryRaw] = useState<(() => void) | undefined>(undefined);
   const [isCategoryEditing, setIsCategoryEditing] = useState(false);
-  
+
   const [onAddFilter, setOnAddFilterRaw] = useState<((f: { id: string; label: string; type: string }) => void) | undefined>(undefined);
   const [onOpenFilterMenu, setOnOpenFilterMenuRaw] = useState<(() => void) | undefined>(undefined);
   const [onSearch, setOnSearchRaw] = useState<((q: string) => void) | undefined>(undefined);
@@ -103,7 +103,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onAddGoal, setOnAddGoal,
     onEditCategory, setOnEditCategory,
     onRebalance, setOnRebalance,
-    isCategoryEditing, 
+    isCategoryEditing,
     onAddTransaction, setOnAddTransaction,
     onAddCategory, setOnAddCategory,
     onAddFilter, setOnAddFilter,
