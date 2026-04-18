@@ -16,6 +16,16 @@ interface RowProps {
 
 export default function TransactionRow({ tx, isActive, isSelected, onSelect, onToggleSelect, onCategoryChange, compact = false }: RowProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
+  const tagRef = useRef<HTMLButtonElement>(null);
+
+  const handleOpenPicker = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (tagRef.current) {
+      setAnchorRect(tagRef.current.getBoundingClientRect());
+    }
+    setPickerOpen(true);
+  };
 
   return (
     <div
@@ -55,7 +65,8 @@ export default function TransactionRow({ tx, isActive, isSelected, onSelect, onT
       <div className="relative w-48 shrink-0 px-4 flex justify-end">
         {tx.category ? (
           <button
-            onClick={(e) => { e.stopPropagation(); setPickerOpen(!pickerOpen); }}
+            ref={tagRef}
+            onClick={handleOpenPicker}
             className={`table-tag-condensed ${tx.categoryClass} shadow-sm max-w-full`}
           >
             <span className="text-[12px] shrink-0">{tx.categoryEmoji}</span>
@@ -63,7 +74,8 @@ export default function TransactionRow({ tx, isActive, isSelected, onSelect, onT
           </button>
         ) : (
           <button
-            onClick={(e) => { e.stopPropagation(); setPickerOpen(!pickerOpen); }}
+            ref={tagRef}
+            onClick={handleOpenPicker}
             className="flex items-center gap-1.5 px-3 py-0.5 rounded-full border border-dashed border-white/10 text-[9px] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all"
           >
             <span className="material-symbols-outlined text-[13px]">add</span>
@@ -73,6 +85,7 @@ export default function TransactionRow({ tx, isActive, isSelected, onSelect, onT
 
         {pickerOpen && (
           <CategoryPicker
+            anchorRect={anchorRect}
             onSelect={(label, emoji, cls) => { onCategoryChange?.(tx.id, label, emoji, cls); setPickerOpen(false); }}
             onClose={() => setPickerOpen(false)}
           />

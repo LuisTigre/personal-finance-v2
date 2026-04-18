@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 // ─── All available categories ─────────────────────────────────────────────────
 export const CATEGORIES = [
@@ -20,9 +21,10 @@ export const CATEGORIES = [
 interface CategoryPickerProps {
   onSelect: (label: string, emoji: string, cls: string) => void;
   onClose: () => void;
+  anchorRect?: DOMRect | null;
 }
 
-export function CategoryPicker({ onSelect, onClose }: CategoryPickerProps) {
+export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPickerProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -31,12 +33,22 @@ export function CategoryPicker({ onSelect, onClose }: CategoryPickerProps) {
     function handle(e: MouseEvent) { 
       if (ref.current && !ref.current.contains(e.target as Node)) onClose(); 
     }
+    // Close on scroll to prevent the picker from detaching from the moving row
+    function handleScroll() { onClose(); }
+
     setTimeout(() => {
       document.addEventListener('mousedown', handle);
+      window.addEventListener('scroll', handleScroll, true);
       inputRef.current?.focus();
     }, 10);
-    return () => document.removeEventListener('mousedown', handle);
+    
+    return () => {
+      document.removeEventListener('mousedown', handle);
+      window.removeEventListener('scroll', handleScroll, true);
+    };
   }, [onClose]);
+
+  if (!anchorRect) return null;
 
   const filtered = CATEGORIES.filter(c => 
     c.label.toLowerCase().includes(searchTerm.toLowerCase())
@@ -46,10 +58,26 @@ export function CategoryPicker({ onSelect, onClose }: CategoryPickerProps) {
     return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
   };
 
-  return (
+  // Determine if there's enough space below, otherwise show above
+  const showAbove = anchorRect.bottom + 400 > window.innerHeight;
+  const top = showAbove 
+    ? anchorRect.top - 8 
+    : anchorRect.bottom + 8;
+
+  return createPortal(
     <div 
       ref={ref} 
-      className="absolute top-full right-0 mt-2 z-[60] w-64 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-200"
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        position: 'fixed',
+        top: top,
+        left: anchorRect.right - 256,
+        width: 256,
+        transform: showAbove ? 'translateY(-100%)' : 'none',
+        zIndex: 9999
+      }}
+      className="bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-200"
     >
       {/* ── Search Header ── */}
       <div className="flex items-center gap-2 px-3.5 h-11 border-b border-white/5">
@@ -72,7 +100,7 @@ export function CategoryPicker({ onSelect, onClose }: CategoryPickerProps) {
             onClick={() => onSelect(c.label, c.emoji, c.cls)} 
             className="flex items-center gap-3 px-2.5 h-9 rounded-lg hover:bg-white/5 transition-all text-left group/item"
           >
-             <span className="text-[16px] shrink-0 grayscale group-hover/item:grayscale-0 transition-all">{c.emoji}</span>
+             <span className="text-[16px] shrink-0 transition-all">{c.emoji}</span>
              <span className="text-[13px] font-medium text-white/70 group-hover/item:text-white truncate">
                 {toProperCase(c.label)}
              </span>
@@ -96,6 +124,7 @@ export function CategoryPicker({ onSelect, onClose }: CategoryPickerProps) {
           <span className="text-[12px] font-semibold text-white/40 group-hover/footer:text-white transition-colors">Exclude</span>
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

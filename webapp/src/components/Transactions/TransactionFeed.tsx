@@ -43,6 +43,15 @@ export default function TransactionFeed({
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
   
   const [bulkPickerOpen, setBulkPickerOpen] = useState(false);
+  const [bulkAnchorRect, setBulkAnchorRect] = useState<DOMRect | null>(null);
+  const bulkCategoryRef = useRef<HTMLDivElement>(null);
+
+  const handleToggleBulkPicker = () => {
+    if (bulkCategoryRef.current) {
+      setBulkAnchorRect(bulkCategoryRef.current.getBoundingClientRect());
+    }
+    setBulkPickerOpen(!bulkPickerOpen);
+  };
 
   const allVisibleIds = groups.flatMap(g => g.items.map(i => i.id));
   const isAllSelected = allVisibleIds.length > 0 && allVisibleIds.every(id => selectedIds.has(id));
@@ -155,19 +164,18 @@ export default function TransactionFeed({
                 <span className="text-[11px] font-bold text-white whitespace-nowrap">{selectedIds.size} selected</span>
               </div>
               <div className="flex items-center gap-1.5 relative">
-                <div className="relative">
+                <div className="relative" ref={bulkCategoryRef}>
                   <BulkAction 
                     icon="pie_chart" 
                     label="Category" 
-                    onClick={() => setBulkPickerOpen(!bulkPickerOpen)} 
+                    onClick={handleToggleBulkPicker} 
                   />
                   {bulkPickerOpen && (
-                    <div className="absolute bottom-full left-0 mb-4 animate-in fade-in slide-in-from-bottom-2 duration-200">
-                       <CategoryPicker
-                         onSelect={(l, e, c) => { onBulkCategoryChange(l, e, c); setBulkPickerOpen(false); }}
-                         onClose={() => setBulkPickerOpen(false)}
-                       />
-                    </div>
+                     <CategoryPicker
+                       anchorRect={bulkAnchorRect}
+                       onSelect={(l, e, c) => { onBulkCategoryChange(l, e, c); setBulkPickerOpen(false); }}
+                       onClose={() => setBulkPickerOpen(false)}
+                     />
                   )}
                 </div>
                 <BulkAction icon="sell" label="Tag" />
