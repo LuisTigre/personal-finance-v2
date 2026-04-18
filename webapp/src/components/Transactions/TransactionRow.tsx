@@ -1,22 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import type { Transaction } from '../data/transactions';
-
-// ─── All available categories ─────────────────────────────────────────────────
-const CATEGORIES = [
-  { label: 'FOOD', emoji: '🍔', cls: 'bg-cat-food/15 text-cat-food' },
-  { label: 'GROCERIES', emoji: '🛒', cls: 'bg-cat-groceries/15 text-cat-groceries' },
-  { label: 'COFFEE', emoji: '☕', cls: 'bg-cat-coffee/15 text-cat-coffee' },
-  { label: 'HEALTH', emoji: '💪', cls: 'bg-cat-health/15 text-cat-health' },
-  { label: 'SUBSCRIPTIONS', emoji: '💳', cls: 'bg-cat-subs/15 text-cat-subs' },
-  { label: 'SHOPPING', emoji: '🛍️', cls: 'bg-cat-shops/15 text-cat-shops' },
-  { label: 'CAR', emoji: '🚗', cls: 'bg-cat-car/15 text-cat-car' },
-  { label: 'GAS & TOLLS', emoji: '⛽', cls: 'bg-cat-gas/15 text-cat-gas' },
-  { label: 'TRAVEL & VACATION', emoji: '✈️', cls: 'bg-cat-travel/15 text-cat-travel' },
-  { label: 'DONATIONS', emoji: '🤝', cls: 'bg-cat-donations/15 text-cat-donations' },
-  { label: 'ENTERTAINMENT', emoji: '🍿', cls: 'bg-cat-subs/15 text-cat-subs' },
-  { label: 'INSURANCE', emoji: '☂️', cls: 'bg-cat-health/15 text-cat-health' },
-  { label: 'DATES', emoji: '📅', cls: 'bg-cat-travel/15 text-cat-travel' },
-];
+import { CATEGORIES, CategoryPicker } from './CategoryPicker';
 
 export { CATEGORIES };
 
@@ -103,28 +87,4 @@ export default function TransactionRow({ tx, isActive, isSelected, onSelect, onT
   );
 }
 
-export function CategoryPicker({ onSelect, onClose }: { onSelect: (l: string, e: string, c: string) => void; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    function handle(e: MouseEvent) { if (ref.current && !ref.current.contains(e.target as Node)) onClose(); }
-    setTimeout(() => document.addEventListener('mousedown', handle), 10);
-    return () => document.removeEventListener('mousedown', handle);
-  }, [onClose]);
 
-  return (
-    <div ref={ref} className="absolute top-full right-0 mt-1 z-[60] w-72 bg-[#0d1b32] border border-white/10 rounded-xl shadow-2xl p-2.5 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-       <div className="grid grid-cols-2 gap-1.5 max-h-64 overflow-y-auto no-scrollbar py-0.5">
-          {CATEGORIES.map(c => (
-            <button 
-              key={c.label} 
-              onClick={() => onSelect(c.label, c.emoji, c.cls)} 
-              className={`flex items-center gap-1.5 px-2.5 h-7 rounded-lg app-text-label hover:bg-white/5 transition-all text-left ${c.cls}/10 group/item`}
-            >
-               <span className="text-[12px] shrink-0">{c.emoji}</span>
-               <span className="truncate w-full leading-none">{c.label}</span>
-            </button>
-          ))}
-       </div>
-    </div>
-  );
-}

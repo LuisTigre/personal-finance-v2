@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import type { TransactionGroup } from '../../data/transactions';
-import TransactionRow, { CATEGORIES, CategoryPicker } from './TransactionRow';
+import TransactionRow from './TransactionRow';
+import { CATEGORIES, CategoryPicker } from './CategoryPicker';
 import FilterBar from './FilterBar';
 
 interface Filter {
