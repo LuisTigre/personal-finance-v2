@@ -105,14 +105,12 @@ export default function TransactionFeed({
           `}>
             <span className="material-symbols-outlined text-[12px] font-bold">check</span>
           </div>
-          <div className="flex-1 flex items-center gap-4">
-             <span className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Master selection</span>
-             <div className="flex-1" />
-             <div className="flex items-center gap-12 pr-4">
-                <span className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px] w-48 text-right">Category</span>
-                <span className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px] w-20 text-right">Amount</span>
-             </div>
-          </div>
+          
+          <span className="flex-1 text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Master selection</span>
+          
+          <span className="w-48 shrink-0 px-4 text-right text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Category</span>
+          
+          <span className="w-24 shrink-0 text-right text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Amount</span>
         </div>
 
         {groups.map((group) => (
