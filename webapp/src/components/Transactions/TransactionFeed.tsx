@@ -277,7 +277,7 @@ export default function TransactionFeed({
         <div className="flex items-center justify-around px-8 py-4 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
           <Stat label="Total Income" value={`$${totalIncome.toLocaleString()}`} color="text-[#22c55e]" />
           <div className="w-px h-6 bg-white/[0.03]" />
-          <Stat label="Total Spent" value={`$${totalSpent.toLocaleString()}`} color="text-white" />
+          <Stat label="Total Spent" value={`$${totalSpent.toLocaleString()}`} color="text-[#ef4444]" />
           <div className="w-px h-6 bg-white/[0.03]" />
           <Stat 
             label={balance >= 0 ? "Net Gain" : "Over Budget"} 
