@@ -107,6 +107,12 @@ export default function TransactionFeed({
     };
   }, [groups]);
 
+  // Calculate dynamic stats
+  const allTxs = groups.flatMap(g => g.items);
+  const totalIncome = allTxs.reduce((sum, tx) => sum + (tx.income ? (parseFloat(tx.amount.replace(/[^0-9.]/g, '')) || 0) : 0), 0);
+  const totalSpent = allTxs.reduce((sum, tx) => sum + (!tx.income ? (parseFloat(tx.amount.replace(/[^0-9.]/g, '')) || 0) : 0), 0);
+  const balance = totalIncome - totalSpent;
+
   return (
     <div className="flex flex-col w-full h-full overflow-hidden bg-[#010810]/50 relative">
       <FilterBar 
@@ -216,7 +222,7 @@ export default function TransactionFeed({
                     const selectedTxs = groups.flatMap(g => g.items).filter(t => selectedIds.has(t.id));
                     const allTagIds = new Set(selectedTxs.flatMap(t => t.tagIds));
                     const sharedTagIds = Array.from(allTagIds).filter(tagId => 
-                      selectedTxs.every(t => t.tagIds.includes(tagId))
+                      selectedTxs.every(t => (t.tagIds || []).includes(tagId))
                     );
                     const partialTagIds = Array.from(allTagIds).filter(tagId => 
                       !sharedTagIds.includes(tagId)
@@ -269,11 +275,15 @@ export default function TransactionFeed({
 
         {/* Stats Summary Area */}
         <div className="flex items-center justify-around px-8 py-4 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
-          <Stat label="Total Income" value="$8,171" color="text-[#22c55e]" />
+          <Stat label="Total Income" value={`$${totalIncome.toLocaleString()}`} color="text-[#22c55e]" />
           <div className="w-px h-6 bg-white/[0.03]" />
-          <Stat label="Total Spent" value="$5,636" color="text-white" />
+          <Stat label="Total Spent" value={`$${totalSpent.toLocaleString()}`} color="text-white" />
           <div className="w-px h-6 bg-white/[0.03]" />
-          <Stat label="Over Budget" value="$3,394" color="text-[#ef4444]" />
+          <Stat 
+            label={balance >= 0 ? "Net Gain" : "Over Budget"} 
+            value={`$${Math.abs(balance).toLocaleString()}`} 
+            color={balance >= 0 ? "text-[#5b96f1]" : "text-[#ef4444]"} 
+          />
         </div>
       </div>
     </div>
