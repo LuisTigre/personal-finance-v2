@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useHeaderActions } from '../contexts/HeaderActionsContext';
 import { useSidebar } from '../contexts/SidebarContext';
@@ -26,11 +26,41 @@ function VDivider() {
 
 export default function Header() {
   const location = useLocation();
-  const { onAddGoal, onEditCategory, onAddCategory, onAddTransaction, onRebalance, isCategoryEditing } = useHeaderActions();
+  const { 
+    onAddGoal, 
+    onEditCategory, 
+    onAddCategory, 
+    onAddTransaction, 
+    onRebalance, 
+    isCategoryEditing,
+    onAddFilter,
+    setOnOpenFilterMenu,
+    onSearch,
+    setOnSearch 
+  } = useHeaderActions();
   const { isCollapsed, toggleSidebar } = useSidebar();
   
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const filterBtnRef = useRef<HTMLDivElement>(null);
+
+  // Register commands to open menu/search from other components
+  useEffect(() => {
+    setOnOpenFilterMenu(() => setIsFilterMenuOpen(true));
+    return () => setOnOpenFilterMenu(undefined);
+  }, [setOnOpenFilterMenu]);
+
+  useEffect(() => {
+    setOnSearch(() => setIsSearchOpen(true));
+    return () => setOnSearch(undefined);
+  }, [setOnSearch]);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setSearchQuery(val);
+    onSearch?.(val);
+  };
 
   const path = location.pathname;
   const isTransactions = path === '/transactions';
@@ -185,12 +215,39 @@ export default function Header() {
                       {isFilterMenuOpen && (
                         <FilterMenu 
                           onClose={() => setIsFilterMenuOpen(false)} 
+                          onSelect={onAddFilter}
                           anchorRef={filterBtnRef} 
                         />
                       )}
                     </div>
                     <VDivider />
-                    <IconBtn icon="search"  />
+                    
+                    {/* Interactive Search Tool */}
+                    <div className={`flex items-center transition-all duration-300 ${isSearchOpen ? 'w-48 px-2 bg-white/[0.04] rounded-lg' : 'w-8'}`}>
+                      <button 
+                        onClick={() => {
+                          setIsSearchOpen(!isSearchOpen);
+                          if (!isSearchOpen === false) {
+                            setSearchQuery('');
+                            onSearch?.('');
+                          }
+                        }}
+                        className={`p-1.5 rounded-md transition-colors ${isSearchOpen ? 'text-[#5b96f1]' : 'text-[#8a94a6] hover:text-white'}`}
+                      >
+                         <span className="material-symbols-outlined text-[18px]">search</span>
+                      </button>
+                      {isSearchOpen && (
+                        <input 
+                          autoFocus
+                          type="text"
+                          value={searchQuery}
+                          onChange={handleSearchChange}
+                          placeholder="Search..."
+                          className="bg-transparent border-none outline-none text-[12px] text-white w-full px-1 py-1"
+                        />
+                      )}
+                    </div>
+
                     <IconBtn 
                       icon="add" 
                       onClick={onAddTransaction}

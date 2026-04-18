@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
 interface HeaderActions {
   onAddGoal?: () => void;
@@ -13,21 +13,36 @@ interface HeaderActions {
   setOnAddTransaction: (fn: (() => void) | undefined) => void;
   onAddCategory?: () => void;
   setOnAddCategory: (fn: (() => void) | undefined) => void;
+  // Dynamic Filtering Signal
+  onAddFilter?: (filter: { id: string; label: string; type: string }) => void;
+  setOnAddFilter: (fn: ((f: { id: string; label: string; type: string }) => void) | undefined) => void;
+  // Menu Trigger Signal
+  onOpenFilterMenu?: () => void;
+  setOnOpenFilterMenu: (fn: (() => void) | undefined) => void;
+  // Search Signal
+  onSearch?: (query: string) => void;
+  setOnSearch: (fn: ((q: string) => void) | undefined) => void;
 }
 
 const HeaderActionsContext = createContext<HeaderActions>({
   onAddGoal: undefined,
-  setOnAddGoal: () => {},
+  setOnAddGoal: () => { },
   onEditCategory: undefined,
-  setOnEditCategory: () => {},
+  setOnEditCategory: () => { },
   onRebalance: undefined,
-  setOnRebalance: () => {},
+  setOnRebalance: () => { },
   isCategoryEditing: false,
-  setIsCategoryEditing: () => {},
+  setIsCategoryEditing: () => { },
   onAddTransaction: undefined,
-  setOnAddTransaction: () => {},
+  setOnAddTransaction: () => { },
   onAddCategory: undefined,
-  setOnAddCategory: () => {},
+  setOnAddCategory: () => { },
+  onAddFilter: undefined,
+  setOnAddFilter: () => { },
+  onOpenFilterMenu: undefined,
+  setOnOpenFilterMenu: () => { },
+  onSearch: undefined,
+  setOnSearch: () => { },
 });
 
 export function HeaderActionsProvider({ children }: { children: React.ReactNode }) {
@@ -37,6 +52,10 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   const [onAddTransaction, setOnAddTransactionRaw] = useState<(() => void) | undefined>(undefined);
   const [onAddCategory, setOnAddCategoryRaw] = useState<(() => void) | undefined>(undefined);
   const [isCategoryEditing, setIsCategoryEditing] = useState(false);
+  
+  const [onAddFilter, setOnAddFilterRaw] = useState<((f: { id: string; label: string; type: string }) => void) | undefined>(undefined);
+  const [onOpenFilterMenu, setOnOpenFilterMenuRaw] = useState<(() => void) | undefined>(undefined);
+  const [onSearch, setOnSearchRaw] = useState<((q: string) => void) | undefined>(undefined);
 
   const setOnAddGoal = useCallback((fn: (() => void) | undefined) => {
     setOnAddGoalRaw(fn ? () => fn : undefined);
@@ -58,15 +77,42 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnRebalanceRaw(fn ? () => fn : undefined);
   }, []);
 
+  const setOnAddFilter = useCallback((fn: ((f: { id: string; label: string; type: string }) => void) | undefined) => {
+    setOnAddFilterRaw(fn ? () => fn : undefined);
+  }, []);
+
+  const setOnOpenFilterMenu = useCallback((fn: (() => void) | undefined) => {
+    setOnOpenFilterMenuRaw(fn ? () => fn : undefined);
+  }, []);
+
+  const setOnSearch = useCallback((fn: ((q: string) => void) | undefined) => {
+    setOnSearchRaw(fn ? () => fn : undefined);
+  }, []);
+
+  const value = useMemo(() => ({
+    onAddGoal, setOnAddGoal,
+    onEditCategory, setOnEditCategory,
+    onRebalance, setOnRebalance,
+    isCategoryEditing, setIsCategoryEditing,
+    onAddTransaction, setOnAddTransaction,
+    onAddCategory, setOnAddCategory,
+    onAddFilter, setOnAddFilter,
+    onOpenFilterMenu, setOnOpenFilterMenu,
+    onSearch, setOnSearch
+  }), [
+    onAddGoal, setOnAddGoal,
+    onEditCategory, setOnEditCategory,
+    onRebalance, setOnRebalance,
+    isCategoryEditing, 
+    onAddTransaction, setOnAddTransaction,
+    onAddCategory, setOnAddCategory,
+    onAddFilter, setOnAddFilter,
+    onOpenFilterMenu, setOnOpenFilterMenu,
+    onSearch, setOnSearch
+  ]);
+
   return (
-    <HeaderActionsContext.Provider value={{ 
-      onAddGoal, setOnAddGoal,
-      onEditCategory, setOnEditCategory,
-      onRebalance, setOnRebalance,
-      isCategoryEditing, setIsCategoryEditing,
-      onAddTransaction, setOnAddTransaction,
-      onAddCategory, setOnAddCategory
-    }}>
+    <HeaderActionsContext.Provider value={value}>
       {children}
     </HeaderActionsContext.Provider>
   );

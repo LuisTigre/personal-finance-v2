@@ -22,28 +22,33 @@ export { CATEGORIES };
 
 interface RowProps {
   tx: Transaction;
+  isActive: boolean;
   isSelected: boolean;
   onSelect: (id: string) => void;
+  onToggleSelect: (id: string) => void;
   onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string) => void;
   compact?: boolean;
 }
 
-export default function TransactionRow({ tx, isSelected, onSelect, onCategoryChange, compact = false }: RowProps) {
+export default function TransactionRow({ tx, isActive, isSelected, onSelect, onToggleSelect, onCategoryChange, compact = false }: RowProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
 
   return (
     <div
       onClick={() => onSelect(tx.id)}
-      className={`table-row-condensed ${isSelected ? 'is-selected' : ''}`}
+      className={`table-row-condensed group ${isActive ? 'bg-[#5b96f1]/10' : ''} ${isSelected ? 'is-selected-indicator' : ''}`}
     >
       {/* ── Checkbox Area ── */}
-      <div className={`
-        w-4 h-4 rounded flex-shrink-0 flex items-center justify-center transition-all mr-4
-        ${isSelected 
-          ? 'bg-[#5b96f1] border-[#5b96f1] text-white' 
-          : 'border border-[#1e293b] text-transparent group-hover:border-[#5b96f1]/50'
-        }
-      `}>
+      <div 
+        onClick={(e) => { e.stopPropagation(); onToggleSelect(tx.id); }}
+        className={`
+          w-4 h-4 rounded flex-shrink-0 flex items-center justify-center transition-all mr-4
+          ${isSelected 
+            ? 'bg-[#5b96f1] border-[#5b96f1] text-white' 
+            : 'border border-[#1e293b] text-transparent group-hover:border-[#5b96f1]/50'
+          }
+        `}
+      >
         <span className="material-symbols-outlined text-[12px] font-bold">check</span>
       </div>
 

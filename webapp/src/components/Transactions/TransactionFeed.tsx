@@ -1,22 +1,46 @@
 import { useState, useRef, useEffect } from 'react';
 import type { TransactionGroup } from '../../data/transactions';
 import TransactionRow from './TransactionRow';
+import FilterBar from './FilterBar';
+
+interface Filter {
+  id: string;
+  label: string;
+  type: string;
+}
 
 interface Props {
   groups: TransactionGroup[];
-  selectedId: string | null;
+  activeId: string | null;
+  selectedIds: Set<string>;
   onSelect: (id: string) => void;
+  onToggleSelect: (id: string) => void;
+  onSelectAll: (toggle: boolean) => void;
+  activeFilters?: Filter[];
+  onRemoveFilter?: (id: string) => void;
+  onAddFilterClick?: () => void;
   onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string) => void;
 }
 
-export default function TransactionFeed({ groups, selectedId, onSelect, onCategoryChange }: Props) {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'All' | 'Unreviewed' | 'Income'>('All');
-  
+export default function TransactionFeed({ 
+  groups, 
+  activeId, 
+  selectedIds,
+  onSelect, 
+  onToggleSelect,
+  onSelectAll,
+  activeFilters = [], 
+  onRemoveFilter = () => {},
+  onAddFilterClick = () => {},
+  onCategoryChange 
+}: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isScrolling, setIsScrolling] = useState(false);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  const allVisibleIds = groups.flatMap(g => g.items.map(i => i.id));
+  const isAllSelected = allVisibleIds.length > 0 && allVisibleIds.every(id => selectedIds.has(id));
 
   // Sync scroll indicator
   useEffect(() => {
@@ -24,16 +48,11 @@ export default function TransactionFeed({ groups, selectedId, onSelect, onCatego
     if (!el) return;
 
     const handleScroll = () => {
-      // Track progress
       const scrollRange = el.scrollHeight - el.clientHeight;
       if (scrollRange > 0) {
         setScrollProgress(el.scrollTop / scrollRange);
       }
-
-      // Action tracking (Fade in)
       setIsScrolling(true);
-      
-      // Clear previous timeout and set new one to fade out
       if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
       scrollTimeout.current = setTimeout(() => {
         setIsScrolling(false);
@@ -49,37 +68,68 @@ export default function TransactionFeed({ groups, selectedId, onSelect, onCatego
 
   return (
     <div className="flex flex-col w-full h-full overflow-hidden bg-[#010810]/50 relative">
-      
+      <FilterBar 
+        activeFilters={activeFilters} 
+        onRemove={onRemoveFilter}
+        onAddClick={onAddFilterClick}
+      />
+
       {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}
-      <div className="absolute top-[72px] bottom-[116px] right-0 w-px z-[100] pointer-events-none">
-        <div 
+      <div className="absolute top-[56px] bottom-[116px] right-0 w-px z-[100] pointer-events-none">
+        <div
           className={`absolute right-0 w-[4px] h-12 bg-[#334155] rounded-full translate-x-1/2 transition-all duration-500 shadow-[0_0_8px_rgba(0,0,0,0.5)] ${isScrolling ? 'opacity-70 scale-x-100' : 'opacity-0 scale-x-50'}`}
-          style={{ 
+          style={{
             top: `${scrollProgress * 100}%`,
             marginTop: scrollProgress > 0.5 ? '-48px' : '0px'
           }}
         />
       </div>
-      
+
 
       {/* ── Scrollable List ── */}
-      <div 
+      <div
         ref={scrollRef}
         className="flex-1 overflow-y-auto no-scrollbar relative"
       >
+        {/* ── Master Select Header ── */}
+        <div 
+          onClick={() => onSelectAll(!isAllSelected)}
+          className="flex items-center px-6 h-10 border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors cursor-pointer group"
+        >
+          <div className={`
+            w-4 h-4 rounded flex-shrink-0 flex items-center justify-center transition-all mr-4
+            ${isAllSelected 
+              ? 'bg-[#5b96f1] border-[#5b96f1] text-white' 
+              : 'border border-[#1e293b] text-transparent group-hover:border-[#5b96f1]/50'
+            }
+          `}>
+            <span className="material-symbols-outlined text-[12px] font-bold">check</span>
+          </div>
+          <div className="flex-1 flex items-center gap-4">
+             <span className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Master selection</span>
+             <div className="flex-1" />
+             <div className="flex items-center gap-12 pr-4">
+                <span className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px] w-48 text-right">Category</span>
+                <span className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px] w-20 text-right">Amount</span>
+             </div>
+          </div>
+        </div>
+
         {groups.map((group) => (
           <div key={group.dateLabel}>
             <div className="table-header-condensed">
               <span className="table-text-header">{group.dateLabel}</span>
             </div>
-            
+
             <div className="px-0">
               {group.items.map((tx) => (
                 <TransactionRow
                   key={tx.id}
                   tx={tx}
-                  isSelected={tx.id === selectedId}
+                  isActive={tx.id === activeId}
+                  isSelected={selectedIds.has(tx.id)}
                   onSelect={onSelect}
+                  onToggleSelect={onToggleSelect}
                   onCategoryChange={onCategoryChange}
                 />
               ))}
@@ -91,36 +141,40 @@ export default function TransactionFeed({ groups, selectedId, onSelect, onCatego
 
       {/* ── Bottom Section: Floating Toolbar & Summary ── */}
       <div className="flex-shrink-0 relative">
-         {/* Floating Toolbar */}
-         {selectedId && (
-            <div className="absolute left-1/2 -translate-x-1/2 -top-14 z-50">
-               <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#0a1425] border border-[#1e293b] shadow-[0_16px_32px_rgba(0,0,0,0.6)] animate-in fade-in slide-in-from-bottom-2 duration-300">
-                  <div className="flex items-center gap-2 pr-2.5 border-r border-white/5">
-                     <div className="w-4 h-4 rounded bg-[#5b96f1] flex items-center justify-center">
-                        <span className="material-symbols-outlined text-[12px] text-white font-bold">check</span>
-                     </div>
-                     <span className="text-[11px] font-bold text-white whitespace-nowrap">1 selected</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                     <BulkAction icon="pie_chart" label="Category" />
-                     <BulkAction icon="sell" label="Tag" />
-                     <BulkAction icon="flag" label="Goal" />
-                     <button className="w-8 h-8 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-colors">
-                        <span className="material-symbols-outlined text-[16px]">more_horiz</span>
-                     </button>
-                  </div>
-               </div>
+        {/* Floating Toolbar */}
+        {selectedIds.size > 0 && (
+          <div className="absolute left-1/2 -translate-x-1/2 -top-14 z-50">
+            <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#0a1425] border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500">
+              <div className="flex items-center gap-2 pr-2.5 border-r border-white/5">
+                <div className="w-4 h-4 rounded bg-[#5b96f1] flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[12px] text-white font-bold">check</span>
+                </div>
+                <span className="text-[11px] font-bold text-white whitespace-nowrap">{selectedIds.size} selected</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <BulkAction icon="pie_chart" label="Category" />
+                <BulkAction icon="sell" label="Tag" />
+                <BulkAction icon="flag" label="Goal" />
+                <button 
+                  onClick={() => onSelectAll(false)}
+                  className="w-8 h-8 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-[#5b96f1] transition-colors"
+                  title="Clear selection"
+                >
+                  <span className="material-symbols-outlined text-[16px]">close</span>
+                </button>
+              </div>
             </div>
-         )}
+          </div>
+        )}
 
-         {/* Stats Summary Area */}
-         <div className="flex items-center justify-around px-8 py-4 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
-            <Stat label="Total Income" value="$8,171" color="text-[#22c55e]" />
-            <div className="w-px h-6 bg-white/[0.03]" />
-            <Stat label="Total Spent" value="$5,636" color="text-white" />
-            <div className="w-px h-6 bg-white/[0.03]" />
-            <Stat label="Over Budget" value="$3,394" color="text-[#ef4444]" />
-         </div>
+        {/* Stats Summary Area */}
+        <div className="flex items-center justify-around px-8 py-4 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
+          <Stat label="Total Income" value="$8,171" color="text-[#22c55e]" />
+          <div className="w-px h-6 bg-white/[0.03]" />
+          <Stat label="Total Spent" value="$5,636" color="text-white" />
+          <div className="w-px h-6 bg-white/[0.03]" />
+          <Stat label="Over Budget" value="$3,394" color="text-[#ef4444]" />
+        </div>
       </div>
     </div>
   );

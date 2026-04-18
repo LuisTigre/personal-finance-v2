@@ -9,20 +9,76 @@ import TransactionForm from '../components/Transactions/TransactionForm';
 import { useHeaderActions } from '../contexts/HeaderActionsContext';
 
 export default function Transactions() {
-  const [selectedId, setSelectedId] = useState<string>('1');
+  const [activeId, setActiveId] = useState<string>('1');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set(['1']));
   const [groups, setGroups] = useState<TransactionGroup[]>(TRANSACTIONS);
+  const [activeFilters, setActiveFilters] = useState<Array<{ id: string; label: string; type: string }>>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const { setOnAddTransaction } = useHeaderActions();
+  const { setOnAddTransaction, setOnAddFilter, onOpenFilterMenu, setOnSearch } = useHeaderActions();
 
-  // Register header action
+  // Register header actions
   useEffect(() => {
     setOnAddTransaction(() => setIsModalOpen(true));
-    return () => setOnAddTransaction(undefined);
-  }, [setOnAddTransaction]);
+    
+    setOnAddFilter((filter: any) => {
+      setActiveFilters(prev => {
+        if (prev.some(f => f.label === filter.label)) return prev;
+        return [...prev, filter];
+      });
+    });
 
-  const allTransactions = groups.flatMap((g) => g.items);
-  const selectedTransaction = allTransactions.find((t) => t.id === selectedId) ?? null;
+    setOnSearch((q: string) => {
+      setSearchQuery(q);
+    });
+
+    return () => {
+      setOnAddTransaction(undefined);
+      setOnAddFilter(undefined);
+      setOnSearch(undefined);
+    };
+  }, [setOnAddTransaction, setOnAddFilter, setOnSearch]);
+
+  // Derived filtered data
+  const filteredGroups = groups.map(group => ({
+    ...group,
+    items: group.items.filter(tx => {
+      const matchesSearch = !searchQuery || 
+        tx.merchant.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        tx.category.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesSearch;
+    })
+  })).filter(group => group.items.length > 0);
+
+  const allTransactions = filteredGroups.flatMap((g) => g.items);
+  const allVisibleIds = allTransactions.map(t => t.id);
+  const selectedTransaction = allTransactions.find((t) => t.id === activeId) || (allTransactions.length > 0 ? allTransactions[0] : null);
+
+  const handleRowClick = (id: string) => {
+    setActiveId(id);
+    setSelectedIds(new Set([id]));
+  };
+
+  const handleToggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectAll = (isSelect: boolean) => {
+    if (isSelect) {
+      setSelectedIds(new Set(allVisibleIds));
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
 
   function handleSaveNewTransaction(data: any) {
     const newTx: Transaction = {
@@ -56,14 +112,24 @@ export default function Transactions() {
     );
   }
 
+  const handleRemoveFilter = (filterId: string) => {
+    setActiveFilters(prev => prev.filter(f => f.id !== filterId));
+  };
+
   return (
     <div className="flex flex-1 overflow-hidden font-manrope bg-[#010810]">
       {/* ── LEFT PANEL: Feed (50%) ── */}
-      <div className="w-1/2 flex flex-col overflow-hidden">
+      <div className="w-1/2 flex flex-col overflow-hidden border-r border-white/5">
         <TransactionFeed
-          groups={groups}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
+          groups={filteredGroups}
+          activeId={activeId}
+          selectedIds={selectedIds}
+          onSelect={handleRowClick}
+          onToggleSelect={handleToggleSelect}
+          onSelectAll={handleSelectAll}
+          activeFilters={activeFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onAddFilterClick={onOpenFilterMenu}
           onCategoryChange={handleCategoryChange}
         />
       </div>
@@ -77,14 +143,14 @@ export default function Transactions() {
         />
       </div>
 
-      <TransactionModal 
-        isOpen={isModalOpen} 
+      <TransactionModal
+        isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="New Transaction"
       >
-        <TransactionForm 
-          onSave={handleSaveNewTransaction} 
-          onCancel={() => setIsModalOpen(false)} 
+        <TransactionForm
+          onSave={handleSaveNewTransaction}
+          onCancel={() => setIsModalOpen(false)}
         />
       </TransactionModal>
     </div>
