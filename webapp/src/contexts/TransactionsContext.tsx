@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
-import { TRANSACTIONS, Transaction, TransactionGroup } from '../data/transactions';
+import { TRANSACTIONS } from '../data/transactions';
+import type { Transaction, TransactionGroup } from '../data/transactions';
 
 interface TransactionsContextType {
   groups: TransactionGroup[];

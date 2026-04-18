@@ -6,7 +6,7 @@ import TransactionModal from '../components/Transactions/TransactionModal';
 import TransactionForm from '../components/Transactions/TransactionForm';
 import { useHeaderActions } from '../contexts/HeaderActionsContext';
 import { useTransactions } from '../contexts/TransactionsContext';
-import { Transaction } from '../data/transactions';
+import type { Transaction } from '../data/transactions';
 
 export default function Transactions() {
   const { groups, updateTransaction, bulkUpdateTransactions } = useTransactions();
