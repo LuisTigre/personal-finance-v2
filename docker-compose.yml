@@ -1,0 +1,115 @@
+services:
+  # ─── IDENTITY (KEYCLOAK) ───────────────────────────────────────────────
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    container_name: persfinance_keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_PROXY_HEADERS: "xforwarded"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./apps/backend/keycloak/realm:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  # ─── DATABASE (POSTGRES) ─────────────────────────────────────────────
+  postgres:
+    image: postgres:15
+    container_name: persfinance_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-financas_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d financas_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── BACKEND (JAVA / SPRING) ─────────────────────────────────────────
+  backend:
+    build: ./apps/backend
+    container_name: persfinance_backend
+    restart: on-failure
+    ports:
+      - "8081:8081"
+      - "5005:5005"
+    environment:
+      - SERVER_PORT=8081
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=${POSTGRES_DB:-financas_db}
+      - DB_USER=${POSTGRES_USER:-postgres}
+      - DB_PASS=${POSTGRES_PASSWORD:-postgres}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-postgres}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - KEYCLOAK_BASE_URL=http://keycloak:8080
+      - KEYCLOAK_REALM=Persfin
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/Persfin
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/Persfin/protocol/openid-connect/certs
+      - OCR_TESSERACT_PATH=tesseract
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    volumes:
+      - ./apps/backend/uploads:/app/uploads
+      - ./apps/backend/ocr-dumps:/app/ocr-dumps
+
+  # ─── FRONTEND (REACT / NGINX) ────────────────────────────────────────
+  frontend:
+    build: ./apps/frontend
+    container_name: persfinance_frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  # ─── RECEIPTS API (PYTHON) ───────────────────────────────────────────
+  receipts-api:
+    build: ./apps/receipts
+    container_name: receipts_api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./apps/receipts/receipt_images:/app/receipt_images
+      - ./apps/receipts/output_json:/app/output_json
+      - ./apps/receipts/processed_images:/app/processed_images
+      - ./apps/receipts/receipts.db:/data/receipts.db
+    command: uvicorn api:app --host 0.0.0.0 --port 8000
+    environment:
+      - OLLAMA_API_KEY=${OLLAMA_API_KEY}
+      - RECEIPTS_DB_PATH=/data/receipts.db
+
+  # ─── RECEIPTS WORKER (PYTHON) ────────────────────────────────────────
+  receipts-worker:
+    build: ./apps/receipts
+    container_name: receipts_worker
+    volumes:
+      - ./apps/receipts/receipt_images:/app/receipt_images
+      - ./apps/receipts/output_json:/app/output_json
+      - ./apps/receipts/processed_images:/app/processed_images
+      - ./apps/receipts/receipts.db:/data/receipts.db
+    command: python worker.py
+    environment:
+      - OLLAMA_API_KEY=${OLLAMA_API_KEY}
+      - RECEIPTS_DB_PATH=/data/receipts.db
+      - WORKER_POLL_INTERVAL=5
+
+volumes:
+  pgdata:

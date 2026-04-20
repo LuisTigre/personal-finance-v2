@@ -110,6 +110,7 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
             .requestMatchers("/error").permitAll()
             .requestMatchers("/actuator/health", "/actuator/info", "/q/health/**").permitAll()
+            .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-resources/**", "/webjars/**").permitAll()
             .requestMatchers("/admin/**").hasRole("ADMIN")
             // Ensure /api/me requires a valid token (prevents NPE in controller if auth fails silently)
             .requestMatchers("/api/me").authenticated()
