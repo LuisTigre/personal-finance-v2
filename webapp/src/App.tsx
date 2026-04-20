@@ -8,6 +8,7 @@ import Goals from './pages/Goals'
 import CashFlow from './pages/CashFlow'
 import Accounts from './pages/Accounts'
 import Categories from './pages/Categories'
+import Recurring from './pages/Recurring'
 import Settings from './pages/Settings'
 import Automation from './pages/Automation'
 
@@ -35,6 +36,7 @@ function App() {
                         <Route path="/cashflow" element={<CashFlow />} />
                         <Route path="/accounts" element={<Accounts />} />
                         <Route path="/categories" element={<Categories />} />
+                        <Route path="/recurrings" element={<Recurring />} />
                         <Route path="/automation" element={<Automation />} />
                         <Route path="/settings" element={<Settings />} />
                       </Routes>
