@@ -1,0 +1,45 @@
+# IDE / System
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.iml
+*.iws
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# Frontend (React/Node)
+apps/frontend/node_modules/
+apps/frontend/dist/
+apps/frontend/dist-ssr/
+apps/frontend/.env.local
+apps/frontend/.env.*.local
+apps/frontend/.next/
+
+# Backend (Java/Maven/Spring)
+apps/backend/target/
+apps/backend/.mvn/wrapper/maven-wrapper.jar
+apps/backend/.env
+apps/backend/uploads/
+apps/backend/out/
+apps/backend/*.jar
+apps/backend/*.tar
+
+# Receipts (Python)
+apps/receipts/__pycache__/
+apps/receipts/venv/
+apps/receipts/env/
+apps/receipts/.env
+apps/receipts/receipts.db
+apps/receipts/output_json/
+apps/receipts/output_text/
+apps/receipts/output_json_translated/
+apps/receipts/output_json_optimized/
+apps/receipts/processed_images/
+apps/receipts/receipt_images/
+apps/receipts/output/

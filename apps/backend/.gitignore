@@ -1,0 +1,49 @@
+# Maven
+/target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+/.idea/
+*.iml
+/.classpath
+/.project
+/.settings/
+.vscode/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+
+# Uploads and generated files
+/uploads/
+
+# Spring Boot
+/*.jar
+
+# IntelliJ
+out/
+
+# Others
+node_modules/
+
+
+# Large local Keycloak archive (do not commit)
+keycloak-full-26.4.7.tar
+*.tar
+
+
+# prevent committing large local archive
+keycloak-full-26.4.7.tar
+
+
+# prevent committing large local archive
+keycloak-full-26.4.7.tar
+
+
+keycloak-full-26.4.7.tar
