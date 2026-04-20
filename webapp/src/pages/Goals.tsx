@@ -3,15 +3,17 @@ import AddGoalModal from '../components/Goals/AddGoalModal';
 import GoalFeed from '../components/Goals/GoalFeed';
 import GoalDetail from '../components/Goals/GoalDetail';
 import PanelDivider from '../components/PanelDivider';
-import { useHeaderActions } from '../contexts/HeaderActionsContext';
+import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useGoals } from '../contexts/GoalsContext';
+import { useTransactions } from '../contexts/TransactionsContext';
 import type { GoalTemplate } from '../components/Goals/AddGoalModal';
 
 export default function Goals() {
-  const { goals, addGoal } = useGoals();
+  const { goals, addGoal, calculateGoalProgress } = useGoals();
+  const { groups } = useTransactions();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
-  const { setOnAddGoal } = useHeaderActions();
+  const { setOnAddGoal } = useHeaderSetters();
 
   // Register the header "Add a goal" button callback
   useEffect(() => {
@@ -21,7 +23,8 @@ export default function Goals() {
 
   const selectedGoal = goals.find((g) => g.id === selectedId) ?? null;
 
-  const totalSaved  = goals.reduce((s, g) => s + g.initialAmount, 0); // Temporary: will add transaction-based sums later
+  const allTxs = groups.flatMap(g => g.items);
+  const totalSaved  = goals.reduce((s, g) => s + calculateGoalProgress(g.id, allTxs), 0);
   const totalTarget = goals.reduce((s, g) => s + (parseFloat(g.targetAmount.replace(/[^0-9.]/g, '')) || 0), 0);
 
   function handleComplete(draft: {

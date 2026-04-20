@@ -1,10 +1,15 @@
-import type { SavedGoal } from './GoalFeed';
+import { useGoals } from '../../contexts/GoalsContext';
+import { useTransactions } from '../../contexts/TransactionsContext';
+import type { SavedGoal } from '../../contexts/GoalsContext';
 
 interface Props {
   goal: SavedGoal | null;
 }
 
 export default function GoalDetail({ goal }: Props) {
+  const { calculateGoalProgress } = useGoals();
+  const { groups } = useTransactions();
+
   /* ── Empty state — no goal selected ── */
   if (!goal) {
     return (
@@ -20,9 +25,11 @@ export default function GoalDetail({ goal }: Props) {
   }
 
   /* ── Detail view ── */
+  const allTxs = groups.flatMap(g => g.items);
+  const currentSaved = calculateGoalProgress(goal.id, allTxs);
   const target = parseFloat(goal.targetAmount.replace(/[^0-9.]/g, '')) || 0;
-  const pct = target > 0 ? Math.min(100, (goal.savedAmount / target) * 100) : 0;
-  const toGo = Math.max(0, target - goal.savedAmount);
+  const pct = target > 0 ? Math.min(100, (currentSaved / target) * 100) : 0;
+  const toGo = Math.max(0, target - currentSaved);
 
   return (
     <div className="w-full h-full flex flex-col overflow-hidden font-manrope">
@@ -61,7 +68,7 @@ export default function GoalDetail({ goal }: Props) {
 
           {/* Stats */}
           <div className="flex-1 space-y-3">
-            <StatRow label="Saved" value={`$${goal.savedAmount.toLocaleString()}`} color="text-[#4e96f1]" />
+            <StatRow label="Saved" value={`$${currentSaved.toLocaleString()}`} color="text-[#4e96f1]" />
             <StatRow label="To go"   value={`$${toGo.toLocaleString()}`}           color="text-white" />
             {target > 0 && (
               <StatRow label="Target" value={`$${target.toLocaleString()}`}         color="text-[#4e617d]" />

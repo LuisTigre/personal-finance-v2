@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import PanelDivider from '../components/PanelDivider';
 import CategoriesList, { type Category } from '../components/Categories/CategoriesList';
 import CategorySheet from '../components/Categories/CategorySheet';
-import { useHeaderActions } from '../contexts/HeaderActionsContext';
+import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import SectionHeader from '../components/SectionHeader';
 import TransactionModal from '../components/Transactions/TransactionModal';
 import CategoryForm from '../components/Categories/CategoryForm';
@@ -60,17 +60,23 @@ export default function Categories() {
   const [saveTrigger, setSaveTrigger] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const { setOnEditCategory, setOnAddCategory, setIsCategoryEditing } = useHeaderActions();
+  const { setOnEditCategory, setOnAddCategory, setIsCategoryEditing } = useHeaderSetters();
 
   // Sync editing state to context so Header knows the label
   useEffect(() => {
     setIsCategoryEditing(isEditing);
   }, [isEditing, setIsCategoryEditing]);
 
+  // Use a ref for isEditing to keep the registration effect stable
+  const isEditingRef = useRef(isEditing);
+  useEffect(() => {
+    isEditingRef.current = isEditing;
+  }, [isEditing]);
+
   // Register global header actions
   useEffect(() => {
     setOnEditCategory(() => {
-      if (isEditing) {
+      if (isEditingRef.current) {
         setSaveTrigger(prev => prev + 1);
       } else {
         setIsEditing(true);
@@ -83,7 +89,7 @@ export default function Categories() {
       setOnEditCategory(undefined);
       setOnAddCategory(undefined);
     };
-  }, [setOnEditCategory, setOnAddCategory, isEditing]);
+  }, [setOnEditCategory, setOnAddCategory]);
 
   // Clean up on unmount
   useEffect(() => {

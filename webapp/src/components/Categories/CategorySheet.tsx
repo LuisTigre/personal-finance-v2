@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import type { Category } from './CategoriesList';
 import type { Transaction as SharedTransaction, TransactionGroup } from '../../data/transactions';
 import CategoryHistoryRow from './CategoryHistoryRow';
-import { useHeaderActions } from '../../contexts/HeaderActionsContext';
+import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
 
 interface LegacyTransaction {
   id: string;
@@ -91,7 +91,7 @@ export default function CategorySheet({
   const [isRebalanceOpen, setIsRebalanceOpen] = useState(false);
   const [rebalanceValue, setRebalanceValue] = useState(0);
 
-  const { setOnRebalance } = useHeaderActions();
+  const { setOnRebalance } = useHeaderSetters();
 
   // Initialize rebalance value when opening
   useEffect(() => {

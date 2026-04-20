@@ -5,11 +5,15 @@ import { useTags } from '../../contexts/TagsContext';
 import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
 import { useGoals } from '../../contexts/GoalsContext';
+import { useRules, type Frequency, type AutoReviewType } from '../../contexts/RulesContext';
+import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
 
 interface Props {
   transaction: Transaction | null;
   onTagsChange?: (tagIds: string[]) => void;
   onGoalChange?: (goalId: string | undefined) => void;
+  onToggleReview?: () => void;
+  onMerchantClick?: (merchant: string) => void;
 }
 
 // ─── Static similar-transaction data ─────────────────────────────────────────
@@ -48,7 +52,13 @@ const SIMILAR: Record<string, SimilarGroup[]> = {
   ],
 };
 
-export default function TransactionDetail({ transaction, onTagsChange, onGoalChange }: Props) {
+export default function TransactionDetail({ 
+  transaction, 
+  onTagsChange, 
+  onGoalChange, 
+  onToggleReview,
+  onMerchantClick 
+}: Props) {
   const { getTagById } = useTags();
   const [note, setNote] = useState('');
   const [isAddingTag, setIsAddingTag] = useState(false);
@@ -62,6 +72,48 @@ export default function TransactionDetail({ transaction, onTagsChange, onGoalCha
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isScrolling, setIsScrolling] = useState(false);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
+  const { addRule, rules } = useRules();
+  const [showRulePopup, setShowRulePopup] = useState(false);
+  const recurringRef = useRef<HTMLButtonElement>(null);
+  const { setOnAddFilter, setOnRecurringClick, setIsReviewed, setOnReviewClick } = useHeaderSetters();
+
+  // Use a ref for onToggleReview to ensure the registration effect is stable and doesn't loop
+  const onToggleReviewRef = useRef(onToggleReview);
+  useEffect(() => {
+    onToggleReviewRef.current = onToggleReview;
+  }, [onToggleReview]);
+
+  // Register Global Actions
+  useEffect(() => {
+    setOnRecurringClick(() => setShowRulePopup(true));
+    setOnReviewClick(() => onToggleReviewRef.current?.());
+    return () => {
+      setOnRecurringClick(undefined);
+      setOnReviewClick(undefined);
+    };
+  }, [setOnRecurringClick, setOnReviewClick]);
+
+  // Sync Review Status to Header
+  useEffect(() => {
+    if (transaction) {
+      setIsReviewed(!!transaction.isReviewed);
+    } else {
+      setIsReviewed(true); // Hide by default if no transaction
+    }
+    return () => setIsReviewed(true);
+  }, [transaction?.isReviewed, transaction?.id, setIsReviewed]);
+
+  // Rule Creation State
+  const [ruleFreq, setRuleFreq] = useState<Frequency>('monthly');
+  const [ruleReview, setRuleReview] = useState<AutoReviewType>('never');
+  const [amountMode, setAmountMode] = useState<'any' | 'exact' | 'range'>('range');
+
+  // Smart merchant cleaner for rules
+  const cleanMerchant = (m: string) => {
+    return m.replace(/\s\d+.*$/, '').replace(/#\d+.*$/, '').trim();
+  };
+
+  const isAlreadyRecurring = rules.some(r => r.pattern === cleanMerchant(transaction?.merchant || ''));
 
   // Sync scroll indicator
   useEffect(() => {
@@ -107,6 +159,126 @@ export default function TransactionDetail({ transaction, onTagsChange, onGoalCha
 
   return (
     <div className="w-full h-full flex flex-col bg-[#020914] font-manrope overflow-hidden relative">
+      
+      {/* ── Action Header (Filtered) ── */}
+      <div className="flex items-center justify-end px-6 py-3 border-b border-white/[0.03] bg-[#020914]/80 backdrop-blur-md z-[200]">
+        {/* Buttons moved to Header */}
+      </div>
+
+      {showRulePopup && (
+        <div className="absolute top-14 left-6 z-[300] w-[320px] bg-[#0a1425] border border-white/10 rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.9)] p-6 animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-8 h-8 rounded-full bg-[#5b96f1]/20 flex items-center justify-center">
+              <span className="material-symbols-outlined text-[18px] text-[#5b96f1]">cached</span>
+            </div>
+            <h4 className="text-[15px] font-extrabold text-white tracking-tight">Recurring Setup</h4>
+          </div>
+
+          <p className="text-[11px] font-bold text-[#486e9e] mb-5 leading-relaxed">
+            Configure how to automate <span className="text-white">"{cleanMerchant(transaction.merchant)}"</span>.
+          </p>
+
+          <div className="space-y-5">
+            {/* Frequency Selection */}
+            <div className="space-y-2">
+              <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Frequency</label>
+              <div className="flex flex-wrap gap-1.5">
+                {(['weekly', 'bi-weekly', 'monthly', 'annually'] as Frequency[]).map(f => (
+                  <button
+                    key={f}
+                    onClick={() => setRuleFreq(f)}
+                    className={`px-3 py-1.5 rounded-lg text-[9px] font-extrabold uppercase tracking-[0.5px] transition-all border ${ruleFreq === f ? 'bg-[#5b96f1] text-white border-[#5b96f1]' : 'bg-white/[0.03] text-[#4e617d] border-white/5 hover:text-white'}`}
+                  >
+                    {f.replace('-', ' ')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Amount Logic */}
+            <div className="space-y-2">
+              <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Amount Criteria</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { id: 'range', label: 'Around $', icon: 'ovens' },
+                  { id: 'exact', label: 'Exact $', icon: 'match_case' },
+                  { id: 'any', label: 'Any $', icon: 'all_inclusive' }
+                ].map(m => (
+                  <button
+                    key={m.id}
+                    onClick={() => setAmountMode(m.id as any)}
+                    className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all border gap-1 ${amountMode === m.id ? 'bg-white/10 text-white border-white/20' : 'bg-white/[0.02] text-[#4e617d] border-white/5 hover:bg-white/[0.05]'}`}
+                  >
+                    <span className="text-[9px] font-extrabold uppercase tracking-[0.5px]">{m.label}</span>
+                  </button>
+                ))}
+              </div>
+              {amountMode === 'range' && (
+                <div className="px-3 py-2 bg-white/[0.02] rounded-lg border border-white/5 mt-2">
+                  <div className="flex justify-between text-[10px] font-extrabold text-[#5b96f1] tabular-nums">
+                    <span>${(parseFloat(transaction.amount.replace('$', '')) * 0.9).toFixed(2)}</span>
+                    <span className="text-[#4e617d]">↔</span>
+                    <span>${(parseFloat(transaction.amount.replace('$', '')) * 1.1).toFixed(2)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Review Logic - THE HYBRID APPROACH */}
+            <div className="space-y-2">
+              <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Auto-Review Strategy</label>
+              <div className="space-y-1.5">
+                {[
+                  { id: 'never', label: 'Never (Always show blue dot)', desc: 'Best for awareness & health goals' },
+                  { id: 'exact', label: 'On Exact Match Only', desc: 'Best for fixed bills like Rent/Netflix' },
+                  { id: 'always', label: 'Always (Full automation)', desc: 'Hide from review feed entirely' }
+                ].map(r => (
+                  <button
+                    key={r.id}
+                    onClick={() => setRuleReview(r.id as any)}
+                    className={`w-full text-left p-2.5 rounded-xl transition-all border ${ruleReview === r.id ? 'bg-[#5b96f1]/10 text-white border-[#5b96f1]/30' : 'bg-white/[0.02] text-[#4e617d] border-white/5 hover:bg-white/[0.04]'}`}
+                  >
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.5px] mb-0.5">{r.label}</div>
+                    <div className="text-[8px] font-bold text-[#486e9e] leading-tight">{r.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-2 mt-8">
+            <button 
+              onClick={() => {
+                const baseAmt = parseFloat(transaction.amount.replace('$', ''));
+                addRule({
+                  pattern: cleanMerchant(transaction.merchant),
+                  isRegex: false,
+                  frequency: ruleFreq,
+                  autoReviewType: ruleReview,
+                  exactAmount: amountMode === 'exact' ? baseAmt : undefined,
+                  amountRange: amountMode === 'range' ? { min: baseAmt * 0.9, max: baseAmt * 1.1 } : undefined,
+                  updates: { 
+                    category: transaction.category,
+                    categoryEmoji: transaction.categoryEmoji,
+                    categoryClass: transaction.categoryClass,
+                    isRecurring: true 
+                  }
+                });
+                setShowRulePopup(false);
+              }}
+              className="flex-1 h-10 rounded-xl bg-[#5b96f1] text-white text-[11px] font-extrabold uppercase tracking-[1px] shadow-[0_8px_20px_rgba(91,150,241,0.3)] hover:bg-[#6da2f3] transition-all transform hover:-translate-y-0.5"
+            >
+              Confirm Rule
+            </button>
+            <button 
+              onClick={() => setShowRulePopup(false)}
+              className="px-4 h-10 rounded-xl bg-white/[0.03] text-[#486e9e] text-[11px] font-extrabold uppercase tracking-[1px] border border-white/5 hover:text-white transition-all"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
       
       {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}
       <div className="absolute top-[48px] bottom-4 left-0 w-px z-[100] pointer-events-none">
@@ -301,27 +473,22 @@ export default function TransactionDetail({ transaction, onTagsChange, onGoalCha
                 </div>
                 <div className="space-y-1">
                   {group.items.map((item, i) => {
-                    // Adapt similar item to Transaction interface for reuse
                     const txItem: Transaction = {
-                      id: `similar-${i}`,
+                      ...item,
+                      id: `similar-${i}-${item.day}`,
                       merchant: item.name,
-                      account: item.account || '',
-                      category: item.category || '',
-                      categoryEmoji: item.categoryEmoji || '',
-                      categoryClass: item.categoryClass || '',
-                      amount: item.amount,
-                      date: item.day,
                       income: false,
-                    };
+                    } as Transaction;
 
                     return (
-                      <div key={i}>
+                      <div key={i} className="group/row relative">
                         <span className="table-text-header mb-1 block ml-6">{item.day}</span>
                         <TransactionRow 
                           tx={txItem} 
                           isSelected={false} 
-                          onSelect={() => {}} 
+                          onSelect={() => onMerchantClick?.(transaction.merchant)} 
                         />
+                        <div className="absolute inset-0 bg-[#5b96f1]/0 group-hover/row:bg-[#5b96f1]/5 pointer-events-none transition-colors" />
                       </div>
                     );
                   })}

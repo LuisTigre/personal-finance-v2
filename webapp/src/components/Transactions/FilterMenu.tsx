@@ -87,8 +87,20 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
           isActive={activeSubMenu === 'date'}
           onHover={() => setActiveSubMenu('date')}
         />
-        <MenuItem icon="cached" label="Recurring" hasSubmenu />
-        <MenuItem icon="check_circle" label="Review status" hasSubmenu />
+        <MenuItem 
+          icon="cached" 
+          label="Recurring" 
+          hasSubmenu 
+          isActive={activeSubMenu === 'recurring'}
+          onHover={() => setActiveSubMenu('recurring')}
+        />
+        <MenuItem 
+          icon="check_circle" 
+          label="Review status" 
+          hasSubmenu 
+          isActive={activeSubMenu === 'review'}
+          onHover={() => setActiveSubMenu('review')}
+        />
         <MenuItem 
           icon="sell" 
           label="Tag" 
@@ -258,6 +270,54 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
               >
                 <div className={`w-2 h-2 rounded-full ${t.dotColor}`} />
                 <span className="text-[13px] font-semibold text-white/80 group-hover:text-white">{t.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Review Sub-menu */}
+      {activeSubMenu === 'review' && (
+        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+          <div className="py-2">
+            {[
+              { id: 'to-review', label: 'To Review', icon: 'pending' },
+              { id: 'reviewed', label: 'Reviewed', icon: 'check_circle' },
+            ].map((s) => (
+              <div
+                key={s.id}
+                className="flex items-center gap-3 px-4 py-2 hover:bg-white/[0.04] cursor-pointer group"
+                onClick={() => {
+                  onSelect?.({ id: s.id, label: s.label, type: 'review' });
+                  onClose();
+                }}
+              >
+                <span className="material-symbols-outlined text-[18px] text-[#486e9e] group-hover:text-[#5b96f1]">{s.icon}</span>
+                <span className="text-[13px] font-semibold text-white/80 group-hover:text-white">{s.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Recurring Sub-menu */}
+      {activeSubMenu === 'recurring' && (
+        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+          <div className="py-2">
+            {[
+              { id: 'is-recurring', label: 'Recurring', icon: 'cached' },
+              { id: 'not-recurring', label: 'One-time', icon: 'payments' },
+            ].map((s) => (
+              <div
+                key={s.id}
+                className="flex items-center gap-3 px-4 py-2 hover:bg-white/[0.04] cursor-pointer group"
+                onClick={() => {
+                  onSelect?.({ id: s.id, label: s.label, type: 'recurring' });
+                  onClose();
+                }}
+              >
+                <span className="material-symbols-outlined text-[18px] text-[#486e9e] group-hover:text-[#5b96f1]">{s.icon}</span>
+                <span className="text-[13px] font-semibold text-white/80 group-hover:text-white uppercase tracking-wider">{s.label}</span>
               </div>
             ))}
           </div>

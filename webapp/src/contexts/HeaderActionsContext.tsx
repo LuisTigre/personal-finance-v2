@@ -6,55 +6,46 @@ interface SortConfig {
   label: string;
 }
 
-interface HeaderActions {
+interface HeaderValues {
   onAddGoal?: () => void;
-  setOnAddGoal: (fn: (() => void) | undefined) => void;
   onEditCategory?: () => void;
-  setOnEditCategory: (fn: (() => void) | undefined) => void;
   onRebalance?: () => void;
-  setOnRebalance: (fn: (() => void) | undefined) => void;
-  isCategoryEditing: boolean;
-  setIsCategoryEditing: (v: boolean) => void;
   onAddTransaction?: () => void;
-  setOnAddTransaction: (fn: (() => void) | undefined) => void;
   onAddCategory?: () => void;
-  setOnAddCategory: (fn: (() => void) | undefined) => void;
-  // Dynamic Filtering Signal
   onAddFilter?: (filter: { id: string; label: string; type: string }) => void;
-  setOnAddFilter: (fn: ((f: { id: string; label: string; type: string }) => void) | undefined) => void;
-  // Menu Trigger Signal
   onOpenFilterMenu?: () => void;
-  setOnOpenFilterMenu: (fn: (() => void) | undefined) => void;
-  // Search Signal
   onSearch?: (query: string) => void;
-  setOnSearch: (fn: ((q: string) => void) | undefined) => void;
-  // Sorting State
+  handleRecurringClick?: () => void;
+  isReviewed?: boolean;
+  handleReviewClick?: () => void;
   sortConfig: SortConfig | null;
-  setSortConfig: (config: SortConfig | null) => void;
+  isSplitMenuOpen: boolean;
+  isRecurringMenuOpen: boolean;
+  isMoreMenuOpen: boolean;
+  isCategoryEditing: boolean;
 }
 
-const HeaderActionsContext = createContext<HeaderActions>({
-  onAddGoal: undefined,
-  setOnAddGoal: () => { },
-  onEditCategory: undefined,
-  setOnEditCategory: () => { },
-  onRebalance: undefined,
-  setOnRebalance: () => { },
-  isCategoryEditing: false,
-  setIsCategoryEditing: () => { },
-  onAddTransaction: undefined,
-  setOnAddTransaction: () => { },
-  onAddCategory: undefined,
-  setOnAddCategory: () => { },
-  onAddFilter: undefined,
-  setOnAddFilter: () => { },
-  onOpenFilterMenu: undefined,
-  setOnOpenFilterMenu: () => { },
-  onSearch: undefined,
-  setOnSearch: () => { },
-  sortConfig: null,
-  setSortConfig: () => { },
-});
+interface HeaderSetters {
+  setOnAddGoal: (fn: (() => void) | undefined) => void;
+  setOnEditCategory: (fn: (() => void) | undefined) => void;
+  setOnRebalance: (fn: (() => void) | undefined) => void;
+  setIsCategoryEditing: (v: boolean) => void;
+  setOnAddTransaction: (fn: (() => void) | undefined) => void;
+  setOnAddCategory: (fn: (() => void) | undefined) => void;
+  setOnAddFilter: (fn: ((f: { id: string; label: string; type: string }) => void) | undefined) => void;
+  setOnOpenFilterMenu: (fn: (() => void) | undefined) => void;
+  setOnSearch: (fn: ((q: string) => void) | undefined) => void;
+  setOnRecurringClick: (fn: (() => void) | undefined) => void;
+  setIsReviewed: (v: boolean | undefined) => void;
+  setOnReviewClick: (fn: (() => void) | undefined) => void;
+  setSortConfig: (config: SortConfig | null) => void;
+  setIsSplitMenuOpen: (v: boolean) => void;
+  setIsRecurringMenuOpen: (v: boolean) => void;
+  setIsMoreMenuOpen: (v: boolean) => void;
+}
+
+const HeaderActionsContext = createContext<HeaderValues | undefined>(undefined);
+const HeaderSettersContext = createContext<HeaderSetters | undefined>(undefined);
 
 export function HeaderActionsProvider({ children }: { children: React.ReactNode }) {
   const [onAddGoal, setOnAddGoalRaw] = useState<(() => void) | undefined>(undefined);
@@ -67,71 +58,143 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   const [onAddFilter, setOnAddFilterRaw] = useState<((f: { id: string; label: string; type: string }) => void) | undefined>(undefined);
   const [onOpenFilterMenu, setOnOpenFilterMenuRaw] = useState<(() => void) | undefined>(undefined);
   const [onSearch, setOnSearchRaw] = useState<((q: string) => void) | undefined>(undefined);
+  const [onRecurringClick, setOnRecurringClickRaw] = useState<(() => void) | undefined>(undefined);
+  const [isReviewed, setIsReviewed] = useState<boolean | undefined>(undefined);
+  const [onReviewClick, setOnReviewClickRaw] = useState<(() => void) | undefined>(undefined);
   const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
+  const [isSplitMenuOpen, setIsSplitMenuOpen] = useState(false);
+  const [isRecurringMenuOpen, setIsRecurringMenuOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   const setOnAddGoal = useCallback((fn: (() => void) | undefined) => {
-    setOnAddGoalRaw(fn ? () => fn : undefined);
+    setOnAddGoalRaw(() => fn);
   }, []);
 
   const setOnEditCategory = useCallback((fn: (() => void) | undefined) => {
-    setOnEditCategoryRaw(fn ? () => fn : undefined);
+    setOnEditCategoryRaw(() => fn);
   }, []);
 
   const setOnAddTransaction = useCallback((fn: (() => void) | undefined) => {
-    setOnAddTransactionRaw(fn ? () => fn : undefined);
+    setOnAddTransactionRaw(() => fn);
   }, []);
 
   const setOnAddCategory = useCallback((fn: (() => void) | undefined) => {
-    setOnAddCategoryRaw(fn ? () => fn : undefined);
+    setOnAddCategoryRaw(() => fn);
   }, []);
 
   const setOnRebalance = useCallback((fn: (() => void) | undefined) => {
-    setOnRebalanceRaw(fn ? () => fn : undefined);
+    setOnRebalanceRaw(() => fn);
   }, []);
 
   const setOnAddFilter = useCallback((fn: ((f: { id: string; label: string; type: string }) => void) | undefined) => {
-    setOnAddFilterRaw(fn ? () => fn : undefined);
+    setOnAddFilterRaw(() => fn);
   }, []);
 
   const setOnOpenFilterMenu = useCallback((fn: (() => void) | undefined) => {
-    setOnOpenFilterMenuRaw(fn ? () => fn : undefined);
+    setOnOpenFilterMenuRaw(() => fn);
   }, []);
 
   const setOnSearch = useCallback((fn: ((q: string) => void) | undefined) => {
-    setOnSearchRaw(fn ? () => fn : undefined);
+    setOnSearchRaw(() => fn);
   }, []);
 
-  const value = useMemo(() => ({
-    onAddGoal, setOnAddGoal,
-    onEditCategory, setOnEditCategory,
-    onRebalance, setOnRebalance,
-    isCategoryEditing, setIsCategoryEditing,
-    onAddTransaction, setOnAddTransaction,
-    onAddCategory, setOnAddCategory,
-    onAddFilter, setOnAddFilter,
-    onOpenFilterMenu, setOnOpenFilterMenu,
-    onSearch, setOnSearch,
-    sortConfig, setSortConfig
+  const setOnRecurringClick = useCallback((fn: (() => void) | undefined) => {
+    setOnRecurringClickRaw(() => fn);
+  }, []);
+
+  const setOnReviewClick = useCallback((fn: (() => void) | undefined) => {
+    setOnReviewClickRaw(() => fn);
+  }, []);
+
+  const values = useMemo(() => ({
+    onAddGoal,
+    onEditCategory,
+    onRebalance,
+    onAddTransaction,
+    onAddCategory,
+    onAddFilter,
+    onOpenFilterMenu,
+    onSearch,
+    handleRecurringClick: onRecurringClick,
+    isReviewed,
+    handleReviewClick: onReviewClick,
+    sortConfig,
+    isSplitMenuOpen,
+    isRecurringMenuOpen,
+    isMoreMenuOpen,
+    isCategoryEditing
   }), [
-    onAddGoal, setOnAddGoal,
-    onEditCategory, setOnEditCategory,
-    onRebalance, setOnRebalance,
-    isCategoryEditing,
-    onAddTransaction, setOnAddTransaction,
-    onAddCategory, setOnAddCategory,
-    onAddFilter, setOnAddFilter,
-    onOpenFilterMenu, setOnOpenFilterMenu,
-    onSearch, setOnSearch,
-    sortConfig, setSortConfig
+    onAddGoal,
+    onEditCategory,
+    onRebalance,
+    onAddTransaction,
+    onAddCategory,
+    onAddFilter,
+    onOpenFilterMenu,
+    onSearch,
+    onRecurringClick,
+    isReviewed,
+    onReviewClick,
+    sortConfig,
+    isSplitMenuOpen,
+    isRecurringMenuOpen,
+    isMoreMenuOpen,
+    isCategoryEditing
+  ]);
+
+  const setters = useMemo(() => ({
+    setOnAddGoal,
+    setOnEditCategory,
+    setOnRebalance,
+    setIsCategoryEditing,
+    setOnAddTransaction,
+    setOnAddCategory,
+    setOnAddFilter,
+    setOnOpenFilterMenu,
+    setOnSearch,
+    setOnRecurringClick,
+    setIsReviewed,
+    setOnReviewClick,
+    setSortConfig,
+    setIsSplitMenuOpen,
+    setIsRecurringMenuOpen,
+    setIsMoreMenuOpen
+  }), [
+    setOnAddGoal,
+    setOnEditCategory,
+    setOnRebalance,
+    setOnAddTransaction,
+    setOnAddCategory,
+    setOnAddFilter,
+    setOnOpenFilterMenu,
+    setOnSearch,
+    setOnRecurringClick,
+    setOnReviewClick
+    // Other setters from useState are also stable and don't need to be in deps, 
+    // but including the useCallbacks for clarity.
   ]);
 
   return (
-    <HeaderActionsContext.Provider value={value}>
-      {children}
-    </HeaderActionsContext.Provider>
+    <HeaderSettersContext.Provider value={setters}>
+      <HeaderActionsContext.Provider value={values}>
+        {children}
+      </HeaderActionsContext.Provider>
+    </HeaderSettersContext.Provider>
   );
 }
 
 export function useHeaderActions() {
-  return useContext(HeaderActionsContext);
+  const context = useContext(HeaderActionsContext);
+  if (context === undefined) {
+    throw new Error('useHeaderActions must be used within a HeaderActionsProvider');
+  }
+  return context;
+}
+
+export function useHeaderSetters() {
+  const context = useContext(HeaderSettersContext);
+  if (context === undefined) {
+    throw new Error('useHeaderSetters must be used within a HeaderActionsProvider');
+  }
+  return context;
 }

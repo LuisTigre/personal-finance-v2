@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useHeaderActions } from '../contexts/HeaderActionsContext';
+import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import PanelDivider from './PanelDivider';
 import FilterMenu from './Transactions/FilterMenu';
 import SectionHeader from './SectionHeader';
+import RecurringListMenu from './Transactions/RecurringListMenu';
+import TransactionMoreMenu from './Transactions/TransactionMoreMenu';
 
 // ── Reusable icon button ──────────────────────────────────────────────────────
 function IconBtn({ icon, label, onClick, isActive }: { icon: string; label?: string; onClick?: () => void; isActive?: boolean }) {
@@ -34,10 +36,23 @@ export default function Header() {
     onRebalance, 
     isCategoryEditing,
     onAddFilter,
-    setOnOpenFilterMenu,
     onSearch,
-    setOnSearch 
+    handleRecurringClick,
+    handleReviewClick,
+    isReviewed,
+    isSplitMenuOpen,
+    setIsSplitMenuOpen,
+    isRecurringMenuOpen,
+    setIsRecurringMenuOpen,
+    isMoreMenuOpen,
+    setIsMoreMenuOpen
   } = useHeaderActions();
+  
+  const {
+    setOnOpenFilterMenu,
+    setOnSearch
+  } = useHeaderSetters();
+
   const { isCollapsed, toggleSidebar } = useSidebar();
   
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
@@ -334,17 +349,72 @@ export default function Header() {
                   title="Regular transaction"
                   actions={
                     <div className="flex items-center gap-2">
-                        <button className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm">
-                          <span className="material-symbols-outlined text-[16px]">call_split</span>
-                          <span>Split</span>
-                        </button>
-                        <button className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm">
-                          <span className="material-symbols-outlined text-[16px]">cached</span>
-                          <span>Recurring</span>
-                        </button>
-                       <button className="w-8 h-8 rounded-lg bg-[#0a1425] border border-white/5 flex items-center justify-center text-[#8a94a6] hover:text-white transition-all shadow-sm">
-                         <span className="material-symbols-outlined text-[18px]">more_horiz</span>
-                       </button>
+                        {isReviewed === false && (
+                          <button 
+                            onClick={() => handleReviewClick?.()}
+                            className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm"
+                          >
+                             <span className="material-symbols-outlined text-[16px]">verified</span>
+                             <span>Review</span>
+                          </button>
+                        )}
+                        <div className="relative">
+                          <button 
+                            onClick={() => {
+                              setIsSplitMenuOpen(!isSplitMenuOpen);
+                              setIsRecurringMenuOpen(false);
+                              setIsMoreMenuOpen(false);
+                            }}
+                            className={`flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm ${isSplitMenuOpen ? 'text-white border-[#5b96f1]/30 bg-[#5b96f1]/5' : ''}`}
+                          >
+                            <span className="material-symbols-outlined text-[16px]">call_split</span>
+                            <span>Split</span>
+                          </button>
+                          {isSplitMenuOpen && (
+                            <TransactionMoreMenu 
+                              type="split" 
+                              onClose={() => setIsSplitMenuOpen(false)} 
+                            />
+                          )}
+                        </div>
+
+                        {/* Recurring Action Trigger */}
+                        <div className="relative">
+                          <button 
+                            onClick={() => {
+                              setIsRecurringMenuOpen(!isRecurringMenuOpen);
+                              setIsSplitMenuOpen(false);
+                              setIsMoreMenuOpen(false);
+                              handleRecurringClick?.();
+                            }}
+                            className={`flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm ${isRecurringMenuOpen ? 'text-white border-[#5b96f1]/30 bg-[#5b96f1]/5' : ''}`}
+                          >
+                            <span className="material-symbols-outlined text-[16px]">cached</span>
+                            <span>Recurring</span>
+                          </button>
+                          {isRecurringMenuOpen && (
+                            <RecurringListMenu />
+                          )}
+                        </div>
+
+                        <div className="relative">
+                           <button 
+                             onClick={() => {
+                               setIsMoreMenuOpen(!isMoreMenuOpen);
+                               setIsSplitMenuOpen(false);
+                               setIsRecurringMenuOpen(false);
+                             }}
+                             className={`w-8 h-8 rounded-lg bg-[#0a1425] border border-white/5 flex items-center justify-center text-[#8a94a6] hover:text-white transition-all shadow-sm ${isMoreMenuOpen ? 'text-white border-[#5b96f1]/30 bg-[#5b96f1]/5' : ''}`}
+                           >
+                             <span className="material-symbols-outlined text-[18px]">more_horiz</span>
+                           </button>
+                           {isMoreMenuOpen && (
+                             <TransactionMoreMenu 
+                               type="more" 
+                               onClose={() => setIsMoreMenuOpen(false)} 
+                             />
+                           )}
+                        </div>
                     </div>
                   }
                   showBorder={false}
