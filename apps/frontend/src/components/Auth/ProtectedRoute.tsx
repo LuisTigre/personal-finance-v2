@@ -1,0 +1,58 @@
+import React from 'react';
+import type { ReactNode } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+
+interface ProtectedRouteProps {
+  children: ReactNode;
+}
+
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
+  const { isAuthenticated, loading, login } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-[#010810]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-[#050b14] text-white font-manrope">
+        {/* Background Glow */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-500/10 rounded-full blur-[120px] pointer-events-none" />
+        
+        <div className="relative z-10 flex flex-col items-center max-w-md w-full px-6 text-center">
+          <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-3xl flex items-center justify-center shadow-2xl mb-8 transform hover:rotate-6 transition-transform duration-500">
+            <span className="material-symbols-outlined text-[42px] text-white">account_balance_wallet</span>
+          </div>
+          
+          <h1 className="text-4xl font-extrabold tracking-tight mb-3 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
+            Personal Finance v2
+          </h1>
+          
+          <p className="text-[#8a94a6] text-lg mb-10 leading-relaxed">
+            Your personal financial command center. Secure, private, and powerful.
+          </p>
+
+          <button
+            onClick={login}
+            className="w-full py-4 bg-white text-black rounded-2xl font-bold text-lg shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:bg-gray-100 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-3"
+          >
+            Sign In to Dashboard
+            <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+          </button>
+          
+          <p className="mt-8 text-[12px] text-[#4e617d] uppercase tracking-[2px] font-bold">
+            Secure Authentication via Keycloak
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+};
+
+export default ProtectedRoute;

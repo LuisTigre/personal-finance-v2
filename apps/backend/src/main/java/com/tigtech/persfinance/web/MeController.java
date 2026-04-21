@@ -2,6 +2,7 @@ package com.tigtech.persfinance.web;
 
 import com.tigtech.persfinance.domain.*;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
+import com.tigtech.persfinance.repository.EnvironmentRepository;
 import com.tigtech.persfinance.repository.UserRepository;
 import com.tigtech.persfinance.web.dto.UserResponse;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -21,62 +23,91 @@ import java.util.List;
 public class MeController {
 
     private final UserRepository userRepository;
+    private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
 
     @GetMapping
+    @Transactional
     public UserResponse me(JwtAuthenticationToken authentication) {
-        String sub = authentication.getToken().getSubject();
-        String username = authentication.getToken().getClaimAsString("preferred_username");
-        String email = authentication.getToken().getClaimAsString("email");
-        String name = authentication.getToken().getClaimAsString("name");
-        String givenName = authentication.getToken().getClaimAsString("given_name");
-        String familyName = authentication.getToken().getClaimAsString("family_name");
-        
-        List<String> roles = authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .toList();
-        
-        // JIT Provisioning / Update
-        User user = userRepository.findByKeycloakSub(sub)
-            .map(existing -> {
-                existing.setLastSeenAt(LocalDateTime.now());
-                if (email != null) existing.setEmail(email);
-                if (name != null) existing.setDisplayName(name);
-                return userRepository.save(existing);
-            })
-            .orElseGet(() -> {
-                User newUser = User.builder()
-                        .keycloakSub(sub)
-                        .email(email)
-                        .displayName(name != null ? name : username)
-                        .status(UserStatus.ACTIVE)
-                        .lastSeenAt(LocalDateTime.now())
-                        .build();
-                return userRepository.save(newUser);
-            });
-
-        UserResponse response = new UserResponse();
-        response.setId(user.getId());
-        response.setFirstName(givenName != null ? givenName : user.getDisplayName());
-        response.setLastName(familyName != null ? familyName : "");
-        response.setEmail(user.getEmail());
-        response.setPhotoUrl(user.getProfilePictureUrl());
-        response.setActive(user.getStatus() == UserStatus.ACTIVE);
-        response.setRole(roles.isEmpty() ? "ROLE_USER" : roles.get(0));
-
-        // Populate Environments
-        List<UserResponse.EnvironmentInfo> envs = environmentMemberRepository.findAllByUserId(user.getId()).stream()
-                .map(m -> {
-                    UserResponse.EnvironmentInfo info = new UserResponse.EnvironmentInfo();
-                    info.setId(m.getEnvironment().getId());
-                    info.setName(m.getEnvironment().getName());
-                    info.setType(m.getEnvironment().getType().name());
-                    info.setRole(m.getRole().name());
-                    return info;
+        try {
+            String sub = authentication.getToken().getSubject();
+            String username = authentication.getToken().getClaimAsString("preferred_username");
+            String email = authentication.getToken().getClaimAsString("email");
+            String name = authentication.getToken().getClaimAsString("name");
+            String givenName = authentication.getToken().getClaimAsString("given_name");
+            String familyName = authentication.getToken().getClaimAsString("family_name");
+            
+            List<String> roles = authentication.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .toList();
+            
+            // 1. JIT User Provisioning
+            User user = userRepository.findByKeycloakSub(sub)
+                .map(existing -> {
+                    existing.setLastSeenAt(LocalDateTime.now());
+                    if (email != null) existing.setEmail(email);
+                    if (name != null) existing.setDisplayName(name);
+                    return userRepository.save(existing);
                 })
-                .toList();
-        response.setEnvironments(envs);
+                .orElseGet(() -> {
+                    User newUser = User.builder()
+                            .keycloakSub(sub)
+                            .email(email)
+                            .displayName(name != null ? name : username)
+                            .status(UserStatus.ACTIVE)
+                            .lastSeenAt(LocalDateTime.now())
+                            .build();
+                    return userRepository.save(newUser);
+                });
 
-        return response;
+            // 2. JIT Environment Provisioning (Ensure every user has at least one space)
+            List<EnvironmentMember> memberships = environmentMemberRepository.findAllByUserId(user.getId());
+            if (memberships.isEmpty()) {
+                Environment personalEnv = Environment.builder()
+                        .name("Personal Board")
+                        .type(EnvironmentType.PERSONAL)
+                        .owner(user)
+                        .build();
+                personalEnv = environmentRepository.save(personalEnv);
+
+                EnvironmentMember ownerMember = EnvironmentMember.builder()
+                        .user(user)
+                        .environment(personalEnv)
+                        .role(EnvironmentRole.ADMIN)
+                        .build();
+                environmentMemberRepository.save(ownerMember);
+                
+                // Refresh memberships list
+                memberships = List.of(ownerMember);
+            }
+
+            UserResponse response = new UserResponse();
+            response.setId(user.getId());
+            response.setFirstName(givenName != null ? givenName : user.getDisplayName());
+            response.setLastName(familyName != null ? familyName : "");
+            response.setEmail(user.getEmail());
+            response.setPhotoUrl(user.getProfilePictureUrl());
+            response.setActive(user.getStatus() == UserStatus.ACTIVE);
+            response.setRole(roles.isEmpty() ? "ROLE_USER" : roles.get(0));
+
+            // 3. Populate Environments
+            List<UserResponse.EnvironmentInfo> envs = memberships.stream()
+                    .map(m -> {
+                        UserResponse.EnvironmentInfo info = new UserResponse.EnvironmentInfo();
+                        info.setId(m.getEnvironment().getId());
+                        info.setName(m.getEnvironment().getName());
+                        info.setType(m.getEnvironment().getType().name());
+                        info.setRole(m.getRole().name());
+                        return info;
+                    })
+                    .toList();
+            response.setEnvironments(envs);
+
+            return response;
+        } catch (Exception e) {
+            System.err.println("CRITICAL ERROR IN /api/me: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
     }
 }

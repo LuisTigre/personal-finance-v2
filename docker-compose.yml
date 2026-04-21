@@ -1,6 +1,6 @@
 services:
   # ─── IDENTITY (KEYCLOAK) ───────────────────────────────────────────────
-  keycloak:
+  persfinance-keycloak:
     image: quay.io/keycloak/keycloak:26.4.7
     container_name: persfinance_keycloak
     command: start-dev --import-realm
@@ -12,6 +12,11 @@ services:
       KC_HOSTNAME_STRICT_HTTPS: "false"
       KC_PROXY_HEADERS: "xforwarded"
       KC_HEALTH_ENABLED: "true"
+      # Automatic Import / Sync Strategy
+      KC_MIGRATION_STRATEGY: "OVERWRITE_EXISTING"
+      KC_MIGRATION_ACTION: "import"
+      KC_MIGRATION_PROVIDER: "singleFile"
+      KC_MIGRATION_FILE: "/opt/keycloak/data/import/PersonalFinance-realm.json"
     ports:
       - "8080:8080"
     volumes:
@@ -23,7 +28,7 @@ services:
       retries: 20
 
   # ─── DATABASE (POSTGRES) ─────────────────────────────────────────────
-  postgres:
+  persfinance-postgres:
     image: postgres:15
     container_name: persfinance_postgres
     environment:
@@ -41,7 +46,7 @@ services:
       retries: 5
 
   # ─── BACKEND (JAVA / SPRING) ─────────────────────────────────────────
-  backend:
+  persfinance-backend:
     build: ./apps/backend
     container_name: persfinance_backend
     restart: on-failure
@@ -50,37 +55,37 @@ services:
       - "5005:5005"
     environment:
       - SERVER_PORT=8081
-      - DB_HOST=postgres
+      - DB_HOST=persfinance-postgres
       - DB_PORT=5432
       - DB_NAME=${POSTGRES_DB:-financas_db}
       - DB_USER=${POSTGRES_USER:-postgres}
       - DB_PASS=${POSTGRES_PASSWORD:-postgres}
       - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-postgres}
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-      - KEYCLOAK_BASE_URL=http://keycloak:8080
-      - KEYCLOAK_REALM=Persfin
-      - KEYCLOAK_ADMIN_CLIENT_ID=persfinance-admin
-      - KEYCLOAK_ADMIN_CLIENT_SECRET=persfinance-admin-secret
-      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/Persfin
-      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/Persfin/protocol/openid-connect/certs
+      - KEYCLOAK_BASE_URL=http://persfinance-keycloak:8080
+      - KEYCLOAK_REALM=PersonalFinance
+      - KEYCLOAK_ADMIN_CLIENT_ID=personalfinance-admin
+      - KEYCLOAK_ADMIN_CLIENT_SECRET=personalfinance-admin-secret
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/PersonalFinance
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://persfinance-keycloak:8080/realms/PersonalFinance/protocol/openid-connect/certs
       - OCR_TESSERACT_PATH=tesseract
     depends_on:
-      postgres:
+      persfinance-postgres:
         condition: service_healthy
-      keycloak:
+      persfinance-keycloak:
         condition: service_healthy
     volumes:
       - ./apps/backend/uploads:/app/uploads
       - ./apps/backend/ocr-dumps:/app/ocr-dumps
 
   # ─── FRONTEND (REACT / NGINX) ────────────────────────────────────────
-  frontend:
+  persfinance-frontend:
     build: ./apps/frontend
     container_name: persfinance_frontend
     ports:
       - "5173:80"
     depends_on:
-      - backend
+      - persfinance-backend
 
   # ─── RECEIPTS API (PYTHON) ───────────────────────────────────────────
   receipts-api:

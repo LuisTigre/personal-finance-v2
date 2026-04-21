@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
-import EnvironmentSwitcher from './Sidebar/EnvironmentSwitcher';
+import { NavLink, useNavigate } from 'react-router-dom';
+import AccountCenter from './Sidebar/AccountCenter';
 import { useSidebar } from '../contexts/SidebarContext';
+import { useAuth } from '../contexts/AuthContext';
 
 // ─── Account data ────────────────────────────────────────────────────────────
 const CREDIT_CARDS = [
@@ -22,14 +23,12 @@ const DEPOSITORY = [
   { name: "School's First Savings", balance: '$83',     dot: 'cyan' },
 ];
 
-// ─── Color map for account dots ───────────────────────────────────────────────
 const DOT: Record<string, string> = {
   blue:   'bg-[#007aff]',
   orange: 'bg-[#ff7e33]',
   cyan:   'bg-[#5ac8fa]',
 };
 
-// ─── Nav items ────────────────────────────────────────────────────────────────
 const NAV_ITEMS = [
   {
     to: '/', label: 'Dashboard', end: true,
@@ -72,14 +71,6 @@ const NAV_ITEMS = [
     ),
   },
   {
-    to: '/investments', label: 'Investments', end: false,
-    icon: (
-      <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
-      </svg>
-    ),
-  },
-  {
     to: '/categories', label: 'Categories', end: false,
     icon: (
       <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -107,7 +98,6 @@ const NAV_ITEMS = [
   },
 ];
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
 function AccountRow({ name, balance, dot }: { name: string; balance: string; dot: string }) {
   const { isCollapsed } = useSidebar();
   return (
@@ -121,13 +111,7 @@ function AccountRow({ name, balance, dot }: { name: string; balance: string; dot
   );
 }
 
-interface SectionHeaderProps {
-  label: string;
-  isOpen: boolean;
-  onToggle: () => void;
-}
-
-function SectionHeader({ label, isOpen, onToggle }: SectionHeaderProps) {
+function SectionHeader({ label, isOpen, onToggle }: { label: string; isOpen: boolean; onToggle: () => void }) {
   const { isCollapsed } = useSidebar();
   if (isCollapsed) return null;
   return (
@@ -143,11 +127,11 @@ function SectionHeader({ label, isOpen, onToggle }: SectionHeaderProps) {
   );
 }
 
-// ─── Main Sidebar ─────────────────────────────────────────────────────────────
+
+
 export default function Sidebar() {
   const { isCollapsed } = useSidebar();
-  
-  // State for collapsible sections
+  const navigate = useNavigate();
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     credit: true,
     depository: true,
@@ -160,12 +144,9 @@ export default function Sidebar() {
 
   return (
     <aside className={`flex-shrink-0 bg-[#050b14] border-r border-white/[0.05] flex flex-col font-manrope overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-[68px]' : 'w-64'}`}>
+      
+      {/* Removed EnvironmentSwitcher from top as requested */}
 
-      <div className={`pt-5 flex-shrink-0 ${isCollapsed ? 'px-2' : ''}`}>
-        <EnvironmentSwitcher />
-      </div>
-
-      {/* Search Bar - Hidden in mini-mode for focus */}
       {!isCollapsed && (
         <div className="px-3 pt-3 pb-4">
           <div className="relative">
@@ -181,21 +162,16 @@ export default function Sidebar() {
         </div>
       )}
 
-      {/* Primary Nav */}
       <nav className={`flex-shrink-0 space-y-0.5 mb-6 ${isCollapsed ? 'px-2 items-center' : 'px-1.5'}`}>
         {NAV_ITEMS.map(({ to, label, end, icon }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
-            title={isCollapsed ? label : undefined}
             className={({ isActive }) =>
               `flex items-center rounded-lg transition-all
                ${isCollapsed ? 'justify-center w-10 h-10 p-0 mx-auto' : 'gap-3 px-3 py-[10px] w-full app-text-title'}
-               ${isActive
-                 ? 'bg-[#5b96f1] !text-black'
-                 : '!text-[#8a94a6] hover:text-white hover:bg-white/[0.05]'
-               }`
+               ${isActive ? 'bg-[#5b96f1] !text-black' : '!text-[#8a94a6] hover:text-white hover:bg-white/[0.05]'}`
             }
           >
             {icon}
@@ -204,79 +180,35 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      {/* My Accounts Section */}
       <div className={`flex-1 overflow-y-auto ${isCollapsed ? 'px-0 items-center overflow-x-hidden' : 'px-1.5'}`}>
-        {/* Section Title */}
-        {!isCollapsed && (
-          <p className="app-text-label !text-[#4e617d] px-3 mb-2">
-            My Accounts
-          </p>
-        )}
-
-        {/* Credit Cards */}
-        <SectionHeader 
-          label="Credit cards" 
-          isOpen={openSections.credit} 
-          onToggle={() => toggleSection('credit')} 
-        />
+        {!isCollapsed && <p className="app-text-label !text-[#4e617d] px-3 mb-2">My Accounts</p>}
+        <SectionHeader label="Credit cards" isOpen={openSections.credit} onToggle={() => toggleSection('credit')} />
         {(openSections.credit || isCollapsed) && (
           <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
-            {CREDIT_CARDS.map((a) => (
-              <AccountRow key={a.name} {...a} />
-            ))}
+            {CREDIT_CARDS.map((a) => <AccountRow key={a.name} {...a} />)}
           </div>
         )}
-
-        {/* Depository */}
-        <SectionHeader 
-          label="Depository" 
-          isOpen={openSections.depository} 
-          onToggle={() => toggleSection('depository')} 
-        />
+        <SectionHeader label="Depository" isOpen={openSections.depository} onToggle={() => toggleSection('depository')} />
         {(openSections.depository || isCollapsed) && (
           <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
-            {DEPOSITORY.map((a) => (
-              <AccountRow key={a.name} {...a} />
-            ))}
+            {DEPOSITORY.map((a) => <AccountRow key={a.name} {...a} />)}
           </div>
-        )}
-
-        {/* Investment (collapsed) */}
-        {!isCollapsed && (
-          <SectionHeader 
-            label="Investment" 
-            isOpen={openSections.investment} 
-            onToggle={() => toggleSection('investment')} 
-          />
         )}
       </div>
 
-      {/* Footer */}
-      <div className={`flex-shrink-0 pt-2 pb-3 border-t border-white/[0.05] space-y-0.5 flex flex-col ${isCollapsed ? 'px-2 items-center' : 'px-1.5'}`}>
-        <a href="#" className={`flex items-center rounded-lg transition-all ${isCollapsed ? 'justify-center w-10 h-10 p-0' : 'gap-3 px-3 py-[9px] app-text-title'} !text-[#ff7e33] hover:bg-white/[0.04]`} title="Start here">
-          <span className="text-[16px]">🔥</span>
-          {!isCollapsed && "Start here"}
-        </a>
-        <a href="#" className={`flex items-center rounded-lg transition-all ${isCollapsed ? 'justify-center w-10 h-10 p-0' : 'gap-3 px-3 py-[9px] app-text-title'} !text-[#8a94a6] hover:text-white hover:bg-white/[0.04] !font-medium`} title="Get help">
-          <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
-          </svg>
-          {!isCollapsed && "Get help"}
-        </a>
-        <NavLink 
-          to="/settings" 
-          className={({ isActive }) => 
-            `flex items-center rounded-lg transition-all ${isCollapsed ? 'justify-center w-10 h-10 p-0' : 'gap-3 px-3 py-[9px] app-text-title'} !font-medium
-            ${isActive ? 'bg-[#5b96f1] !text-black shadow-[0_4px_12px_rgba(91,150,241,0.25)]' : '!text-[#8a94a6] hover:text-white hover:bg-white/[0.04]'}`
-          } 
-          title="Settings"
+      <div className={`mt-auto flex-shrink-0 pt-4 pb-6 border-t border-white/[0.05] flex flex-col ${isCollapsed ? 'px-2 items-center' : 'px-3'}`}>
+        <button 
+          onClick={() => navigate('/settings')}
+          className={`w-full flex items-center transition-all text-left group mb-2
+            ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-2 rounded-xl hover:bg-white/[0.04]'}`}
+          title={isCollapsed ? 'Settings' : undefined}
         >
-          <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
-            <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
-          </svg>
-          {!isCollapsed && "Settings"}
-        </NavLink>
+          <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[#4e617d] group-hover:text-white">
+            <span className="material-symbols-outlined text-[18px]">settings</span>
+          </div>
+          {!isCollapsed && <div className="text-[12px] font-semibold text-white/60 group-hover:text-white">Settings</div>}
+        </button>
+        <AccountCenter />
       </div>
     </aside>
   );

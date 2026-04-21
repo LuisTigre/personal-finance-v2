@@ -1,0 +1,157 @@
+import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { useEnvironment, type EnvironmentType } from '../../contexts/EnvironmentContext';
+import { useSidebar } from '../../contexts/SidebarContext';
+
+export default function AccountCenter() {
+  const { user, logout } = useAuth();
+  const { currentEnvironment, setEnvironment } = useEnvironment();
+  const { isCollapsed } = useSidebar();
+  const navigate = useNavigate();
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const environments: { id: EnvironmentType; label: string; icon: string; desc: string; color: string }[] = [
+    { id: 'PERSONAL', label: 'Personal Board', icon: 'person', desc: 'Main financial workspace', color: 'from-[#8b5cf6] to-[#6366f1]' },
+    { id: 'PROFESSIONAL', label: 'Work Board', icon: 'business_center', desc: 'Professional expenses', color: 'from-[#3b82f6] to-[#2563eb]' },
+    { id: 'SHARED', label: 'Shared Board', icon: 'group', desc: 'Joint household spend', color: 'from-[#10b981] to-[#059669]' },
+  ];
+
+  const activeEnv = environments.find(e => e.id === currentEnvironment) || environments[0];
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOpen]);
+
+  if (!user) return null;
+
+  const userInitial = user.firstName?.charAt(0) || user.username?.charAt(0) || 'A';
+  const userName = user.firstName || user.username || 'Alice';
+
+  return (
+    <div className="relative w-full" ref={menuRef}>
+      {/* ── Trigger Component ── */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={`w-full flex items-center rounded-xl transition-all duration-300 group
+          ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-2.5'}
+          ${isOpen ? 'bg-white/[0.08] ring-1 ring-white/10' : 'hover:bg-white/[0.05]'}`}
+      >
+        <div className={`relative flex-shrink-0`}>
+          <div className={`rounded-full flex items-center justify-center text-black font-bold shadow-lg transition-all duration-300 bg-gradient-to-br ${activeEnv.color} ${isCollapsed ? 'w-8 h-8 text-[12px]' : 'w-8 h-8 text-[12px]'}`}>
+            {userInitial}
+          </div>
+          {/* Status Indicator / Purple Ball */}
+          <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#8b5cf6] border-2 border-[#050b14] shadow-sm" />
+        </div>
+
+        {!isCollapsed && (
+          <>
+            <div className="flex-1 text-left min-w-0">
+              <div className="app-text-title !text-[13px] leading-tight truncate text-white">{userName}</div>
+              <div className="app-text-label !text-[10px] !normal-case !tracking-normal !text-[#4e617d] mt-0.5 truncate flex items-center gap-1.5">
+                <span className={`w-1 h-1 rounded-full bg-gradient-to-r ${activeEnv.color}`} />
+                {activeEnv.label}
+              </div>
+            </div>
+            <span className={`material-symbols-outlined text-[18px] text-[#4e617d] transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
+              unfold_more
+            </span>
+          </>
+        )}
+      </button>
+
+      {/* ── Integrated Menu ── */}
+      {isOpen && (
+        <div className={`absolute bottom-full z-[100] mb-2 bg-[#0a1425]/95 border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] overflow-hidden backdrop-blur-2xl animate-in slide-in-from-bottom-2 fade-in duration-200 ${isCollapsed ? 'left-full ml-3 w-64' : 'left-0 right-0'}`}>
+          {/* Header / Current User */}
+          <div className="p-4 border-b border-white/[0.05] bg-white/[0.02]">
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center text-black font-bold bg-gradient-to-br ${activeEnv.color}`}>
+                {userInitial}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] font-bold text-white truncate">{userName}</div>
+                <div className="text-[11px] text-[#4e617d] truncate">{user.email}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-2 flex flex-col gap-1">
+            <div className="px-3 pt-2 pb-1 text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px]">Switch Workspace</div>
+            
+            {environments.map((env) => {
+              const isActive = currentEnvironment === env.id;
+              return (
+                <button
+                  key={env.id}
+                  onClick={() => {
+                    setEnvironment(env.id);
+                    setIsOpen(false);
+                  }}
+                  className={`
+                    w-full flex items-center gap-3 p-2 rounded-xl transition-all text-left group
+                    ${isActive ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]'}
+                  `}
+                >
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 shadow-md
+                    ${isActive ? `bg-gradient-to-br ${env.color} text-black` : 'bg-white/5 text-[#4e617d] group-hover:text-white'}`}>
+                    <span className="material-symbols-outlined text-[18px]">{env.icon}</span>
+                  </div>
+                  
+                  <div className="flex-1 min-w-0">
+                    <div className={`text-[12px] font-semibold transition-colors ${isActive ? 'text-white' : 'text-white/60 group-hover:text-white'}`}>
+                      {env.label}
+                    </div>
+                    <div className="text-[9px] text-[#4e617d] truncate">{env.desc}</div>
+                  </div>
+
+                  {isActive && (
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#5b96f1] shadow-[0_0_10px_rgba(91,150,241,0.5)]" />
+                  )}
+                </button>
+              );
+            })}
+
+            <div className="mt-2 pt-2 border-t border-white/5 flex flex-col gap-1">
+              <button 
+                onClick={() => {
+                  navigate('/settings');
+                  setIsOpen(false);
+                }}
+                className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.04] transition-all text-left group"
+              >
+                <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[#4e617d] group-hover:text-white">
+                  <span className="material-symbols-outlined text-[18px]">settings</span>
+                </div>
+                <div className="text-[12px] font-semibold text-white/60 group-hover:text-white">Settings</div>
+              </button>
+
+              <button 
+                onClick={() => {
+                  logout();
+                  setIsOpen(false);
+                }}
+                className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-red-500/10 transition-all text-left group"
+              >
+                <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500/80 group-hover:text-red-500">
+                  <span className="material-symbols-outlined text-[18px]">logout</span>
+                </div>
+                <div className="text-[12px] font-semibold text-red-500/80 group-hover:text-red-500">Log out</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
