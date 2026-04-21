@@ -20,10 +20,6 @@ export default function Settings() {
     <div className="flex w-full h-full bg-[#010810] font-manrope overflow-hidden">
       {/* ── Settings Sidebar ── */}
       <div className="w-64 border-r border-white/[0.05] flex flex-col pt-8">
-        <div className="px-6 mb-8">
-          <h1 className="text-[20px] font-extrabold text-white tracking-tight">Settings</h1>
-        </div>
-        
         <nav className="flex-1 space-y-1 px-3">
           <SidebarItem label="Account" icon="person" active={activeTab === 'Account'} onClick={() => setActiveTab('Account')} />
           <SidebarItem label="Workspaces" icon="workspaces" active={activeTab === 'Workspaces'} onClick={() => setActiveTab('Workspaces')} />

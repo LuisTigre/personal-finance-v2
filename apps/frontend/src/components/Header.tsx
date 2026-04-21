@@ -84,6 +84,7 @@ export default function Header() {
   const isAccounts     = path === '/accounts';
   const isCategories   = path === '/categories';
   const isRecurring    = path === '/recurrings';
+  const isSettings     = path === '/settings';
   const isDashboard    = path === '/';
   const isSplitPage    = isTransactions || isGoals || isAccounts || isCategories || isRecurring;
 
@@ -205,6 +206,13 @@ export default function Header() {
                     Add a goal
                   </button>
                 }
+                showBorder={false}
+              />
+            )}
+
+            {isSettings && (
+              <SectionHeader
+                title="Settings"
                 showBorder={false}
               />
             )}
