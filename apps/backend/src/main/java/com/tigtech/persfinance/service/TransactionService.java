@@ -10,22 +10,21 @@ import java.util.UUID;
 
 public interface TransactionService {
 
-    TransactionResponse createTransaction(User user, CreateTransactionRequest request);
+    TransactionResponse createTransaction(UUID environmentId, User user, CreateTransactionRequest request);
 
-    ListTransactionsResponse listTransactions(User user,
-                                            UUID walletId,
+    ListTransactionsResponse listTransactions(UUID environmentId,
+                                            UUID accountId,
                                             Instant from,
                                             Instant to,
                                             String type,
                                             String q,
                                             String status);
 
-    TransactionResponse softDeleteTransaction(User user, UUID transactionId);
+    TransactionResponse softDeleteTransaction(UUID environmentId, UUID transactionId);
 
-    com.tigtech.persfinance.web.dto.TransactionDetailsResponse getTransactionDetails(User user, UUID transactionId);
+    com.tigtech.persfinance.web.dto.TransactionDetailsResponse getTransactionDetails(UUID environmentId, UUID transactionId);
 
-    TransactionResponse replaceTransactionItems(User user, UUID transactionId, com.tigtech.persfinance.web.dto.ReplaceTransactionItemsRequest request);
+    TransactionResponse replaceTransactionItems(UUID environmentId, UUID transactionId, com.tigtech.persfinance.web.dto.ReplaceTransactionItemsRequest request);
 
-    TransactionResponse clearTransactionItems(User user, UUID transactionId);
+    TransactionResponse clearTransactionItems(UUID environmentId, UUID transactionId);
 }
-

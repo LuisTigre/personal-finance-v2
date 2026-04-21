@@ -1,0 +1,23 @@
+package com.tigtech.persfinance.web.dto;
+
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+import java.math.BigDecimal;
+
+@Data
+public class CreateAccountRequest {
+    @NotBlank(message = "Name is required")
+    private String name;
+
+    @NotBlank(message = "Currency is required")
+    @Size(min = 3, max = 3)
+    private String currency;
+
+    @DecimalMin(value = "0.00")
+    private BigDecimal initialBalance;
+
+    private String provider;
+}

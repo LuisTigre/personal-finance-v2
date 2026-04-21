@@ -4,7 +4,7 @@ import type { Tag } from '../data/tags';
 
 interface TagsContextType {
   tags: Tag[];
-  addTag: (label: string, color?: string) => Tag;
+  addTag: (label: string, customColor?: string, customDotColor?: string, hex?: string) => Tag;
   deleteTag: (id: string) => void;
   updateTag: (id: string, updates: Partial<Tag>) => void;
   getTagById: (id: string) => Tag | undefined;

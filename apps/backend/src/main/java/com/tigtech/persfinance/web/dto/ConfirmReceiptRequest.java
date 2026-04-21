@@ -21,7 +21,7 @@ import java.util.UUID;
 public class ConfirmReceiptRequest {
     
     @NotNull
-    private UUID walletId;
+    private UUID accountId;
     
     @NotNull
     private Instant transactionDate;

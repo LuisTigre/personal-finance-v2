@@ -3,6 +3,7 @@ import type { TransactionGroup } from '../../data/transactions';
 import TransactionRow from './TransactionRow';
 import { CATEGORIES, CategoryPicker } from './CategoryPicker';
 import { TagPicker } from './TagPicker';
+import { GoalPicker } from './GoalPicker';
 import FilterBar from './FilterBar';
 
 interface Filter {
@@ -226,7 +227,7 @@ export default function TransactionFeed({
                   />
                   {bulkTagPickerOpen && (() => {
                     const selectedTxs = groups.flatMap(g => g.items).filter(t => selectedIds.has(t.id));
-                    const allTagIds = new Set(selectedTxs.flatMap(t => t.tagIds));
+                    const allTagIds = new Set((selectedTxs.flatMap(t => t.tagIds || [])).filter((id): id is string => !!id));
                     const sharedTagIds = Array.from(allTagIds).filter(tagId => 
                       selectedTxs.every(t => (t.tagIds || []).includes(tagId))
                     );

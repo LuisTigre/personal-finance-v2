@@ -2,30 +2,35 @@ package com.tigtech.persfinance.repository;
 
 import com.tigtech.persfinance.domain.TransactionItem;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Repository
 public interface TransactionItemRepository extends JpaRepository<TransactionItem, UUID> {
 
-    @org.springframework.data.jpa.repository.Query("SELECT COALESCE(SUM(ti.amount), 0) FROM TransactionItem ti " +
-            "WHERE ti.transaction.createdBy.id = :userId " +
+    @Query("SELECT COALESCE(SUM(ti.amount), 0) FROM TransactionItem ti " +
+            "WHERE ti.transaction.environment.id = :envId " +
             "AND ti.transaction.type = com.tigtech.persfinance.domain.TransactionType.EXPENSE " +
-            "AND LOWER(ti.category) = LOWER(:category) " +
+            "AND ti.category.id = :categoryId " +
             "AND ti.transaction.transactionDate >= :start AND ti.transaction.transactionDate < :end")
-    java.math.BigDecimal sumItemizedExpenses(@org.springframework.data.repository.query.Param("userId") java.util.UUID userId,
-                                             @org.springframework.data.repository.query.Param("category") String category,
-                                             @org.springframework.data.repository.query.Param("start") java.time.Instant start,
-                                             @org.springframework.data.repository.query.Param("end") java.time.Instant end);
+    BigDecimal sumItemizedExpensesByCategoryId(@Param("envId") UUID envId,
+                                             @Param("categoryId") UUID categoryId,
+                                             @Param("start") Instant start,
+                                             @Param("end") Instant end);
 
-    @org.springframework.data.jpa.repository.Query("SELECT ti.category, SUM(ti.amount) " +
+    @Query("SELECT ti.category.name, SUM(ti.amount) " +
             "FROM TransactionItem ti " +
-            "WHERE ti.transaction.createdBy.id = :userId " +
+            "WHERE ti.transaction.environment.id = :envId " +
             "AND ti.transaction.type = com.tigtech.persfinance.domain.TransactionType.EXPENSE " +
             "AND ti.transaction.transactionDate >= :start AND ti.transaction.transactionDate < :end " +
-            "GROUP BY ti.category")
-    java.util.List<Object[]> sumItemizedExpensesByCategory(@org.springframework.data.repository.query.Param("userId") java.util.UUID userId,
-                                                           @org.springframework.data.repository.query.Param("start") java.time.Instant start,
-                                                           @org.springframework.data.repository.query.Param("end") java.time.Instant end);
+            "GROUP BY ti.category.name")
+    List<Object[]> sumItemizedExpensesByCategory(@Param("envId") UUID envId,
+                                                   @Param("start") Instant start,
+                                                   @Param("end") Instant end);
 }

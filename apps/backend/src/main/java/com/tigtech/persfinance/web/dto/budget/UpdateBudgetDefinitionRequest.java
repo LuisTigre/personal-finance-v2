@@ -7,12 +7,13 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Data
 public class UpdateBudgetDefinitionRequest {
 
     private String name;
-    private String category;
+    private UUID categoryId;
 
     @Size(min = 3, max = 3)
     private String currency;
@@ -24,5 +25,5 @@ public class UpdateBudgetDefinitionRequest {
 
     private LocalDate customStartDate;
     private LocalDate customEndDate;
-    private Boolean isActive;
+    private Boolean active;
 }

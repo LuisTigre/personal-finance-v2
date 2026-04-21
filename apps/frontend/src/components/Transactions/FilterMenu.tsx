@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import { useTags } from '../../contexts/TagsContext';
 import { useTransactions } from '../../contexts/TransactionsContext';
-import { useHeaderActions } from '../../contexts/HeaderActionsContext';
+import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { CATEGORIES } from './CategoryPicker';
 
 interface FilterMenuProps {
   onClose: () => void;
   onSelect?: (filter: { id: string; label: string; type: string }) => void;
-  anchorRef?: React.RefObject<HTMLDivElement>;
+  anchorRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
   const { tags } = useTags();
   const { groups } = useTransactions();
-  const { setSortConfig } = useHeaderActions();
+  const { setSortConfig } = useHeaderSetters();
   const [activeSubMenu, setActiveSubMenu] = useState<string | null>(null);
 
   // Dynamically extract unique accounts

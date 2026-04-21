@@ -1,95 +1,75 @@
 package com.tigtech.persfinance.web;
 
 import com.tigtech.persfinance.domain.User;
-import com.tigtech.persfinance.repository.UserRepository;
+import com.tigtech.persfinance.service.UserService;
 import com.tigtech.persfinance.service.budget.BudgetService;
 import com.tigtech.persfinance.web.dto.budget.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/budgets")
+@RequestMapping("/api/v1/environments/{environmentId}/budgets")
 @RequiredArgsConstructor
+@Tag(name = "Budgets", description = "Budget management within an environment")
+@SecurityRequirement(name = "bearerAuth")
 public class BudgetController {
 
     private final BudgetService budgetService;
-    private final UserRepository userRepository;
+    private final UserService userService;
 
     @PostMapping("/definitions")
     @ResponseStatus(HttpStatus.CREATED)
-    public BudgetDefinitionResponse createDefinition(@Valid @RequestBody CreateBudgetDefinitionRequest request,
-                                                     JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        try {
-            return budgetService.createBudgetDefinition(user, request);
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
-        }
+    @Operation(summary = "Create a budget definition")
+    public BudgetDefinitionResponse createBudgetDefinition(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateBudgetDefinitionRequest request) {
+        return budgetService.createBudgetDefinition(environmentId, request);
     }
 
     @GetMapping("/definitions")
-    public List<BudgetDefinitionResponse> listDefinitions(JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        return budgetService.listBudgetDefinitions(user);
+    @Operation(summary = "List budget definitions")
+    public List<BudgetDefinitionResponse> listBudgetDefinitions(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return budgetService.listBudgetDefinitions(environmentId);
     }
 
-    @PutMapping("/definitions/{id}")
-    public BudgetDefinitionResponse updateDefinition(@PathVariable UUID id,
-                                                     @RequestBody UpdateBudgetDefinitionRequest request,
-                                                     JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        try {
-            return budgetService.updateBudgetDefinition(user, id, request);
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
-        } catch (RuntimeException e) { // Assuming Access Denied or Not Found throws runtime logic in service
-             // Map generically or specific based on message, assuming service throws better exceptions in real app
-             if (e.getMessage() != null && e.getMessage().contains("Access denied")) {
-                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, e.getMessage());
-             }
-             if (e.getMessage() != null && e.getMessage().contains("not found")) {
-                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
-             }
-             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
-        }
+    @PatchMapping("/definitions/{id}")
+    @Operation(summary = "Update budget definition")
+    public BudgetDefinitionResponse updateBudgetDefinition(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID id,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody UpdateBudgetDefinitionRequest request) {
+        return budgetService.updateBudgetDefinition(environmentId, id, request);
     }
 
     @DeleteMapping("/definitions/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deactivateDefinition(@PathVariable UUID id, JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        try {
-            budgetService.deactivateBudgetDefinition(user, id);
-        } catch (RuntimeException e) {
-             if (e.getMessage() != null && e.getMessage().contains("Access denied")) {
-                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, e.getMessage());
-             }
-             if (e.getMessage() != null && e.getMessage().contains("not found")) {
-                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
-             }
-             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
-        }
+    @Operation(summary = "Deactivate budget definition")
+    public void deactivateBudgetDefinition(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID id,
+            @AuthenticationPrincipal Jwt jwt) {
+        budgetService.deactivateBudgetDefinition(environmentId, id);
     }
 
     @GetMapping("/summary")
-    public List<BudgetPeriodSummaryResponse> getSummary(JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        return budgetService.getBudgetSummary(user);
-    }
-
-    private User getUser(JwtAuthenticationToken principal) {
-        if (principal == null || principal.getToken() == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing or invalid JWT");
-        }
-        String sub = principal.getToken().getSubject();
-        return userRepository.findByKeycloakSub(sub)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not registered in system"));
+    @Operation(summary = "Get budget consumption summary for the current period")
+    public List<BudgetPeriodSummaryResponse> getBudgetSummary(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return budgetService.getBudgetSummary(environmentId);
     }
 }

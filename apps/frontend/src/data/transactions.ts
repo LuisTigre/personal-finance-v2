@@ -13,6 +13,7 @@ export interface Transaction {
   tagIds?: string[];
   goalId?: string;
   isReviewed?: boolean;
+  isRecurring?: boolean;
 }
 
 export interface TransactionGroup {

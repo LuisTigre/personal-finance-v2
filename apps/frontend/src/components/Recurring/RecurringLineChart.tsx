@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { HistoryEntry } from '../data/recurrings';
+import type { HistoryEntry } from '../../data/recurrings';
 
 interface RecurringLineChartProps {
   data: HistoryEntry[];

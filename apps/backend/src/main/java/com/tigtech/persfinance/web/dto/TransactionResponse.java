@@ -18,13 +18,20 @@ public class TransactionResponse {
     private BigDecimal amount;
     private String currency;
     private Instant transactionDate;
-    private String category;
+    private UUID categoryId;
+    private String categoryName;
+    private String categoryEmoji;
     private String description;
     private String merchant;
     private boolean isItemized;
     private int itemCount;
-    private UUID walletId;
-    private UUID fromWalletId;
-    private UUID toWalletId;
-    private UUID createdByUserId;
+    
+    private UUID accountId;
+    private String accountName;
+    
+    private UUID fromAccountId;
+    private String fromAccountName;
+    
+    private UUID toAccountId;
+    private String toAccountName;
 }

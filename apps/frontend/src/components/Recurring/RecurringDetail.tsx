@@ -1,4 +1,4 @@
-import type { RecurringDetailData } from '../data/recurrings';
+import type { RecurringDetailData } from '../../data/recurrings';
 import RecurringLineChart from './RecurringLineChart';
 
 interface RecurringDetailProps {
@@ -80,7 +80,7 @@ export default function RecurringDetail({ data }: RecurringDetailProps) {
 
                 {/* Table Body */}
                 <div className="space-y-5">
-                  {data.metrics.map(m => (
+                  {data.metrics.map((m: any) => (
                     <div key={m.year} className="flex justify-between items-center group">
                       <div className="w-20 app-text-data !text-[#5b96f1] group-hover:text-white transition-colors">
                         {m.year}
@@ -106,7 +106,7 @@ export default function RecurringDetail({ data }: RecurringDetailProps) {
            </div>
            
            <div className="space-y-0.5">
-              {data.recentTransactions.map(tx => (
+              {data.recentTransactions.map((tx: any) => (
                 <div key={tx.id} className="flex items-center justify-between p-4 rounded-xl hover:bg-white/[0.02] transition-all group">
                    <div className="flex items-center gap-4 flex-1">
                       <div className="w-12 text-[13px] font-bold text-[#4e617d] uppercase">{tx.date}</div>

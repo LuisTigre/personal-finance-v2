@@ -1,9 +1,10 @@
 package com.tigtech.persfinance.web;
 
-import com.tigtech.persfinance.domain.User;
-import com.tigtech.persfinance.domain.UserStatus;
+import com.tigtech.persfinance.domain.*;
+import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.UserRepository;
 import com.tigtech.persfinance.web.dto.UserResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -16,13 +17,11 @@ import java.util.List;
 
 @RestController
 @RequestMapping(value = "/api/me", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequiredArgsConstructor
 public class MeController {
 
     private final UserRepository userRepository;
-
-    public MeController(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
+    private final EnvironmentMemberRepository environmentMemberRepository;
 
     @GetMapping
     public UserResponse me(JwtAuthenticationToken authentication) {
@@ -40,14 +39,12 @@ public class MeController {
         // JIT Provisioning / Update
         User user = userRepository.findByKeycloakSub(sub)
             .map(existing -> {
-                // Update cache fields & last seen
                 existing.setLastSeenAt(LocalDateTime.now());
                 if (email != null) existing.setEmail(email);
                 if (name != null) existing.setDisplayName(name);
                 return userRepository.save(existing);
             })
             .orElseGet(() -> {
-                // Create new user
                 User newUser = User.builder()
                         .keycloakSub(sub)
                         .email(email)
@@ -65,13 +62,21 @@ public class MeController {
         response.setEmail(user.getEmail());
         response.setPhotoUrl(user.getProfilePictureUrl());
         response.setActive(user.getStatus() == UserStatus.ACTIVE);
-        
-        // Map roles simply (e.g. pick first or join)
-        // Contract says "role": "ROLE_USER" (single string)
-        // We can pick the most significant one or just the first
         response.setRole(roles.isEmpty() ? "ROLE_USER" : roles.get(0));
+
+        // Populate Environments
+        List<UserResponse.EnvironmentInfo> envs = environmentMemberRepository.findAllByUserId(user.getId()).stream()
+                .map(m -> {
+                    UserResponse.EnvironmentInfo info = new UserResponse.EnvironmentInfo();
+                    info.setId(m.getEnvironment().getId());
+                    info.setName(m.getEnvironment().getName());
+                    info.setType(m.getEnvironment().getType().name());
+                    info.setRole(m.getRole().name());
+                    return info;
+                })
+                .toList();
+        response.setEnvironments(envs);
 
         return response;
     }
 }
-

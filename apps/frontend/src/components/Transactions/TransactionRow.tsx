@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import type { Transaction } from '../data/transactions';
+import { useState, useRef } from 'react';
+import type { Transaction } from '../../data/transactions';
 import { CATEGORIES, CategoryPicker } from './CategoryPicker';
 import { TagPicker } from './TagPicker';
 import { useTags } from '../../contexts/TagsContext';
@@ -8,16 +8,27 @@ export { CATEGORIES };
 
 interface RowProps {
   tx: Transaction;
-  isActive: boolean;
+  isActive?: boolean;
   isSelected: boolean;
   onSelect: (id: string) => void;
-  onToggleSelect: (id: string) => void;
+  onToggleSelect?: (id: string) => void;
   onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string) => void;
   onTagsChange?: (id: string, tagIds: string[]) => void;
   compact?: boolean;
+  variant?: 'default' | 'history';
 }
 
-export default function TransactionRow({ tx, isActive, isSelected, onSelect, onToggleSelect, onCategoryChange, onTagsChange, compact = false }: RowProps) {
+export default function TransactionRow({ 
+  tx, 
+  isActive = false, 
+  isSelected, 
+  onSelect, 
+  onToggleSelect = () => {}, 
+  onCategoryChange, 
+  onTagsChange, 
+  compact = false,
+  variant = 'default'
+}: RowProps) {
   const { getTagById } = useTags();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tagPickerOpen, setTagPickerOpen] = useState(false);

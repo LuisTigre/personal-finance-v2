@@ -13,11 +13,14 @@ import java.util.UUID;
 public class BudgetDefinitionResponse {
     private UUID id;
     private String name;
-    private String category;
+    private UUID categoryId;
+    private String categoryName;
+    private String categoryEmoji;
+    private String categoryColor;
     private String currency;
     private BudgetPeriodType periodType;
     private BigDecimal limitAmount;
     private LocalDate customStartDate;
     private LocalDate customEndDate;
-    private boolean isActive;
+    private boolean active;
 }

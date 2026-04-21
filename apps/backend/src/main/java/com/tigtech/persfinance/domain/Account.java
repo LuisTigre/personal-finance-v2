@@ -4,18 +4,16 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.UUID;
 
 @Entity
-@Table(name = "wallets")
+@Table(name = "accounts")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Wallet {
+public class Account {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -28,16 +26,16 @@ public class Wallet {
     @Column(nullable = false)
     private String currency = "PLN";
 
-    @Column(name = "initial_balance")
-    private BigDecimal initialBalance;
-
-    @Column(name = "current_balance")
-    private BigDecimal currentBalance;
-
-    @Enumerated(EnumType.STRING)
+    @Column(name = "balance", nullable = false, precision = 38, scale = 2)
     @Builder.Default
-    @Column(nullable = false)
-    private WalletStatus status = WalletStatus.ACTIVE;
+    private BigDecimal balance = BigDecimal.ZERO;
+
+    @Column(name = "provider")
+    private String provider; // For Open Banking integration info
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "environment_id", nullable = false)
+    private Environment environment;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
@@ -47,16 +45,10 @@ public class Wallet {
     @Builder.Default
     private Instant updatedAt = Instant.now();
 
-    @OneToMany(mappedBy = "wallet", cascade = CascadeType.ALL, orphanRemoval = true)
-    @Builder.Default
-    private Set<WalletMember> members = new HashSet<>();
-
     @PrePersist
     public void prePersist() {
         if (createdAt == null) createdAt = Instant.now();
         if (updatedAt == null) updatedAt = Instant.now();
-        if (status == null) status = WalletStatus.ACTIVE;
-        if (currency == null) currency = "PLN";
     }
 
     @PreUpdate

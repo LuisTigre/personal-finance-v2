@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import type { Transaction } from '../data/transactions';
+import type { Transaction } from '../../data/transactions';
 import TransactionRow from './TransactionRow';
 import { useTags } from '../../contexts/TagsContext';
 import { TagPicker } from './TagPicker';
@@ -18,6 +18,7 @@ interface Props {
 
 // ─── Static similar-transaction data ─────────────────────────────────────────
 interface SimilarItem {
+  id: string;
   day: string;
   name: string;
   account?: string;
@@ -398,7 +399,7 @@ export default function TransactionDetail({
         <div className="flex flex-col gap-1.5 px-6">
           <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Tags</label>
           <div className="flex flex-wrap gap-2">
-            {(transaction?.tagIds || []).map(tagId => {
+            {(transaction?.tagIds || []).map((tagId: string) => {
               const tag = getTagById(tagId);
               if (!tag) return null;
               return (
@@ -409,7 +410,7 @@ export default function TransactionDetail({
                 >
                   {tag.label}
                   <button 
-                    onClick={() => onTagsChange?.(transaction!.tagIds!.filter(id => id !== tagId))}
+                    onClick={() => onTagsChange?.(transaction!.tagIds!.filter((id: string) => id !== tagId))}
                     className="w-3.5 h-3.5 rounded-full hover:bg-black/10 flex items-center justify-center transition-colors"
                   >
                     <span className="material-symbols-outlined text-[12px]">close</span>
@@ -435,10 +436,10 @@ export default function TransactionDetail({
           <TagPicker
             anchorRect={anchorRect}
             selectedTagIds={transaction?.tagIds || []}
-            onToggle={(tagId) => {
+            onToggle={(tagId: string) => {
               const current = transaction?.tagIds || [];
               const next = current.includes(tagId) 
-                ? current.filter(id => id !== tagId)
+                ? current.filter((id: string) => id !== tagId)
                 : [...current, tagId];
               onTagsChange?.(next);
             }}
@@ -477,6 +478,7 @@ export default function TransactionDetail({
                       ...item,
                       id: `similar-${i}-${item.day}`,
                       merchant: item.name,
+                      date: item.day,
                       income: false,
                     } as Transaction;
 

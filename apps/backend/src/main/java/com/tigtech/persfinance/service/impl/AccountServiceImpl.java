@@ -1,0 +1,114 @@
+package com.tigtech.persfinance.service.impl;
+
+import com.tigtech.persfinance.domain.*;
+import com.tigtech.persfinance.repository.*;
+import com.tigtech.persfinance.service.AccountService;
+import com.tigtech.persfinance.web.dto.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class AccountServiceImpl implements AccountService {
+
+    private final AccountRepository accountRepository;
+    private final EnvironmentRepository environmentRepository;
+    private final EnvironmentMemberRepository environmentMemberRepository;
+    private final TransactionRepository transactionRepository;
+
+    @Override
+    public AccountResponse createAccount(UUID environmentId, User user, CreateAccountRequest request) {
+        requireAdminAccess(environmentId, user.getId());
+
+        Environment env = environmentRepository.findById(environmentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Environment not found"));
+
+        Account account = Account.builder()
+                .name(request.getName())
+                .currency(request.getCurrency() != null ? request.getCurrency() : "PLN")
+                .balance(request.getInitialBalance() != null ? request.getInitialBalance() : BigDecimal.ZERO)
+                .provider(request.getProvider())
+                .environment(env)
+                .build();
+
+        account = accountRepository.save(account);
+        return mapToResponse(account);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AccountResponse> getAccountsForEnvironment(UUID environmentId, User user) {
+        requireReadAccess(environmentId, user.getId());
+        
+        return accountRepository.findAllByEnvironmentId(environmentId).stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AccountResponse getAccountDetails(UUID environmentId, UUID accountId, User user) {
+        requireReadAccess(environmentId, user.getId());
+        
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+        
+        if (!account.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account does not belong to this environment");
+        }
+
+        return mapToResponse(account);
+    }
+
+    @Override
+    public void deleteAccount(UUID environmentId, UUID accountId, User user) {
+        requireAdminAccess(environmentId, user.getId());
+        
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+
+        if (!account.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account does not belong to this environment");
+        }
+
+        if (transactionRepository.hasRelatedTransactions(accountId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot delete account with existing transactions");
+        }
+
+        accountRepository.delete(account);
+    }
+
+    private void requireReadAccess(UUID envId, UUID userId) {
+        environmentMemberRepository.findByEnvironmentIdAndUserId(envId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment"));
+    }
+
+    private void requireAdminAccess(UUID envId, UUID userId) {
+        EnvironmentMember member = environmentMemberRepository.findByEnvironmentIdAndUserId(envId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment"));
+        
+        if (member.getRole() != EnvironmentRole.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin role required");
+        }
+    }
+
+    private AccountResponse mapToResponse(Account account) {
+        return AccountResponse.builder()
+                .id(account.getId())
+                .name(account.getName())
+                .currency(account.getCurrency())
+                .balance(account.getBalance())
+                .provider(account.getProvider())
+                .createdAt(account.getCreatedAt())
+                .build();
+    }
+}

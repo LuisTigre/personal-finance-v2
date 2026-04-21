@@ -1,4 +1,4 @@
-import type { Transaction } from '../data/transactions';
+import type { Transaction } from '../../data/transactions';
 
 interface HistoryRowProps {
   tx: Transaction;

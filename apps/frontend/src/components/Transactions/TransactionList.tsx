@@ -1,4 +1,4 @@
-import type { Transaction, TransactionGroup } from '../data/transactions';
+import type { Transaction, TransactionGroup } from '../../data/transactions';
 import TransactionRow from './TransactionRow';
 
 interface TransactionListProps {

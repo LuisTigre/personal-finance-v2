@@ -1,4 +1,4 @@
-import { useHeaderActions } from '../../contexts/HeaderActionsContext';
+import { useHeaderSetters } from '../../contexts/HeaderActionsContext';
 
 interface RecurringItem {
   id: string;
@@ -19,7 +19,7 @@ const RECURRING_MOCK: RecurringItem[] = [
 ];
 
 export default function RecurringListMenu() {
-  const { setIsRecurringMenuOpen } = useHeaderActions();
+  const { setIsRecurringMenuOpen } = useHeaderSetters();
 
   return (
     <div className="absolute top-full right-0 mt-2 w-[400px] bg-[#0a1425] border border-white/10 rounded-[28px] shadow-[0_32px_80px_rgba(0,0,0,0.9)] overflow-hidden z-[1000] animate-in fade-in zoom-in-95 duration-200">

@@ -32,8 +32,9 @@ public class TransactionItem {
     @Column(nullable = false, length = 120)
     private String name;
 
-    @Column(nullable = false, length = 60)
-    private String category;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private Category category;
 
     @Column(nullable = false, precision = 38, scale = 2)
     private BigDecimal amount;

@@ -59,6 +59,8 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - KEYCLOAK_BASE_URL=http://keycloak:8080
       - KEYCLOAK_REALM=Persfin
+      - KEYCLOAK_ADMIN_CLIENT_ID=persfinance-admin
+      - KEYCLOAK_ADMIN_CLIENT_SECRET=persfinance-admin-secret
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/Persfin
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/Persfin/protocol/openid-connect/certs
       - OCR_TESSERACT_PATH=tesseract

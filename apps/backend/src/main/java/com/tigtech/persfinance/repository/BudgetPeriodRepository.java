@@ -17,13 +17,11 @@ public interface BudgetPeriodRepository extends JpaRepository<BudgetPeriod, UUID
 
     boolean existsByBudgetDefinitionAndPeriodStartAndPeriodEnd(BudgetDefinition budgetDefinition, LocalDate periodStart, LocalDate periodEnd);
 
-    // Find periods that overlap with the given date (usually the current date)
-    // Overlap logic: start <= date AND end >= date
-    @Query("SELECT bp FROM BudgetPeriod bp WHERE bp.budgetDefinition.user.id = :userId AND bp.periodStart <= :date AND bp.periodEnd >= :date")
-    List<BudgetPeriod> findActivePeriodsForUser(@Param("userId") UUID userId, @Param("date") LocalDate date);
+    @Query("SELECT bp FROM BudgetPeriod bp WHERE bp.budgetDefinition.environment.id = :envId AND bp.periodStart <= :date AND bp.periodEnd >= :date")
+    List<BudgetPeriod> findActiveByEnvironment(@Param("envId") UUID envId, @Param("date") LocalDate date);
 
-    @Query("SELECT bp FROM BudgetPeriod bp WHERE bp.budgetDefinition.user.id = :userId AND bp.periodStart >= :from AND bp.periodEnd <= :to")
-    List<BudgetPeriod> findPeriodsForUserInRange(@Param("userId") UUID userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+    @Query("SELECT bp FROM BudgetPeriod bp WHERE bp.budgetDefinition.environment.id = :envId AND bp.periodStart >= :from AND bp.periodEnd <= :to")
+    List<BudgetPeriod> findPeriodsInEnvironmentInRange(@Param("envId") UUID envId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
     Optional<BudgetPeriod> findTopByBudgetDefinitionOrderByPeriodStartDesc(BudgetDefinition budgetDefinition);
 }

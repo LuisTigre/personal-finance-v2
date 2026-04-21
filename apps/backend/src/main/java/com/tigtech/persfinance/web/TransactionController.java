@@ -1,81 +1,94 @@
 package com.tigtech.persfinance.web;
 
 import com.tigtech.persfinance.domain.User;
-import com.tigtech.persfinance.repository.UserRepository;
 import com.tigtech.persfinance.service.TransactionService;
-import com.tigtech.persfinance.web.dto.CreateTransactionRequest;
-import com.tigtech.persfinance.web.dto.ListTransactionsResponse;
-import com.tigtech.persfinance.web.dto.TransactionResponse;
+import com.tigtech.persfinance.service.UserService;
+import com.tigtech.persfinance.web.dto.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @RestController
-@RequestMapping(value = "/api/transactions", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping("/api/v1/environments/{environmentId}/transactions")
 @RequiredArgsConstructor
+@Tag(name = "Transactions", description = "Transaction management within an environment")
+@SecurityRequirement(name = "bearerAuth")
 public class TransactionController {
 
     private final TransactionService transactionService;
-    private final UserRepository userRepository;
+    private final UserService userService;
 
     @PostMapping
-    public TransactionResponse create(@Valid @RequestBody CreateTransactionRequest request,
-                                      JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        return transactionService.createTransaction(user, request);
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create a transaction")
+    public TransactionResponse createTransaction(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateTransactionRequest request) {
+        User user = userService.getOrCreateUser(jwt);
+        return transactionService.createTransaction(environmentId, user, request);
     }
 
     @GetMapping
-    public ListTransactionsResponse list(@RequestParam(required = false) UUID walletId,
-                                         @RequestParam(required = false, name = "from") Instant from,
-                                         @RequestParam(required = false, name = "to") Instant to,
-                                         @RequestParam(required = false) String type,
-                                         @RequestParam(required = false, name = "q") String q,
-                                         @RequestParam(required = false) String status,
-                                         JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        return transactionService.listTransactions(user, walletId, from, to, type, q, status);
+    @Operation(summary = "List transactions")
+    public ListTransactionsResponse listTransactions(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) UUID accountId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false, defaultValue = "POSTED") String status) {
+        User user = userService.getOrCreateUser(jwt);
+        return transactionService.listTransactions(environmentId, accountId, from, to, type, q, status);
     }
 
     @GetMapping("/{transactionId}")
-    public com.tigtech.persfinance.web.dto.TransactionDetailsResponse getDetails(@PathVariable UUID transactionId, JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        return transactionService.getTransactionDetails(user, transactionId);
-    }
-
-    @PutMapping("/{transactionId}/items")
-    public TransactionResponse replaceItems(@PathVariable UUID transactionId,
-                                            @Valid @RequestBody com.tigtech.persfinance.web.dto.ReplaceTransactionItemsRequest request,
-                                            JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        return transactionService.replaceTransactionItems(user, transactionId, request);
-    }
-
-    @DeleteMapping("/{transactionId}/items")
-    public TransactionResponse clearItems(@PathVariable UUID transactionId, JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        return transactionService.clearTransactionItems(user, transactionId);
+    @Operation(summary = "Get transaction details")
+    public TransactionDetailsResponse getTransactionDetails(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID transactionId,
+            @AuthenticationPrincipal Jwt jwt) {
+        // Validation of environmentId inside the service
+        return transactionService.getTransactionDetails(environmentId, transactionId);
     }
 
     @DeleteMapping("/{transactionId}")
-    public TransactionResponse delete(@PathVariable UUID transactionId, JwtAuthenticationToken principal) {
-        User user = getUser(principal);
-        return transactionService.softDeleteTransaction(user, transactionId);
+    @Operation(summary = "Soft delete transaction")
+    public TransactionResponse deleteTransaction(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID transactionId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return transactionService.softDeleteTransaction(environmentId, transactionId);
     }
 
-    private User getUser(JwtAuthenticationToken principal) {
-        if (principal == null || principal.getToken() == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing or invalid JWT");
-        }
-        String sub = principal.getToken().getSubject();
-        return userRepository.findByKeycloakSub(sub)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not registered in system"));
+    @PutMapping("/{transactionId}/items")
+    @Operation(summary = "Replace transaction items (Split)")
+    public TransactionResponse replaceItems(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID transactionId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody ReplaceTransactionItemsRequest request) {
+        return transactionService.replaceTransactionItems(environmentId, transactionId, request);
+    }
+
+    @DeleteMapping("/{transactionId}/items")
+    @Operation(summary = "Clear items (Un-split)")
+    public TransactionResponse clearItems(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID transactionId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return transactionService.clearTransactionItems(environmentId, transactionId);
     }
 }

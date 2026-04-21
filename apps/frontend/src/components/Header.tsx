@@ -34,23 +34,23 @@ export default function Header() {
     onAddCategory, 
     onAddTransaction, 
     onRebalance, 
-    isCategoryEditing,
     onAddFilter,
     onSearch,
     handleRecurringClick,
     handleReviewClick,
     isReviewed,
     isSplitMenuOpen,
-    setIsSplitMenuOpen,
     isRecurringMenuOpen,
-    setIsRecurringMenuOpen,
     isMoreMenuOpen,
-    setIsMoreMenuOpen
+    isCategoryEditing
   } = useHeaderActions();
   
   const {
     setOnOpenFilterMenu,
-    setOnSearch
+    setOnSearch,
+    setIsSplitMenuOpen,
+    setIsMoreMenuOpen,
+    setIsRecurringMenuOpen
   } = useHeaderSetters();
 
   const { isCollapsed, toggleSidebar } = useSidebar();

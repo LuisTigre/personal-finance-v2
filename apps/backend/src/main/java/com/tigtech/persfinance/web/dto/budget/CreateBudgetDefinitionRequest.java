@@ -9,23 +9,25 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Data
 public class CreateBudgetDefinitionRequest {
 
-    @NotBlank
+    @NotBlank(message = "Name is required")
     private String name;
 
-    @NotBlank
-    private String category;
+    @NotNull(message = "Category ID is required")
+    private UUID categoryId;
 
+    @NotBlank(message = "Currency is required")
     @Size(min = 3, max = 3)
-    private String currency = "PLN";
+    private String currency;
 
-    @NotNull
+    @NotNull(message = "Period type is required")
     private BudgetPeriodType periodType;
 
-    @NotNull
+    @NotNull(message = "Limit amount is required")
     @DecimalMin(value = "0.01", message = "Limit amount must be greater than 0")
     private BigDecimal limitAmount;
 

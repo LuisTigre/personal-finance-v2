@@ -14,7 +14,10 @@ public class BudgetPeriodSummaryResponse {
     private UUID budgetDefinitionId;
     private UUID budgetPeriodId;
     private String name;
-    private String category;
+    private UUID categoryId;
+    private String categoryName;
+    private String categoryEmoji;
+    private String categoryColor;
     private BudgetPeriodType periodType;
     private LocalDate periodStart;
     private LocalDate periodEnd;

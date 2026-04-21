@@ -3,7 +3,7 @@ package com.tigtech.persfinance.service.budget;
 import com.tigtech.persfinance.domain.BudgetDefinition;
 import com.tigtech.persfinance.domain.BudgetPeriod;
 import com.tigtech.persfinance.domain.BudgetPeriodType;
-import com.tigtech.persfinance.domain.User;
+import com.tigtech.persfinance.domain.Environment;
 import com.tigtech.persfinance.repository.BudgetDefinitionRepository;
 import com.tigtech.persfinance.repository.BudgetPeriodRepository;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +16,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -26,8 +27,8 @@ public class BudgetLifecycleService {
     private final BudgetPeriodRepository budgetPeriodRepository;
 
     @Transactional
-    public void ensureCurrentPeriodsExist(User user) {
-        List<BudgetDefinition> definitions = budgetDefinitionRepository.findAllByUserAndIsActiveTrue(user);
+    public void ensureCurrentPeriodsExist(UUID environmentId) {
+        List<BudgetDefinition> definitions = budgetDefinitionRepository.findAllByEnvironmentIdAndActiveTrue(environmentId);
         LocalDate today = LocalDate.now();
 
         for (BudgetDefinition def : definitions) {
@@ -39,11 +40,13 @@ public class BudgetLifecycleService {
     @Transactional
     public void ensureAllActivePeriodsExist() {
         log.info("Running scheduled budget period generation...");
-        List<BudgetDefinition> definitions = budgetDefinitionRepository.findAllByIsActiveTrue();
+        List<BudgetDefinition> definitions = budgetDefinitionRepository.findAll().stream()
+                .filter(BudgetDefinition::isActive)
+                .toList();
+        
         LocalDate today = LocalDate.now();
 
         for (BudgetDefinition def : definitions) {
-            // Optimization: could group by user, but linear is fine for MVP
             createPeriodIfNeeded(def, today);
         }
         log.info("Finished scheduled budget period generation.");
@@ -61,17 +64,10 @@ public class BudgetLifecycleService {
             end = refDate.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
         } else if (def.getPeriodType() == BudgetPeriodType.CUSTOM_RANGE) {
             if (def.getCustomStartDate() == null || def.getCustomEndDate() == null) {
-                // Should not happen if validated, but safety check
                 return;
             }
             start = def.getCustomStartDate();
             end = def.getCustomEndDate();
-            
-            // For custom range, we only care if the refDate is within the range or if we are just ensuring it exists?
-            // "create exactly one period... idempotent"
-            // We just try to create it regardless of refDate, logic works if we consider it's a "one off".
-            // However, "ensureCurrentPeriodsExist" implies strictly current. 
-            // But checking existence is cheap.
         } else {
             return;
         }

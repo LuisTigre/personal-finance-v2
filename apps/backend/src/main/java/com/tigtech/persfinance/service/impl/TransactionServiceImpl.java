@@ -1,14 +1,9 @@
 package com.tigtech.persfinance.service.impl;
 
 import com.tigtech.persfinance.domain.*;
-import com.tigtech.persfinance.repository.TransactionRepository;
-import com.tigtech.persfinance.repository.TransactionItemRepository;
-import com.tigtech.persfinance.repository.WalletMemberRepository;
-import com.tigtech.persfinance.repository.WalletRepository;
+import com.tigtech.persfinance.repository.*;
 import com.tigtech.persfinance.service.TransactionService;
-import com.tigtech.persfinance.web.dto.CreateTransactionRequest;
-import com.tigtech.persfinance.web.dto.ListTransactionsResponse;
-import com.tigtech.persfinance.web.dto.TransactionResponse;
+import com.tigtech.persfinance.web.dto.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -26,46 +22,59 @@ import java.util.UUID;
 public class TransactionServiceImpl implements TransactionService {
 
     private final TransactionRepository transactionRepository;
-    private final WalletRepository walletRepository;
-    private final WalletMemberRepository walletMemberRepository;
+    private final AccountRepository accountRepository;
+    private final EnvironmentRepository environmentRepository;
+    private final EnvironmentMemberRepository environmentMemberRepository;
+    private final CategoryRepository categoryRepository;
     private final TransactionItemRepository transactionItemRepository;
 
     @Override
-    public TransactionResponse createTransaction(User user, CreateTransactionRequest request) {
+    public TransactionResponse createTransaction(UUID environmentId, User user, CreateTransactionRequest request) {
         validateAmount(request.getAmount());
+        requireWriteAccess(environmentId, user.getId());
+
+        Environment env = environmentRepository.findById(environmentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Environment not found"));
+
+        Category category = null;
+        if (request.getCategoryId() != null) {
+            category = categoryRepository.findById(request.getCategoryId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+        }
 
         return switch (request.getType()) {
-            case EXPENSE -> createExpense(user, request);
-            case INCOME -> createIncome(user, request);
-            case TRANSFER -> createTransfer(user, request);
+            case EXPENSE -> createExpense(env, user, category, request);
+            case INCOME -> createIncome(env, user, category, request);
+            case TRANSFER -> createTransfer(env, user, category, request);
         };
     }
 
     @Override
     @Transactional(readOnly = true)
-    public ListTransactionsResponse listTransactions(User user,
-                                                    UUID walletId,
+    public ListTransactionsResponse listTransactions(UUID environmentId,
+                                                    UUID accountId,
                                                     Instant from,
                                                     Instant to,
                                                     String type,
                                                     String q,
                                                     String status) {
-        TransactionType parsedType = parseType(type);
         TransactionStatus parsedStatus = parseStatus(status);
-
         Instant fromDate = (from != null) ? from : Instant.EPOCH;
-        Instant toDate = (to != null) ? to : Instant.ofEpochSecond(253402300799L); // 9999-12-31T23:59:59Z
+        Instant toDate = (to != null) ? to : Instant.ofEpochSecond(253402300799L);
         String query = (q != null) ? q.trim() : "";
 
         List<Transaction> txs;
-        if (walletId != null && parsedType != null) {
-            txs = transactionRepository.findAllForUserMembershipByWalletAndType(user.getId(), walletId, fromDate, toDate, parsedType, query, parsedStatus);
-        } else if (walletId != null) {
-            txs = transactionRepository.findAllForUserMembershipByWallet(user.getId(), walletId, fromDate, toDate, query, parsedStatus);
-        } else if (parsedType != null) {
-            txs = transactionRepository.findAllForUserMembershipByType(user.getId(), fromDate, toDate, parsedType, query, parsedStatus);
+        if (accountId != null) {
+            txs = transactionRepository.findAllInAccount(environmentId, accountId, fromDate, toDate, query, parsedStatus);
         } else {
-            txs = transactionRepository.findAllForUserMembership(user.getId(), fromDate, toDate, query, parsedStatus);
+            txs = transactionRepository.findAllInEnvironment(environmentId, fromDate, toDate, query, parsedStatus);
+        }
+
+        // Filtering by type in memory for simplicity if interface used string, 
+        // but we could also add more repo methods.
+        if (type != null && !type.isBlank()) {
+            TransactionType tType = TransactionType.valueOf(type.toUpperCase());
+            txs = txs.stream().filter(t -> t.getType() == tType).collect(Collectors.toList());
         }
 
         BigDecimal totalIncome = BigDecimal.ZERO;
@@ -77,36 +86,30 @@ public class TransactionServiceImpl implements TransactionService {
             if (t.getType() == TransactionType.EXPENSE) totalExpense = totalExpense.add(t.getAmount());
         }
 
-        BigDecimal net = totalIncome.subtract(totalExpense);
-
         return ListTransactionsResponse.builder()
             .items(txs.stream().map(this::toResponse).toList())
             .totals(ListTransactionsResponse.Totals.builder()
                 .totalIncome(totalIncome)
                 .totalExpense(totalExpense)
-                .net(net)
+                .net(totalIncome.subtract(totalExpense))
                 .build())
             .build();
     }
 
     @Override
-    public TransactionResponse softDeleteTransaction(User user, UUID transactionId) {
-        Transaction tx = transactionRepository.findByIdAndUserHasAccess(transactionId, user.getId())
+    public TransactionResponse softDeleteTransaction(UUID environmentId, UUID transactionId) {
+        Transaction tx = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+
+        if (!tx.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
+        }
 
         if (tx.getStatus() == TransactionStatus.DELETED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Transaction already deleted");
         }
 
-        // Permission check: WRITER/OWNER in relevant wallet(s)
-        if (tx.getType() == TransactionType.TRANSFER) {
-            requireWriteAccess(tx.getFromWallet().getId(), user.getId());
-            requireWriteAccess(tx.getToWallet().getId(), user.getId());
-        } else {
-            requireWriteAccess(tx.getWallet().getId(), user.getId());
-        }
-
-        // Reverse balances
+        // Apply reverse balance
         applyBalanceImpact(tx, true);
 
         tx.setStatus(TransactionStatus.DELETED);
@@ -117,74 +120,51 @@ public class TransactionServiceImpl implements TransactionService {
 
     @Override
     @Transactional(readOnly = true)
-    public com.tigtech.persfinance.web.dto.TransactionDetailsResponse getTransactionDetails(User user, UUID transactionId) {
-        Transaction tx = transactionRepository.findByIdAndUserHasAccess(transactionId, user.getId())
+    public TransactionDetailsResponse getTransactionDetails(UUID environmentId, UUID transactionId) {
+        Transaction tx = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
 
-        TransactionResponse base = toResponse(tx);
-        
-        List<com.tigtech.persfinance.web.dto.TransactionItemDto> items = new java.util.ArrayList<>();
-        if (tx.getItems() != null) {
-            items = tx.getItems().stream()
-                    .map(i -> new com.tigtech.persfinance.web.dto.TransactionItemDto(
-                            i.getId(), i.getName(), i.getCategory(), i.getAmount(), i.getNote()))
-                    .toList();
+        if (!tx.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
         }
 
-        BigDecimal allocated = items.stream()
-                .map(com.tigtech.persfinance.web.dto.TransactionItemDto::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        TransactionResponse base = toResponse(tx);
+        List<TransactionItemDto> items = tx.getItems().stream()
+                .map(this::toItemDto)
+                .toList();
 
-        boolean isBalanced = !tx.isItemized() || allocated.compareTo(tx.getAmount()) == 0;
-
-        return com.tigtech.persfinance.web.dto.TransactionDetailsResponse.builder()
+        return TransactionDetailsResponse.builder()
                 .transaction(base)
                 .items(items)
-                .allocatedTotal(allocated)
-                .isBalanced(isBalanced)
                 .build();
     }
 
     @Override
-    public TransactionResponse replaceTransactionItems(User user, UUID transactionId, com.tigtech.persfinance.web.dto.ReplaceTransactionItemsRequest request) {
-        Transaction tx = transactionRepository.findByIdAndUserHasAccess(transactionId, user.getId())
+    public TransactionResponse replaceTransactionItems(UUID environmentId, UUID transactionId, ReplaceTransactionItemsRequest request) {
+        Transaction tx = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
 
-        if (tx.getStatus() == TransactionStatus.DELETED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot modify deleted transaction");
-        }
-
-        // Permission check
-        if (tx.getType() == TransactionType.TRANSFER) {
-            requireWriteAccess(tx.getFromWallet().getId(), user.getId());
-            requireWriteAccess(tx.getToWallet().getId(), user.getId());
-        } else {
-            requireWriteAccess(tx.getWallet().getId(), user.getId());
+        if (!tx.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
         }
 
         BigDecimal totalItems = request.getItems().stream()
-                .map(com.tigtech.persfinance.web.dto.ReplaceTransactionItemsRequest.ItemRequest::getAmount)
+                .map(ReplaceTransactionItemsRequest.ItemRequest::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         if (totalItems.compareTo(tx.getAmount()) != 0) {
-            // Validation per prompt: enforce SUM(items) == tx.amount
-             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, 
-                 "Sum of items (" + totalItems + ") does not match transaction amount (" + tx.getAmount() + ")");
+             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Item total mismatch");
         }
 
-        // Clear existing items
-        if (tx.getItems() != null) {
-            tx.getItems().clear();
-        } else {
-            tx.setItems(new java.util.ArrayList<>());
-        }
-
-        // Add new items
-        for (com.tigtech.persfinance.web.dto.ReplaceTransactionItemsRequest.ItemRequest itemReq : request.getItems()) {
+        tx.getItems().clear();
+        for (ReplaceTransactionItemsRequest.ItemRequest itemReq : request.getItems()) {
+            Category cat = categoryRepository.findById(itemReq.getCategoryId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+            
             TransactionItem item = TransactionItem.builder()
                     .transaction(tx)
                     .name(itemReq.getName())
-                    .category(itemReq.getCategory())
+                    .category(cat)
                     .amount(itemReq.getAmount())
                     .note(itemReq.getNote())
                     .build();
@@ -192,153 +172,93 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         tx.setItemized(true);
-        // Prompt says: category should be NULL or "MIXED_PRODUCTS"
-        // I'll set it to MIXED_PRODUCTS if it wasn't already specific, or just leave it?
-        // "must not break old behavior" -> if I change it, I might break reporting.
-        // Prompt: "category should be NULL or 'MIXED_PRODUCTS' (choose one approach but do NOT break old behavior)"
-        // I'll opt to update it to MIXED_PRODUCTS to indicate it's a split transaction at high level.
-        tx.setCategory("MIXED_PRODUCTS");
-
         tx = transactionRepository.save(tx);
         return toResponse(tx);
     }
 
     @Override
-    public TransactionResponse clearTransactionItems(User user, UUID transactionId) {
-        Transaction tx = transactionRepository.findByIdAndUserHasAccess(transactionId, user.getId())
+    public TransactionResponse clearTransactionItems(UUID environmentId, UUID transactionId) {
+        Transaction tx = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
 
-        if (tx.getStatus() == TransactionStatus.DELETED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot modify deleted transaction");
+        if (!tx.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
         }
 
-        // Permission check
-        if (tx.getType() == TransactionType.TRANSFER) {
-            requireWriteAccess(tx.getFromWallet().getId(), user.getId());
-            requireWriteAccess(tx.getToWallet().getId(), user.getId());
-        } else {
-            requireWriteAccess(tx.getWallet().getId(), user.getId());
-        }
-
-        if (tx.getItems() != null) {
-            tx.getItems().clear();
-        }
-        
+        tx.getItems().clear();
         tx.setItemized(false);
-        // Maybe revert category? Hard to know what it was. I'll leave it or set to null?
-        // Prompt doesn't specify revert logic, just "sets is_itemized=false".
-        
         tx = transactionRepository.save(tx);
         return toResponse(tx);
     }
 
-    private TransactionResponse createExpense(User user, CreateTransactionRequest request) {
-        if (request.getWalletId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "walletId is required for EXPENSE");
-        }
-        if (request.getFromWalletId() != null || request.getToWalletId() != null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromWalletId/toWalletId must be null for EXPENSE");
-        }
-
-        Wallet wallet = walletRepository.findById(request.getWalletId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Wallet not found"));
-
-        requireWriteAccess(wallet.getId(), user.getId());
+    private TransactionResponse createExpense(Environment env, User user, Category category, CreateTransactionRequest request) {
+        Account account = accountRepository.findById(request.getAccountId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
 
         Transaction tx = Transaction.builder()
+                .environment(env)
+                .createdBy(user)
                 .type(TransactionType.EXPENSE)
                 .status(TransactionStatus.POSTED)
                 .amount(request.getAmount())
-                .currency(wallet.getCurrency())
+                .currency(request.getCurrency() != null ? request.getCurrency() : account.getCurrency())
                 .transactionDate(request.getTransactionDate())
-                .category(request.getCategory())
+                .category(category)
                 .description(request.getDescription())
-                .wallet(wallet)
-                .createdBy(user)
+                .merchant(request.getMerchant())
+                .account(account)
                 .build();
 
         tx = transactionRepository.save(tx);
-
-        // Apply balance
         applyBalanceImpact(tx, false);
-
         return toResponse(tx);
     }
 
-    private TransactionResponse createIncome(User user, CreateTransactionRequest request) {
-        if (request.getWalletId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "walletId is required for INCOME");
-        }
-        if (request.getFromWalletId() != null || request.getToWalletId() != null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromWalletId/toWalletId must be null for INCOME");
-        }
-
-        Wallet wallet = walletRepository.findById(request.getWalletId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Wallet not found"));
-
-        requireWriteAccess(wallet.getId(), user.getId());
+    private TransactionResponse createIncome(Environment env, User user, Category category, CreateTransactionRequest request) {
+        Account account = accountRepository.findById(request.getAccountId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
 
         Transaction tx = Transaction.builder()
+                .environment(env)
+                .createdBy(user)
                 .type(TransactionType.INCOME)
                 .status(TransactionStatus.POSTED)
                 .amount(request.getAmount())
-                .currency(wallet.getCurrency())
+                .currency(request.getCurrency() != null ? request.getCurrency() : account.getCurrency())
                 .transactionDate(request.getTransactionDate())
-                .category(request.getCategory())
+                .category(category)
                 .description(request.getDescription())
-                .wallet(wallet)
-                .createdBy(user)
+                .merchant(request.getMerchant())
+                .account(account)
                 .build();
 
         tx = transactionRepository.save(tx);
-
-        // Apply balance
         applyBalanceImpact(tx, false);
-
         return toResponse(tx);
     }
 
-    private TransactionResponse createTransfer(User user, CreateTransactionRequest request) {
-        if (request.getWalletId() != null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "walletId must be null for TRANSFER");
-        }
-        if (request.getFromWalletId() == null || request.getToWalletId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromWalletId and toWalletId are required for TRANSFER");
-        }
-        if (request.getFromWalletId().equals(request.getToWalletId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromWalletId and toWalletId must be different");
-        }
-
-        Wallet fromWallet = walletRepository.findById(request.getFromWalletId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "fromWallet not found"));
-        Wallet toWallet = walletRepository.findById(request.getToWalletId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "toWallet not found"));
-
-        if (!fromWallet.getCurrency().equalsIgnoreCase(toWallet.getCurrency())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Transfer requires matching wallet currencies");
-        }
-
-        requireWriteAccess(fromWallet.getId(), user.getId());
-        requireWriteAccess(toWallet.getId(), user.getId());
+    private TransactionResponse createTransfer(Environment env, User user, Category category, CreateTransactionRequest request) {
+        Account from = accountRepository.findById(request.getFromAccountId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "From account not found"));
+        Account to = accountRepository.findById(request.getToAccountId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "To account not found"));
 
         Transaction tx = Transaction.builder()
+                .environment(env)
+                .createdBy(user)
                 .type(TransactionType.TRANSFER)
                 .status(TransactionStatus.POSTED)
                 .amount(request.getAmount())
-                .currency(fromWallet.getCurrency())
+                .currency(from.getCurrency())
                 .transactionDate(request.getTransactionDate())
-                .category(request.getCategory())
+                .category(category)
                 .description(request.getDescription())
-                .fromWallet(fromWallet)
-                .toWallet(toWallet)
-                .createdBy(user)
+                .fromAccount(from)
+                .toAccount(to)
                 .build();
 
         tx = transactionRepository.save(tx);
-
-        // Apply balance
         applyBalanceImpact(tx, false);
-
         return toResponse(tx);
     }
 
@@ -346,45 +266,31 @@ public class TransactionServiceImpl implements TransactionService {
         BigDecimal amount = tx.getAmount();
 
         if (tx.getType() == TransactionType.EXPENSE) {
-            Wallet w = walletRepository.findById(tx.getWallet().getId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Wallet not found"));
-            BigDecimal current = w.getCurrentBalance() != null ? w.getCurrentBalance() : BigDecimal.ZERO;
-            w.setCurrentBalance(reverse ? current.add(amount) : current.subtract(amount));
-            walletRepository.save(w);
-            return;
+            Account a = tx.getAccount();
+            BigDecimal current = a.getBalance();
+            a.setBalance(reverse ? current.add(amount) : current.subtract(amount));
+            accountRepository.save(a);
+        } else if (tx.getType() == TransactionType.INCOME) {
+            Account a = tx.getAccount();
+            BigDecimal current = a.getBalance();
+            a.setBalance(reverse ? current.subtract(amount) : current.add(amount));
+            accountRepository.save(a);
+        } else if (tx.getType() == TransactionType.TRANSFER) {
+            Account from = tx.getFromAccount();
+            Account to = tx.getToAccount();
+            from.setBalance(reverse ? from.getBalance().add(amount) : from.getBalance().subtract(amount));
+            to.setBalance(reverse ? to.getBalance().subtract(amount) : to.getBalance().add(amount));
+            accountRepository.save(from);
+            accountRepository.save(to);
         }
-
-        if (tx.getType() == TransactionType.INCOME) {
-            Wallet w = walletRepository.findById(tx.getWallet().getId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Wallet not found"));
-            BigDecimal current = w.getCurrentBalance() != null ? w.getCurrentBalance() : BigDecimal.ZERO;
-            w.setCurrentBalance(reverse ? current.subtract(amount) : current.add(amount));
-            walletRepository.save(w);
-            return;
-        }
-
-        // TRANSFER
-        Wallet from = walletRepository.findById(tx.getFromWallet().getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "fromWallet not found"));
-        Wallet to = walletRepository.findById(tx.getToWallet().getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "toWallet not found"));
-
-        BigDecimal fromCurrent = from.getCurrentBalance() != null ? from.getCurrentBalance() : BigDecimal.ZERO;
-        BigDecimal toCurrent = to.getCurrentBalance() != null ? to.getCurrentBalance() : BigDecimal.ZERO;
-
-        from.setCurrentBalance(reverse ? fromCurrent.add(amount) : fromCurrent.subtract(amount));
-        to.setCurrentBalance(reverse ? toCurrent.subtract(amount) : toCurrent.add(amount));
-
-        walletRepository.save(from);
-        walletRepository.save(to);
     }
 
-    private void requireWriteAccess(UUID walletId, UUID userId) {
-        WalletMember member = walletMemberRepository.findByWalletIdAndUserId(walletId, userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied"));
+    private void requireWriteAccess(UUID envId, UUID userId) {
+        EnvironmentMember member = environmentMemberRepository.findByEnvironmentIdAndUserId(envId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment"));
 
-        if (member.getRole() == WalletRole.READER) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Insufficient permissions");
+        if (member.getRole() == EnvironmentRole.READ) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Insufficient permissions (READ only)");
         }
     }
 
@@ -394,22 +300,9 @@ public class TransactionServiceImpl implements TransactionService {
         }
     }
 
-    private TransactionType parseType(String type) {
-        if (type == null || type.isBlank()) return null;
-        try {
-            return TransactionType.valueOf(type.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid type");
-        }
-    }
-
     private TransactionStatus parseStatus(String status) {
         if (status == null || status.isBlank()) return TransactionStatus.POSTED;
-        try {
-            return TransactionStatus.valueOf(status.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status");
-        }
+        return TransactionStatus.valueOf(status.toUpperCase());
     }
 
     private TransactionResponse toResponse(Transaction t) {
@@ -420,15 +313,30 @@ public class TransactionServiceImpl implements TransactionService {
                 .amount(t.getAmount())
                 .currency(t.getCurrency())
                 .transactionDate(t.getTransactionDate())
-                .category(t.getCategory())
+                .categoryId(t.getCategory() != null ? t.getCategory().getId() : null)
+                .categoryName(t.getCategory() != null ? t.getCategory().getName() : null)
+                .categoryEmoji(t.getCategory() != null ? t.getCategory().getEmoji() : null)
                 .description(t.getDescription())
                 .merchant(t.getMerchant())
                 .isItemized(t.isItemized())
                 .itemCount(t.getItems() != null ? t.getItems().size() : 0)
-                .walletId(t.getWallet() != null ? t.getWallet().getId() : null)
-                .fromWalletId(t.getFromWallet() != null ? t.getFromWallet().getId() : null)
-                .toWalletId(t.getToWallet() != null ? t.getToWallet().getId() : null)
-                .createdByUserId(t.getCreatedBy() != null ? t.getCreatedBy().getId() : null)
+                .accountId(t.getAccount() != null ? t.getAccount().getId() : null)
+                .accountName(t.getAccount() != null ? t.getAccount().getName() : null)
+                .fromAccountId(t.getFromAccount() != null ? t.getFromAccount().getId() : null)
+                .fromAccountName(t.getFromAccount() != null ? t.getFromAccount().getName() : null)
+                .toAccountId(t.getToAccount() != null ? t.getToAccount().getId() : null)
+                .toAccountName(t.getToAccount() != null ? t.getToAccount().getName() : null)
+                .build();
+    }
+
+    private TransactionItemDto toItemDto(TransactionItem i) {
+        return TransactionItemDto.builder()
+                .id(i.getId())
+                .name(i.getName())
+                .categoryId(i.getCategory() != null ? i.getCategory().getId() : null)
+                .categoryName(i.getCategory() != null ? i.getCategory().getName() : null)
+                .amount(i.getAmount())
+                .note(i.getNote())
                 .build();
     }
 }

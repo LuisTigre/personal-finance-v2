@@ -4,10 +4,13 @@ import com.tigtech.persfinance.domain.*;
 import com.tigtech.persfinance.repository.*;
 import com.tigtech.persfinance.web.dto.budget.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -17,152 +20,131 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class BudgetService {
 
     private final BudgetDefinitionRepository budgetDefinitionRepository;
     private final BudgetPeriodRepository budgetPeriodRepository;
-    private final BudgetLifecycleService budgetLifecycleService;
+    private final CategoryRepository categoryRepository;
+    private final EnvironmentRepository environmentRepository;
     private final TransactionRepository transactionRepository;
     private final TransactionItemRepository transactionItemRepository;
 
-    @Transactional
-    public BudgetDefinitionResponse createBudgetDefinition(User user, CreateBudgetDefinitionRequest request) {
-        if (request.getPeriodType() == BudgetPeriodType.CUSTOM_RANGE) {
-             if (request.getCustomStartDate() == null || request.getCustomEndDate() == null) {
-                 throw new IllegalArgumentException("Custom start/end dates required for CUSTOM_RANGE");
-             }
-             if (request.getCustomStartDate().isAfter(request.getCustomEndDate())) {
-                 throw new IllegalArgumentException("Start date must be before end date");
-             }
-        }
+    public BudgetDefinitionResponse createBudgetDefinition(UUID environmentId, CreateBudgetDefinitionRequest request) {
+        Environment env = environmentRepository.findById(environmentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Environment not found"));
 
-        BudgetDefinition def = BudgetDefinition.builder()
-                .user(user)
+        Category category = categoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+
+        BudgetDefinition definition = BudgetDefinition.builder()
+                .environment(env)
                 .name(request.getName())
-                .category(request.getCategory())
-                .currency(request.getCurrency())
-                .periodType(request.getPeriodType())
+                .category(category)
                 .limitAmount(request.getLimitAmount())
-                .customStartDate(request.getCustomStartDate())
-                .customEndDate(request.getCustomEndDate())
-                .isActive(true)
+                .periodType(request.getPeriodType())
+                .active(true)
                 .build();
-        
-        def = budgetDefinitionRepository.save(def);
-        
-        // Immediately trigger period creation
-        budgetLifecycleService.ensureCurrentPeriodsExist(user);
 
-        return mapToResponse(def);
+        definition = budgetDefinitionRepository.save(definition);
+        return mapToResponse(definition);
     }
 
     @Transactional(readOnly = true)
-    public List<BudgetDefinitionResponse> listBudgetDefinitions(User user) {
-        return budgetDefinitionRepository.findAllByUser(user).stream()
+    public List<BudgetDefinitionResponse> listBudgetDefinitions(UUID environmentId) {
+        return budgetDefinitionRepository.findAllByEnvironmentIdAndActiveTrue(environmentId).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
 
-    @Transactional
-    public BudgetDefinitionResponse updateBudgetDefinition(User user, UUID id, UpdateBudgetDefinitionRequest request) {
-        BudgetDefinition def = budgetDefinitionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Budget definition not found"));
+    public BudgetDefinitionResponse updateBudgetDefinition(UUID environmentId, UUID id, UpdateBudgetDefinitionRequest request) {
+        BudgetDefinition definition = budgetDefinitionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Budget definition not found"));
 
-        if (!def.getUser().getId().equals(user.getId())) {
-             throw new RuntimeException("Access denied"); 
+        if (!definition.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
         }
 
-        if (request.getName() != null) def.setName(request.getName());
-        if (request.getCategory() != null) def.setCategory(request.getCategory());
-        if (request.getCurrency() != null) def.setCurrency(request.getCurrency());
-        if (request.getLimitAmount() != null) def.setLimitAmount(request.getLimitAmount());
-        if (request.getPeriodType() != null) def.setPeriodType(request.getPeriodType());
-        if (request.getCustomStartDate() != null) def.setCustomStartDate(request.getCustomStartDate());
-        if (request.getCustomEndDate() != null) def.setCustomEndDate(request.getCustomEndDate());
-        if (request.getIsActive() != null) def.setIsActive(request.getIsActive());
+        if (request.getName() != null) definition.setName(request.getName());
+        if (request.getLimitAmount() != null) definition.setLimitAmount(request.getLimitAmount());
+        if (request.getCategoryId() != null) {
+            Category category = categoryRepository.findById(request.getCategoryId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+            definition.setCategory(category);
+        }
+        if (request.getActive() != null) definition.setActive(request.getActive());
 
-        // Validate types again if changed
-        if (def.getPeriodType() == BudgetPeriodType.CUSTOM_RANGE) {
-               if (def.getCustomStartDate() == null || def.getCustomEndDate() == null) {
-                   throw new IllegalArgumentException("Custom start/end dates required for CUSTOM_RANGE");
-               }
-               if (def.getCustomStartDate().isAfter(def.getCustomEndDate())) {
-                   throw new IllegalArgumentException("Start date must be before end date");
-               }
+        definition = budgetDefinitionRepository.save(definition);
+        return mapToResponse(definition);
+    }
+
+    public void deactivateBudgetDefinition(UUID environmentId, UUID id) {
+        BudgetDefinition definition = budgetDefinitionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Budget definition not found"));
+
+        if (!definition.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
         }
 
-        def = budgetDefinitionRepository.save(def);
-        return mapToResponse(def);
-    }
-    
-    @Transactional
-    public void deactivateBudgetDefinition(User user, UUID id) {
-        BudgetDefinition def = budgetDefinitionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Budget definition not found"));
-        if (!def.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Access denied");
-        }
-        def.setIsActive(false);
-        budgetDefinitionRepository.save(def);
+        definition.setActive(false);
+        budgetDefinitionRepository.save(definition);
     }
 
-    @Transactional
-    public List<BudgetPeriodSummaryResponse> getBudgetSummary(User user) {
-        budgetLifecycleService.ensureCurrentPeriodsExist(user);
-        LocalDate today = LocalDate.now();
-        List<BudgetPeriod> periods = budgetPeriodRepository.findActivePeriodsForUser(user.getId(), today);
-        return periods.stream().map(p -> mapToSummary(p, user.getId())).collect(Collectors.toList());
+    @Transactional(readOnly = true)
+    public List<BudgetPeriodSummaryResponse> getBudgetSummary(UUID environmentId) {
+        LocalDate now = LocalDate.now();
+        List<BudgetPeriod> activePeriods = budgetPeriodRepository.findActiveByEnvironment(environmentId, now);
+
+        return activePeriods.stream()
+                .map(this::mapToSummaryResponse)
+                .collect(Collectors.toList());
     }
 
-    private BudgetDefinitionResponse mapToResponse(BudgetDefinition def) {
+    private BudgetDefinitionResponse mapToResponse(BudgetDefinition d) {
         return BudgetDefinitionResponse.builder()
-                .id(def.getId())
-                .name(def.getName())
-                .category(def.getCategory())
-                .currency(def.getCurrency())
-                .periodType(def.getPeriodType())
-                .limitAmount(def.getLimitAmount())
-                .customStartDate(def.getCustomStartDate())
-                .customEndDate(def.getCustomEndDate())
-                .isActive(def.isActive())
+                .id(d.getId())
+                .name(d.getName())
+                .categoryId(d.getCategory().getId())
+                .categoryName(d.getCategory().getName())
+                .categoryEmoji(d.getCategory().getEmoji())
+                .limitAmount(d.getLimitAmount())
+                .periodType(d.getPeriodType())
+                .active(d.isActive())
                 .build();
     }
 
-    private BudgetPeriodSummaryResponse mapToSummary(BudgetPeriod period, UUID userId) {
-        BigDecimal spent = calculateSpent(period, userId);
-        BigDecimal remaining = period.getLimitAmount().subtract(spent);
-        BigDecimal progress;
-        if (period.getLimitAmount().compareTo(BigDecimal.ZERO) == 0) {
-            progress = spent.compareTo(BigDecimal.ZERO) > 0 ? BigDecimal.valueOf(100) : BigDecimal.ZERO;
-        } else {
-             progress = spent.multiply(BigDecimal.valueOf(100)).divide(period.getLimitAmount(), 2, java.math.RoundingMode.HALF_UP);
-        }
+    private BudgetPeriodSummaryResponse mapToSummaryResponse(BudgetPeriod p) {
+        BigDecimal spent = calculateSpent(p);
+        BigDecimal limit = p.getBudgetDefinition().getLimitAmount();
+        BigDecimal remaining = limit.subtract(spent);
+        BigDecimal percent = limit.compareTo(BigDecimal.ZERO) > 0 
+                ? spent.multiply(new BigDecimal(100)).divide(limit, 2, RoundingMode.HALF_UP) 
+                : BigDecimal.ZERO;
 
         return BudgetPeriodSummaryResponse.builder()
-                .budgetDefinitionId(period.getBudgetDefinition().getId())
-                .budgetPeriodId(period.getId())
-                .name(period.getBudgetDefinition().getName())
-                .category(period.getBudgetDefinition().getCategory())
-                .periodType(period.getBudgetDefinition().getPeriodType())
-                .periodStart(period.getPeriodStart())
-                .periodEnd(period.getPeriodEnd())
-                .currency(period.getBudgetDefinition().getCurrency())
-                .limitAmount(period.getLimitAmount())
+                .budgetDefinitionId(p.getBudgetDefinition().getId())
+                .budgetPeriodId(p.getId())
+                .name(p.getBudgetDefinition().getName())
+                .categoryId(p.getBudgetDefinition().getCategory().getId())
+                .categoryName(p.getBudgetDefinition().getCategory().getName())
+                .categoryEmoji(p.getBudgetDefinition().getCategory().getEmoji())
+                .limitAmount(limit)
                 .spentAmount(spent)
                 .remainingAmount(remaining)
-                .progressPercent(progress)
-                .isOverspent(remaining.compareTo(BigDecimal.ZERO) < 0)
+                .progressPercent(percent)
+                .periodStart(p.getPeriodStart())
+                .periodEnd(p.getPeriodEnd())
                 .build();
     }
 
-    private BigDecimal calculateSpent(BudgetPeriod period, UUID userId) {
-        // Timezone: UTC
+    private BigDecimal calculateSpent(BudgetPeriod period) {
         Instant start = period.getPeriodStart().atStartOfDay(ZoneId.of("UTC")).toInstant();
         Instant end = period.getPeriodEnd().plusDays(1).atStartOfDay(ZoneId.of("UTC")).toInstant();
-        String category = period.getBudgetDefinition().getCategory();
+        UUID categoryId = period.getBudgetDefinition().getCategory().getId();
+        UUID envId = period.getBudgetDefinition().getEnvironment().getId();
 
-        BigDecimal nonItemized = transactionRepository.sumNonItemizedExpenses(userId, category, start, end);
-        BigDecimal itemized = transactionItemRepository.sumItemizedExpenses(userId, category, start, end);
+        BigDecimal nonItemized = transactionRepository.sumNonItemizedExpenses(envId, categoryId, start, end);
+        BigDecimal itemized = transactionItemRepository.sumItemizedExpensesByCategoryId(envId, categoryId, start, end);
         
         if (nonItemized == null) nonItemized = BigDecimal.ZERO;
         if (itemized == null) itemized = BigDecimal.ZERO;

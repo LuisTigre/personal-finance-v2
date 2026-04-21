@@ -11,10 +11,9 @@ import java.util.UUID;
 @Table(
         name = "transactions",
         indexes = {
-                @Index(name = "idx_transactions_transaction_date", columnList = "transaction_date"),
-                @Index(name = "idx_transactions_wallet_id", columnList = "wallet_id"),
-                @Index(name = "idx_transactions_from_wallet_id", columnList = "from_wallet_id"),
-                @Index(name = "idx_transactions_to_wallet_id", columnList = "to_wallet_id"),
+                @Index(name = "idx_transactions_date", columnList = "transaction_date"),
+                @Index(name = "idx_transactions_account_id", columnList = "account_id"),
+                @Index(name = "idx_transactions_env_id", columnList = "environment_id"),
                 @Index(name = "idx_transactions_created_by_id", columnList = "created_by_id")
         }
 )
@@ -47,8 +46,9 @@ public class Transaction {
     @Column(name = "transaction_date", nullable = false)
     private Instant transactionDate;
 
-    @Column
-    private String category;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private Category category;
 
     @Column
     private String description;
@@ -64,19 +64,24 @@ public class Transaction {
     @Builder.Default
     private java.util.List<TransactionItem> items = new java.util.ArrayList<>();
 
-    // For EXPENSE / INCOME
+    // Linked Account (Source/Target for Income/Expense)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "wallet_id")
-    private Wallet wallet;
+    @JoinColumn(name = "account_id")
+    private Account account;
 
-    // For TRANSFER
+    // Accounts for Transfer
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "from_wallet_id")
-    private Wallet fromWallet;
+    @JoinColumn(name = "from_account_id")
+    private Account fromAccount;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "to_wallet_id")
-    private Wallet toWallet;
+    @JoinColumn(name = "to_account_id")
+    private Account toAccount;
+
+    // Multi-tenant Context
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "environment_id", nullable = false)
+    private Environment environment;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_id", nullable = false)

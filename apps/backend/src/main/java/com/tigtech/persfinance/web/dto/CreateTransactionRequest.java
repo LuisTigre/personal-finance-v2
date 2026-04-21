@@ -1,8 +1,8 @@
 package com.tigtech.persfinance.web.dto;
 
 import com.tigtech.persfinance.domain.TransactionType;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -12,24 +12,26 @@ import java.util.UUID;
 @Data
 public class CreateTransactionRequest {
 
-    @NotNull
+    private UUID accountId; // For INCOME/EXPENSE
+
+    private UUID fromAccountId; // For TRANSFER
+    private UUID toAccountId;   // For TRANSFER
+
+    @NotNull(message = "Type is required")
     private TransactionType type;
 
-    @NotNull
-    @Positive
+    @NotNull(message = "Amount is required")
+    @DecimalMin(value = "0.01", message = "Amount must be greater than 0")
     private BigDecimal amount;
 
-    @NotNull
+    private String currency; // Default to Account currency if null
+
+    @NotNull(message = "Date is required")
     private Instant transactionDate;
 
-    private String category;
+    private UUID categoryId;
 
     private String description;
 
-    // For EXPENSE / INCOME
-    private UUID walletId;
-
-    // For TRANSFER
-    private UUID fromWalletId;
-    private UUID toWalletId;
+    private String merchant;
 }
