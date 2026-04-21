@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import AccountCenter from './Sidebar/AccountCenter';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -131,7 +131,6 @@ function SectionHeader({ label, isOpen, onToggle }: { label: string; isOpen: boo
 
 export default function Sidebar() {
   const { isCollapsed } = useSidebar();
-  const navigate = useNavigate();
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     credit: true,
     depository: true,
@@ -197,17 +196,6 @@ export default function Sidebar() {
       </div>
 
       <div className={`mt-auto flex-shrink-0 pt-4 pb-6 border-t border-white/[0.05] flex flex-col ${isCollapsed ? 'px-2 items-center' : 'px-3'}`}>
-        <button 
-          onClick={() => navigate('/settings')}
-          className={`w-full flex items-center transition-all text-left group mb-2
-            ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-2 rounded-xl hover:bg-white/[0.04]'}`}
-          title={isCollapsed ? 'Settings' : undefined}
-        >
-          <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[#4e617d] group-hover:text-white">
-            <span className="material-symbols-outlined text-[18px]">settings</span>
-          </div>
-          {!isCollapsed && <div className="text-[12px] font-semibold text-white/60 group-hover:text-white">Settings</div>}
-        </button>
         <AccountCenter />
       </div>
     </aside>
