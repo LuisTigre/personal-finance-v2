@@ -16,6 +16,8 @@ import java.util.UUID;
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
 
+        List<Transaction> findAllByEnvironmentId(UUID environmentId);
+
     @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t " +
             "WHERE t.environment.id = :envId " +
             "AND t.type = com.tigtech.persfinance.domain.TransactionType.EXPENSE " +

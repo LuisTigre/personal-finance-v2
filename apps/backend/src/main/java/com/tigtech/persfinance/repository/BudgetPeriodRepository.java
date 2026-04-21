@@ -23,5 +23,7 @@ public interface BudgetPeriodRepository extends JpaRepository<BudgetPeriod, UUID
     @Query("SELECT bp FROM BudgetPeriod bp WHERE bp.budgetDefinition.environment.id = :envId AND bp.periodStart >= :from AND bp.periodEnd <= :to")
     List<BudgetPeriod> findPeriodsInEnvironmentInRange(@Param("envId") UUID envId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    List<BudgetPeriod> findAllByBudgetDefinitionIn(List<BudgetDefinition> budgetDefinitions);
+
     Optional<BudgetPeriod> findTopByBudgetDefinitionOrderByPeriodStartDesc(BudgetDefinition budgetDefinition);
 }

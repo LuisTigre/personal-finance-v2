@@ -36,6 +36,7 @@ public class MeController {
             String name = authentication.getToken().getClaimAsString("name");
             String givenName = authentication.getToken().getClaimAsString("given_name");
             String familyName = authentication.getToken().getClaimAsString("family_name");
+            String picture = authentication.getToken().getClaimAsString("picture");
             
             List<String> roles = authentication.getAuthorities().stream()
                     .map(GrantedAuthority::getAuthority)
@@ -47,6 +48,7 @@ public class MeController {
                     existing.setLastSeenAt(LocalDateTime.now());
                     if (email != null) existing.setEmail(email);
                     if (name != null) existing.setDisplayName(name);
+                    if (picture != null) existing.setProfilePictureUrl(picture);
                     return userRepository.save(existing);
                 })
                 .orElseGet(() -> {
@@ -54,6 +56,7 @@ public class MeController {
                             .keycloakSub(sub)
                             .email(email)
                             .displayName(name != null ? name : username)
+                            .profilePictureUrl(picture)
                             .status(UserStatus.ACTIVE)
                             .lastSeenAt(LocalDateTime.now())
                             .build();

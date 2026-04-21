@@ -13,4 +13,5 @@ public interface EnvironmentMemberRepository extends JpaRepository<EnvironmentMe
     List<EnvironmentMember> findAllByEnvironmentId(UUID environmentId);
     List<EnvironmentMember> findAllByUserId(UUID userId);
     Optional<EnvironmentMember> findByEnvironmentIdAndUserId(UUID environmentId, UUID userId);
+    void deleteAllByEnvironmentId(UUID environmentId);
 }

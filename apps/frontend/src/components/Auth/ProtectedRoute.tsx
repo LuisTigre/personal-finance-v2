@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ReactNode } from 'react';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface ProtectedRouteProps {
@@ -7,7 +8,15 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, loading, login } = useAuth();
+  const {
+    isAuthenticated,
+    loading,
+    login,
+    register,
+    loginWithGoogle,
+  } = useAuth();
+  const location = useLocation();
+  const isSignupPage = location.pathname === '/signup';
 
   if (loading) {
     return (
@@ -15,6 +24,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
       </div>
     );
+  }
+
+  if (isAuthenticated && isSignupPage) {
+    return <Navigate to="/" replace />;
   }
 
   if (!isAuthenticated) {
@@ -29,23 +42,59 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           </div>
           
           <h1 className="text-4xl font-extrabold tracking-tight mb-3 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
-            Personal Finance v2
+            {isSignupPage ? 'Create Your Account' : 'Personal Finance v2'}
           </h1>
           
           <p className="text-[#8a94a6] text-lg mb-10 leading-relaxed">
-            Your personal financial command center. Secure, private, and powerful.
+            {isSignupPage
+              ? 'Create an account with Google or email. Your profile will be provisioned automatically after first sign-in.'
+              : 'Your personal financial command center. Secure, private, and powerful.'}
           </p>
 
-          <button
-            onClick={login}
-            className="w-full py-4 bg-white text-black rounded-2xl font-bold text-lg shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:bg-gray-100 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-3"
-          >
-            Sign In to Dashboard
-            <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
-          </button>
+          <div className="w-full space-y-3">
+            <button
+              onClick={loginWithGoogle}
+              className="w-full py-4 bg-white text-black rounded-2xl font-bold text-lg shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:bg-gray-100 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-3"
+            >
+              <span className="text-[20px] font-black">G</span>
+              {isSignupPage ? 'Create Account With Google' : 'Continue With Google'}
+            </button>
+
+            <div className="flex items-center gap-3 py-1">
+              <div className="h-px flex-1 bg-white/10" />
+              <span className="text-[11px] font-bold uppercase tracking-[2px] text-[#4e617d]">or</span>
+              <div className="h-px flex-1 bg-white/10" />
+            </div>
+
+            <button
+              onClick={isSignupPage ? register : login}
+              className="w-full py-4 rounded-2xl font-bold text-lg border border-white/10 bg-transparent text-white hover:bg-white/[0.04] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-3"
+            >
+              {isSignupPage ? 'Create Account With Email' : 'Sign In With Email'}
+              <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+            </button>
+          </div>
+
+          <div className="mt-6 text-sm text-[#8a94a6]">
+            {isSignupPage ? (
+              <span>
+                Already have an account?{' '}
+                <Link to="/" className="font-bold text-white hover:text-blue-300 transition-colors">
+                  Sign in
+                </Link>
+              </span>
+            ) : (
+              <span>
+                Need an account?{' '}
+                <Link to="/signup" className="font-bold text-white hover:text-blue-300 transition-colors">
+                  Create one
+                </Link>
+              </span>
+            )}
+          </div>
           
           <p className="mt-8 text-[12px] text-[#4e617d] uppercase tracking-[2px] font-bold">
-            Secure Authentication via Keycloak
+            Secure Authentication Via Keycloak
           </p>
         </div>
       </div>

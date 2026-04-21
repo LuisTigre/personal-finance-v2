@@ -8,9 +8,13 @@ interface AuthContextType {
   user: any;
   token: string | undefined;
   login: () => void;
+  register: () => void;
+  loginWithGoogle: () => void;
   logout: () => void;
   loading: boolean;
 }
+
+const GOOGLE_IDP_ALIAS = 'google';
 
 const keycloakConfig = {
   url: 'http://localhost:8080',
@@ -55,11 +59,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             email: profileData.email,
             firstName: profileData.given_name,
             lastName: profileData.family_name,
+            picture: profileData.picture,
           });
         }
 
-        // Provision user in backend
+        // Provision user in backend and capture environments
         api.get('/api/me')
+          .then(res => {
+            if (res.data?.environments) {
+              setUser((prev: any) => prev ? { ...prev, environments: res.data.environments } : prev);
+            }
+          })
           .catch(err => console.error("User provisioning failed", err))
           .finally(() => setLoading(false));
       } else {
@@ -86,6 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token]);
 
   const login = () => keycloak.login();
+  const register = () => keycloak.register({ redirectUri: `${window.location.origin}/signup` });
+  const loginWithGoogle = () => keycloak.login({ idpHint: GOOGLE_IDP_ALIAS });
   const logout = () => {
     keycloak.logout({ redirectUri: window.location.origin }).catch(err => console.error("Logout failed", err));
   };
@@ -95,6 +107,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     token,
     login,
+    register,
+    loginWithGoogle,
     logout,
     loading
   };

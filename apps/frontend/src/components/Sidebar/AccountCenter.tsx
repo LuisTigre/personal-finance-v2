@@ -1,24 +1,25 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { useEnvironment, type EnvironmentType } from '../../contexts/EnvironmentContext';
+import { useEnvironment } from '../../contexts/EnvironmentContext';
 import { useSidebar } from '../../contexts/SidebarContext';
+
+const TYPE_META: Record<string, { icon: string; color: string }> = {
+  PERSONAL:     { icon: 'person',           color: 'from-[#8b5cf6] to-[#6366f1]' },
+  PROFESSIONAL: { icon: 'business_center',  color: 'from-[#3b82f6] to-[#2563eb]' },
+  SHARED:       { icon: 'group',            color: 'from-[#10b981] to-[#059669]' },
+};
+const DEFAULT_META = { icon: 'folder', color: 'from-[#64748b] to-[#475569]' };
 
 export default function AccountCenter() {
   const { user, logout } = useAuth();
-  const { currentEnvironment, setEnvironment } = useEnvironment();
+  const { currentEnvironment, environments, setCurrentEnvironmentId } = useEnvironment();
   const { isCollapsed } = useSidebar();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const environments: { id: EnvironmentType; label: string; icon: string; desc: string; color: string }[] = [
-    { id: 'PERSONAL', label: 'Personal Board', icon: 'person', desc: 'Main financial workspace', color: 'from-[#8b5cf6] to-[#6366f1]' },
-    { id: 'PROFESSIONAL', label: 'Work Board', icon: 'business_center', desc: 'Professional expenses', color: 'from-[#3b82f6] to-[#2563eb]' },
-    { id: 'SHARED', label: 'Shared Board', icon: 'group', desc: 'Joint household spend', color: 'from-[#10b981] to-[#059669]' },
-  ];
-
-  const activeEnv = environments.find(e => e.id === currentEnvironment) || environments[0];
+  const activeMeta = currentEnvironment ? (TYPE_META[currentEnvironment.type] ?? DEFAULT_META) : DEFAULT_META;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -47,10 +48,9 @@ export default function AccountCenter() {
           ${isOpen ? 'bg-white/[0.08] ring-1 ring-white/10' : 'hover:bg-white/[0.05]'}`}
       >
         <div className={`relative flex-shrink-0`}>
-          <div className={`rounded-full flex items-center justify-center text-black font-bold shadow-lg transition-all duration-300 bg-gradient-to-br ${activeEnv.color} ${isCollapsed ? 'w-8 h-8 text-[12px]' : 'w-8 h-8 text-[12px]'}`}>
-            {userInitial}
+          <div className={`rounded-full flex items-center justify-center text-black font-bold shadow-lg transition-all duration-300 overflow-hidden ${!user.picture ? `bg-gradient-to-br ${activeMeta.color}` : ''} ${isCollapsed ? 'w-8 h-8 text-[12px]' : 'w-8 h-8 text-[12px]'}`}>
+            {user.picture ? <img src={user.picture} alt={userName} className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : userInitial}
           </div>
-          {/* Status Indicator / Purple Ball */}
           <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#8b5cf6] border-2 border-[#050b14] shadow-sm" />
         </div>
 
@@ -59,8 +59,8 @@ export default function AccountCenter() {
             <div className="flex-1 text-left min-w-0">
               <div className="app-text-title !text-[13px] leading-tight truncate text-white">{userName}</div>
               <div className="app-text-label !text-[10px] !normal-case !tracking-normal !text-[#4e617d] mt-0.5 truncate flex items-center gap-1.5">
-                <span className={`w-1 h-1 rounded-full bg-gradient-to-r ${activeEnv.color}`} />
-                {activeEnv.label}
+                <span className={`w-1 h-1 rounded-full bg-gradient-to-r ${activeMeta.color}`} />
+                {currentEnvironment?.name ?? '…'}
               </div>
             </div>
             <span className={`material-symbols-outlined text-[18px] text-[#4e617d] transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
@@ -76,8 +76,8 @@ export default function AccountCenter() {
           {/* Header / Current User */}
           <div className="p-4 border-b border-white/[0.05] bg-white/[0.02]">
             <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center text-black font-bold bg-gradient-to-br ${activeEnv.color}`}>
-                {userInitial}
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center text-black font-bold overflow-hidden ${!user.picture ? `bg-gradient-to-br ${activeMeta.color}` : ''}`}>
+                {user.picture ? <img src={user.picture} alt={userName} className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : userInitial}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-[14px] font-bold text-white truncate">{userName}</div>
@@ -88,46 +88,42 @@ export default function AccountCenter() {
 
           <div className="p-2 flex flex-col gap-1">
             <div className="px-3 pt-2 pb-1 text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px]">Switch Workspace</div>
-            
+
             {environments.map((env) => {
-              const isActive = currentEnvironment === env.id;
+              const isActive = currentEnvironment?.id === env.id;
+              const meta = TYPE_META[env.type] ?? DEFAULT_META;
               return (
                 <button
                   key={env.id}
-                  onClick={() => {
-                    setEnvironment(env.id);
-                    setIsOpen(false);
-                  }}
-                  className={`
-                    w-full flex items-center gap-3 p-2 rounded-xl transition-all text-left group
-                    ${isActive ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]'}
-                  `}
+                  onClick={() => { setCurrentEnvironmentId(env.id); setIsOpen(false); }}
+                  className={`w-full flex items-center gap-3 p-2 rounded-xl transition-all text-left group ${isActive ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]'}`}
                 >
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 shadow-md
-                    ${isActive ? `bg-gradient-to-br ${env.color} text-black` : 'bg-white/5 text-[#4e617d] group-hover:text-white'}`}>
-                    <span className="material-symbols-outlined text-[18px]">{env.icon}</span>
+                    ${isActive ? `bg-gradient-to-br ${meta.color} text-black` : 'bg-white/5 text-[#4e617d] group-hover:text-white'}`}>
+                    <span className="material-symbols-outlined text-[18px]">{meta.icon}</span>
                   </div>
-                  
                   <div className="flex-1 min-w-0">
-                    <div className={`text-[12px] font-semibold transition-colors ${isActive ? 'text-white' : 'text-white/60 group-hover:text-white'}`}>
-                      {env.label}
-                    </div>
-                    <div className="text-[9px] text-[#4e617d] truncate">{env.desc}</div>
+                    <div className={`text-[12px] font-semibold transition-colors ${isActive ? 'text-white' : 'text-white/60 group-hover:text-white'}`}>{env.name}</div>
+                    <div className="text-[9px] text-[#4e617d] truncate uppercase tracking-wide">{env.type.toLowerCase()}</div>
                   </div>
-
-                  {isActive && (
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#5b96f1] shadow-[0_0_10px_rgba(91,150,241,0.5)]" />
-                  )}
+                  {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#5b96f1] shadow-[0_0_10px_rgba(91,150,241,0.5)]" />}
                 </button>
               );
             })}
 
             <div className="mt-2 pt-2 border-t border-white/5 flex flex-col gap-1">
-              <button 
-                onClick={() => {
-                  navigate('/settings');
-                  setIsOpen(false);
-                }}
+              <button
+                onClick={() => { navigate('/settings?tab=Workspaces'); setIsOpen(false); }}
+                className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.04] transition-all text-left group"
+              >
+                <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[#4e617d] group-hover:text-white">
+                  <span className="material-symbols-outlined text-[18px]">add_circle</span>
+                </div>
+                <div className="text-[12px] font-semibold text-white/60 group-hover:text-white">Add Workspace</div>
+              </button>
+
+              <button
+                onClick={() => { navigate('/settings'); setIsOpen(false); }}
                 className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.04] transition-all text-left group"
               >
                 <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[#4e617d] group-hover:text-white">
@@ -136,11 +132,8 @@ export default function AccountCenter() {
                 <div className="text-[12px] font-semibold text-white/60 group-hover:text-white">Settings</div>
               </button>
 
-              <button 
-                onClick={() => {
-                  logout();
-                  setIsOpen(false);
-                }}
+              <button
+                onClick={() => { logout(); setIsOpen(false); }}
                 className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-red-500/10 transition-all text-left group"
               >
                 <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500/80 group-hover:text-red-500">
