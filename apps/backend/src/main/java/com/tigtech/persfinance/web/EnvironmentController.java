@@ -25,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -61,6 +62,7 @@ public class EnvironmentController {
         Environment environment = Environment.builder()
                 .name(request.name().trim())
                 .type(request.type())
+                .baseCurrency(resolveBaseCurrency(request.baseCurrency(), "PLN"))
                 .build();
         environment.setOwner(user);
         Environment saved = environmentRepository.save(environment);
@@ -98,6 +100,7 @@ public class EnvironmentController {
 
         environment.setName(request.name().trim());
         environment.setType(request.type());
+        environment.setBaseCurrency(resolveBaseCurrency(request.baseCurrency(), environment.getBaseCurrency()));
         return environmentRepository.save(environment);
     }
 
@@ -244,5 +247,17 @@ public class EnvironmentController {
         }
     }
 
-    public record EnvironmentMutationRequest(String name, EnvironmentType type) {}
+    private static final Set<String> ALLOWED_BASE_CURRENCIES = Set.of("EUR", "USD", "PLN", "AOA");
+
+    private String resolveBaseCurrency(String raw, String fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        String normalized = raw.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!ALLOWED_BASE_CURRENCIES.contains(normalized)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Unsupported base currency. Allowed: EUR, USD, PLN, AOA");
+        }
+        return normalized;
+    }
+
+    public record EnvironmentMutationRequest(String name, EnvironmentType type, String baseCurrency) {}
 }

@@ -1,13 +1,14 @@
 import React from 'react';
 import type { AccountTransaction } from '../../types/accounts';
+import { formatMoney } from '../../lib/currency';
 
 interface AccountTransactionFeedProps {
   transactions: AccountTransaction[];
+  currency: string;
 }
 
-export default function AccountTransactionFeed({ transactions }: AccountTransactionFeedProps) {
-  const fmt = (num: number) =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+export default function AccountTransactionFeed({ transactions, currency }: AccountTransactionFeedProps) {
+  const fmt = (num: number) => formatMoney(num, currency);
 
   // Simple grouping for demonstration
   const groups = [

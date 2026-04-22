@@ -1,17 +1,22 @@
 package com.tigtech.persfinance.service.dashboard;
 
+import com.tigtech.persfinance.domain.Account;
 import com.tigtech.persfinance.domain.Transaction;
 import com.tigtech.persfinance.domain.TransactionType;
 import com.tigtech.persfinance.repository.AccountRepository;
+import com.tigtech.persfinance.repository.EnvironmentRepository;
 import com.tigtech.persfinance.repository.TransactionItemRepository;
 import com.tigtech.persfinance.repository.TransactionRepository;
+import com.tigtech.persfinance.service.CurrencyConversionService;
 import com.tigtech.persfinance.service.budget.BudgetService;
 import com.tigtech.persfinance.web.dto.budget.BudgetPeriodSummaryResponse;
 import com.tigtech.persfinance.web.dto.dashboard.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -25,20 +30,28 @@ public class DashboardService {
     private final TransactionRepository transactionRepository;
     private final TransactionItemRepository transactionItemRepository;
     private final AccountRepository accountRepository;
+    private final EnvironmentRepository environmentRepository;
+    private final CurrencyConversionService conversionService;
     private final BudgetService budgetService;
 
     @Transactional(readOnly = true)
     public DashboardOverviewResponse getOverview(UUID environmentId, LocalDate from, LocalDate to) {
-        // 1. Balances
-        BigDecimal totalBalance = accountRepository.sumTotalBalanceByEnvironment(environmentId);
+        String baseCurrency = resolveBaseCurrency(environmentId);
+        LocalDate today = LocalDate.now();
+
+        // 1. Balances — convert each account balance to base currency
+        List<Account> accounts = accountRepository.findAllByEnvironmentId(environmentId);
+        BigDecimal totalBalance = accounts.stream()
+                .map(a -> conversionService.convert(a.getBalance(), a.getCurrency(), baseCurrency, today))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         java.time.Instant start = from.atStartOfDay(ZoneId.of("UTC")).toInstant();
         java.time.Instant end = to.plusDays(1).atStartOfDay(ZoneId.of("UTC")).toInstant();
 
-        // 2. Cash Flow
-        BigDecimal income = transactionRepository.sumTotalByTypeAndDate(environmentId, TransactionType.INCOME, start, end);
-        BigDecimal expense = transactionRepository.sumTotalByTypeAndDate(environmentId, TransactionType.EXPENSE, start, end);
-        BigDecimal net = (income != null ? income : BigDecimal.ZERO).subtract(expense != null ? expense : BigDecimal.ZERO);
+        // 2. Cash Flow — convert each transaction amount to base currency
+        BigDecimal income  = sumConverted(environmentId, TransactionType.INCOME,  start, end, baseCurrency);
+        BigDecimal expense = sumConverted(environmentId, TransactionType.EXPENSE, start, end, baseCurrency);
+        BigDecimal net = income.subtract(expense);
 
         // 3. Recent Transactions
         List<TransactionPreviewDto> recent = transactionRepository.findRecentTransactions(environmentId, PageRequest.of(0, 5))
@@ -61,7 +74,7 @@ public class DashboardService {
                 ))
                 .toList();
 
-        return new DashboardOverviewResponse(totalBalance, income, expense, net, recent, alerts);
+        return new DashboardOverviewResponse(totalBalance, income, expense, net, baseCurrency, recent, alerts);
     }
 
     @Transactional(readOnly = true)
@@ -160,5 +173,23 @@ public class DashboardService {
                 t.getType().name(),
                 t.getDescription()
         );
+    }
+
+    // ── helpers ─────────────────────────────────────────────────────────────
+
+    private BigDecimal sumConverted(UUID environmentId, TransactionType type,
+                                     java.time.Instant start, java.time.Instant end,
+                                     String baseCurrency) {
+        List<Transaction> txs = transactionRepository.findPostedByTypeAndDate(environmentId, type, start, end);
+        LocalDate today = LocalDate.now();
+        return txs.stream()
+                .map(t -> conversionService.convert(t.getAmount(), t.getCurrency(), baseCurrency, today))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private String resolveBaseCurrency(UUID environmentId) {
+        return environmentRepository.findById(environmentId)
+                .map(e -> e.getBaseCurrency() != null ? e.getBaseCurrency() : "PLN")
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Environment not found"));
     }
 }

@@ -12,7 +12,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -20,6 +22,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional
 public class TransactionServiceImpl implements TransactionService {
+
+        private static final Set<String> SUPPORTED_CURRENCIES = Set.of("EUR", "USD", "PLN", "AOA");
 
     private final TransactionRepository transactionRepository;
     private final AccountRepository accountRepository;
@@ -201,7 +205,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .type(TransactionType.EXPENSE)
                 .status(TransactionStatus.POSTED)
                 .amount(request.getAmount())
-                .currency(request.getCurrency() != null ? request.getCurrency() : account.getCurrency())
+            .currency(resolveAndValidateCurrency(request.getCurrency(), account.getCurrency()))
                 .transactionDate(request.getTransactionDate())
                 .category(category)
                 .description(request.getDescription())
@@ -224,7 +228,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .type(TransactionType.INCOME)
                 .status(TransactionStatus.POSTED)
                 .amount(request.getAmount())
-                .currency(request.getCurrency() != null ? request.getCurrency() : account.getCurrency())
+            .currency(resolveAndValidateCurrency(request.getCurrency(), account.getCurrency()))
                 .transactionDate(request.getTransactionDate())
                 .category(category)
                 .description(request.getDescription())
@@ -338,5 +342,20 @@ public class TransactionServiceImpl implements TransactionService {
                 .amount(i.getAmount())
                 .note(i.getNote())
                 .build();
+    }
+
+    private String resolveAndValidateCurrency(String rawCurrency, String fallbackCurrency) {
+        String normalized = (rawCurrency == null || rawCurrency.isBlank() ? fallbackCurrency : rawCurrency)
+                .trim()
+                .toUpperCase(Locale.ROOT);
+
+        if (!SUPPORTED_CURRENCIES.contains(normalized)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Unsupported currency. Allowed: EUR, USD, PLN, AOA"
+            );
+        }
+
+        return normalized;
     }
 }

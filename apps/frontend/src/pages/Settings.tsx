@@ -146,7 +146,7 @@ const TYPE_META: Record<string, { icon: string; color: string; label: string; de
 const ACTIVE_WORKSPACE_TYPES = ['PERSONAL', 'SHARED'] as const;
 const LOCKED_WORKSPACE_TYPES  = ['PROFESSIONAL'] as const;
 
-interface UserEnvironment { id: string; name: string; type: string; role: string; }
+interface UserEnvironment { id: string; name: string; type: string; role: string; baseCurrency: string; }
 
 function WorkspacesPanel({
   environments,
@@ -159,17 +159,19 @@ function WorkspacesPanel({
   environments: UserEnvironment[];
   currentEnvironmentId: string | null;
   onSwitch: (id: string) => void;
-  onCreate: (name: string, type: string) => Promise<UserEnvironment>;
-  onUpdate: (id: string, name: string, type: string) => Promise<UserEnvironment>;
+  onCreate: (name: string, type: string, baseCurrency: string) => Promise<UserEnvironment>;
+  onUpdate: (id: string, name: string, type: string, baseCurrency: string) => Promise<UserEnvironment>;
   onDelete: (id: string) => Promise<void>;
 }) {
   const [showForm,    setShowForm]    = useState(false);
   const [newName,     setNewName]     = useState('');
   const [newType,     setNewType]     = useState('PERSONAL');
+  const [newCurrency, setNewCurrency] = useState('PLN');
   const [creating,    setCreating]    = useState(false);
   const [editingId,   setEditingId]   = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [editingType, setEditingType] = useState('PERSONAL');
+  const [editingCurrency, setEditingCurrency] = useState('PLN');
   const [savingId,    setSavingId]    = useState<string | null>(null);
   const [deletingId,  setDeletingId]  = useState<string | null>(null);
   const [invitingId,  setInvitingId]  = useState<string | null>(null);
@@ -189,9 +191,10 @@ function WorkspacesPanel({
     setCreating(true);
     setError(null);
     try {
-      await onCreate(newName.trim(), newType);
+      await onCreate(newName.trim(), newType, newCurrency);
       setNewName('');
       setNewType('PERSONAL');
+      setNewCurrency('PLN');
       setShowForm(false);
     } catch {
       setError('Failed to create workspace. Please try again.');
@@ -206,10 +209,11 @@ function WorkspacesPanel({
     setEditingId(env.id);
     setEditingName(env.name);
     setEditingType(env.type);
+    setEditingCurrency(env.baseCurrency ?? 'PLN');
     setError(null);
   };
 
-  const cancelEdit = () => { setEditingId(null); setEditingName(''); setEditingType('PERSONAL'); };
+  const cancelEdit = () => { setEditingId(null); setEditingName(''); setEditingType('PERSONAL'); setEditingCurrency('PLN'); };
 
   const saveEdit = async () => {
     if (!editingId || !editingName.trim()) return;
@@ -220,7 +224,7 @@ function WorkspacesPanel({
     setSavingId(editingId);
     setError(null);
     try {
-      await onUpdate(editingId, editingName.trim(), editingType);
+      await onUpdate(editingId, editingName.trim(), editingType, editingCurrency);
       cancelEdit();
     } catch {
       setError('Failed to update workspace. Please try again.');
@@ -323,11 +327,23 @@ function WorkspacesPanel({
                           </button>
                         ))}
                       </div>
+                      <div className="flex items-center gap-1.5 mt-1.5">
+                        <span className="text-[10px] font-bold text-[#486e9e] uppercase tracking-widest mr-1">Base Currency</span>
+                        {(['PLN', 'EUR', 'USD', 'AOA'] as const).map(code => (
+                          <button
+                            key={code}
+                            onClick={() => setEditingCurrency(code)}
+                            className={`px-2 h-6 rounded border text-[10px] font-bold transition-all ${editingCurrency === code ? 'bg-white/[0.08] border-white/25 text-white' : 'bg-white/[0.02] border-white/5 text-white/40 hover:text-white/60'}`}
+                          >
+                            {code}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   ) : (
                     <>
                       <div className="text-[15px] font-extrabold text-white tracking-tight">{env.name}</div>
-                      <div className="text-[11px] text-[#4e617d] font-medium mt-0.5">{meta.label} · {env.role}</div>
+                      <div className="text-[11px] text-[#4e617d] font-medium mt-0.5">{meta.label} · {env.role} · {env.baseCurrency ?? 'PLN'}</div>
                     </>
                   )}
                 </div>
@@ -444,6 +460,21 @@ function WorkspacesPanel({
                   </p>
                 ))}
               </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-extrabold text-[#486e9e] uppercase tracking-widest mb-2">Base Currency</label>
+              <div className="flex items-center gap-2">
+                {(['PLN', 'EUR', 'USD', 'AOA'] as const).map(code => (
+                  <button
+                    key={code}
+                    onClick={() => setNewCurrency(code)}
+                    className={`px-3 h-9 rounded-lg border text-[12px] font-bold transition-all ${newCurrency === code ? 'bg-white/[0.08] border-white/25 text-white' : 'bg-white/[0.02] border-white/8 text-white/50 hover:text-white/70 hover:border-white/15'}`}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[11px] text-[#4e617d]">Dashboard totals will be displayed in this currency.</p>
             </div>
             {error && <p className="text-[13px] text-[#ef4444]">{error}</p>}
             <div className="flex gap-3 pt-1">

@@ -10,6 +10,7 @@ public record DashboardOverviewResponse(
     BigDecimal incomeTotal,
     BigDecimal expenseTotal,
     BigDecimal netCashFlow,
+    String baseCurrency,
     List<TransactionPreviewDto> recentTransactions,
     List<BudgetAlertDto> budgetAlerts
 ) {}

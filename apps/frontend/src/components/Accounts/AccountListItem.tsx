@@ -1,5 +1,6 @@
 import React from 'react';
 import type { AccountRecord } from '../../types/accounts';
+import { formatMoney } from '../../lib/currency';
 
 interface AccountListItemProps {
   account: AccountRecord;
@@ -9,8 +10,7 @@ interface AccountListItemProps {
 }
 
 export default function AccountListItem({ account, isSelected, onClick, onEdit }: AccountListItemProps) {
-  const fmt = (num: number) => 
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+  const fmt = (num: number) => formatMoney(num, account.currency);
 
   return (
     <div

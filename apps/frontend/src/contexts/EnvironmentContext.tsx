@@ -7,6 +7,7 @@ export interface UserEnvironment {
   name: string;
   type: string;
   role: string;
+  baseCurrency: string;
 }
 
 // Kept for any legacy imports
@@ -18,8 +19,8 @@ interface EnvironmentContextType {
   environments: UserEnvironment[];
   setCurrentEnvironmentId: (id: string) => void;
   setEnvironments: (envs: UserEnvironment[]) => void;
-  createEnvironment: (name: string, type: string) => Promise<UserEnvironment>;
-  updateEnvironment: (id: string, name: string, type: string) => Promise<UserEnvironment>;
+  createEnvironment: (name: string, type: string, baseCurrency?: string) => Promise<UserEnvironment>;
+  updateEnvironment: (id: string, name: string, type: string, baseCurrency?: string) => Promise<UserEnvironment>;
   deleteEnvironment: (id: string) => Promise<void>;
 }
 
@@ -54,25 +55,28 @@ export function EnvironmentProvider({ children }: { children: ReactNode }) {
 
   const currentEnvironment = environments.find(e => e.id === currentEnvironmentId) ?? environments[0] ?? null;
 
-  const createEnvironment = async (name: string, type: string): Promise<UserEnvironment> => {
-    const res = await api.post('/api/v1/environments', { name, type });
+  const createEnvironment = async (name: string, type: string, baseCurrency = 'PLN'): Promise<UserEnvironment> => {
+    const res = await api.post('/api/v1/environments', { name, type, baseCurrency });
     const newEnv: UserEnvironment = {
       id: res.data.id,
       name: res.data.name,
       type: res.data.type,
       role: 'ADMIN',
+      baseCurrency: res.data.baseCurrency ?? 'PLN',
     };
     setEnvironments(prev => [...prev, newEnv]);
     return newEnv;
   };
 
-  const updateEnvironment = async (id: string, name: string, type: string): Promise<UserEnvironment> => {
-    const res = await api.put(`/api/v1/environments/${id}`, { name, type });
+  const updateEnvironment = async (id: string, name: string, type: string, baseCurrency?: string): Promise<UserEnvironment> => {
+    const existing = environments.find(e => e.id === id);
+    const res = await api.put(`/api/v1/environments/${id}`, { name, type, baseCurrency: baseCurrency ?? existing?.baseCurrency ?? 'PLN' });
     const updatedEnv: UserEnvironment = {
       id: res.data.id,
       name: res.data.name,
       type: res.data.type,
-      role: environments.find(e => e.id === id)?.role ?? 'ADMIN',
+      role: existing?.role ?? 'ADMIN',
+      baseCurrency: res.data.baseCurrency ?? 'PLN',
     };
     setEnvironments(prev => prev.map(env => env.id === id ? { ...env, ...updatedEnv } : env));
     return updatedEnv;

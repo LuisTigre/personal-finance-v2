@@ -28,6 +28,10 @@ public class Environment {
     @Column(nullable = false)
     private EnvironmentType type;
 
+    @Column(name = "base_currency", nullable = false)
+    @Builder.Default
+    private String baseCurrency = "PLN";
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;

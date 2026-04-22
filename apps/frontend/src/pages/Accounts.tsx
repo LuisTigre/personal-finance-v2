@@ -8,6 +8,7 @@ import type { AccountRecord, AccountTransaction, AccountSummaryData } from '../t
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { fetchAccounts } from '../api/accountService';
 import api from '../api/client';
+import { SUPPORTED_CURRENCIES, normalizeCurrency } from '../lib/currency';
 
 // ─── High-Fidelity Mock Data (Polish context — placeholder until API is wired) ─
 const SUMMARY_DATA: AccountSummaryData = {
@@ -262,6 +263,7 @@ export default function Accounts() {
   const [pickedInst, setPickedInst]     = useState<Institution | null>(null);
   const [manualName, setManualName]     = useState('');
   const [manualValue, setManualValue]   = useState('');
+  const [manualCurrency, setManualCurrency] = useState('PLN');
   const [manualType, setManualType]     = useState(MANUAL_TYPES[0]);
   const [manualMasked, setManualMasked] = useState('');
 
@@ -275,11 +277,13 @@ export default function Accounts() {
   const [editAccount, setEditAccount] = useState<AccountRecord | null>(null);
   const [editName, setEditName] = useState('');
   const [editMasked, setEditMasked] = useState('');
+  const [editCurrency, setEditCurrency] = useState('PLN');
 
   const openEdit = (acc: AccountRecord) => {
     setEditAccount(acc);
     setEditName(acc.name);
     setEditMasked(acc.maskedNumber ?? '');
+    setEditCurrency(normalizeCurrency(acc.currency));
     setIsEditOpen(true);
   };
 
@@ -289,7 +293,7 @@ export default function Accounts() {
       const environmentId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
       await api.put(`/api/v1/environments/${environmentId}/accounts/${editAccount.id}`, {
         name: editName.trim(),
-        currency: editAccount.currency,
+        currency: editCurrency,
         balance: editAccount.balance,
         provider: editAccount.provider ?? null,
         maskedNumber: editMasked.trim() || null,
@@ -366,7 +370,7 @@ export default function Accounts() {
 
       const payload = {
         name: manualName.trim(),
-        currency: 'PLN',
+        currency: manualCurrency,
         initialBalance: parseFloat(manualValue),
         provider: pickedInst?.badge || null,
         maskedNumber: manualMasked.trim() || null,
@@ -384,6 +388,7 @@ export default function Accounts() {
       // Reset form and close
       setManualName('');
       setManualValue('');
+      setManualCurrency('PLN');
       setManualMasked('');
       setPickedType(null);
       setPickedInst(null);
@@ -485,7 +490,7 @@ export default function Accounts() {
             <AccountDetailView account={selectedAccount} />
 
             {/* Transaction Feed Header */}
-            <AccountTransactionFeed transactions={TRANSACTIONS} />
+            <AccountTransactionFeed transactions={TRANSACTIONS} currency={selectedAccount.currency} />
           </>
         ) : (
           <div className="flex items-center justify-center h-full text-[#4e617d]">
@@ -627,7 +632,7 @@ export default function Accounts() {
 
               {/* Value */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-[#486e9e] font-medium">Current value (PLN)</label>
+                <label className="text-xs text-[#486e9e] font-medium">Current value ({manualCurrency})</label>
                 <input
                   type="number"
                   value={manualValue}
@@ -635,6 +640,19 @@ export default function Accounts() {
                   placeholder="0.00"
                   className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
                 />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-[#486e9e] font-medium">Currency</label>
+                <select
+                  value={manualCurrency}
+                  onChange={(e) => setManualCurrency(e.target.value)}
+                  className="bg-[#0d1e35] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+                >
+                  {SUPPORTED_CURRENCIES.map((currency) => (
+                    <option key={currency.code} value={currency.code}>{currency.code} - {currency.label}</option>
+                  ))}
+                </select>
               </div>
 
               {/* Type */}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { AccountRecord } from '../../types/accounts';
+import { formatMoney } from '../../lib/currency';
 
 interface AccountDetailViewProps {
   account: AccountRecord;
@@ -9,8 +10,7 @@ export default function AccountDetailView({ account }: AccountDetailViewProps) {
   const [activeRange, setActiveRange] = useState('1W');
   const ranges = ['1W', '1M', '3M', 'YTD', '1Y', 'ALL'];
 
-  const fmt = (num: number) => 
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+  const fmt = (num: number) => formatMoney(num, account.currency);
 
   return (
     <div className="p-8 space-y-8">

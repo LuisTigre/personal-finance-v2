@@ -5,6 +5,7 @@ import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchAccounts } from '../api/accountService';
 import type { AccountRecord } from '../types/accounts';
+import { formatMoney } from '../lib/currency';
 
 // ─── Account data ────────────────────────────────────────────────────────────
 
@@ -90,9 +91,9 @@ const NAV_ITEMS = [
   },
 ];
 
-function AccountRow({ name, balance, dot }: { name: string; balance: number; dot: string }) {
+function AccountRow({ name, balance, currency, dot }: { name: string; balance: number; currency: string; dot: string }) {
   const { isCollapsed } = useSidebar();
-  const fmt = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+  const fmt = (n: number) => formatMoney(n, currency, { maximumFractionDigits: 0 });
   return (
     <div className={`flex items-center hover:bg-white/[0.03] rounded-lg transition-colors cursor-pointer group ${isCollapsed ? 'justify-center w-8 h-8 p-0' : 'justify-between px-3 py-[7px]'}`} title={isCollapsed ? name : undefined}>
       <div className="flex items-center gap-2.5 min-w-0">
@@ -204,7 +205,7 @@ export default function Sidebar() {
             <SectionHeader label="Credit cards" isOpen={openSections.credit} onToggle={() => toggleSection('credit')} />
             {(openSections.credit || isCollapsed) && (
               <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
-                {creditCards.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} dot={DOT_FOR_CATEGORY['Credit cards']} />)}
+                {creditCards.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} currency={a.currency} dot={DOT_FOR_CATEGORY['Credit cards']} />)}
               </div>
             )}
           </>
@@ -215,7 +216,7 @@ export default function Sidebar() {
             <SectionHeader label="Depository" isOpen={openSections.depository} onToggle={() => toggleSection('depository')} />
             {(openSections.depository || isCollapsed) && (
               <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
-                {depository.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} dot={DOT_FOR_CATEGORY['Depository']} />)}
+                {depository.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} currency={a.currency} dot={DOT_FOR_CATEGORY['Depository']} />)}
               </div>
             )}
           </>
@@ -226,7 +227,7 @@ export default function Sidebar() {
             <SectionHeader label="Investments" isOpen={openSections.investment} onToggle={() => toggleSection('investment')} />
             {(openSections.investment || isCollapsed) && (
               <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
-                {investments.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} dot={DOT_FOR_CATEGORY['Investments']} />)}
+                {investments.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} currency={a.currency} dot={DOT_FOR_CATEGORY['Investments']} />)}
               </div>
             )}
           </>

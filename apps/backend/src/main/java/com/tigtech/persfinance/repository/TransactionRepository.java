@@ -147,4 +147,18 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
         WHERE t.account.id = :accountId
     """)
     boolean hasRelatedTransactions(@Param("accountId") UUID accountId);
+
+    @Query("""
+        SELECT t FROM Transaction t
+        WHERE t.environment.id = :envId
+          AND t.type = :type
+          AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED
+          AND t.transactionDate >= :start
+          AND t.transactionDate < :end
+        """)
+    List<Transaction> findPostedByTypeAndDate(
+            @Param("envId") UUID envId,
+            @Param("type") TransactionType type,
+            @Param("start") Instant start,
+            @Param("end") Instant end);
 }

@@ -11,7 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -19,6 +21,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional
 public class AccountServiceImpl implements AccountService {
+
+        private static final Set<String> SUPPORTED_CURRENCIES = Set.of("EUR", "USD", "PLN", "AOA");
 
     private final AccountRepository accountRepository;
     private final EnvironmentRepository environmentRepository;
@@ -34,7 +38,7 @@ public class AccountServiceImpl implements AccountService {
 
         Account account = Account.builder()
                 .name(request.getName())
-                .currency(request.getCurrency() != null ? request.getCurrency() : "PLN")
+            .currency(resolveAndValidateCurrency(request.getCurrency(), "PLN"))
                 .balance(request.getInitialBalance() != null ? request.getInitialBalance() : BigDecimal.ZERO)
                 .provider(request.getProvider())
                 .maskedNumber(request.getMaskedNumber())
@@ -84,7 +88,7 @@ public class AccountServiceImpl implements AccountService {
         }
 
         account.setName(request.getName());
-        account.setCurrency(request.getCurrency());
+        account.setCurrency(resolveAndValidateCurrency(request.getCurrency(), account.getCurrency()));
         if (request.getBalance() != null) {
             account.setBalance(request.getBalance());
         }
@@ -140,5 +144,20 @@ public class AccountServiceImpl implements AccountService {
                 .category(account.getCategory())
                 .createdAt(account.getCreatedAt())
                 .build();
+    }
+
+    private String resolveAndValidateCurrency(String rawCurrency, String fallbackCurrency) {
+        String normalized = (rawCurrency == null || rawCurrency.isBlank() ? fallbackCurrency : rawCurrency)
+                .trim()
+                .toUpperCase(Locale.ROOT);
+
+        if (!SUPPORTED_CURRENCIES.contains(normalized)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Unsupported currency. Allowed: EUR, USD, PLN, AOA"
+            );
+        }
+
+        return normalized;
     }
 }
