@@ -57,6 +57,17 @@ public class AccountController {
         return accountService.getAccountDetails(environmentId, accountId, user);
     }
 
+    @PutMapping("/{accountId}")
+    @Operation(summary = "Update account")
+    public AccountResponse updateAccount(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID accountId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody UpdateAccountRequest request) {
+        User user = userService.getOrCreateUser(jwt);
+        return accountService.updateAccount(environmentId, accountId, user, request);
+    }
+
     @DeleteMapping("/{accountId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete account")

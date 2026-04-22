@@ -70,6 +70,27 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
+    public AccountResponse updateAccount(UUID environmentId, UUID accountId, User user, UpdateAccountRequest request) {
+        requireAdminAccess(environmentId, user.getId());
+
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+
+        if (!account.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account does not belong to this environment");
+        }
+
+        account.setName(request.getName());
+        account.setCurrency(request.getCurrency());
+        if (request.getBalance() != null) {
+            account.setBalance(request.getBalance());
+        }
+        account.setProvider(request.getProvider());
+
+        return mapToResponse(accountRepository.save(account));
+    }
+
+    @Override
     public void deleteAccount(UUID environmentId, UUID accountId, User user) {
         requireAdminAccess(environmentId, user.getId());
         

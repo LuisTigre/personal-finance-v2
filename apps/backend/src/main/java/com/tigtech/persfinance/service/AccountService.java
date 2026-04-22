@@ -10,5 +10,6 @@ public interface AccountService {
     AccountResponse createAccount(UUID environmentId, User user, CreateAccountRequest request);
     List<AccountResponse> getAccountsForEnvironment(UUID environmentId, User user);
     AccountResponse getAccountDetails(UUID environmentId, UUID accountId, User user);
+    AccountResponse updateAccount(UUID environmentId, UUID accountId, User user, UpdateAccountRequest request);
     void deleteAccount(UUID environmentId, UUID accountId, User user);
 }

@@ -30,6 +30,7 @@ export default function Header() {
   const location = useLocation();
   const { 
     onAddGoal, 
+    onAddAccount,
     onEditCategory, 
     onAddCategory, 
     onAddTransaction, 
@@ -174,7 +175,9 @@ export default function Header() {
               <SectionHeader 
                 title="Recurrings"
                 actions={
-                  <button className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
+                  <button
+                    onClick={onAddAccount}
+                    className="w-5 h-5 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
                     <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">add</span>
                   </button>
                 }
@@ -186,7 +189,10 @@ export default function Header() {
               <SectionHeader 
                 title="Accounts"
                 actions={
-                  <button className="w-5 h-5 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
+                  <button
+                    onClick={onAddAccount}
+                    className="w-5 h-5 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors"
+                  >
                     <span className="material-symbols-outlined text-[14px] text-[#8a94a6]">add</span>
                   </button>
                 }

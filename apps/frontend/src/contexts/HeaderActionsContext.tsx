@@ -8,6 +8,7 @@ interface SortConfig {
 
 interface HeaderValues {
   onAddGoal?: () => void;
+  onAddAccount?: () => void;
   onEditCategory?: () => void;
   onRebalance?: () => void;
   onAddTransaction?: () => void;
@@ -27,6 +28,7 @@ interface HeaderValues {
 
 interface HeaderSetters {
   setOnAddGoal: (fn: (() => void) | undefined) => void;
+  setOnAddAccount: (fn: (() => void) | undefined) => void;
   setOnEditCategory: (fn: (() => void) | undefined) => void;
   setOnRebalance: (fn: (() => void) | undefined) => void;
   setIsCategoryEditing: (v: boolean) => void;
@@ -49,6 +51,7 @@ const HeaderSettersContext = createContext<HeaderSetters | undefined>(undefined)
 
 export function HeaderActionsProvider({ children }: { children: React.ReactNode }) {
   const [onAddGoal, setOnAddGoalRaw] = useState<(() => void) | undefined>(undefined);
+  const [onAddAccount, setOnAddAccountRaw] = useState<(() => void) | undefined>(undefined);
   const [onEditCategory, setOnEditCategoryRaw] = useState<(() => void) | undefined>(undefined);
   const [onRebalance, setOnRebalanceRaw] = useState<(() => void) | undefined>(undefined);
   const [onAddTransaction, setOnAddTransactionRaw] = useState<(() => void) | undefined>(undefined);
@@ -68,6 +71,10 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
 
   const setOnAddGoal = useCallback((fn: (() => void) | undefined) => {
     setOnAddGoalRaw(() => fn);
+  }, []);
+
+  const setOnAddAccount = useCallback((fn: (() => void) | undefined) => {
+    setOnAddAccountRaw(() => fn);
   }, []);
 
   const setOnEditCategory = useCallback((fn: (() => void) | undefined) => {
@@ -108,6 +115,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
 
   const values = useMemo(() => ({
     onAddGoal,
+    onAddAccount,
     onEditCategory,
     onRebalance,
     onAddTransaction,
@@ -124,8 +132,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     isMoreMenuOpen,
     isCategoryEditing
   }), [
-    onAddGoal,
-    onEditCategory,
+    onAddGoal,    onAddAccount,    onEditCategory,
     onRebalance,
     onAddTransaction,
     onAddCategory,
@@ -144,6 +151,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
 
   const setters = useMemo(() => ({
     setOnAddGoal,
+    setOnAddAccount,
     setOnEditCategory,
     setOnRebalance,
     setIsCategoryEditing,
