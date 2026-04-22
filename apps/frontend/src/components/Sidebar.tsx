@@ -132,8 +132,22 @@ export default function Sidebar() {
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
 
   useEffect(() => {
-    const envId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
-    fetchAccounts(envId).then(setAccounts).catch(() => {});
+    const loadAccounts = () => {
+      const envId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
+      fetchAccounts(envId).then(setAccounts).catch(() => {});
+    };
+
+    loadAccounts();
+
+    const handleAccountsUpdated = () => {
+      loadAccounts();
+    };
+
+    window.addEventListener('accounts:updated', handleAccountsUpdated);
+
+    return () => {
+      window.removeEventListener('accounts:updated', handleAccountsUpdated);
+    };
   }, []);
 
   const creditCards  = accounts.filter(a => a.category === 'Credit cards');

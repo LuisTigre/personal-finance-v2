@@ -298,6 +298,7 @@ export default function Accounts() {
       });
       const updated = await fetchAccounts(environmentId);
       setAccounts(updated);
+      window.dispatchEvent(new Event('accounts:updated'));
       setIsEditOpen(false);
       setEditAccount(null);
     } catch (err) {
@@ -378,6 +379,7 @@ export default function Accounts() {
       // Reload accounts
       const updatedAccounts = await fetchAccounts(environmentId);
       setAccounts(updatedAccounts);
+      window.dispatchEvent(new Event('accounts:updated'));
 
       // Reset form and close
       setManualName('');
