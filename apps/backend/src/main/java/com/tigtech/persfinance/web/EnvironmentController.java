@@ -1,10 +1,13 @@
 package com.tigtech.persfinance.web;
 
 import com.tigtech.persfinance.domain.Environment;
+import com.tigtech.persfinance.domain.EnvironmentInvitation;
+import com.tigtech.persfinance.domain.EnvironmentInvitationStatus;
 import com.tigtech.persfinance.domain.EnvironmentMember;
 import com.tigtech.persfinance.domain.EnvironmentRole;
 import com.tigtech.persfinance.domain.EnvironmentType;
 import com.tigtech.persfinance.domain.User;
+import com.tigtech.persfinance.repository.EnvironmentInvitationRepository;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
 import com.tigtech.persfinance.service.EnvironmentDataService;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,6 +36,7 @@ public class EnvironmentController {
 
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
+    private final EnvironmentInvitationRepository environmentInvitationRepository;
     private final EnvironmentDataService environmentDataService;
     private final UserService userService;
 
@@ -124,6 +129,118 @@ public class EnvironmentController {
     private void requireAdmin(EnvironmentMember membership) {
         if (membership.getRole() != EnvironmentRole.ADMIN) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only ADMIN can modify or delete a workspace");
+        }
+    }
+
+    // ── Invitation endpoints ─────────────────────────────────────────────────
+
+    @PostMapping("/{environmentId}/invitations")
+    @Transactional
+    @Operation(summary = "Invite a user to this workspace by email")
+    public InvitationView inviteUser(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID environmentId,
+            @RequestBody InviteRequest request
+    ) {
+        if (request.email() == null || request.email().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "email is required");
+        }
+        String email = request.email().trim().toLowerCase();
+
+        User actor = userService.getOrCreateUser(jwt);
+        EnvironmentMember membership = requireMembership(environmentId, actor.getId());
+        requireAdmin(membership);
+
+        // Prevent re-inviting the actor themselves
+        if (email.equalsIgnoreCase(actor.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot invite yourself");
+        }
+
+        // Check whether this email already has a pending invite or is already a member
+        environmentInvitationRepository
+                .findByEnvironmentIdAndInvitedEmailIgnoreCase(environmentId, email)
+                .ifPresent(existing -> {
+                    if (existing.getStatus() == EnvironmentInvitationStatus.PENDING && existing.getExpiresAt().isAfter(Instant.now())) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "An active invitation already exists for this email");
+                    }
+                    // Revoke old invite so a fresh one can be created
+                    existing.setStatus(EnvironmentInvitationStatus.REVOKED);
+                    environmentInvitationRepository.save(existing);
+                });
+
+        EnvironmentInvitation invitation = EnvironmentInvitation.builder()
+                .environment(membership.getEnvironment())
+                .invitedBy(actor)
+                .invitedEmail(email)
+                .role(request.role() != null ? request.role() : EnvironmentRole.WRITE)
+                .build();
+        EnvironmentInvitation saved = environmentInvitationRepository.save(invitation);
+        return InvitationView.from(saved);
+    }
+
+    @GetMapping("/{environmentId}/invitations")
+    @Operation(summary = "List invitations for a workspace")
+    public List<InvitationView> listInvitations(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID environmentId
+    ) {
+        User user = userService.getOrCreateUser(jwt);
+        requireMembership(environmentId, user.getId());
+        return environmentInvitationRepository
+                .findAllByEnvironmentIdOrderByCreatedAtDesc(environmentId)
+                .stream()
+                .map(InvitationView::from)
+                .toList();
+    }
+
+    @DeleteMapping("/{environmentId}/invitations/{invitationId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    @Operation(summary = "Revoke a pending invitation")
+    public void revokeInvitation(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID environmentId,
+            @PathVariable UUID invitationId
+    ) {
+        User user = userService.getOrCreateUser(jwt);
+        EnvironmentMember membership = requireMembership(environmentId, user.getId());
+        requireAdmin(membership);
+
+        EnvironmentInvitation invitation = environmentInvitationRepository.findById(invitationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invitation not found"));
+
+        if (!invitation.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Invitation not found");
+        }
+
+        invitation.setStatus(EnvironmentInvitationStatus.REVOKED);
+        environmentInvitationRepository.save(invitation);
+    }
+
+    public record InviteRequest(String email, EnvironmentRole role) {}
+
+    public record InvitationView(
+            UUID id,
+            String invitedEmail,
+            String invitedByName,
+            EnvironmentInvitationStatus status,
+            EnvironmentRole role,
+            Instant createdAt,
+            Instant expiresAt
+    ) {
+        static InvitationView from(EnvironmentInvitation inv) {
+            String inviterName = inv.getInvitedBy().getDisplayName() != null
+                    ? inv.getInvitedBy().getDisplayName()
+                    : inv.getInvitedBy().getEmail();
+            return new InvitationView(
+                    inv.getId(),
+                    inv.getInvitedEmail(),
+                    inviterName,
+                    inv.getStatus(),
+                    inv.getRole(),
+                    inv.getCreatedAt(),
+                    inv.getExpiresAt()
+            );
         }
     }
 

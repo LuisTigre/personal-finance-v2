@@ -1,8 +1,18 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTags } from '../contexts/TagsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import type { Tag } from '../data/tags';
+import {
+  inviteToWorkspace,
+  listWorkspaceInvitations,
+  revokeWorkspaceInvitation,
+  getMyInvitations,
+  acceptInvitation,
+  declineInvitation,
+  type WorkspaceInvitation,
+  type PendingInvitation,
+} from '../api/invitationService';
 
 export default function Settings() {
   const { tags, updateTag, deleteTag } = useTags();
@@ -18,28 +28,23 @@ export default function Settings() {
 
   return (
     <div className="flex w-full h-full bg-[#010810] font-manrope overflow-hidden">
-      {/* ── Settings Sidebar ── */}
       <div className="w-64 border-r border-white/[0.05] flex flex-col pt-8">
         <nav className="flex-1 space-y-1 px-3">
-          <SidebarItem label="Account" icon="person" active={activeTab === 'Account'} onClick={() => setActiveTab('Account')} />
-          <SidebarItem label="Workspaces" icon="workspaces" active={activeTab === 'Workspaces'} onClick={() => setActiveTab('Workspaces')} />
-          <SidebarItem label="Features" icon="extension" active={activeTab === 'Features'} onClick={() => setActiveTab('Features')} />
-          <SidebarItem label="Data" icon="database" active={activeTab === 'Data'} onClick={() => setActiveTab('Data')} />
+          <SidebarItem label="Account"      icon="person"          active={activeTab === 'Account'}      onClick={() => setActiveTab('Account')} />
+          <SidebarItem label="Workspaces"   icon="workspaces"      active={activeTab === 'Workspaces'}   onClick={() => setActiveTab('Workspaces')} />
+          <SidebarItem label="Features"     icon="extension"       active={activeTab === 'Features'}     onClick={() => setActiveTab('Features')} />
+          <SidebarItem label="Data"         icon="database"        active={activeTab === 'Data'}         onClick={() => setActiveTab('Data')} />
           <SidebarItem label="Subscription" icon="card_membership" active={activeTab === 'Subscription'} onClick={() => setActiveTab('Subscription')} />
         </nav>
       </div>
-
-      {/* ── Main Content Area ── */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Sub-navigation (if Features) */}
         {activeTab === 'Features' && (
           <div className="h-14 border-b border-white/[0.05] flex items-center px-8 gap-8">
-            <SubNavButton label="Tags" active={activeSubTab === 'Tags'} onClick={() => setActiveSubTab('Tags')} />
-            <SubNavButton label="Goals" active={activeSubTab === 'Goals'} onClick={() => setActiveSubTab('Goals')} />
+            <SubNavButton label="Tags"      active={activeSubTab === 'Tags'}      onClick={() => setActiveSubTab('Tags')} />
+            <SubNavButton label="Goals"     active={activeSubTab === 'Goals'}     onClick={() => setActiveSubTab('Goals')} />
             <SubNavButton label="Recurring" active={activeSubTab === 'Recurring'} onClick={() => setActiveSubTab('Recurring')} />
           </div>
         )}
-
         <div className="flex-1 overflow-y-auto p-8 no-scrollbar">
           {activeTab === 'Workspaces' && (
             <WorkspacesPanel
@@ -60,13 +65,11 @@ export default function Settings() {
                   Updates here apply globally to all existing associations.
                 </p>
               </div>
-
               <div className="grid gap-4">
                 {tags.map(tag => (
                   <TagEntry key={tag.id} tag={tag} onUpdate={(u) => updateTag(tag.id, u)} onDelete={() => deleteTag(tag.id)} />
                 ))}
               </div>
-
               <button className="mt-8 flex items-center gap-2 px-4 h-10 rounded-xl bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[13px] font-bold text-[#5b96f1] hover:bg-[#5b96f1]/20 transition-all">
                 <span className="material-symbols-outlined text-[18px]">add</span>
                 Create New Tag
@@ -105,7 +108,6 @@ function SubNavButton({ label, active, onClick }: { label: string; active: boole
 function TagEntry({ tag, onUpdate, onDelete }: { tag: Tag; onUpdate: (u: Partial<Tag>) => void; onDelete: () => void }) {
   const [isEditing, setIsEditing] = useState(false);
   const [tempLabel, setTempLabel] = useState(tag.label);
-
   return (
     <div className="group flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all">
       <div className="flex items-center gap-4">
@@ -123,7 +125,6 @@ function TagEntry({ tag, onUpdate, onDelete }: { tag: Tag; onUpdate: (u: Partial
           <span className="text-[15px] font-extrabold text-white tracking-tight">{tag.label}</span>
         )}
       </div>
-      
       <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
         <button onClick={() => setIsEditing(true)} className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all">
           <span className="material-symbols-outlined text-[18px]">edit</span>
@@ -136,11 +137,14 @@ function TagEntry({ tag, onUpdate, onDelete }: { tag: Tag; onUpdate: (u: Partial
   );
 }
 
-const TYPE_META: Record<string, { icon: string; color: string; label: string }> = {
-  PERSONAL:     { icon: 'person',          color: 'from-[#8b5cf6] to-[#6366f1]', label: 'Personal' },
-  PROFESSIONAL: { icon: 'business_center', color: 'from-[#3b82f6] to-[#2563eb]', label: 'Professional' },
-  SHARED:       { icon: 'group',           color: 'from-[#10b981] to-[#059669]', label: 'Shared' },
+const TYPE_META: Record<string, { icon: string; color: string; label: string; description: string; locked?: boolean }> = {
+  PERSONAL:     { icon: 'person',          color: 'from-[#8b5cf6] to-[#6366f1]', label: 'Personal',     description: 'My personal expenses, budgets, and accounts' },
+  PROFESSIONAL: { icon: 'business_center', color: 'from-[#3b82f6] to-[#2563eb]', label: 'Professional', description: 'Business workflow (coming later)', locked: true },
+  SHARED:       { icon: 'group',           color: 'from-[#10b981] to-[#059669]', label: 'Shared',       description: 'Separate goals, cards, and collaborative spending' },
 };
+
+const ACTIVE_WORKSPACE_TYPES = ['PERSONAL', 'SHARED'] as const;
+const LOCKED_WORKSPACE_TYPES  = ['PROFESSIONAL'] as const;
 
 interface UserEnvironment { id: string; name: string; type: string; role: string; }
 
@@ -159,19 +163,29 @@ function WorkspacesPanel({
   onUpdate: (id: string, name: string, type: string) => Promise<UserEnvironment>;
   onDelete: (id: string) => Promise<void>;
 }) {
-  const [showForm, setShowForm] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newType, setNewType] = useState('PERSONAL');
-  const [creating, setCreating] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [showForm,    setShowForm]    = useState(false);
+  const [newName,     setNewName]     = useState('');
+  const [newType,     setNewType]     = useState('PERSONAL');
+  const [creating,    setCreating]    = useState(false);
+  const [editingId,   setEditingId]   = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [editingType, setEditingType] = useState('PERSONAL');
-  const [savingId, setSavingId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [savingId,    setSavingId]    = useState<string | null>(null);
+  const [deletingId,  setDeletingId]  = useState<string | null>(null);
+  const [invitingId,  setInvitingId]  = useState<string | null>(null);
+  const [error,       setError]       = useState<string | null>(null);
+  const [myInvites,   setMyInvites]   = useState<PendingInvitation[]>([]);
+
+  useEffect(() => {
+    getMyInvitations().then(setMyInvites).catch(() => {});
+  }, []);
 
   const handleCreate = async () => {
     if (!newName.trim()) return;
+    if (TYPE_META[newType]?.locked) {
+      setError('Professional workspace is visible but locked for now.');
+      return;
+    }
     setCreating(true);
     setError(null);
     try {
@@ -187,25 +201,22 @@ function WorkspacesPanel({
   };
 
   const startEdit = (env: UserEnvironment) => {
-    if (env.type === 'PERSONAL') {
-      setError('Default personal workspace cannot be modified.');
-      return;
-    }
-
+    if (env.type === 'PERSONAL') { setError('Default personal workspace cannot be modified.'); return; }
+    if (env.type === 'PROFESSIONAL') { setError('Professional workspace is locked and cannot be changed yet.'); return; }
     setEditingId(env.id);
     setEditingName(env.name);
     setEditingType(env.type);
     setError(null);
   };
 
-  const cancelEdit = () => {
-    setEditingId(null);
-    setEditingName('');
-    setEditingType('PERSONAL');
-  };
+  const cancelEdit = () => { setEditingId(null); setEditingName(''); setEditingType('PERSONAL'); };
 
   const saveEdit = async () => {
     if (!editingId || !editingName.trim()) return;
+    if (TYPE_META[editingType]?.locked) {
+      setError('Professional workspace is visible but locked for now.');
+      return;
+    }
     setSavingId(editingId);
     setError(null);
     try {
@@ -219,21 +230,12 @@ function WorkspacesPanel({
   };
 
   const removeWorkspace = async (env: UserEnvironment) => {
-    if (env.type === 'PERSONAL') {
-      setError('Default personal workspace cannot be deleted.');
-      return;
-    }
-
-    if (environments.length <= 1) {
-      setError('You must keep at least one workspace.');
-      return;
-    }
-
+    if (env.type === 'PERSONAL') { setError('Default personal workspace cannot be deleted.'); return; }
+    if (environments.length <= 1) { setError('You must keep at least one workspace.'); return; }
     const approved = window.confirm(
-      `Delete workspace "${env.name}"?\n\nThis will permanently remove all workspace data (accounts, transactions, categories, budgets) and cannot be undone.`
+      `Delete workspace "${env.name}"?\n\nThis will permanently remove all workspace data and cannot be undone.`
     );
     if (!approved) return;
-
     setDeletingId(env.id);
     setError(null);
     try {
@@ -251,104 +253,137 @@ function WorkspacesPanel({
       <div className="mb-8">
         <h2 className="text-[24px] font-extrabold text-white tracking-tight mb-2">Workspaces</h2>
         <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed">
-          Workspaces let you separate finances by context — personal, work, or shared. Each workspace has its own accounts, transactions, and budgets.
+          Use Personal for your own finances and Shared for separate goals, cards, and workflows you want isolated.
+          Professional stays visible as a locked option for future business features.
         </p>
       </div>
 
+      {myInvites.length > 0 && (
+        <div className="mb-6 p-4 rounded-2xl bg-[#5b96f1]/5 border border-[#5b96f1]/20">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="material-symbols-outlined text-[18px] text-[#5b96f1]">mail</span>
+            <span className="text-[13px] font-extrabold text-white">
+              Workspace Invitations
+              <span className="ml-2 px-1.5 py-0.5 rounded-full bg-[#5b96f1] text-[10px] font-bold text-white">{myInvites.length}</span>
+            </span>
+          </div>
+          <div className="space-y-2">
+            {myInvites.map(inv => (
+              <MyInviteRow
+                key={inv.token}
+                invite={inv}
+                onAccepted={() => setMyInvites(prev => prev.filter(i => i.token !== inv.token))}
+                onDeclined={() => setMyInvites(prev => prev.filter(i => i.token !== inv.token))}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="grid gap-3 mb-8">
         {environments.map(env => {
-          const meta = TYPE_META[env.type] ?? { icon: 'folder', color: 'from-[#64748b] to-[#475569]', label: env.type };
-          const isActive = env.id === currentEnvironmentId;
-          const isEditing = editingId === env.id;
-          const canManage = env.role === 'ADMIN';
-          const cannotDeleteLast = environments.length <= 1;
-          const cannotDeletePersonal = env.type === 'PERSONAL';
-          const cannotDelete = cannotDeleteLast || cannotDeletePersonal;
-          const cannotEditPersonal = env.type === 'PERSONAL';
+          const meta           = TYPE_META[env.type] ?? { icon: 'folder', color: 'from-[#64748b] to-[#475569]', label: env.type };
+          const isActive       = env.id === currentEnvironmentId;
+          const isEditing      = editingId === env.id;
+          const canManage      = env.role === 'ADMIN';
+          const isProfessional = env.type === 'PROFESSIONAL';
+          const isPersonal     = env.type === 'PERSONAL';
+          const cannotDelete   = environments.length <= 1 || isPersonal || isProfessional;
+          const cannotEdit     = isPersonal || isProfessional;
+          const cannotSwitch   = isProfessional;
+
           return (
-            <div
-              key={env.id}
-              className={`flex items-center gap-4 p-4 rounded-2xl border transition-all ${isActive ? 'bg-white/[0.04] border-white/10' : 'bg-white/[0.02] border-white/5'}`}
-            >
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br ${meta.color} text-black shadow-lg flex-shrink-0`}>
-                <span className="material-symbols-outlined text-[20px]">{meta.icon}</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                {isEditing ? (
-                  <div className="space-y-2">
-                    <input
-                      value={editingName}
-                      onChange={(e) => setEditingName(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg bg-white/5 border border-white/10 text-white text-[13px] font-semibold placeholder-white/20 outline-none focus:border-[#5b96f1]/50 transition-colors"
-                    />
-                    <div className="flex gap-2">
-                      {Object.entries(TYPE_META).map(([type, itemMeta]) => (
-                        <button
-                          key={type}
-                          onClick={() => setEditingType(type)}
-                          className={`px-2.5 h-7 rounded-lg border text-[11px] font-bold transition-all ${editingType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/50 hover:text-white/70 hover:border-white/10'}`}
-                        >
-                          {itemMeta.label}
-                        </button>
-                      ))}
+            <div key={env.id} className="flex flex-col">
+              <div className={`flex items-center gap-4 p-4 rounded-2xl border transition-all ${isActive ? 'bg-white/[0.04] border-white/10' : 'bg-white/[0.02] border-white/5'}`}>
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br ${meta.color} text-black shadow-lg flex-shrink-0`}>
+                  <span className="material-symbols-outlined text-[20px]">{meta.icon}</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  {isEditing ? (
+                    <div className="space-y-2">
+                      <input
+                        value={editingName}
+                        onChange={(e) => setEditingName(e.target.value)}
+                        className="w-full h-9 px-3 rounded-lg bg-white/5 border border-white/10 text-white text-[13px] font-semibold placeholder-white/20 outline-none focus:border-[#5b96f1]/50 transition-colors"
+                      />
+                      <div className="flex items-center gap-2">
+                        {ACTIVE_WORKSPACE_TYPES.map((type) => (
+                          <button
+                            key={type}
+                            onClick={() => setEditingType(type)}
+                            className={`px-2.5 h-7 rounded-lg border text-[11px] font-bold transition-all ${editingType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/50 hover:text-white/70 hover:border-white/10'}`}
+                          >
+                            {TYPE_META[type].label}
+                          </button>
+                        ))}
+                        <div className="flex-1" />
+                        {LOCKED_WORKSPACE_TYPES.map((type) => (
+                          <button key={type} disabled className="px-2.5 h-7 rounded-lg border text-[11px] font-bold bg-white/[0.02] border-white/5 text-white/50 opacity-40 cursor-not-allowed">
+                            {TYPE_META[type].label} (Locked)
+                          </button>
+                        ))}
+                      </div>
                     </div>
+                  ) : (
+                    <>
+                      <div className="text-[15px] font-extrabold text-white tracking-tight">{env.name}</div>
+                      <div className="text-[11px] text-[#4e617d] font-medium mt-0.5">{meta.label} · {env.role}</div>
+                    </>
+                  )}
+                </div>
+                {isActive ? (
+                  <div className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[12px] font-bold text-[#5b96f1]">
+                    <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                    Active
                   </div>
                 ) : (
+                  <button
+                    onClick={() => onSwitch(env.id)}
+                    disabled={cannotSwitch}
+                    className="flex items-center gap-2 px-3 h-8 rounded-lg bg-white/5 border border-white/10 text-[12px] font-bold text-white/60 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                  >
+                    {cannotSwitch ? 'Locked' : 'Switch'}
+                  </button>
+                )}
+                {canManage && !isEditing && (
+                  <button
+                    onClick={() => startEdit(env)}
+                    disabled={cannotEdit}
+                    className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 text-[14px] font-bold text-white/80 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center"
+                  >
+                    {cannotEdit ? '🔒' : '✏️'}
+                  </button>
+                )}
+                {canManage && isEditing && (
                   <>
-                    <div className="text-[15px] font-extrabold text-white tracking-tight">{env.name}</div>
-                    <div className="text-[11px] text-[#4e617d] font-medium mt-0.5">{meta.label} · {env.role}</div>
+                    <button onClick={saveEdit} disabled={!editingName.trim() || savingId === env.id} className="px-3 h-8 rounded-lg bg-[#5b96f1] text-[12px] font-bold text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all">
+                      {savingId === env.id ? 'Saving...' : 'Save'}
+                    </button>
+                    <button onClick={cancelEdit} className="px-3 h-8 rounded-lg bg-white/5 border border-white/10 text-[12px] font-bold text-white/60 hover:text-white transition-all">
+                      Cancel
+                    </button>
                   </>
                 )}
+                {canManage && !isProfessional && (
+                  <button
+                    onClick={() => setInvitingId(invitingId === env.id ? null : env.id)}
+                    className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all ${invitingId === env.id ? 'bg-[#5b96f1]/20 border-[#5b96f1]/40 text-[#5b96f1]' : 'bg-white/5 border-white/10 text-white/60 hover:text-white hover:bg-white/10'}`}
+                  >
+                    <span className="material-symbols-outlined text-[17px]">person_add</span>
+                  </button>
+                )}
+                {canManage && (
+                  <button
+                    onClick={() => removeWorkspace(env)}
+                    disabled={deletingId === env.id || cannotDelete}
+                    className="w-8 h-8 rounded-lg bg-[#ef4444]/10 border border-[#ef4444]/20 text-[14px] font-bold hover:bg-[#ef4444]/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center"
+                  >
+                    {cannotDelete ? '🔒' : deletingId === env.id ? '⏳' : '🗑️'}
+                  </button>
+                )}
               </div>
-              {isActive ? (
-                <div className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[12px] font-bold text-[#5b96f1]">
-                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                  Active
-                </div>
-              ) : (
-                <button
-                  onClick={() => onSwitch(env.id)}
-                  className="flex items-center gap-2 px-3 h-8 rounded-lg bg-white/5 border border-white/10 text-[12px] font-bold text-white/60 hover:text-white hover:bg-white/10 transition-all"
-                >
-                  Switch
-                </button>
-              )}
-              {canManage && !isEditing && (
-                <button
-                  onClick={() => startEdit(env)}
-                  disabled={cannotEditPersonal}
-                  title={cannotEditPersonal ? 'Personal workspace cannot be edited' : 'Edit workspace'}
-                  className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 text-[14px] font-bold text-white/80 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                >
-                  {cannotEditPersonal ? '🔒' : '✏️'}
-                </button>
-              )}
-              {canManage && isEditing && (
-                <>
-                  <button
-                    onClick={saveEdit}
-                    disabled={!editingName.trim() || savingId === env.id}
-                    className="px-3 h-8 rounded-lg bg-[#5b96f1] text-[12px] font-bold text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all"
-                  >
-                    {savingId === env.id ? 'Saving…' : 'Save'}
-                  </button>
-                  <button
-                    onClick={cancelEdit}
-                    className="px-3 h-8 rounded-lg bg-white/5 border border-white/10 text-[12px] font-bold text-white/60 hover:text-white transition-all"
-                  >
-                    Cancel
-                  </button>
-                </>
-              )}
-              {canManage && (
-                <button
-                  onClick={() => removeWorkspace(env)}
-                  disabled={deletingId === env.id || cannotDelete}
-                  title={cannotDeletePersonal ? 'Personal workspace cannot be deleted' : cannotDeleteLast ? 'At least one workspace must remain' : undefined}
-                  className="w-8 h-8 rounded-lg bg-[#ef4444]/10 border border-[#ef4444]/20 text-[14px] font-bold hover:bg-[#ef4444]/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                >
-                  {cannotDelete ? '🔒' : deletingId === env.id ? '⏳' : '🗑️'}
-                </button>
+              {invitingId === env.id && (
+                <InvitePanel environmentId={env.id} onClose={() => setInvitingId(null)} />
               )}
             </div>
           );
@@ -356,7 +391,7 @@ function WorkspacesPanel({
       </div>
 
       <p className="text-[12px] text-[#ef4444]/80 mb-8">
-        Warning: deleting a workspace permanently removes all its data. Personal and last remaining workspaces cannot be deleted.
+        Warning: deleting a workspace permanently removes all its data. Personal, Professional (locked), and last remaining workspaces cannot be deleted.
       </p>
 
       {showForm ? (
@@ -376,46 +411,245 @@ function WorkspacesPanel({
             </div>
             <div>
               <label className="block text-[11px] font-extrabold text-[#486e9e] uppercase tracking-widest mb-2">Type</label>
-              <div className="flex gap-3">
+              <div className="flex items-center gap-3">
+                {ACTIVE_WORKSPACE_TYPES.map((type) => {
+                  const meta = TYPE_META[type];
+                  return (
+                    <button
+                      key={type}
+                      onClick={() => setNewType(type)}
+                      className={`flex items-center gap-2 px-3 h-11 rounded-xl border transition-all text-[13px] font-bold ${newType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/40 hover:text-white/70 hover:border-white/10'}`}
+                    >
+                      <span className="material-symbols-outlined text-[18px]">{meta.icon}</span>
+                      <span className="truncate">{meta.label}</span>
+                    </button>
+                  );
+                })}
+                <div className="flex-1" />
+                {LOCKED_WORKSPACE_TYPES.map((type) => {
+                  const meta = TYPE_META[type];
+                  return (
+                    <button key={type} disabled className="flex items-center gap-2 px-3 h-11 rounded-xl border text-[13px] font-bold bg-white/[0.02] border-white/5 text-white/40 opacity-40 cursor-not-allowed">
+                      <span className="material-symbols-outlined text-[18px]">{meta.icon}</span>
+                      <span className="truncate">{meta.label}</span>
+                      <span className="material-symbols-outlined text-[14px] ml-auto">lock</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-2 space-y-1">
                 {Object.entries(TYPE_META).map(([type, meta]) => (
-                  <button
-                    key={type}
-                    onClick={() => setNewType(type)}
-                    className={`flex-1 flex items-center gap-2 px-3 h-11 rounded-xl border transition-all text-[13px] font-bold ${newType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/40 hover:text-white/70 hover:border-white/10'}`}
-                  >
-                    <span className="material-symbols-outlined text-[18px]">{meta.icon}</span>
-                    {meta.label}
-                  </button>
+                  <p key={`help-${type}`} className={`text-[11px] ${newType === type ? 'text-[#8fb7ff]' : 'text-[#4e617d]'}`}>
+                    <span className="font-semibold">{meta.label}:</span> {meta.description}
+                  </p>
                 ))}
               </div>
             </div>
             {error && <p className="text-[13px] text-[#ef4444]">{error}</p>}
             <div className="flex gap-3 pt-1">
-              <button
-                onClick={handleCreate}
-                disabled={!newName.trim() || creating}
-                className="flex-1 h-11 rounded-xl bg-[#5b96f1] text-[13px] font-extrabold text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all"
-              >
-                {creating ? 'Creating…' : 'Create Workspace'}
+              <button onClick={handleCreate} disabled={!newName.trim() || creating} className="flex-1 h-11 rounded-xl bg-[#5b96f1] text-[13px] font-extrabold text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all">
+                {creating ? 'Creating...' : 'Create Workspace'}
               </button>
-              <button
-                onClick={() => { setShowForm(false); setNewName(''); setError(null); }}
-                className="h-11 px-5 rounded-xl bg-white/5 border border-white/10 text-[13px] font-bold text-white/60 hover:text-white transition-all"
-              >
+              <button onClick={() => { setShowForm(false); setNewName(''); setError(null); }} className="h-11 px-5 rounded-xl bg-white/5 border border-white/10 text-[13px] font-bold text-white/60 hover:text-white transition-all">
                 Cancel
               </button>
             </div>
           </div>
         </div>
       ) : (
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-4 h-10 rounded-xl bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[13px] font-bold text-[#5b96f1] hover:bg-[#5b96f1]/20 transition-all"
-        >
+        <button onClick={() => setShowForm(true)} className="flex items-center gap-2 px-4 h-10 rounded-xl bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[13px] font-bold text-[#5b96f1] hover:bg-[#5b96f1]/20 transition-all">
           <span className="material-symbols-outlined text-[18px]">add</span>
           Add Workspace
         </button>
       )}
+    </div>
+  );
+}
+
+function InvitePanel({ environmentId, onClose }: { environmentId: string; onClose: () => void }) {
+  const [email,       setEmail]       = useState('');
+  const [role,        setRole]        = useState<'WRITE' | 'READ'>('WRITE');
+  const [sending,     setSending]     = useState(false);
+  const [invitations, setInvitations] = useState<WorkspaceInvitation[]>([]);
+  const [loading,     setLoading]     = useState(true);
+  const [error,       setError]       = useState<string | null>(null);
+  const [success,     setSuccess]     = useState<string | null>(null);
+
+  useEffect(() => {
+    setLoading(true);
+    listWorkspaceInvitations(environmentId)
+      .then(setInvitations)
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [environmentId]);
+
+  const handleInvite = async () => {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    setSending(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const created = await inviteToWorkspace(environmentId, trimmed, role);
+      setInvitations(prev => [created, ...prev.filter(i => i.id !== created.id)]);
+      setEmail('');
+      setSuccess(`Invitation sent to ${trimmed}`);
+    } catch (e: any) {
+      const raw = e?.response?.data?.message ?? e?.response?.data;
+      setError(typeof raw === 'string' ? raw : 'Failed to send invitation.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleRevoke = async (inv: WorkspaceInvitation) => {
+    try {
+      await revokeWorkspaceInvitation(environmentId, inv.id);
+      setInvitations(prev => prev.map(i => i.id === inv.id ? { ...i, status: 'REVOKED' as const } : i));
+    } catch {
+      setError('Failed to revoke invitation.');
+    }
+  };
+
+  const STATUS_COLOR: Record<string, string> = {
+    PENDING:  'text-[#f59e0b]',
+    ACCEPTED: 'text-[#10b981]',
+    DECLINED: 'text-[#ef4444]',
+    REVOKED:  'text-[#486e9e]',
+  };
+
+  const pending = invitations.filter(i => i.status === 'PENDING');
+  const past    = invitations.filter(i => i.status !== 'PENDING');
+
+  return (
+    <div className="p-5 rounded-b-2xl bg-white/[0.02] border border-t-0 border-white/[0.07] animate-in fade-in duration-200">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-[17px] text-[#5b96f1]">person_add</span>
+          <span className="text-[13px] font-extrabold text-white">Invite Members</span>
+        </div>
+        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-[#486e9e] hover:text-white hover:bg-white/5 transition-all">
+          <span className="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div className="flex gap-2 mb-3">
+        <input
+          type="email"
+          value={email}
+          onChange={e => { setEmail(e.target.value); setError(null); setSuccess(null); }}
+          onKeyDown={e => { if (e.key === 'Enter') handleInvite(); }}
+          placeholder="colleague@email.com"
+          className="flex-1 h-9 px-3 rounded-xl bg-white/5 border border-white/10 text-white text-[13px] font-medium placeholder-white/20 outline-none focus:border-[#5b96f1]/50 transition-colors"
+        />
+        <select value={role} onChange={e => setRole(e.target.value as 'WRITE' | 'READ')} className="h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-white text-[12px] font-bold outline-none cursor-pointer">
+          <option value="WRITE" className="bg-[#0d1929]">Can Edit</option>
+          <option value="READ"  className="bg-[#0d1929]">Read Only</option>
+        </select>
+        <button onClick={handleInvite} disabled={sending || !email.trim()} className="h-9 px-4 rounded-xl bg-[#5b96f1] text-[12px] font-extrabold text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all whitespace-nowrap">
+          {sending ? 'Sending...' : 'Send Invite'}
+        </button>
+      </div>
+      {error   && <p className="text-[12px] text-[#ef4444] mb-2">{error}</p>}
+      {success && <p className="text-[12px] text-[#10b981] mb-2">{success}</p>}
+      {loading && <p className="text-[12px] text-[#486e9e] text-center py-2">Loading...</p>}
+      {!loading && pending.length > 0 && (
+        <div className="mt-3 space-y-1.5">
+          <p className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-widest mb-1">Pending ({pending.length})</p>
+          {pending.map(inv => (
+            <div key={inv.id} className="flex items-center gap-3 px-3 h-9 rounded-xl bg-white/[0.02] border border-white/5">
+              <span className="material-symbols-outlined text-[15px] text-[#f59e0b]">schedule</span>
+              <span className="flex-1 text-[13px] font-semibold text-white truncate">{inv.invitedEmail}</span>
+              <span className="text-[11px] text-[#486e9e]">{inv.role === 'WRITE' ? 'Can Edit' : 'Read Only'}</span>
+              <button onClick={() => handleRevoke(inv)} className="w-6 h-6 rounded-lg flex items-center justify-center text-[#486e9e] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-all">
+                <span className="material-symbols-outlined text-[14px]">close</span>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {!loading && past.length > 0 && (
+        <div className="mt-3 space-y-1.5">
+          <p className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-widest mb-1">History</p>
+          {past.map(inv => (
+            <div key={inv.id} className="flex items-center gap-3 px-3 h-9 rounded-xl bg-white/[0.02] border border-white/5 opacity-60">
+              <span className="material-symbols-outlined text-[15px] text-[#486e9e]">history</span>
+              <span className="flex-1 text-[12px] font-semibold text-white/70 truncate">{inv.invitedEmail}</span>
+              <span className={`text-[11px] font-bold capitalize ${STATUS_COLOR[inv.status] ?? 'text-[#486e9e]'}`}>{inv.status.toLowerCase()}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MyInviteRow({
+  invite,
+  onAccepted,
+  onDeclined,
+}: {
+  invite: PendingInvitation;
+  onAccepted: () => void;
+  onDeclined: () => void;
+}) {
+  const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
+  const [err,  setErr]  = useState<string | null>(null);
+
+  const handle = async (action: 'accept' | 'decline') => {
+    setBusy(action);
+    setErr(null);
+    try {
+      if (action === 'accept') {
+        await acceptInvitation(invite.token);
+        onAccepted();
+      } else {
+        await declineInvitation(invite.token);
+        onDeclined();
+      }
+    } catch (e: any) {
+      const raw = e?.response?.data?.message ?? e?.response?.data;
+      setErr(typeof raw === 'string' ? raw : `Failed to ${action} invitation.`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const typeColor: Record<string, string> = {
+    PERSONAL: 'text-[#a78bfa]',
+    SHARED:   'text-[#34d399]',
+  };
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-3 px-3 h-11 rounded-xl bg-white/[0.03] border border-white/[0.07]">
+        <span className="material-symbols-outlined text-[16px] text-[#5b96f1]">workspaces</span>
+        <div className="flex-1 min-w-0">
+          <span className="text-[13px] font-bold text-white truncate">{invite.workspaceName}</span>
+          <span className={`ml-2 text-[11px] font-semibold ${typeColor[invite.workspaceType] ?? 'text-[#486e9e]'}`}>
+            {invite.workspaceType.charAt(0) + invite.workspaceType.slice(1).toLowerCase()}
+          </span>
+        </div>
+        <span className="text-[11px] text-[#486e9e] hidden sm:block">from {invite.invitedByName}</span>
+        <span className="text-[11px] text-[#486e9e]">{invite.role === 'WRITE' ? 'Can Edit' : 'Read Only'}</span>
+        <button
+          onClick={() => handle('accept')}
+          disabled={busy !== null}
+          className="h-7 px-3 rounded-lg bg-[#10b981]/15 border border-[#10b981]/30 text-[11px] font-bold text-[#10b981] hover:bg-[#10b981]/25 disabled:opacity-40 transition-all"
+        >
+          {busy === 'accept' ? '...' : 'Accept'}
+        </button>
+        <button
+          onClick={() => handle('decline')}
+          disabled={busy !== null}
+          className="h-7 px-3 rounded-lg bg-white/5 border border-white/10 text-[11px] font-bold text-white/50 hover:text-white hover:bg-white/10 disabled:opacity-40 transition-all"
+        >
+          {busy === 'decline' ? '...' : 'Decline'}
+        </button>
+      </div>
+      {err && <p className="text-[11px] text-[#ef4444] px-3">{err}</p>}
     </div>
   );
 }
