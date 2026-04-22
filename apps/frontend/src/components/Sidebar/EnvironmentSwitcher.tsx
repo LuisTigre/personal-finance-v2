@@ -62,11 +62,14 @@ export default function EnvironmentSwitcher() {
             {environments.map((env) => {
               const isActive = currentEnvironment?.id === env.id;
               const icon = TYPE_META[env.type]?.icon ?? 'folder';
+              const isProfessionalLocked = env.type === 'PROFESSIONAL';
               return (
                 <button
                   key={env.id}
-                  onClick={() => { setCurrentEnvironmentId(env.id); setIsOpen(false); }}
-                  className={`w-full flex items-center gap-3 p-1.5 rounded-lg transition-all text-left group ${isActive ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]'}`}
+                  onClick={() => { if (!isProfessionalLocked) { setCurrentEnvironmentId(env.id); setIsOpen(false); } }}
+                  disabled={isProfessionalLocked}
+                  title={isProfessionalLocked ? 'Professional workspace is locked for now' : undefined}
+                  className={`w-full flex items-center gap-3 p-1.5 rounded-lg transition-all text-left group ${isActive ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]'} ${isProfessionalLocked ? 'opacity-45 cursor-not-allowed hover:bg-transparent' : ''}`}
                 >
                   <div className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${isActive ? 'bg-[#1e293b] text-white' : 'bg-white/5 text-[#4e617d] group-hover:text-white'}`}>
                     <span className="material-symbols-outlined text-[16px]">{icon}</span>
@@ -75,7 +78,11 @@ export default function EnvironmentSwitcher() {
                     <div className={`text-[12px] font-semibold transition-colors ${isActive ? 'text-white' : 'text-white/60 group-hover:text-white'}`}>{env.name}</div>
                     <div className="text-[9px] text-[#4e617d] truncate">{env.type.toLowerCase()}</div>
                   </div>
-                  {isActive && <span className="material-symbols-outlined text-[14px] text-[#5b96f1]">check_circle</span>}
+                  {isProfessionalLocked ? (
+                    <span className="material-symbols-outlined text-[14px] text-[#4e617d]">lock</span>
+                  ) : (
+                    isActive && <span className="material-symbols-outlined text-[14px] text-[#5b96f1]">check_circle</span>
+                  )}
                 </button>
               );
             })}

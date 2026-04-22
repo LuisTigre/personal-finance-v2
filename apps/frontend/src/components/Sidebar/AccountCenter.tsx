@@ -92,11 +92,14 @@ export default function AccountCenter() {
             {environments.map((env) => {
               const isActive = currentEnvironment?.id === env.id;
               const meta = TYPE_META[env.type] ?? DEFAULT_META;
+              const isProfessionalLocked = env.type === 'PROFESSIONAL';
               return (
                 <button
                   key={env.id}
-                  onClick={() => { setCurrentEnvironmentId(env.id); setIsOpen(false); }}
-                  className={`w-full flex items-center gap-3 p-2 rounded-xl transition-all text-left group ${isActive ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]'}`}
+                  onClick={() => { if (!isProfessionalLocked) { setCurrentEnvironmentId(env.id); setIsOpen(false); } }}
+                  disabled={isProfessionalLocked}
+                  title={isProfessionalLocked ? 'Professional workspace is locked for now' : undefined}
+                  className={`w-full flex items-center gap-3 p-2 rounded-xl transition-all text-left group ${isActive ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]'} ${isProfessionalLocked ? 'opacity-45 cursor-not-allowed hover:bg-transparent' : ''}`}
                 >
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 shadow-md
                     ${isActive ? `bg-gradient-to-br ${meta.color} text-black` : 'bg-white/5 text-[#4e617d] group-hover:text-white'}`}>
@@ -106,7 +109,11 @@ export default function AccountCenter() {
                     <div className={`text-[12px] font-semibold transition-colors ${isActive ? 'text-white' : 'text-white/60 group-hover:text-white'}`}>{env.name}</div>
                     <div className="text-[9px] text-[#4e617d] truncate uppercase tracking-wide">{env.type.toLowerCase()}</div>
                   </div>
-                  {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#5b96f1] shadow-[0_0_10px_rgba(91,150,241,0.5)]" />}
+                  {isProfessionalLocked ? (
+                    <span className="material-symbols-outlined text-[14px] text-[#4e617d]">lock</span>
+                  ) : (
+                    isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#5b96f1] shadow-[0_0_10px_rgba(91,150,241,0.5)]" />
+                  )}
                 </button>
               );
             })}
