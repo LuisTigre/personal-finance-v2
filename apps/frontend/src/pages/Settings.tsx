@@ -204,7 +204,6 @@ function WorkspacesPanel({
   };
 
   const startEdit = (env: UserEnvironment) => {
-    if (env.type === 'PERSONAL') { setError('Default personal workspace cannot be modified.'); return; }
     if (env.type === 'PROFESSIONAL') { setError('Professional workspace is locked and cannot be changed yet.'); return; }
     setEditingId(env.id);
     setEditingName(env.name);
@@ -226,8 +225,8 @@ function WorkspacesPanel({
     try {
       await onUpdate(editingId, editingName.trim(), editingType, editingCurrency);
       cancelEdit();
-    } catch {
-      setError('Failed to update workspace. Please try again.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update workspace. Please try again.');
     } finally {
       setSavingId(null);
     }
@@ -290,10 +289,11 @@ function WorkspacesPanel({
           const isActive       = env.id === currentEnvironmentId;
           const isEditing      = editingId === env.id;
           const canManage      = env.role === 'ADMIN';
+          const canEditWorkspace = canManage || env.type === 'PERSONAL';
           const isProfessional = env.type === 'PROFESSIONAL';
           const isPersonal     = env.type === 'PERSONAL';
           const cannotDelete   = environments.length <= 1 || isPersonal || isProfessional;
-          const cannotEdit     = isPersonal || isProfessional;
+          const cannotEdit     = isProfessional;
           const cannotSwitch   = isProfessional;
 
           return (
@@ -361,7 +361,7 @@ function WorkspacesPanel({
                     {cannotSwitch ? 'Locked' : 'Switch'}
                   </button>
                 )}
-                {canManage && !isEditing && (
+                {canEditWorkspace && !isEditing && (
                   <button
                     onClick={() => startEdit(env)}
                     disabled={cannotEdit}
@@ -370,7 +370,7 @@ function WorkspacesPanel({
                     {cannotEdit ? '🔒' : '✏️'}
                   </button>
                 )}
-                {canManage && isEditing && (
+                {canEditWorkspace && isEditing && (
                   <>
                     <button onClick={saveEdit} disabled={!editingName.trim() || savingId === env.id} className="px-3 h-8 rounded-lg bg-[#5b96f1] text-[12px] font-bold text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all">
                       {savingId === env.id ? 'Saving...' : 'Save'}

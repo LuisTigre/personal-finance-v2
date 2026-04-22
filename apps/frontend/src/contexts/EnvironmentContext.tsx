@@ -33,18 +33,55 @@ export function EnvironmentProvider({ children }: { children: ReactNode }) {
     localStorage.getItem('activeEnvironmentId')
   );
 
-  useEffect(() => {
-    const envs = user?.environments as UserEnvironment[] | undefined;
-    if (envs?.length) {
-      setEnvironments(envs);
-      const storedId = localStorage.getItem('activeEnvironmentId');
-      const found = envs.find(e => e.id === storedId);
-      if (!found) {
-        setCurrentEnvironmentIdState(envs[0].id);
-        localStorage.setItem('activeEnvironmentId', envs[0].id);
-      }
+  const normalizeEnvironment = (raw: any, role: string): UserEnvironment => ({
+    id: raw.id,
+    name: raw.name,
+    type: raw.type,
+    role,
+    baseCurrency: raw.baseCurrency ?? 'PLN',
+  });
+
+  const syncActiveEnvironment = (envs: UserEnvironment[]) => {
+    const storedId = localStorage.getItem('activeEnvironmentId');
+    const nextId = envs.find((e) => e.id === storedId)?.id ?? envs[0]?.id ?? null;
+    setCurrentEnvironmentIdState(nextId);
+    if (nextId) {
+      localStorage.setItem('activeEnvironmentId', nextId);
+    } else {
+      localStorage.removeItem('activeEnvironmentId');
     }
-  }, [user?.environments]);
+  };
+
+  useEffect(() => {
+    if (!user) {
+      setEnvironments([]);
+      syncActiveEnvironment([]);
+      return;
+    }
+
+    const roleById = new Map<string, string>(
+      ((user.environments as UserEnvironment[] | undefined) ?? []).map((env) => [env.id, env.role])
+    );
+
+    const loadEnvironments = async () => {
+      try {
+        const res = await api.get('/api/v1/environments');
+        const live = (Array.isArray(res.data) ? res.data : []).map((env: any) =>
+          normalizeEnvironment(env, roleById.get(env.id) ?? 'ADMIN')
+        );
+        setEnvironments(live);
+        syncActiveEnvironment(live);
+      } catch {
+        const fallback = ((user.environments as UserEnvironment[] | undefined) ?? []).map((env) =>
+          normalizeEnvironment(env, env.role ?? 'ADMIN')
+        );
+        setEnvironments(fallback);
+        syncActiveEnvironment(fallback);
+      }
+    };
+
+    void loadEnvironments();
+  }, [user]);
 
   const setCurrentEnvironmentId = (id: string) => {
     if (id === currentEnvironmentId) return;
@@ -70,16 +107,37 @@ export function EnvironmentProvider({ children }: { children: ReactNode }) {
 
   const updateEnvironment = async (id: string, name: string, type: string, baseCurrency?: string): Promise<UserEnvironment> => {
     const existing = environments.find(e => e.id === id);
-    const res = await api.put(`/api/v1/environments/${id}`, { name, type, baseCurrency: baseCurrency ?? existing?.baseCurrency ?? 'PLN' });
-    const updatedEnv: UserEnvironment = {
-      id: res.data.id,
-      name: res.data.name,
-      type: res.data.type,
-      role: existing?.role ?? 'ADMIN',
-      baseCurrency: res.data.baseCurrency ?? 'PLN',
-    };
-    setEnvironments(prev => prev.map(env => env.id === id ? { ...env, ...updatedEnv } : env));
-    return updatedEnv;
+    try {
+      const res = await api.put(`/api/v1/environments/${id}`, { name, type, baseCurrency: baseCurrency ?? existing?.baseCurrency ?? 'PLN' });
+      const updatedEnv: UserEnvironment = {
+        id: res.data.id,
+        name: res.data.name,
+        type: res.data.type,
+        role: existing?.role ?? 'ADMIN',
+        baseCurrency: res.data.baseCurrency ?? 'PLN',
+      };
+      setEnvironments(prev => prev.map(env => env.id === id ? { ...env, ...updatedEnv } : env));
+      return updatedEnv;
+    } catch (error: any) {
+      const status = error?.response?.status;
+      if (status === 404 || status === 400) {
+        try {
+          const res = await api.get('/api/v1/environments');
+          const refreshed = (Array.isArray(res.data) ? res.data : []).map((env: any) =>
+            normalizeEnvironment(env, environments.find((e) => e.id === env.id)?.role ?? 'ADMIN')
+          );
+          setEnvironments(refreshed);
+          syncActiveEnvironment(refreshed);
+        } catch {
+          // If refresh also fails, keep original error handling.
+        }
+      }
+
+      if (status === 404) {
+        throw new Error('Selected workspace no longer exists. The list was refreshed; please try again.');
+      }
+      throw error;
+    }
   };
 
   const deleteEnvironment = async (id: string): Promise<void> => {

@@ -345,14 +345,9 @@ export default function Accounts() {
       alert('Please enter a valid balance');
       return;
     }
-    if (!pickedType) {
-      alert('Please select an account type');
-      return;
-    }
-
     try {
       const environmentId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
-      
+
       // Map account type ID to backend enum
       const typeMap: Record<string, 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT'> = {
         'checking': 'CHECKING',
@@ -362,11 +357,32 @@ export default function Accounts() {
       };
 
       // Map category to backend enum
-      const categoryMap: Record<typeof pickedType.category, 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS'> = {
+      const categoryMap: Record<'Depository' | 'Credit cards' | 'Investments', 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS'> = {
         'Depository': 'DEPOSITORY',
         'Credit cards': 'CREDIT_CARDS',
         'Investments': 'INVESTMENTS'
       };
+
+      // Manual flow does not set pickedType, so resolve the backend type/category from manualType.
+      const manualTypeMap: Record<string, { accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT'; category: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' }> = {
+        'Cash Wallet': { accountType: 'CHECKING', category: 'DEPOSITORY' },
+        'Piggy Bank': { accountType: 'SAVINGS', category: 'DEPOSITORY' },
+        'Foreign Account': { accountType: 'CHECKING', category: 'DEPOSITORY' },
+        'Term Deposit': { accountType: 'SAVINGS', category: 'DEPOSITORY' },
+        'Other': { accountType: 'CHECKING', category: 'DEPOSITORY' },
+      };
+
+      const resolvedType = pickedType
+        ? {
+            accountType: typeMap[pickedType.id],
+            category: categoryMap[pickedType.category],
+          }
+        : manualTypeMap[manualType];
+
+      if (!resolvedType) {
+        alert('Please select an account type');
+        return;
+      }
 
       const payload = {
         name: manualName.trim(),
@@ -374,8 +390,8 @@ export default function Accounts() {
         initialBalance: parseFloat(manualValue),
         provider: pickedInst?.badge || null,
         maskedNumber: manualMasked.trim() || null,
-        accountType: typeMap[pickedType.id],
-        category: categoryMap[pickedType.category]
+        accountType: resolvedType.accountType,
+        category: resolvedType.category
       };
 
       await api.post(`/api/v1/environments/${environmentId}/accounts`, payload);

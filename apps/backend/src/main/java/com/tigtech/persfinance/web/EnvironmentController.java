@@ -94,10 +94,6 @@ public class EnvironmentController {
         requireAdmin(membership);
 
         Environment environment = membership.getEnvironment();
-        if (environment.getType() == EnvironmentType.PERSONAL) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Default personal workspace cannot be modified");
-        }
-
         environment.setName(request.name().trim());
         environment.setType(request.type());
         environment.setBaseCurrency(resolveBaseCurrency(request.baseCurrency(), environment.getBaseCurrency()));
