@@ -2,7 +2,9 @@
 import { useSearchParams } from 'react-router-dom';
 import { useTags } from '../contexts/TagsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
+import { useAuth } from '../contexts/AuthContext';
 import type { Tag } from '../data/tags';
+import { deleteMyAccount } from '../api/userService';
 import {
   inviteToWorkspace,
   listWorkspaceInvitations,
@@ -17,6 +19,7 @@ import {
 export default function Settings() {
   const { tags, updateTag, deleteTag } = useTags();
   const { environments, currentEnvironment, setCurrentEnvironmentId, createEnvironment, updateEnvironment, deleteEnvironment } = useEnvironment();
+  const { user, logout } = useAuth();
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'Features');
   const [activeSubTab, setActiveSubTab] = useState('Tags');
@@ -46,6 +49,9 @@ export default function Settings() {
           </div>
         )}
         <div className="flex-1 overflow-y-auto p-8 no-scrollbar">
+          {activeTab === 'Account' && (
+            <AccountPanel user={user} environments={environments} onLogout={logout} />
+          )}
           {activeTab === 'Workspaces' && (
             <WorkspacesPanel
               environments={environments}
@@ -682,6 +688,149 @@ function MyInviteRow({
         </button>
       </div>
       {err && <p className="text-[11px] text-[#ef4444] px-3">{err}</p>}
+    </div>
+  );
+}
+
+function AccountPanel({
+  user,
+  environments,
+  onLogout,
+}: {
+  user: any;
+  environments: { type: string; role: string }[];
+  onLogout: () => void;
+}) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const sharedMemberships = environments.filter(e => e.type === 'SHARED');
+  const isSharedAdmin = sharedMemberships.some(e => e.role === 'ADMIN');
+  const isSharedMember = sharedMemberships.length > 0;
+
+  const deleteMode: 'blocked' | 'soft' | 'hard' = isSharedAdmin
+    ? 'blocked'
+    : isSharedMember
+    ? 'soft'
+    : 'hard';
+
+  const handleDelete = async () => {
+    if (confirmText !== 'DELETE') return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteMyAccount();
+      onLogout();
+    } catch (e: any) {
+      const msg = e?.response?.data?.message ?? e?.response?.data ?? 'Failed to delete account. Please try again.';
+      setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="mb-8">
+        <h2 className="text-[24px] font-extrabold text-white tracking-tight mb-2">Account</h2>
+        <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed">
+          Manage your profile and account settings.
+        </p>
+      </div>
+
+      {/* Profile info */}
+      <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 mb-6">
+        <div className="flex items-center gap-4">
+          {user?.photoUrl ? (
+            <img src={user.photoUrl} alt="avatar" className="w-14 h-14 rounded-full object-cover border border-white/10" />
+          ) : (
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#5b96f1] to-[#8b5cf6] flex items-center justify-center">
+              <span className="material-symbols-outlined text-[28px] text-white">person</span>
+            </div>
+          )}
+          <div>
+            <div className="text-[18px] font-extrabold text-white tracking-tight">
+              {user?.firstName || user?.displayName || 'Unknown'}
+              {user?.lastName ? ` ${user.lastName}` : ''}
+            </div>
+            <div className="text-[13px] text-[#486e9e] font-medium mt-0.5">{user?.email ?? '—'}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Danger zone */}
+      <div className="p-6 rounded-2xl bg-[#ef4444]/5 border border-[#ef4444]/20">
+        <div className="flex items-center gap-2 mb-4">
+          <span className="material-symbols-outlined text-[20px] text-[#ef4444]">warning</span>
+          <h3 className="text-[16px] font-extrabold text-[#ef4444] tracking-tight">Danger Zone</h3>
+        </div>
+
+        {deleteMode === 'blocked' && (
+          <div className="mb-4 p-4 rounded-xl bg-[#f59e0b]/10 border border-[#f59e0b]/20">
+            <p className="text-[13px] text-[#f59e0b] font-semibold leading-relaxed">
+              You are the admin of one or more shared workspaces. Before you can delete your account, you must first delete or transfer ownership of those workspaces.
+            </p>
+          </div>
+        )}
+
+        {deleteMode === 'soft' && (
+          <div className="mb-4 p-4 rounded-xl bg-white/[0.03] border border-white/10">
+            <p className="text-[13px] text-[#8a94a6] font-semibold leading-relaxed">
+              You are a member of one or more shared workspaces. Deleting your account will <span className="text-white">deactivate it</span> - your data inside shared workspaces will remain accessible to other members. You will no longer be able to log in.
+            </p>
+          </div>
+        )}
+
+        {deleteMode === 'hard' && (
+          <div className="mb-4 p-4 rounded-xl bg-white/[0.03] border border-white/10">
+            <p className="text-[13px] text-[#8a94a6] font-semibold leading-relaxed">
+              You only have personal workspaces. Deleting your account will <span className="text-[#ef4444]">permanently remove all your data</span> - transactions, accounts, categories, budgets, and workspaces. This cannot be undone.
+            </p>
+          </div>
+        )}
+
+        {!confirmOpen ? (
+          <button
+            onClick={() => { setConfirmOpen(true); setError(null); }}
+            disabled={deleteMode === 'blocked'}
+            className="flex items-center gap-2 px-4 h-10 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/20 text-[13px] font-bold text-[#ef4444] hover:bg-[#ef4444]/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          >
+            <span className="material-symbols-outlined text-[18px]">delete_forever</span>
+            {deleteMode === 'soft' ? 'Deactivate My Account' : 'Delete My Account'}
+          </button>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-[13px] text-white font-semibold">
+              Type <span className="font-extrabold text-[#ef4444]">DELETE</span> to confirm:
+            </p>
+            <input
+              autoFocus
+              value={confirmText}
+              onChange={e => setConfirmText(e.target.value)}
+              placeholder="DELETE"
+              className="w-full h-10 px-4 rounded-xl bg-white/5 border border-[#ef4444]/30 text-white text-[14px] font-semibold placeholder-white/20 outline-none focus:border-[#ef4444]/60 transition-colors"
+            />
+            {error && <p className="text-[12px] text-[#ef4444]">{error}</p>}
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handleDelete}
+                disabled={confirmText !== 'DELETE' || deleting}
+                className="flex items-center gap-2 px-4 h-10 rounded-xl bg-[#ef4444] text-[13px] font-extrabold text-white hover:bg-[#dc2626] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+              >
+                {deleting ? 'Processing...' : deleteMode === 'soft' ? 'Deactivate Account' : 'Permanently Delete'}
+              </button>
+              <button
+                onClick={() => { setConfirmOpen(false); setConfirmText(''); setError(null); }}
+                disabled={deleting}
+                className="px-4 h-10 rounded-xl bg-white/5 border border-white/10 text-[13px] font-bold text-white/60 hover:text-white hover:bg-white/10 disabled:opacity-40 transition-all"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

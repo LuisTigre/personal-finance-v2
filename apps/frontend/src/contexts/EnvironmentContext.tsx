@@ -41,9 +41,18 @@ export function EnvironmentProvider({ children }: { children: ReactNode }) {
     baseCurrency: raw.baseCurrency ?? 'PLN',
   });
 
+  const prioritizePersonal = (envs: UserEnvironment[]) => {
+    return [...envs].sort((a, b) => {
+      if (a.type === 'PERSONAL' && b.type !== 'PERSONAL') return -1;
+      if (a.type !== 'PERSONAL' && b.type === 'PERSONAL') return 1;
+      return 0;
+    });
+  };
+
   const syncActiveEnvironment = (envs: UserEnvironment[]) => {
     const storedId = localStorage.getItem('activeEnvironmentId');
-    const nextId = envs.find((e) => e.id === storedId)?.id ?? envs[0]?.id ?? null;
+    const personalId = envs.find((e) => e.type === 'PERSONAL')?.id;
+    const nextId = envs.find((e) => e.id === storedId)?.id ?? personalId ?? envs[0]?.id ?? null;
     setCurrentEnvironmentIdState(nextId);
     if (nextId) {
       localStorage.setItem('activeEnvironmentId', nextId);
@@ -66,15 +75,15 @@ export function EnvironmentProvider({ children }: { children: ReactNode }) {
     const loadEnvironments = async () => {
       try {
         const res = await api.get('/api/v1/environments');
-        const live = (Array.isArray(res.data) ? res.data : []).map((env: any) =>
+        const live = prioritizePersonal((Array.isArray(res.data) ? res.data : []).map((env: any) =>
           normalizeEnvironment(env, roleById.get(env.id) ?? 'ADMIN')
-        );
+        ));
         setEnvironments(live);
         syncActiveEnvironment(live);
       } catch {
-        const fallback = ((user.environments as UserEnvironment[] | undefined) ?? []).map((env) =>
+        const fallback = prioritizePersonal(((user.environments as UserEnvironment[] | undefined) ?? []).map((env) =>
           normalizeEnvironment(env, env.role ?? 'ADMIN')
-        );
+        ));
         setEnvironments(fallback);
         syncActiveEnvironment(fallback);
       }
@@ -123,9 +132,9 @@ export function EnvironmentProvider({ children }: { children: ReactNode }) {
       if (status === 404 || status === 400) {
         try {
           const res = await api.get('/api/v1/environments');
-          const refreshed = (Array.isArray(res.data) ? res.data : []).map((env: any) =>
+          const refreshed = prioritizePersonal((Array.isArray(res.data) ? res.data : []).map((env: any) =>
             normalizeEnvironment(env, environments.find((e) => e.id === env.id)?.role ?? 'ADMIN')
-          );
+          ));
           setEnvironments(refreshed);
           syncActiveEnvironment(refreshed);
         } catch {

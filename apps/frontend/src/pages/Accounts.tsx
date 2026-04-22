@@ -6,6 +6,7 @@ import AccountDetailView from '../components/Accounts/AccountDetailView';
 import AccountTransactionFeed from '../components/Accounts/AccountTransactionFeed';
 import type { AccountRecord, AccountTransaction, AccountSummaryData } from '../types/accounts';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
+import { useEnvironment } from '../contexts/EnvironmentContext';
 import { fetchAccounts } from '../api/accountService';
 import api from '../api/client';
 import { SUPPORTED_CURRENCIES, normalizeCurrency } from '../lib/currency';
@@ -35,6 +36,9 @@ const ACCOUNTS: AccountRecord[] = [
     trend: 'up',
     sparklinePath: "M0,20 L50,20 L80,10 L100,10",
     detailChartPath: "M 0 100 L 400 100 L 700 100 L 900 20 L 1000 20",
+    accountType: 'CREDIT_CARD',
+    accountCategory: 'CREDIT_CARDS',
+    currency: 'PLN',
     icon: 'credit_card',
     category: 'Credit cards'
   },
@@ -48,6 +52,9 @@ const ACCOUNTS: AccountRecord[] = [
     trend: 'up',
     sparklinePath: "M0,35 L40,35 L60,15 L100,35",
     detailChartPath: "M 0 100 L 300 100 L 600 60 L 800 10 L 1000 10",
+    accountType: 'CREDIT_CARD',
+    accountCategory: 'CREDIT_CARDS',
+    currency: 'PLN',
     icon: 'payments',
     category: 'Credit cards'
   },
@@ -61,6 +68,9 @@ const ACCOUNTS: AccountRecord[] = [
     trend: 'up',
     sparklinePath: "M0,30 L60,30 L100,30",
     detailChartPath: "M 0 100 L 600 100 L 900 40 L 1000 40",
+    accountType: 'CREDIT_CARD',
+    accountCategory: 'CREDIT_CARDS',
+    currency: 'PLN',
     icon: 'credit_card',
     category: 'Credit cards'
   },
@@ -74,6 +84,9 @@ const ACCOUNTS: AccountRecord[] = [
     trend: 'up',
     sparklinePath: "M0,30 L60,30 L80,10 L100,10",
     detailChartPath: "M 0 100 L 200 100 L 500 40 L 1000 30",
+    accountType: 'SAVINGS',
+    accountCategory: 'DEPOSITORY',
+    currency: 'PLN',
     icon: 'account_balance',
     category: 'Depository'
   },
@@ -87,6 +100,9 @@ const ACCOUNTS: AccountRecord[] = [
     trend: 'up',
     sparklinePath: "M0,30 L60,30 L80,10 L100,10",
     detailChartPath: "M 0 100 L 400 100 L 800 20 L 1000 20",
+    accountType: 'CHECKING',
+    accountCategory: 'DEPOSITORY',
+    currency: 'PLN',
     icon: 'payments',
     category: 'Depository'
   }
@@ -250,6 +266,7 @@ const ACCOUNT_TYPES = [
 
 export default function Accounts() {
   const { setOnAddAccount } = useHeaderSetters();
+  const { currentEnvironmentId } = useEnvironment();
   const [selectedId, setSelectedId] = useState('1');
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -290,7 +307,8 @@ export default function Accounts() {
   const handleSaveEdit = async () => {
     if (!editAccount || !editName.trim()) return;
     try {
-      const environmentId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
+      const environmentId = currentEnvironmentId || '';
+      if (!environmentId) { alert('No active workspace. Please reload.'); return; }
       await api.put(`/api/v1/environments/${environmentId}/accounts/${editAccount.id}`, {
         name: editName.trim(),
         currency: editCurrency,
@@ -315,7 +333,8 @@ export default function Accounts() {
   useEffect(() => {
     const loadAccounts = async () => {
       try {
-        const environmentId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
+        const environmentId = currentEnvironmentId || '';
+        if (!environmentId) return;
         const data = await fetchAccounts(environmentId);
         setAccounts(data);
         if (data.length > 0) {
@@ -331,7 +350,7 @@ export default function Accounts() {
     };
 
     loadAccounts();
-  }, []);
+  }, [currentEnvironmentId]);
 
   const closeAll = () => { setIsInstOpen(false); setIsTypeOpen(false); setIsManualOpen(false); setPickedInst(null); setPickedType(null); };
 
@@ -346,7 +365,8 @@ export default function Accounts() {
       return;
     }
     try {
-      const environmentId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
+      const environmentId = currentEnvironmentId || '';
+      if (!environmentId) { alert('No active workspace. Please reload.'); return; }
 
       // Map account type ID to backend enum
       const typeMap: Record<string, 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT'> = {

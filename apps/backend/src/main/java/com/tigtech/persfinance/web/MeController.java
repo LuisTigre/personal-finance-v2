@@ -2,13 +2,15 @@ package com.tigtech.persfinance.web;
 
 import com.tigtech.persfinance.domain.*;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
-import com.tigtech.persfinance.repository.EnvironmentRepository;
 import com.tigtech.persfinance.repository.UserRepository;
+import com.tigtech.persfinance.service.UserService;
 import com.tigtech.persfinance.web.dto.UserResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping(value = "/api/me", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -23,8 +26,8 @@ import java.util.List;
 public class MeController {
 
     private final UserRepository userRepository;
-    private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
+    private final UserService userService;
 
     @GetMapping
     @Transactional
@@ -63,26 +66,8 @@ public class MeController {
                     return userRepository.save(newUser);
                 });
 
-            // 2. JIT Environment Provisioning (Ensure every user has at least one space)
+            // 2. Load memberships (Personal Board is created atomically in UserService on first login)
             List<EnvironmentMember> memberships = environmentMemberRepository.findAllByUserId(user.getId());
-            if (memberships.isEmpty()) {
-                Environment personalEnv = Environment.builder()
-                        .name("Personal Board")
-                        .type(EnvironmentType.PERSONAL)
-                        .owner(user)
-                        .build();
-                personalEnv = environmentRepository.save(personalEnv);
-
-                EnvironmentMember ownerMember = EnvironmentMember.builder()
-                        .user(user)
-                        .environment(personalEnv)
-                        .role(EnvironmentRole.ADMIN)
-                        .build();
-                environmentMemberRepository.save(ownerMember);
-                
-                // Refresh memberships list
-                memberships = List.of(ownerMember);
-            }
 
             UserResponse response = new UserResponse();
             response.setId(user.getId());
@@ -111,6 +96,25 @@ public class MeController {
             System.err.println("CRITICAL ERROR IN /api/me: " + e.getMessage());
             e.printStackTrace();
             throw e;
+        }
+    }
+
+    @DeleteMapping
+    @Transactional
+    public ResponseEntity<Map<String, String>> deleteMyAccount(JwtAuthenticationToken authentication) {
+        String sub = authentication.getToken().getSubject();
+        User user = userRepository.findByKeycloakSub(sub)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "User not found"));
+
+        boolean permanentlyDeleted = userService.deleteOwnAccount(user);
+
+        if (permanentlyDeleted) {
+            return ResponseEntity.ok(Map.of("result", "deleted",
+                    "message", "Your account and all associated data have been permanently deleted."));
+        } else {
+            return ResponseEntity.ok(Map.of("result", "deactivated",
+                    "message", "Your account has been deactivated. Your data in shared workspaces is preserved."));
         }
     }
 }
