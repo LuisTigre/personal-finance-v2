@@ -33,6 +33,19 @@ public class Account {
     @Column(name = "provider")
     private String provider; // For Open Banking integration info
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private AccountType accountType = AccountType.CHECKING;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private AccountCategory category = AccountCategory.DEPOSITORY;
+
+    @Column(name = "masked_number", length = 4)
+    private String maskedNumber;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "environment_id", nullable = false)
     private Environment environment;

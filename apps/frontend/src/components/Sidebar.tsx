@@ -1,32 +1,24 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import AccountCenter from './Sidebar/AccountCenter';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
+import { fetchAccounts } from '../api/accountService';
+import type { AccountRecord } from '../types/accounts';
 
 // ─── Account data ────────────────────────────────────────────────────────────
-const CREDIT_CARDS = [
-  { name: 'Freedom Unlimited®',     balance: '$850',   dot: 'blue' },
-  { name: 'Freedom Flex®',          balance: '$41',    dot: 'blue' },
-  { name: 'Sapphire Preferred®',    balance: '$24',    dot: 'blue' },
-  { name: 'Citi Double Cash® Card', balance: '$15',    dot: 'blue' },
-  { name: 'Ink Business Unlimited®',balance: '$15',    dot: 'blue' },
-  { name: 'AMEX Gold Card',         balance: '$12',    dot: 'blue' },
-  { name: 'Discover it chrome Card',balance: '$0',     dot: 'orange' },
-];
 
-const DEPOSITORY = [
-  { name: 'Emergency Fund',         balance: '$15,527', dot: 'cyan' },
-  { name: 'SoFi Savings',           balance: '$10,741', dot: 'cyan' },
-  { name: "School's First Checking",balance: '$218',    dot: 'cyan' },
-  { name: 'SoFi Checking',          balance: '$100',    dot: 'cyan' },
-  { name: "School's First Savings", balance: '$83',     dot: 'cyan' },
-];
+const DOT_FOR_CATEGORY: Record<string, string> = {
+  'Credit cards': 'blue',
+  'Depository':   'cyan',
+  'Investments':  'purple',
+};
 
 const DOT: Record<string, string> = {
   blue:   'bg-[#007aff]',
   orange: 'bg-[#ff7e33]',
   cyan:   'bg-[#5ac8fa]',
+  purple: 'bg-[#a78bfa]',
 };
 
 const NAV_ITEMS = [
@@ -98,15 +90,16 @@ const NAV_ITEMS = [
   },
 ];
 
-function AccountRow({ name, balance, dot }: { name: string; balance: string; dot: string }) {
+function AccountRow({ name, balance, dot }: { name: string; balance: number; dot: string }) {
   const { isCollapsed } = useSidebar();
+  const fmt = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
   return (
     <div className={`flex items-center hover:bg-white/[0.03] rounded-lg transition-colors cursor-pointer group ${isCollapsed ? 'justify-center w-8 h-8 p-0' : 'justify-between px-3 py-[7px]'}`} title={isCollapsed ? name : undefined}>
       <div className="flex items-center gap-2.5 min-w-0">
         <span className={`rounded-full flex-shrink-0 ${DOT[dot]} ${isCollapsed ? 'w-2 h-2' : 'w-[6px] h-[6px]'}`} />
         {!isCollapsed && <span className="app-text-data !text-[#8a94a6] group-hover:text-white transition-colors truncate">{name}</span>}
       </div>
-      {!isCollapsed && <span className="app-text-label !text-[#4e617d] ml-2 flex-shrink-0 font-extrabold">{balance}</span>}
+      {!isCollapsed && <span className="app-text-label !text-[#4e617d] ml-2 flex-shrink-0 font-extrabold">{fmt(balance)}</span>}
     </div>
   );
 }
@@ -136,6 +129,16 @@ export default function Sidebar() {
     depository: true,
     investment: false
   });
+  const [accounts, setAccounts] = useState<AccountRecord[]>([]);
+
+  useEffect(() => {
+    const envId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
+    fetchAccounts(envId).then(setAccounts).catch(() => {});
+  }, []);
+
+  const creditCards  = accounts.filter(a => a.category === 'Credit cards');
+  const depository   = accounts.filter(a => a.category === 'Depository');
+  const investments  = accounts.filter(a => a.category === 'Investments');
 
   const toggleSection = (id: string) => {
     setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));
@@ -181,17 +184,38 @@ export default function Sidebar() {
 
       <div className={`flex-1 overflow-y-auto ${isCollapsed ? 'px-0 items-center overflow-x-hidden' : 'px-1.5'}`}>
         {!isCollapsed && <p className="app-text-label !text-[#4e617d] px-3 mb-2">My Accounts</p>}
-        <SectionHeader label="Credit cards" isOpen={openSections.credit} onToggle={() => toggleSection('credit')} />
-        {(openSections.credit || isCollapsed) && (
-          <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
-            {CREDIT_CARDS.map((a) => <AccountRow key={a.name} {...a} />)}
-          </div>
+
+        {(creditCards.length > 0 || isCollapsed) && (
+          <>
+            <SectionHeader label="Credit cards" isOpen={openSections.credit} onToggle={() => toggleSection('credit')} />
+            {(openSections.credit || isCollapsed) && (
+              <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
+                {creditCards.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} dot={DOT_FOR_CATEGORY['Credit cards']} />)}
+              </div>
+            )}
+          </>
         )}
-        <SectionHeader label="Depository" isOpen={openSections.depository} onToggle={() => toggleSection('depository')} />
-        {(openSections.depository || isCollapsed) && (
-          <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
-            {DEPOSITORY.map((a) => <AccountRow key={a.name} {...a} />)}
-          </div>
+
+        {(depository.length > 0 || isCollapsed) && (
+          <>
+            <SectionHeader label="Depository" isOpen={openSections.depository} onToggle={() => toggleSection('depository')} />
+            {(openSections.depository || isCollapsed) && (
+              <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
+                {depository.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} dot={DOT_FOR_CATEGORY['Depository']} />)}
+              </div>
+            )}
+          </>
+        )}
+
+        {(investments.length > 0 || isCollapsed) && (
+          <>
+            <SectionHeader label="Investments" isOpen={openSections.investment} onToggle={() => toggleSection('investment')} />
+            {(openSections.investment || isCollapsed) && (
+              <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
+                {investments.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} dot={DOT_FOR_CATEGORY['Investments']} />)}
+              </div>
+            )}
+          </>
         )}
       </div>
 

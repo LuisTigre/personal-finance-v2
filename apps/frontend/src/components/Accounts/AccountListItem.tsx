@@ -5,16 +5,17 @@ interface AccountListItemProps {
   account: AccountRecord;
   isSelected: boolean;
   onClick: () => void;
+  onEdit: (e: React.MouseEvent) => void;
 }
 
-export default function AccountListItem({ account, isSelected, onClick }: AccountListItemProps) {
+export default function AccountListItem({ account, isSelected, onClick, onEdit }: AccountListItemProps) {
   const fmt = (num: number) => 
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
 
   return (
-    <div 
+    <div
       onClick={onClick}
-      className={`table-row-condensed border-l-4 ${isSelected ? 'is-selected' : ''}`}
+      className={`table-row-condensed border-l-4 group ${isSelected ? 'is-selected' : ''}`}
     >
       {/* Left: Metadata */}
       <div className="flex items-center gap-4 flex-[1.5]">
@@ -26,7 +27,9 @@ export default function AccountListItem({ account, isSelected, onClick }: Accoun
         <div>
           <div className="flex items-center gap-2">
             <h4 className="table-text-primary leading-tight">{account.name}</h4>
-            <span className="table-text-secondary tabular-nums opacity-70">{account.maskedNumber}</span>
+              {account.maskedNumber && (
+                <span className="table-text-secondary tabular-nums opacity-70">{account.maskedNumber}</span>
+              )}
           </div>
           <p className="table-text-secondary opacity-50">{account.connectionAge}</p>
         </div>
@@ -46,7 +49,7 @@ export default function AccountListItem({ account, isSelected, onClick }: Accoun
         </svg>
       </div>
 
-      {/* Right: Balance & Change */}
+      {/* Right: Balance, Change & Edit */}
       <div className="flex items-center gap-6 justify-end flex-1">
         <div className="bg-[#22c55e]/10 px-2 py-0.5 rounded-full app-text-label !text-[#22c55e] border border-[#22c55e]/10">
           <span className="text-[7px] mr-1 lowercase tracking-normal font-normal">●</span> {account.changePercent.toFixed(1)}%
@@ -54,6 +57,13 @@ export default function AccountListItem({ account, isSelected, onClick }: Accoun
         <span className="table-text-amount !w-24 text-right">
           {fmt(account.balance)}
         </span>
+        <button
+          onClick={onEdit}
+          className="opacity-0 group-hover:opacity-100 transition-opacity text-[#4e617d] hover:text-[#5b96f1] p-1 rounded"
+          title="Edit account"
+        >
+          <span className="material-symbols-outlined text-[16px]">edit</span>
+        </button>
       </div>
     </div>
   );

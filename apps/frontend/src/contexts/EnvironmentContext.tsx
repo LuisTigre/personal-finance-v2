@@ -46,8 +46,10 @@ export function EnvironmentProvider({ children }: { children: ReactNode }) {
   }, [user?.environments]);
 
   const setCurrentEnvironmentId = (id: string) => {
+    if (id === currentEnvironmentId) return;
     setCurrentEnvironmentIdState(id);
     localStorage.setItem('activeEnvironmentId', id);
+    window.location.reload();
   };
 
   const currentEnvironment = environments.find(e => e.id === currentEnvironmentId) ?? environments[0] ?? null;

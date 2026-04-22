@@ -37,6 +37,9 @@ public class AccountServiceImpl implements AccountService {
                 .currency(request.getCurrency() != null ? request.getCurrency() : "PLN")
                 .balance(request.getInitialBalance() != null ? request.getInitialBalance() : BigDecimal.ZERO)
                 .provider(request.getProvider())
+                .maskedNumber(request.getMaskedNumber())
+                .accountType(request.getAccountType())
+                .category(request.getCategory())
                 .environment(env)
                 .build();
 
@@ -86,6 +89,9 @@ public class AccountServiceImpl implements AccountService {
             account.setBalance(request.getBalance());
         }
         account.setProvider(request.getProvider());
+        account.setMaskedNumber(request.getMaskedNumber());
+        account.setAccountType(request.getAccountType());
+        account.setCategory(request.getCategory());
 
         return mapToResponse(accountRepository.save(account));
     }
@@ -129,6 +135,9 @@ public class AccountServiceImpl implements AccountService {
                 .currency(account.getCurrency())
                 .balance(account.getBalance())
                 .provider(account.getProvider())
+                .maskedNumber(account.getMaskedNumber())
+                .accountType(account.getAccountType())
+                .category(account.getCategory())
                 .createdAt(account.getCreatedAt())
                 .build();
     }

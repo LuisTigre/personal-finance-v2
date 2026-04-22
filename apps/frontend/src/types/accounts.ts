@@ -1,7 +1,7 @@
 export interface AccountRecord {
   id: string;
   name: string;
-  maskedNumber: string;
+  maskedNumber?: string;
   connectionAge: string;
   balance: number;
   limit?: number;
@@ -11,6 +11,10 @@ export interface AccountRecord {
   icon: string;
   category: 'Credit cards' | 'Depository' | 'Investments';
   detailChartPath: string;
+  accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT';
+  accountCategory: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS';
+  currency: string;
+  provider?: string;
 }
 
 export interface AccountTransaction {

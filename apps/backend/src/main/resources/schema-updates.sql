@@ -1,3 +1,6 @@
+-- Add masked_number to accounts table
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS masked_number VARCHAR(4);
+
 -- Add new columns to transactions table
 ALTER TABLE transactions 
 ADD COLUMN merchant VARCHAR(120) NULL,
@@ -21,3 +24,8 @@ CREATE TABLE transaction_items (
 
 -- Create index for transaction_id in items table
 CREATE INDEX idx_transaction_items_transaction_id ON transaction_items(transaction_id);
+
+-- Add account type and category columns to accounts table
+ALTER TABLE accounts
+ADD COLUMN account_type VARCHAR(50) NOT NULL DEFAULT 'CHECKING',
+ADD COLUMN category VARCHAR(50) NOT NULL DEFAULT 'DEPOSITORY';

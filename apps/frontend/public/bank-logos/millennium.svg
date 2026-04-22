@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="150" viewBox="0 0 400 150">
+  <rect width="400" height="150" fill="#BD0050"/>
+  
+  <g fill="#FFFFFF" font-family="Arial, sans-serif">
+    <text x="40" y="85" font-size="60" font-weight="normal" letter-spacing="-1">
+      <tspan font-style="italic" font-family="serif">M</tspan>illennium
+    </text>
+    
+    <line x1="40" y1="100" x2="360" y2="100" stroke="#FFFFFF" stroke-width="2"/>
+    
+    <text x="355" y="130" font-size="28" text-anchor="end">bank</text>
+  </g>
+</svg>

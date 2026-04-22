@@ -6,6 +6,8 @@ import AccountDetailView from '../components/Accounts/AccountDetailView';
 import AccountTransactionFeed from '../components/Accounts/AccountTransactionFeed';
 import type { AccountRecord, AccountTransaction, AccountSummaryData } from '../types/accounts';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
+import { fetchAccounts } from '../api/accountService';
+import api from '../api/client';
 
 // ─── High-Fidelity Mock Data (Polish context — placeholder until API is wired) ─
 const SUMMARY_DATA: AccountSummaryData = {
@@ -171,9 +173,12 @@ function renderBankMark(inst: Institution) {
       );
     case 'millennium':
       return (
-        <div className="px-3 py-1.5 rounded bg-[#c8102e] text-white text-[13px] font-bold leading-none">
-          Millennium
-        </div>
+        <img
+          src="/bank-logos/millennium.svg"
+          alt="Bank Millennium"
+          className="h-8 w-auto object-contain"
+          draggable={false}
+        />
       );
     case 'alior':
       return (
@@ -235,23 +240,172 @@ function renderBankMark(inst: Institution) {
 
 const MANUAL_TYPES = ['Cash Wallet', 'Piggy Bank', 'Foreign Account', 'Term Deposit', 'Other'];
 
+const ACCOUNT_TYPES = [
+  { id: 'credit_card', label: 'Credit Card',      sub: 'Visa, Mastercard, etc.',  icon: 'credit_card',     accent: '#ef4444', category: 'Credit cards' as const },
+  { id: 'checking',    label: 'Checking Account', sub: 'Day-to-day spending',     icon: 'account_balance', accent: '#5b96f1', category: 'Depository'   as const },
+  { id: 'savings',     label: 'Savings Account',  sub: 'Interest-bearing',        icon: 'savings',         accent: '#22c55e', category: 'Depository'   as const },
+  { id: 'investment',  label: 'Investment',       sub: 'Brokerage, ETFs, stocks', icon: 'trending_up',     accent: '#a78bfa', category: 'Investments'  as const },
+];
+
 export default function Accounts() {
   const { setOnAddAccount } = useHeaderSetters();
   const [selectedId, setSelectedId] = useState('1');
-  const selectedAccount = ACCOUNTS.find(a => a.id === selectedId) || ACCOUNTS[0];
+  const [accounts, setAccounts] = useState<AccountRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  
+  const selectedAccount = accounts.find(a => a.id === selectedId) || accounts[0];
 
   // Add-account modal state
-  const [isInstOpen, setIsInstOpen] = useState(false);
+  const [isInstOpen, setIsInstOpen]     = useState(false);
+  const [isTypeOpen, setIsTypeOpen]     = useState(false);
   const [isManualOpen, setIsManualOpen] = useState(false);
-  const [manualName, setManualName] = useState('');
-  const [manualValue, setManualValue] = useState('');
-  const [manualType, setManualType] = useState(MANUAL_TYPES[0]);
+  const [pickedInst, setPickedInst]     = useState<Institution | null>(null);
+  const [manualName, setManualName]     = useState('');
+  const [manualValue, setManualValue]   = useState('');
+  const [manualType, setManualType]     = useState(MANUAL_TYPES[0]);
+  const [manualMasked, setManualMasked] = useState('');
 
-  const categories = ['Credit cards', 'Depository', 'Investments'] as const;
+  const categories = ['Depository', 'Credit cards', 'Investments'] as const;
 
-  const closeAll = () => { setIsInstOpen(false); setIsManualOpen(false); };
+  const [pickedType, setPickedType] = useState<typeof ACCOUNT_TYPES[number] | null>(null);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
-  const openManual = () => { setIsInstOpen(false); setIsManualOpen(true); };
+  // Edit modal state
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editAccount, setEditAccount] = useState<AccountRecord | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editMasked, setEditMasked] = useState('');
+
+  const openEdit = (acc: AccountRecord) => {
+    setEditAccount(acc);
+    setEditName(acc.name);
+    setEditMasked(acc.maskedNumber ?? '');
+    setIsEditOpen(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editAccount || !editName.trim()) return;
+    try {
+      const environmentId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
+      await api.put(`/api/v1/environments/${environmentId}/accounts/${editAccount.id}`, {
+        name: editName.trim(),
+        currency: editAccount.currency,
+        balance: editAccount.balance,
+        provider: editAccount.provider ?? null,
+        maskedNumber: editMasked.trim() || null,
+        accountType: editAccount.accountType,
+        category: editAccount.accountCategory,
+      });
+      const updated = await fetchAccounts(environmentId);
+      setAccounts(updated);
+      setIsEditOpen(false);
+      setEditAccount(null);
+    } catch (err) {
+      console.error('Failed to update account:', err);
+      alert('Failed to save changes. Please try again.');
+    }
+  };
+
+  // Fetch accounts from backend
+  useEffect(() => {
+    const loadAccounts = async () => {
+      try {
+        const environmentId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
+        const data = await fetchAccounts(environmentId);
+        setAccounts(data);
+        if (data.length > 0) {
+          setSelectedId(data[0].id);
+        }
+      } catch (error) {
+        console.error('Failed to load accounts:', error);
+        // Fall back to empty state or keep mock data
+        setAccounts([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadAccounts();
+  }, []);
+
+  const closeAll = () => { setIsInstOpen(false); setIsTypeOpen(false); setIsManualOpen(false); setPickedInst(null); setPickedType(null); };
+
+  const handleAddAccount = async () => {
+    // Validate form
+    if (!manualName.trim()) {
+      alert('Please enter an account name');
+      return;
+    }
+    if (!manualValue || parseFloat(manualValue) < 0) {
+      alert('Please enter a valid balance');
+      return;
+    }
+    if (!pickedType) {
+      alert('Please select an account type');
+      return;
+    }
+
+    try {
+      const environmentId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
+      
+      // Map account type ID to backend enum
+      const typeMap: Record<string, 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT'> = {
+        'checking': 'CHECKING',
+        'savings': 'SAVINGS',
+        'credit_card': 'CREDIT_CARD',
+        'investment': 'INVESTMENT'
+      };
+
+      // Map category to backend enum
+      const categoryMap: Record<typeof pickedType.category, 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS'> = {
+        'Depository': 'DEPOSITORY',
+        'Credit cards': 'CREDIT_CARDS',
+        'Investments': 'INVESTMENTS'
+      };
+
+      const payload = {
+        name: manualName.trim(),
+        currency: 'PLN',
+        initialBalance: parseFloat(manualValue),
+        provider: pickedInst?.badge || null,
+        maskedNumber: manualMasked.trim() || null,
+        accountType: typeMap[pickedType.id],
+        category: categoryMap[pickedType.category]
+      };
+
+      await api.post(`/api/v1/environments/${environmentId}/accounts`, payload);
+
+      // Reload accounts
+      const updatedAccounts = await fetchAccounts(environmentId);
+      setAccounts(updatedAccounts);
+
+      // Reset form and close
+      setManualName('');
+      setManualValue('');
+      setManualMasked('');
+      setPickedType(null);
+      setPickedInst(null);
+      closeAll();
+    } catch (error) {
+      console.error('Failed to create account:', error);
+      alert('Failed to create account. Please try again.');
+    }
+  };
+
+  const openManual = () => { setIsInstOpen(false); setIsTypeOpen(false); setIsManualOpen(true); };
+
+  const pickInstitution = (inst: Institution) => {
+    setPickedInst(inst);
+    setIsInstOpen(false);
+    setIsTypeOpen(true);
+  };
+
+  const pickAccountType = (type: typeof ACCOUNT_TYPES[number]) => {
+    setPickedType(type);
+    setManualName(`${pickedInst?.badge ?? ''} ${type.label}`.trim());
+    setIsTypeOpen(false);
+    setIsManualOpen(true);
+  };
 
   useEffect(() => {
     setOnAddAccount(() => setIsInstOpen(true));
@@ -272,44 +426,72 @@ export default function Accounts() {
 
           {/* Account Lists grouped by section */}
           <div className="pb-32">
-            {categories.map(cat => {
-              const items = ACCOUNTS.filter(a => a.category === cat);
-              if (items.length === 0) return null;
+            {accounts.length === 0 ? (
+              <div className="px-8 py-6 text-[#4e617d] text-sm text-center">
+                {loading ? 'Loading accounts...' : 'No accounts yet. Click "Add Account" to get started.'}
+              </div>
+            ) : (
+              categories.map(cat => {
+                const items = accounts.filter(a => a.category === cat);
+                if (items.length === 0) return null;
+                const isCollapsed = !!collapsed[cat];
 
-              return (
-                <div key={cat} className="mb-8">
-                  <div className="px-8 py-3 flex items-center gap-2 group cursor-pointer">
-                    <span className="material-symbols-outlined text-[18px] text-[#4e617d]">expand_more</span>
-                    <h5 className="app-text-label !text-[#486e9e] group-hover:text-white transition-colors">
-                      {cat}
-                    </h5>
-                    <span className="material-symbols-outlined text-[16px] text-[#486e9e] opacity-0 group-hover:opacity-100 transition-opacity ml-1">visibility</span>
+                return (
+                  <div key={cat} className="mb-8">
+                    <div
+                      className="px-8 py-3 flex items-center gap-2 group cursor-pointer select-none"
+                      onClick={() => setCollapsed(prev => ({ ...prev, [cat]: !prev[cat] }))}
+                    >
+                      <span
+                        className="material-symbols-outlined text-[18px] text-[#4e617d] transition-transform duration-200"
+                        style={{ transform: isCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)' }}
+                      >
+                        expand_more
+                      </span>
+                      <h5 className="app-text-label !text-[#486e9e] group-hover:text-white transition-colors">
+                        {cat}
+                      </h5>
+                      <span className="material-symbols-outlined text-[16px] text-[#486e9e] opacity-0 group-hover:opacity-100 transition-opacity ml-1">visibility</span>
+                    </div>
+                    
+                    {!isCollapsed && (
+                      <div className="">
+                        {items.map(acc => (
+                          <AccountListItem 
+                            key={acc.id}
+                            account={acc}
+                            isSelected={selectedId === acc.id}
+                            onClick={() => setSelectedId(acc.id)}
+                            onEdit={(e) => { e.stopPropagation(); openEdit(acc); }}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  
-                  <div className="">
-                    {items.map(acc => (
-                      <AccountListItem 
-                        key={acc.id}
-                        account={acc}
-                        isSelected={selectedId === acc.id}
-                        onClick={() => setSelectedId(acc.id)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
       </div>
 
       {/* ── RIGHT PANEL: Account Detail (50%) ── */}
       <div className="flex-1 flex flex-col overflow-y-auto no-scrollbar bg-[#020914]/40">
-        {/* Account Detail Header & Visuals */}
-        <AccountDetailView account={selectedAccount} />
+        {selectedAccount ? (
+          <>
+            {/* Account Detail Header & Visuals */}
+            <AccountDetailView account={selectedAccount} />
 
-        {/* Transaction Feed Header */}
-        <AccountTransactionFeed transactions={TRANSACTIONS} />
+            {/* Transaction Feed Header */}
+            <AccountTransactionFeed transactions={TRANSACTIONS} />
+          </>
+        ) : (
+          <div className="flex items-center justify-center h-full text-[#4e617d]">
+            <p className="text-center text-sm">
+              {loading ? 'Loading accounts...' : 'Select an account to view details'}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* ── INSTITUTION PICKER MODAL ── */}
@@ -337,7 +519,7 @@ export default function Accounts() {
               {POLISH_INSTITUTIONS.map((inst) => (
                 <button
                   key={inst.id}
-                  onClick={closeAll}
+                  onClick={() => pickInstitution(inst)}
                   className="flex flex-col items-center justify-center py-6 px-3 rounded-xl bg-white/5 border border-white/8 hover:border-[#5b96f1]/40 hover:bg-white/10 transition-all group"
                 >
                   {renderBankMark(inst)}
@@ -357,6 +539,57 @@ export default function Accounts() {
                 Don't see your bank? Add account manually
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── ACCOUNT TYPE PICKER MODAL ── */}
+      {isTypeOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+          onClick={(e) => { if (e.target === e.currentTarget) closeAll(); }}
+        >
+          <div className="bg-[#0a1425] border border-white/10 rounded-2xl p-8 w-full max-w-md shadow-2xl">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-[11px] font-semibold tracking-[0.15em] text-[#486e9e] uppercase">
+                Account Type
+              </p>
+              <button onClick={closeAll} className="text-[#486e9e] hover:text-white transition-colors">
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+            <p className="text-[#4e617d] text-xs mb-6">
+              What kind of account do you have at{' '}
+              <span className="text-white font-medium">{pickedInst?.badge}</span>?
+            </p>
+
+            <div className="grid grid-cols-2 gap-3 mb-5">
+              {ACCOUNT_TYPES.map((type) => (
+                <button
+                  key={type.id}
+                  onClick={() => pickAccountType(type)}
+                  className="flex flex-col items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/8 hover:border-white/20 hover:bg-white/10 transition-all text-left"
+                >
+                  <span
+                    className="w-9 h-9 rounded-lg flex items-center justify-center"
+                    style={{ backgroundColor: `${type.accent}22`, color: type.accent }}
+                  >
+                    <span className="material-symbols-outlined text-[20px]">{type.icon}</span>
+                  </span>
+                  <div>
+                    <p className="text-white text-sm font-medium leading-tight">{type.label}</p>
+                    <p className="text-[#4e617d] text-[11px] mt-0.5">{type.sub}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={() => { setIsTypeOpen(false); setIsInstOpen(true); }}
+              className="w-full py-2.5 rounded-lg border border-white/10 text-[#486e9e] hover:text-white hover:border-white/20 transition-all text-sm font-medium"
+            >
+              Back
+            </button>
           </div>
         </div>
       )}
@@ -404,31 +637,113 @@ export default function Accounts() {
 
               {/* Type */}
               <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-[#486e9e] font-medium">Last 4 digits <span className="opacity-50">(optional)</span></label>
+                <input
+                  type="text"
+                  value={manualMasked}
+                  onChange={(e) => setManualMasked(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="e.g. 1234"
+                  maxLength={4}
+                  className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors tabular-nums"
+                />
+              </div>
+
+              {/* Type */}
+              <div className="flex flex-col gap-1.5">
                 <label className="text-xs text-[#486e9e] font-medium">Account type</label>
-                <select
-                  value={manualType}
-                  onChange={(e) => setManualType(e.target.value)}
-                  className="bg-[#0d1e35] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
-                >
-                  {MANUAL_TYPES.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+                {pickedType ? (
+                  <div className="flex items-center gap-2.5 bg-white/5 border border-white/10 rounded-lg px-4 py-3">
+                    <span
+                      className="w-6 h-6 rounded-md flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: `${pickedType.accent}22`, color: pickedType.accent }}
+                    >
+                      <span className="material-symbols-outlined text-[14px]">{pickedType.icon}</span>
+                    </span>
+                    <span className="text-white text-sm">{pickedType.label}</span>
+                  </div>
+                ) : (
+                  <select
+                    value={manualType}
+                    onChange={(e) => setManualType(e.target.value)}
+                    className="bg-[#0d1e35] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+                  >
+                    {MANUAL_TYPES.map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               {/* Actions */}
               <div className="flex gap-3 mt-2">
                 <button
-                  onClick={() => { setIsManualOpen(false); setIsInstOpen(true); }}
+                  onClick={() => { setIsManualOpen(false); pickedInst ? setIsTypeOpen(true) : setIsInstOpen(true); }}
                   className="flex-1 py-3 rounded-lg border border-white/10 text-[#486e9e] hover:text-white hover:border-white/20 transition-all text-sm font-medium"
                 >
                   Back
                 </button>
                 <button
-                  onClick={closeAll}
+                  onClick={handleAddAccount}
                   className="flex-1 py-3 rounded-lg bg-[#5b96f1] hover:bg-[#4a7fd8] text-white text-sm font-medium transition-colors"
                 >
                   Add account
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── EDIT ACCOUNT MODAL ── */}
+      {isEditOpen && editAccount && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+          onClick={(e) => { if (e.target === e.currentTarget) setIsEditOpen(false); }}
+        >
+          <div className="bg-[#0a1425] border border-white/10 rounded-2xl p-8 w-full max-w-md shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <p className="text-[11px] font-semibold tracking-[0.15em] text-[#486e9e] uppercase">Edit Account</p>
+              <button onClick={() => setIsEditOpen(false)} className="text-[#486e9e] hover:text-white transition-colors">
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-[#486e9e] font-medium">Account name</label>
+                <input
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-[#486e9e] font-medium">Last 4 digits <span className="opacity-50">(optional)</span></label>
+                <input
+                  type="text"
+                  value={editMasked}
+                  onChange={(e) => setEditMasked(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="e.g. 1234"
+                  maxLength={4}
+                  className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors tabular-nums"
+                />
+              </div>
+
+              <div className="flex gap-3 mt-2">
+                <button
+                  onClick={() => setIsEditOpen(false)}
+                  className="flex-1 py-3 rounded-lg border border-white/10 text-[#486e9e] hover:text-white hover:border-white/20 transition-all text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveEdit}
+                  disabled={!editName.trim()}
+                  className="flex-1 py-3 rounded-lg bg-[#5b96f1] hover:bg-[#4a7fd8] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
+                >
+                  Save
                 </button>
               </div>
             </div>

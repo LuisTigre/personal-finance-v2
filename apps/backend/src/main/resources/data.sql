@@ -37,8 +37,8 @@ INSERT INTO categories (id, environment_id, name, emoji, color_class, internal_g
 VALUES ('c3333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', 'Salary', '💰', 'green', 'INCOME', 'salary,bonus,work', true);
 
 -- 5. Insert Account
-INSERT INTO accounts (id, environment_id, name, currency, balance, provider, created_at, updated_at)
-VALUES ('a1111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', 'Primary Bank', 'PLN', 1000.00, 'Bank A', current_timestamp, current_timestamp)
+INSERT INTO accounts (id, environment_id, name, currency, balance, provider, account_type, category, created_at, updated_at)
+VALUES ('a1111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', 'Primary Bank', 'PLN', 1000.00, 'Bank A', 'CHECKING', 'DEPOSITORY', current_timestamp, current_timestamp)
 ON CONFLICT (id) DO NOTHING;
 
 -- 6. Insert Sample Transactions

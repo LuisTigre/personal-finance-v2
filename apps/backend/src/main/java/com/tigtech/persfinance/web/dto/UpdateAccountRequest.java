@@ -1,7 +1,10 @@
 package com.tigtech.persfinance.web.dto;
 
+import com.tigtech.persfinance.domain.AccountType;
+import com.tigtech.persfinance.domain.AccountCategory;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -20,4 +23,12 @@ public class UpdateAccountRequest {
     private BigDecimal balance;
 
     private String provider;
+
+    private String maskedNumber;
+
+    @NotNull(message = "Account type is required")
+    private AccountType accountType;
+
+    @NotNull(message = "Account category is required")
+    private AccountCategory category;
 }

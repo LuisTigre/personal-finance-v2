@@ -1,5 +1,7 @@
 package com.tigtech.persfinance.web.dto;
 
+import com.tigtech.persfinance.domain.AccountType;
+import com.tigtech.persfinance.domain.AccountCategory;
 import lombok.Builder;
 import lombok.Data;
 
@@ -15,5 +17,8 @@ public class AccountResponse {
     private String currency;
     private BigDecimal balance;
     private String provider;
+    private String maskedNumber;
+    private AccountType accountType;
+    private AccountCategory category;
     private Instant createdAt;
 }
