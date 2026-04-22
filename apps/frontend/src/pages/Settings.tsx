@@ -605,6 +605,7 @@ function MyInviteRow({
       if (action === 'accept') {
         await acceptInvitation(invite.token);
         onAccepted();
+        window.location.reload();
       } else {
         await declineInvitation(invite.token);
         onDeclined();
