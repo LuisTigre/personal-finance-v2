@@ -8,11 +8,14 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
 @Repository
 public interface TransactionItemRepository extends JpaRepository<TransactionItem, UUID> {
+
+        boolean existsByCategoryIdIn(Collection<UUID> categoryIds);
 
     @Query("SELECT COALESCE(SUM(ti.amount), 0) FROM TransactionItem ti " +
             "WHERE ti.transaction.environment.id = :envId " +

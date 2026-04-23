@@ -13,6 +13,7 @@ interface HeaderValues {
   onRebalance?: () => void;
   onAddTransaction?: () => void;
   onAddCategory?: () => void;
+  onToggleCategoryInlineEdit?: () => void;
   onAddFilter?: (filter: { id: string; label: string; type: string }) => void;
   onOpenFilterMenu?: () => void;
   onSearch?: (query: string) => void;
@@ -24,6 +25,7 @@ interface HeaderValues {
   isRecurringMenuOpen: boolean;
   isMoreMenuOpen: boolean;
   isCategoryEditing: boolean;
+  isCategoryInlineEditMode: boolean;
 }
 
 interface HeaderSetters {
@@ -34,6 +36,7 @@ interface HeaderSetters {
   setIsCategoryEditing: (v: boolean) => void;
   setOnAddTransaction: (fn: (() => void) | undefined) => void;
   setOnAddCategory: (fn: (() => void) | undefined) => void;
+  setOnToggleCategoryInlineEdit: (fn: (() => void) | undefined) => void;
   setOnAddFilter: (fn: ((f: { id: string; label: string; type: string }) => void) | undefined) => void;
   setOnOpenFilterMenu: (fn: (() => void) | undefined) => void;
   setOnSearch: (fn: ((q: string) => void) | undefined) => void;
@@ -44,6 +47,7 @@ interface HeaderSetters {
   setIsSplitMenuOpen: (v: boolean) => void;
   setIsRecurringMenuOpen: (v: boolean) => void;
   setIsMoreMenuOpen: (v: boolean) => void;
+  setIsCategoryInlineEditMode: (v: boolean) => void;
 }
 
 const HeaderActionsContext = createContext<HeaderValues | undefined>(undefined);
@@ -56,7 +60,9 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   const [onRebalance, setOnRebalanceRaw] = useState<(() => void) | undefined>(undefined);
   const [onAddTransaction, setOnAddTransactionRaw] = useState<(() => void) | undefined>(undefined);
   const [onAddCategory, setOnAddCategoryRaw] = useState<(() => void) | undefined>(undefined);
+  const [onToggleCategoryInlineEdit, setOnToggleCategoryInlineEditRaw] = useState<(() => void) | undefined>(undefined);
   const [isCategoryEditing, setIsCategoryEditing] = useState(false);
+  const [isCategoryInlineEditMode, setIsCategoryInlineEditMode] = useState(false);
 
   const [onAddFilter, setOnAddFilterRaw] = useState<((f: { id: string; label: string; type: string }) => void) | undefined>(undefined);
   const [onOpenFilterMenu, setOnOpenFilterMenuRaw] = useState<(() => void) | undefined>(undefined);
@@ -87,6 +93,10 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
 
   const setOnAddCategory = useCallback((fn: (() => void) | undefined) => {
     setOnAddCategoryRaw(() => fn);
+  }, []);
+
+  const setOnToggleCategoryInlineEdit = useCallback((fn: (() => void) | undefined) => {
+    setOnToggleCategoryInlineEditRaw(() => fn);
   }, []);
 
   const setOnRebalance = useCallback((fn: (() => void) | undefined) => {
@@ -120,6 +130,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onRebalance,
     onAddTransaction,
     onAddCategory,
+    onToggleCategoryInlineEdit,
     onAddFilter,
     onOpenFilterMenu,
     onSearch,
@@ -130,12 +141,14 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     isSplitMenuOpen,
     isRecurringMenuOpen,
     isMoreMenuOpen,
-    isCategoryEditing
+    isCategoryEditing,
+    isCategoryInlineEditMode
   }), [
     onAddGoal,    onAddAccount,    onEditCategory,
     onRebalance,
     onAddTransaction,
     onAddCategory,
+    onToggleCategoryInlineEdit,
     onAddFilter,
     onOpenFilterMenu,
     onSearch,
@@ -146,7 +159,8 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     isSplitMenuOpen,
     isRecurringMenuOpen,
     isMoreMenuOpen,
-    isCategoryEditing
+    isCategoryEditing,
+    isCategoryInlineEditMode
   ]);
 
   const setters = useMemo(() => ({
@@ -157,6 +171,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setIsCategoryEditing,
     setOnAddTransaction,
     setOnAddCategory,
+    setOnToggleCategoryInlineEdit,
     setOnAddFilter,
     setOnOpenFilterMenu,
     setOnSearch,
@@ -166,13 +181,15 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setSortConfig,
     setIsSplitMenuOpen,
     setIsRecurringMenuOpen,
-    setIsMoreMenuOpen
+    setIsMoreMenuOpen,
+    setIsCategoryInlineEditMode
   }), [
     setOnAddGoal,
     setOnEditCategory,
     setOnRebalance,
     setOnAddTransaction,
     setOnAddCategory,
+    setOnToggleCategoryInlineEdit,
     setOnAddFilter,
     setOnOpenFilterMenu,
     setOnSearch,

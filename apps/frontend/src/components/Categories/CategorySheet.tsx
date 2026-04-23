@@ -23,7 +23,10 @@ interface CategorySheetProps {
   transactions: LegacyTransaction[];
   totalSpent: number;
   categories: Category[];
+  overviewType?: 'expense' | 'income';
+  overviewTarget?: number;
   onSave?: (updated: Category) => void;
+  onDelete?: (category: Category) => void;
   isEditing?: boolean;
   saveTrigger?: number;
 }
@@ -72,13 +75,44 @@ function fmt(num: number) {
   }).format(num);
 }
 
+type YearlyMetricRow = {
+  year: string;
+  spent: string;
+  earned: string;
+  avgMonthlySpent: string;
+  avgMonthlyEarned: string;
+};
+
+function buildYearlyMetricRows(baseAmount: number, isIncomeCategory: boolean): YearlyMetricRow[] {
+  const safeBase = Math.max(0, baseAmount);
+  const yearlyScales = [1, 0.92, 0.84];
+  const years = ['2025', '2024', '2023'];
+
+  return years.map((year, idx) => {
+    const annualAnchor = safeBase * 12 * yearlyScales[idx];
+    const annualEarned = isIncomeCategory ? annualAnchor : annualAnchor * 1.65;
+    const annualSpent = isIncomeCategory ? annualEarned * 0.28 : annualAnchor;
+
+    return {
+      year,
+      spent: fmt(annualSpent),
+      earned: fmt(annualEarned),
+      avgMonthlySpent: fmt(annualSpent / 12),
+      avgMonthlyEarned: fmt(annualEarned / 12),
+    };
+  });
+}
+
 export default function CategorySheet({ 
   category, 
   monthlySpend, 
   transactions, 
   totalSpent,
   categories,
+  overviewType = 'expense',
+  overviewTarget = 0,
   onSave,
+  onDelete,
   isEditing = false,
   saveTrigger = 0
 }: CategorySheetProps) {
@@ -90,6 +124,17 @@ export default function CategorySheet({
   const [filter, setFilter] = useState<'All' | 'Unreviewed' | 'Income'>('All');
   const [isRebalanceOpen, setIsRebalanceOpen] = useState(false);
   const [rebalanceValue, setRebalanceValue] = useState(0);
+
+  const isIncomeCategory = category?.categoryType === 'INCOME';
+  const isIncomeContext = isIncomeCategory || (!category && overviewType === 'income');
+  const metricBaseAmount = category
+    ? (isEditing ? (edited?.spent ?? category.spent) : category.spent)
+    : totalSpent;
+  const summaryAmount = category ? (isEditing ? (edited?.spent || 0) : category.spent) : totalSpent;
+  const summaryTarget = category ? (isEditing ? (edited?.budget || 0) : category.budget) : overviewTarget;
+  const remainingToTarget = Math.max(0, summaryTarget - summaryAmount);
+  const overTarget = Math.max(0, summaryAmount - summaryTarget);
+  const yearlyMetricRows = buildYearlyMetricRows(metricBaseAmount, Boolean(isIncomeContext));
 
   const { setOnRebalance } = useHeaderSetters();
 
@@ -212,21 +257,43 @@ export default function CategorySheet({
                              +{Math.max(0, categories.length - 3)}
                           </div>
                        </div>
-                       <h3 className="text-[32px] font-extrabold text-white tracking-tighter leading-tight">All regular categories</h3>
+                       <h3 className="text-[32px] font-extrabold text-white tracking-tighter leading-tight">
+                         {isIncomeContext ? 'All income categories' : 'All regular categories'}
+                       </h3>
                     </div>
                   )}
             </div>
 
-            <div className="text-right">
+            <div className="text-right space-y-3">
+              {category && onDelete && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(category)}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#ef4444]/30 bg-[#ef4444]/10 text-[11px] font-extrabold uppercase tracking-[1.2px] text-[#fca5a5] hover:bg-[#ef4444]/15 transition-all"
+                >
+                  <span className="material-symbols-outlined text-[15px]">delete</span>
+                  Delete Category
+                </button>
+              )}
                {/* Spent Summary Data match Image benchmarks */}
                <div className="space-y-0.5">
-                  <p className="text-[14px] font-bold text-white tracking-tight">Spent in Nov</p>
+                  <p className="text-[14px] font-bold text-white tracking-tight">{isIncomeContext ? 'Earned in Nov' : 'Spent in Nov'}</p>
                   <h4 className="text-[28px] font-extrabold text-white tracking-tighter leading-tight tabular-nums whitespace-nowrap">
-                    {fmt(category ? (isEditing ? (edited?.spent || 0) : category.spent) : totalSpent)}
+                    {fmt(summaryAmount)}
                   </h4>
-                  <p className="text-[13px] font-bold text-[#486e9e] opacity-80 tabular-nums">
-                    {fmt(category ? ((isEditing ? (edited?.budget || 0) : category.budget) - category.spent) : (0))} left
-                  </p>
+                  {isIncomeContext ? (
+                    <p className="text-[13px] font-bold text-[#86efac] opacity-90 tabular-nums whitespace-nowrap">
+                      {summaryTarget > 0
+                        ? (remainingToTarget > 0
+                            ? `${fmt(remainingToTarget)} to target`
+                            : `Target reached +${fmt(overTarget)}`)
+                        : 'No target set'}
+                    </p>
+                  ) : (
+                    <p className="text-[13px] font-bold text-[#486e9e] opacity-80 tabular-nums">
+                      {fmt(category ? ((isEditing ? (edited?.budget || 0) : category.budget) - category.spent) : (0))} left
+                    </p>
+                  )}
                </div>
             </div>
          </div>
@@ -237,8 +304,8 @@ export default function CategorySheet({
          <div className="relative">
             <div className="flex justify-between items-center mb-4">
                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444]" />
-                  <span className="text-[9px] font-extrabold text-[#486e9e]/80 uppercase tracking-[1px]">Historical Spending Analysis</span>
+              <span className={`w-1.5 h-1.5 rounded-full ${isIncomeContext ? 'bg-[#22c55e]' : 'bg-[#ef4444]'}`} />
+              <span className="text-[9px] font-extrabold text-[#486e9e]/80 uppercase tracking-[1px]">{isIncomeContext ? 'Historical Earnings Analysis' : 'Historical Spending Analysis'}</span>
                </div>
                <button className="flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.03] border border-white/5 text-[9px] font-extrabold text-[#486e9e]">
                   Every item <span className="material-symbols-outlined text-[14px]">expand_more</span>
@@ -304,30 +371,32 @@ export default function CategorySheet({
             <div className="space-y-0 text-[#8a94a6]">
                 <div className="flex items-center px-6 py-2 text-[10px] font-extrabold text-[#486e9e]/60 uppercase tracking-[1.5px] border-b border-white/[0.03] mb-1">
                    <span className="w-20">Year</span>
-                   <span className="flex-1 text-right">Spent per year</span>
-                   <span className="w-32 text-right">Avg monthly spend</span>
+                   {isIncomeContext ? (
+                     <>
+                       <span className="w-32 text-right">Earned</span>
+                       <span className="w-32 text-right">Avg earned</span>
+                     </>
+                   ) : (
+                     <>
+                       <span className="flex-1 text-right">Spent per year</span>
+                       <span className="w-32 text-right">Avg monthly spend</span>
+                     </>
+                   )}
                 </div>
-                 {[
-                    { 
-                      year: '2025', 
-                      spent: category ? fmt(category.spent * 12 * (0.9 + Math.random() * 0.2)) : '$31,310.87', 
-                      avg: category ? fmt(category.spent * (0.95 + Math.random() * 0.1)) : '$205.60' 
-                    },
-                    { 
-                      year: '2024', 
-                      spent: category ? fmt(category.spent * 11.5 * (0.8 + Math.random() * 0.3)) : '$28,455.12', 
-                      avg: category ? fmt(category.spent * (0.85 + Math.random() * 0.2)) : '$177.20' 
-                    },
-                    { 
-                      year: '2023', 
-                      spent: category ? fmt(category.spent * 10 * (0.7 + Math.random() * 0.4)) : '$12,980.40', 
-                      avg: category ? fmt(category.spent * (0.75 + Math.random() * 0.3)) : '$13.71' 
-                    },
-                 ].map(row => (
+              {yearlyMetricRows.map(row => (
                     <div key={row.year} className="flex h-10 items-center px-6 rounded-lg hover:bg-white/[0.02] border-b border-white/[0.01] transition-all group">
                        <div className="w-20 text-[13px] font-bold text-white/40 group-hover:text-white transition-colors">{row.year}</div>
-                       <div className="flex-1 text-right text-[13px] font-extrabold text-white/90 group-hover:text-white tabular-nums">{row.spent}</div>
-                       <div className="w-32 text-right text-[13px] font-extrabold text-[#5b96f1] group-hover:text-[#6da2f3] tabular-nums">{row.avg}</div>
+                       {isIncomeContext ? (
+                         <>
+                           <div className="w-32 text-right text-[13px] font-extrabold text-[#86efac] group-hover:text-[#bbf7d0] tabular-nums">{row.earned}</div>
+                           <div className="w-32 text-right text-[13px] font-extrabold text-[#5b96f1] group-hover:text-[#6da2f3] tabular-nums">{row.avgMonthlyEarned}</div>
+                         </>
+                       ) : (
+                         <>
+                           <div className="flex-1 text-right text-[13px] font-extrabold text-white/90 group-hover:text-white tabular-nums">{row.spent}</div>
+                           <div className="w-32 text-right text-[13px] font-extrabold text-[#5b96f1] group-hover:text-[#6da2f3] tabular-nums">{row.avgMonthlySpent}</div>
+                         </>
+                       )}
                     </div>
                  ))}
             </div>

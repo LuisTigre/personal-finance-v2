@@ -1,22 +1,38 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
-// ─── All available categories ─────────────────────────────────────────────────
-export const CATEGORIES = [
-  { label: 'FOOD', emoji: '🍔', cls: 'bg-cat-food/15 text-cat-food' },
-  { label: 'GROCERIES', emoji: '🛒', cls: 'bg-cat-groceries/15 text-cat-groceries' },
-  { label: 'COFFEE', emoji: '☕', cls: 'bg-cat-coffee/15 text-cat-coffee' },
-  { label: 'HEALTH', emoji: '💪', cls: 'bg-cat-health/15 text-cat-health' },
-  { label: 'SUBSCRIPTIONS', emoji: '💳', cls: 'bg-cat-subs/15 text-cat-subs' },
-  { label: 'SHOPPING', emoji: '🛍️', cls: 'bg-cat-shops/15 text-cat-shops' },
-  { label: 'CAR', emoji: '🚗', cls: 'bg-cat-car/15 text-cat-car' },
-  { label: 'GAS & TOLLS', emoji: '⛽', cls: 'bg-cat-gas/15 text-cat-gas' },
-  { label: 'TRAVEL & VACATION', emoji: '✈️', cls: 'bg-cat-travel/15 text-cat-travel' },
-  { label: 'DONATIONS', emoji: '🤝', cls: 'bg-cat-donations/15 text-cat-donations' },
-  { label: 'ENTERTAINMENT', emoji: '🍿', cls: 'bg-cat-subs/15 text-cat-subs' },
-  { label: 'INSURANCE', emoji: '☂️', cls: 'bg-cat-health/15 text-cat-health' },
-  { label: 'DATES', emoji: '📅', cls: 'bg-cat-travel/15 text-cat-travel' },
+export interface CategoryOption {
+  id: string;
+  label: string;
+  emoji: string;
+  cls: string;
+  parentLabel?: string;
+}
+
+// ─── Search-first options (parents + subcategories) ──────────────────────────
+export const CATEGORY_OPTIONS: CategoryOption[] = [
+  { id: 'food', label: 'Food', emoji: '🍔', cls: 'bg-cat-food/15 text-cat-food' },
+  { id: 'food-restaurants', label: 'Restaurants', parentLabel: 'Food', emoji: '🍽️', cls: 'bg-cat-food/15 text-cat-food' },
+  { id: 'food-groceries', label: 'Groceries', parentLabel: 'Food', emoji: '🛒', cls: 'bg-cat-food/15 text-cat-food' },
+  { id: 'food-takeaway', label: 'Take Away', parentLabel: 'Food', emoji: '🥡', cls: 'bg-cat-food/15 text-cat-food' },
+  { id: 'coffee', label: 'Coffee', emoji: '☕', cls: 'bg-cat-coffee/15 text-cat-coffee' },
+  { id: 'health', label: 'Health', emoji: '💪', cls: 'bg-cat-health/15 text-cat-health' },
+  { id: 'subscriptions', label: 'Subscriptions', emoji: '💳', cls: 'bg-cat-subs/15 text-cat-subs' },
+  { id: 'shopping', label: 'Shopping', emoji: '🛍️', cls: 'bg-cat-shops/15 text-cat-shops' },
+  { id: 'car', label: 'Car', emoji: '🚗', cls: 'bg-cat-car/15 text-cat-car' },
+  { id: 'gas-tolls', label: 'Gas & Tolls', emoji: '⛽', cls: 'bg-cat-gas/15 text-cat-gas' },
+  { id: 'travel', label: 'Travel & Vacation', emoji: '✈️', cls: 'bg-cat-travel/15 text-cat-travel' },
+  { id: 'donations', label: 'Donations', emoji: '🤝', cls: 'bg-cat-donations/15 text-cat-donations' },
+  { id: 'entertainment', label: 'Entertainment', emoji: '🍿', cls: 'bg-cat-subs/15 text-cat-subs' },
+  { id: 'insurance', label: 'Insurance', emoji: '☂️', cls: 'bg-cat-health/15 text-cat-health' },
+  { id: 'dates', label: 'Dates', emoji: '📅', cls: 'bg-cat-travel/15 text-cat-travel' },
 ];
+
+export const CATEGORIES = CATEGORY_OPTIONS;
+
+export function getCategoryDisplayLabel(option: CategoryOption): string {
+  return option.parentLabel ? `${option.parentLabel} > ${option.label}` : option.label;
+}
 
 interface CategoryPickerProps {
   onSelect: (label: string, emoji: string, cls: string) => void;
@@ -50,13 +66,16 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
 
   if (!anchorRect) return null;
 
-  const filtered = CATEGORIES.filter(c => 
-    c.label.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const toProperCase = (str: string) => {
-    return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-  };
+  const query = searchTerm.trim().toLowerCase();
+  const filtered = CATEGORIES.filter((option) => {
+    if (!query) return true;
+    const full = getCategoryDisplayLabel(option).toLowerCase();
+    return (
+      option.label.toLowerCase().includes(query) ||
+      (option.parentLabel?.toLowerCase().includes(query) ?? false) ||
+      full.includes(query)
+    );
+  });
 
   // Determine if there's enough space below, otherwise show above
   const showAbove = anchorRect.bottom + 400 > window.innerHeight;
@@ -96,14 +115,18 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
       <div className="flex flex-col gap-0.5 max-h-72 overflow-y-auto no-scrollbar p-1.5">
         {filtered.map(c => (
           <button 
-            key={c.label} 
-            onClick={() => onSelect(c.label, c.emoji, c.cls)} 
+            key={c.id} 
+            onClick={() => onSelect(getCategoryDisplayLabel(c), c.emoji, c.cls)} 
             className="flex items-center gap-3 px-2.5 h-9 rounded-lg hover:bg-white/5 transition-all text-left group/item"
           >
              <span className="text-[16px] shrink-0 transition-all">{c.emoji}</span>
-             <span className="text-[13px] font-medium text-white/70 group-hover/item:text-white truncate">
-                {toProperCase(c.label)}
-             </span>
+             <div className="flex items-center gap-1.5 min-w-0">
+               {c.parentLabel && (
+                 <span className="text-[11px] text-white/35 uppercase tracking-wider truncate">{c.parentLabel}</span>
+               )}
+               {c.parentLabel && <span className="text-[11px] text-white/20">&gt;</span>}
+               <span className="text-[13px] font-medium text-white/70 group-hover/item:text-white truncate">{c.label}</span>
+             </div>
           </button>
         ))}
         {filtered.length === 0 && (

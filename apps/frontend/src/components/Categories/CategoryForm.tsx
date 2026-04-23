@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 const EMOJIS = ['🏆', '🍔', '🏋️', '🎆', '🚗', '💳', '🎋', '🎁', '🎮', '🕹️', '✂️', '💼', '☂️', '🏖️', '✈️', '🎨', '🎸', '👟', '🍕', '☕', '🏠', '🛒', '🚲'];
 const COLORS = ['#f97316', '#eab308', '#22c55e', '#f043ca', '#2dd4bf', '#6366f1', '#ec4899', '#3b82f6', '#4e617d'];
@@ -13,6 +13,8 @@ export default function CategoryForm({ onSave, onCancel }: CategoryFormProps) {
   const [emoji, setEmoji] = useState(EMOJIS[0]);
   const [budget, setBudget] = useState('');
   const [color, setColor] = useState(COLORS[0]);
+  const [isRecurring, setIsRecurring] = useState(false);
+  const customColorInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,6 +24,7 @@ export default function CategoryForm({ onSave, onCancel }: CategoryFormProps) {
       budget: parseFloat(budget) || 0,
       spent: 0,
       color,
+      recurring: isRecurring,
     });
   };
 
@@ -41,7 +44,6 @@ export default function CategoryForm({ onSave, onCancel }: CategoryFormProps) {
           />
         </div>
 
-        {/* Budget Input */}
         <div className="space-y-1.5">
           <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Monthly Budget</label>
           <div className="relative">
@@ -88,8 +90,34 @@ export default function CategoryForm({ onSave, onCancel }: CategoryFormProps) {
                 style={{ backgroundColor: c }}
               />
             ))}
+            <button
+              type="button"
+              onClick={() => customColorInputRef.current?.click()}
+              className="w-5 h-5 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all group/custom"
+              title="Custom color"
+            >
+              <span className="material-symbols-outlined text-[10px] text-white/40 group-hover/custom:text-white">palette</span>
+            </button>
+            <input
+              ref={customColorInputRef}
+              type="color"
+              value={color}
+              onChange={(e) => setColor(e.target.value)}
+              className="sr-only"
+              aria-label="Pick custom category color"
+            />
           </div>
         </div>
+
+        <label className="flex items-center gap-2 pt-1 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={isRecurring}
+            onChange={(e) => setIsRecurring(e.target.checked)}
+            className="accent-[#5b96f1]"
+          />
+          <span className="text-[11px] font-bold text-white/80">Recurring automatic deduction</span>
+        </label>
       </div>
 
       <div className="pt-4 flex gap-3">

@@ -33,6 +33,7 @@ export default function Header() {
     onAddAccount,
     onEditCategory, 
     onAddCategory, 
+    onToggleCategoryInlineEdit,
     onAddTransaction, 
     onRebalance, 
     onAddFilter,
@@ -43,7 +44,8 @@ export default function Header() {
     isSplitMenuOpen,
     isRecurringMenuOpen,
     isMoreMenuOpen,
-    isCategoryEditing
+    isCategoryEditing,
+    isCategoryInlineEditMode
   } = useHeaderActions();
   
   const {
@@ -152,6 +154,27 @@ export default function Header() {
                 title="Categories"
                 actions={
                   <div className="flex items-center gap-2">
+                    <button
+                      onClick={onToggleCategoryInlineEdit}
+                      className={`flex items-center gap-1.5 h-7 px-3 rounded-md transition-all text-[12px] font-bold ${isCategoryInlineEditMode ? 'bg-[#5b96f1]/20 text-white hover:bg-[#5b96f1]/30' : 'bg-white/[0.06] hover:bg-white/10 text-[#8a94a6] hover:text-white'}`}
+                      title={isCategoryInlineEditMode ? 'Disable inline category editing' : 'Enable inline category editing'}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M3 21h4.7a3 3 0 0 0 2.12-.88L20 9.95a2.2 2.2 0 0 0 0-3.1l-1.85-1.85a2.2 2.2 0 0 0-3.1 0L4.88 15.18A3 3 0 0 0 4 17.3V21" />
+                        <path d="M13.5 6.5l4 4" />
+                        <path d="M19.5 2.5l.45 1.2L21.2 4.15 20 4.6l-.45 1.2-.45-1.2-1.2-.45 1.2-.45z" />
+                      </svg>
+                      {isCategoryInlineEditMode ? 'Edit: ON' : 'Edit: OFF'}
+                    </button>
                     <button 
                       onClick={onRebalance}
                       className="flex items-center gap-1.5 h-7 px-3 rounded-md bg-white/[0.06] hover:bg-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white transition-all"

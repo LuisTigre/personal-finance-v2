@@ -11,6 +11,21 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
+import com.tigtech.persfinance.domain.User;
+import com.tigtech.persfinance.service.CategoryService;
+import com.tigtech.persfinance.service.UserService;
+import com.tigtech.persfinance.web.dto.CategoryResponse;
+import com.tigtech.persfinance.web.dto.CreateCategoryRequest;
+import com.tigtech.persfinance.web.dto.DeleteCategoryResponse;
+import com.tigtech.persfinance.web.dto.UpdateCategoryRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
 @RestController
 @RequestMapping("/api/v1/environments/{environmentId}/categories")
 @RequiredArgsConstructor
@@ -18,18 +33,57 @@ import java.util.UUID;
 @SecurityRequirement(name = "bearerAuth")
 public class CategoryController {
 
-    private final CategoryRepository categoryRepository;
+    private final CategoryService categoryService;
+    private final UserService userService;
 
     @GetMapping
     @Operation(summary = "List categories for environment")
-    public List<Category> getCategories(@PathVariable UUID environmentId) {
-        return categoryRepository.findAllByEnvironmentId(environmentId);
+    public List<CategoryResponse> listCategories(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt) {
+        User user = userService.getOrCreateUser(jwt);
+        return categoryService.listCategories(environmentId, user);
+    }
+
+    @GetMapping("/{categoryId}")
+    @Operation(summary = "Get category details")
+    public CategoryResponse getCategory(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID categoryId,
+            @AuthenticationPrincipal Jwt jwt) {
+        User user = userService.getOrCreateUser(jwt);
+        return categoryService.getCategory(environmentId, categoryId, user);
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create category")
-    public Category createCategory(@PathVariable UUID environmentId, @RequestBody Category category) {
-        // Simple implementation for now
-        return categoryRepository.save(category);
+    public CategoryResponse createCategory(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateCategoryRequest request) {
+        User user = userService.getOrCreateUser(jwt);
+        return categoryService.createCategory(environmentId, user, request);
+    }
+
+    @PutMapping("/{categoryId}")
+    @Operation(summary = "Update category")
+    public CategoryResponse updateCategory(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID categoryId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody UpdateCategoryRequest request) {
+        User user = userService.getOrCreateUser(jwt);
+        return categoryService.updateCategory(environmentId, categoryId, user, request);
+    }
+
+    @DeleteMapping("/{categoryId}")
+    @Operation(summary = "Delete category")
+    public DeleteCategoryResponse deleteCategory(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID categoryId,
+            @AuthenticationPrincipal Jwt jwt) {
+        User user = userService.getOrCreateUser(jwt);
+        return categoryService.deleteCategory(environmentId, categoryId, user);
     }
 }

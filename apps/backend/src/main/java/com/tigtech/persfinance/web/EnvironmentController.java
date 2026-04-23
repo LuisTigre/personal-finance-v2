@@ -10,6 +10,7 @@ import com.tigtech.persfinance.domain.User;
 import com.tigtech.persfinance.repository.EnvironmentInvitationRepository;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
+import com.tigtech.persfinance.service.DefaultCategoryBootstrapService;
 import com.tigtech.persfinance.service.EnvironmentDataService;
 import com.tigtech.persfinance.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,6 +40,7 @@ public class EnvironmentController {
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final EnvironmentInvitationRepository environmentInvitationRepository;
     private final EnvironmentDataService environmentDataService;
+    private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
     private final UserService userService;
 
     @GetMapping
@@ -73,6 +75,8 @@ public class EnvironmentController {
                 .role(EnvironmentRole.ADMIN)
                 .build();
         environmentMemberRepository.save(member);
+
+        defaultCategoryBootstrapService.seedDefaults(saved);
 
         return saved;
     }

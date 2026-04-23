@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { CATEGORIES } from './TransactionRow';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CATEGORIES, getCategoryDisplayLabel, type CategoryOption } from './CategoryPicker';
 
 interface TransactionFormProps {
   onSave: (data: any) => void;
@@ -11,8 +11,42 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
   const [amount, setAmount] = useState('');
   const [isIncome, setIsIncome] = useState(false);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState<CategoryOption>(CATEGORIES[0]);
+  const [categorySearch, setCategorySearch] = useState(getCategoryDisplayLabel(CATEGORIES[0]));
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [account, setAccount] = useState('Freedom Unlimited®');
+  const categoryRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (!categoryRef.current) return;
+      if (!categoryRef.current.contains(event.target as Node)) {
+        setIsCategoryOpen(false);
+        setCategorySearch(getCategoryDisplayLabel(category));
+      }
+    };
+    document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, [category]);
+
+  const filteredCategories = useMemo(() => {
+    const query = categorySearch.trim().toLowerCase();
+    return CATEGORIES.filter((option) => {
+      if (!query) return true;
+      const full = getCategoryDisplayLabel(option).toLowerCase();
+      return (
+        option.label.toLowerCase().includes(query) ||
+        (option.parentLabel?.toLowerCase().includes(query) ?? false) ||
+        full.includes(query)
+      );
+    }).slice(0, 12);
+  }, [categorySearch]);
+
+  const selectCategory = (next: CategoryOption) => {
+    setCategory(next);
+    setCategorySearch(getCategoryDisplayLabel(next));
+    setIsCategoryOpen(false);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,7 +54,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
       merchant,
       amount: `$${amount}`,
       date,
-      category: category.label,
+      category: getCategoryDisplayLabel(category),
       categoryEmoji: category.emoji,
       categoryClass: category.cls,
       income: isIncome,
@@ -108,21 +142,56 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
           </div>
         </div>
 
-        {/* Category Picker (Simplified for Form) */}
+        {/* Category Picker (Search-First) */}
         <div className="space-y-1.5 pt-2">
           <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Category</label>
-          <div className="grid grid-cols-3 gap-2 max-h-32 overflow-y-auto no-scrollbar p-1">
-            {CATEGORIES.map(c => (
-              <button
-                key={c.label}
-                type="button"
-                onClick={() => setCategory(c)}
-                className={`flex items-center gap-1.5 px-2 py-2 rounded-lg border transition-all ${category.label === c.label ? 'bg-white/10 border-[#5b96f1] text-white' : 'bg-transparent border-white/5 text-[#486e9e] hover:bg-white/5'}`}
-              >
-                <span className="text-[14px]">{c.emoji}</span>
-                <span className="text-[9px] font-extrabold truncate uppercase">{c.label}</span>
-              </button>
-            ))}
+          <div ref={categoryRef} className="relative">
+            <div className="flex items-center gap-2 px-3 h-11 bg-white/[0.03] border border-white/10 rounded-xl">
+              <span className="material-symbols-outlined text-[17px] text-[#486e9e]">search</span>
+              <input
+                type="text"
+                value={categorySearch}
+                onFocus={() => setIsCategoryOpen(true)}
+                onChange={(e) => {
+                  setCategorySearch(e.target.value);
+                  if (!isCategoryOpen) setIsCategoryOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && filteredCategories.length > 0) {
+                    e.preventDefault();
+                    selectCategory(filteredCategories[0]);
+                  }
+                  if (e.key === 'Escape') {
+                    setIsCategoryOpen(false);
+                    setCategorySearch(getCategoryDisplayLabel(category));
+                  }
+                }}
+                placeholder="Type e.g. Gro to find Food > Groceries"
+                className="bg-transparent border-none outline-none text-[13px] text-white w-full placeholder:text-white/25"
+              />
+              <span className="text-[14px]">{category.emoji}</span>
+            </div>
+
+            {isCategoryOpen && (
+              <div className="absolute mt-2 w-full z-20 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden">
+                <div className="max-h-56 overflow-y-auto no-scrollbar p-1.5">
+                  {filteredCategories.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => selectCategory(option)}
+                      className={`w-full flex items-center gap-2.5 px-2.5 h-9 rounded-lg text-left transition-all ${category.id === option.id ? 'bg-white/10' : 'hover:bg-white/5'}`}
+                    >
+                      <span className="text-[15px] shrink-0">{option.emoji}</span>
+                      <span className="text-[12px] text-white/80 truncate">{getCategoryDisplayLabel(option)}</span>
+                    </button>
+                  ))}
+                  {filteredCategories.length === 0 && (
+                    <div className="px-2.5 py-3 text-[12px] text-white/35">No matching categories</div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
