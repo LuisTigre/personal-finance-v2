@@ -10,6 +10,7 @@ interface HeaderValues {
   onAddGoal?: () => void;
   onAddAccount?: () => void;
   onEditCategory?: () => void;
+  onDeleteCategory?: () => void;
   onRebalance?: () => void;
   onAddTransaction?: () => void;
   onAddCategory?: () => void;
@@ -32,6 +33,7 @@ interface HeaderSetters {
   setOnAddGoal: (fn: (() => void) | undefined) => void;
   setOnAddAccount: (fn: (() => void) | undefined) => void;
   setOnEditCategory: (fn: (() => void) | undefined) => void;
+  setOnDeleteCategory: (fn: (() => void) | undefined) => void;
   setOnRebalance: (fn: (() => void) | undefined) => void;
   setIsCategoryEditing: (v: boolean) => void;
   setOnAddTransaction: (fn: (() => void) | undefined) => void;
@@ -57,6 +59,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   const [onAddGoal, setOnAddGoalRaw] = useState<(() => void) | undefined>(undefined);
   const [onAddAccount, setOnAddAccountRaw] = useState<(() => void) | undefined>(undefined);
   const [onEditCategory, setOnEditCategoryRaw] = useState<(() => void) | undefined>(undefined);
+  const [onDeleteCategory, setOnDeleteCategoryRaw] = useState<(() => void) | undefined>(undefined);
   const [onRebalance, setOnRebalanceRaw] = useState<(() => void) | undefined>(undefined);
   const [onAddTransaction, setOnAddTransactionRaw] = useState<(() => void) | undefined>(undefined);
   const [onAddCategory, setOnAddCategoryRaw] = useState<(() => void) | undefined>(undefined);
@@ -85,6 +88,10 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
 
   const setOnEditCategory = useCallback((fn: (() => void) | undefined) => {
     setOnEditCategoryRaw(() => fn);
+  }, []);
+
+  const setOnDeleteCategory = useCallback((fn: (() => void) | undefined) => {
+    setOnDeleteCategoryRaw(() => fn);
   }, []);
 
   const setOnAddTransaction = useCallback((fn: (() => void) | undefined) => {
@@ -127,6 +134,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onAddGoal,
     onAddAccount,
     onEditCategory,
+    onDeleteCategory,
     onRebalance,
     onAddTransaction,
     onAddCategory,
@@ -145,6 +153,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     isCategoryInlineEditMode
   }), [
     onAddGoal,    onAddAccount,    onEditCategory,
+    onDeleteCategory,
     onRebalance,
     onAddTransaction,
     onAddCategory,
@@ -167,6 +176,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnAddGoal,
     setOnAddAccount,
     setOnEditCategory,
+    setOnDeleteCategory,
     setOnRebalance,
     setIsCategoryEditing,
     setOnAddTransaction,
@@ -186,6 +196,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   }), [
     setOnAddGoal,
     setOnEditCategory,
+    setOnDeleteCategory,
     setOnRebalance,
     setOnAddTransaction,
     setOnAddCategory,

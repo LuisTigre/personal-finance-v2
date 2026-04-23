@@ -118,7 +118,14 @@ export default function Categories() {
   const [saveTrigger, setSaveTrigger] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const { setOnEditCategory, setOnAddCategory, setOnToggleCategoryInlineEdit, setIsCategoryEditing, setIsCategoryInlineEditMode } = useHeaderSetters();
+  const { setOnEditCategory, setOnDeleteCategory, setOnAddCategory, setOnToggleCategoryInlineEdit, setIsCategoryEditing, setIsCategoryInlineEditMode } = useHeaderSetters();
+
+  const refreshCategories = async (environmentId: string) => {
+    const data = await categoryService.listCategories(environmentId);
+    const mapped = data.map(mapApiCategoryToUi);
+    setCategories(mapped.filter((category) => category.categoryType !== 'INCOME'));
+    setIncomeCategories(mapped.filter((category) => category.categoryType === 'INCOME'));
+  };
 
   // Fetch categories from API on mount
   useEffect(() => {
@@ -129,13 +136,13 @@ export default function Categories() {
         setLoading(true);
         setError(null);
         setNotice(null);
-        const data = await categoryService.listCategories(currentEnvironmentId);
-        setCategories(data.map(mapApiCategoryToUi).filter((category) => category.categoryType !== 'INCOME'));
+        await refreshCategories(currentEnvironmentId);
       } catch (err) {
         console.error('Failed to fetch categories:', err);
         setError('Failed to load categories');
         // Fall back to initial categories on error
         setCategories(INITIAL_CATEGORIES);
+        setIncomeCategories(INITIAL_INCOME_CATEGORIES);
       } finally {
         setLoading(false);
       }
@@ -174,10 +181,11 @@ export default function Categories() {
 
     return () => {
       setOnEditCategory(undefined);
+      setOnDeleteCategory(undefined);
       setOnAddCategory(undefined);
       setOnToggleCategoryInlineEdit(undefined);
     };
-  }, [setOnEditCategory, setOnAddCategory, setOnToggleCategoryInlineEdit]);
+  }, [setOnEditCategory, setOnDeleteCategory, setOnAddCategory, setOnToggleCategoryInlineEdit]);
 
   // Clean up on unmount
   useEffect(() => {
@@ -203,6 +211,21 @@ export default function Categories() {
     }
     return null;
   })();
+
+  useEffect(() => {
+    if (!selectedCategory) {
+      setOnDeleteCategory(undefined);
+      return;
+    }
+
+    setOnDeleteCategory(() => {
+      void handleDeleteCategory(selectedCategory);
+    });
+
+    return () => {
+      setOnDeleteCategory(undefined);
+    };
+  }, [selectedCategory, setOnDeleteCategory]);
   const totalBudget = categories.reduce((sum, c) => sum + c.budget, 0);
   const totalSpent = categories.reduce((sum, c) => sum + c.spent, 0);
   const incomeTotalTarget = incomeCategories.reduce((sum, c) => sum + c.budget, 0);
@@ -219,51 +242,33 @@ export default function Categories() {
   };
 
   const handleSaveCategory = (updated: Category) => {
-    const isIncomeTop = incomeCategories.some(c => c.id === updated.id);
-    const isIncomeSub = incomeCategories.some(c => c.subcategories?.some(s => s.id === updated.id));
+    if (!currentEnvironmentId) return;
 
-    if (isIncomeTop || isIncomeSub) {
-      setIncomeCategories(prev => prev.map(c => {
-        if (c.id === updated.id) return recomputeParent(updated);
-        if (c.subcategories?.some(s => s.id === updated.id)) {
-          return recomputeParent({ ...c, subcategories: c.subcategories.map(s => s.id === updated.id ? { ...updated } : s) });
-        }
-        return c;
-      }));
+    const existing = categories.find((c) => c.id === updated.id)
+      || incomeCategories.find((c) => c.id === updated.id)
+      || categories.flatMap((c) => c.subcategories ?? []).find((s) => s.id === updated.id)
+      || incomeCategories.flatMap((c) => c.subcategories ?? []).find((s) => s.id === updated.id);
+
+    if (!existing) {
       setIsEditing(false);
       return;
     }
 
-    setCategories(prev => prev.map(c => {
-      if (c.id === updated.id) return recomputeParent(updated);
-      if (c.subcategories?.some(s => s.id === updated.id)) {
-        return recomputeParent({ ...c, subcategories: c.subcategories.map(s => s.id === updated.id ? { ...updated } : s) });
-      }
-      return c;
-    }));
-    setIsEditing(false);
+    categoryService.updateCategory(currentEnvironmentId, updated.id, {
+      name: updated.label,
+      emoji: updated.emoji,
+      colorClass: updated.color,
+      type: updated.categoryType,
+    }).then(async () => {
+      await refreshCategories(currentEnvironmentId);
+      setIsEditing(false);
+    }).catch((err) => {
+      console.error('Failed to update category:', err);
+      setError('Failed to update category');
+    });
   };
 
   const handleDeleteCategory = async (category: Category) => {
-    const isIncomeTop = incomeCategories.some(c => c.id === category.id);
-    const incomeParent = incomeCategories.find(c => c.subcategories?.some(s => s.id === category.id));
-
-    if (isIncomeTop || incomeParent) {
-      setIncomeCategories(prev => prev
-        .filter(c => c.id !== category.id)
-        .map(c => {
-          if (!c.subcategories) return c;
-          return recomputeParent({
-            ...c,
-            subcategories: c.subcategories.filter(s => s.id !== category.id),
-          });
-        }));
-      setSelectedCategoryId(null);
-      setIsEditing(false);
-      setNotice('Mock income category removed locally (not persisted).');
-      return;
-    }
-
     if (!currentEnvironmentId) return;
 
     const confirmed = window.confirm(`Delete "${category.label}"? Used categories will be archived instead of permanently removed.`);
@@ -272,8 +277,7 @@ export default function Categories() {
     try {
       setError(null);
       const result = await categoryService.deleteCategory(currentEnvironmentId, category.id);
-      const data = await categoryService.listCategories(currentEnvironmentId);
-      setCategories(data.map(mapApiCategoryToUi));
+      await refreshCategories(currentEnvironmentId);
       setSelectedCategoryId(null);
       setIsEditing(false);
       setNotice(result.outcome === 'DEACTIVATED'
@@ -286,54 +290,20 @@ export default function Categories() {
   };
 
   const handleCreateSubcategory = async (parentId: string, payload: Omit<SubCategory, 'id' | 'spent'>) => {
-    const isIncomeParent = incomeCategories.some(c => c.id === parentId);
-
-    if (isIncomeParent) {
-      const nextSub: SubCategory = {
-        id: `inc-sub-${Date.now()}`,
-        label: payload.label,
-        emoji: payload.emoji,
-        color: payload.color,
-        budget: payload.budget,
-        spent: 0,
-      };
-
-      setIncomeCategories(prev => prev.map(cat => {
-        if (cat.id !== parentId) return cat;
-        return recomputeParent({
-          ...cat,
-          subcategories: [...(cat.subcategories ?? []), nextSub],
-        });
-      }));
-      return;
-    }
-
     if (!currentEnvironmentId) return;
+
+    const parent = categories.find((c) => c.id === parentId) || incomeCategories.find((c) => c.id === parentId);
+    const parentType = parent?.categoryType === 'INCOME' ? 'INCOME' : 'EXPENSE';
+
     try {
-      const newSub = await categoryService.createSubcategory(currentEnvironmentId, parentId, {
+      await categoryService.createSubcategory(currentEnvironmentId, parentId, {
         name: payload.label,
-        type: 'EXPENSE',
+        type: parentType,
         emoji: payload.emoji,
         colorClass: payload.color,
         recurring: false,
       });
-      const nextSub: SubCategory = {
-        id: newSub.id,
-        label: newSub.name,
-        emoji: newSub.emoji || '',
-        color: newSub.colorClass || '#000000',
-        isRecurring: newSub.recurring === true,
-        budget: 0,
-        spent: 0,
-      };
-
-      setCategories(prev => prev.map(cat => {
-        if (cat.id !== parentId) return cat;
-        return recomputeParent({
-          ...cat,
-          subcategories: [...(cat.subcategories ?? []), nextSub],
-        });
-      }));
+      await refreshCategories(currentEnvironmentId);
     } catch (err) {
       console.error('Failed to create subcategory:', err);
       setError('Failed to create subcategory');
@@ -345,37 +315,19 @@ export default function Categories() {
     subId: string,
     payload: Partial<Pick<SubCategory, 'label' | 'budget' | 'emoji' | 'color'>>
   ) => {
-    const isIncomeParent = incomeCategories.some(c => c.id === parentId);
-
-    if (isIncomeParent) {
-      setIncomeCategories(prev => prev.map(cat => {
-        if (cat.id !== parentId || !cat.subcategories) return cat;
-        return recomputeParent({
-          ...cat,
-          subcategories: cat.subcategories.map(sub =>
-            sub.id === subId ? { ...sub, ...payload } : sub
-          ),
-        });
-      }));
-      return;
-    }
-
     if (!currentEnvironmentId) return;
+
+    const parent = categories.find((c) => c.id === parentId) || incomeCategories.find((c) => c.id === parentId);
+    const parentType = parent?.categoryType === 'INCOME' ? 'INCOME' : 'EXPENSE';
+
     try {
       await categoryService.updateSubcategory(currentEnvironmentId, subId, {
         name: payload.label,
         emoji: payload.emoji,
         colorClass: payload.color,
+        type: parentType,
       });
-      setCategories(prev => prev.map(cat => {
-        if (cat.id !== parentId || !cat.subcategories) return cat;
-        return recomputeParent({
-          ...cat,
-          subcategories: cat.subcategories.map(sub =>
-            sub.id === subId ? { ...sub, ...payload } : sub
-          ),
-        });
-      }));
+      await refreshCategories(currentEnvironmentId);
     } catch (err) {
       console.error('Failed to update subcategory:', err);
       setError('Failed to update subcategory');
@@ -387,12 +339,18 @@ export default function Categories() {
     try {
       const newCat = await categoryService.createCategory(currentEnvironmentId, {
         name: data.label,
-        type: 'EXPENSE',
+        type: data.categoryType || (activeOverviewSection === 'income' ? 'INCOME' : 'EXPENSE'),
         emoji: data.emoji,
         colorClass: data.color,
         recurring: data.recurring === true,
       });
-      setCategories(prev => [...prev, mapApiCategoryToUi(newCat)]);
+
+      const mapped = mapApiCategoryToUi(newCat);
+      if (mapped.categoryType === 'INCOME') {
+        setIncomeCategories(prev => [...prev, mapped]);
+      } else {
+        setCategories(prev => [...prev, mapped]);
+      }
       setIsModalOpen(false);
     } catch (err) {
       console.error('Failed to create category:', err);
@@ -449,7 +407,6 @@ export default function Categories() {
           overviewType={activeOverviewSection}
           overviewTarget={overviewTotalTarget}
           onSave={handleSaveCategory}
-          onDelete={handleDeleteCategory}
           isEditing={isEditing}
           saveTrigger={saveTrigger}
         />
@@ -462,6 +419,7 @@ export default function Categories() {
       >
         <CategoryForm 
           onSave={handleSaveNewCategory} 
+          defaultType={activeOverviewSection === 'income' ? 'INCOME' : 'EXPENSE'}
           onCancel={() => setIsModalOpen(false)}
         />
       </TransactionModal>

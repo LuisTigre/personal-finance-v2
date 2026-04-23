@@ -154,6 +154,10 @@ public class CategoryServiceImpl implements CategoryService {
             category.setRecurring(request.getRecurring());
         }
 
+        if (request.getType() != null) {
+            category.setType(request.getType());
+        }
+
         category = categoryRepository.save(category);
         return mapToResponse(category);
     }

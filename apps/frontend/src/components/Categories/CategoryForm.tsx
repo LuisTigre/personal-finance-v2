@@ -6,14 +6,16 @@ const COLORS = ['#f97316', '#eab308', '#22c55e', '#f043ca', '#2dd4bf', '#6366f1'
 interface CategoryFormProps {
   onSave: (data: any) => void;
   onCancel: () => void;
+  defaultType?: 'EXPENSE' | 'INCOME';
 }
 
-export default function CategoryForm({ onSave, onCancel }: CategoryFormProps) {
+export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE' }: CategoryFormProps) {
   const [label, setLabel] = useState('');
   const [emoji, setEmoji] = useState(EMOJIS[0]);
   const [budget, setBudget] = useState('');
   const [color, setColor] = useState(COLORS[0]);
   const [isRecurring, setIsRecurring] = useState(false);
+  const [categoryType, setCategoryType] = useState<'EXPENSE' | 'INCOME'>(defaultType);
   const customColorInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -25,6 +27,7 @@ export default function CategoryForm({ onSave, onCancel }: CategoryFormProps) {
       spent: 0,
       color,
       recurring: isRecurring,
+      categoryType,
     });
   };
 
@@ -45,7 +48,27 @@ export default function CategoryForm({ onSave, onCancel }: CategoryFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Monthly Budget</label>
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Type</label>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setCategoryType('EXPENSE')}
+              className={`h-10 rounded-xl border text-[11px] font-extrabold tracking-wide transition-all ${categoryType === 'EXPENSE' ? 'bg-[#5b96f1]/20 border-[#5b96f1]/50 text-white' : 'bg-white/[0.03] border-white/10 text-white/70 hover:bg-white/5'}`}
+            >
+              Expense
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategoryType('INCOME')}
+              className={`h-10 rounded-xl border text-[11px] font-extrabold tracking-wide transition-all ${categoryType === 'INCOME' ? 'bg-[#22c55e]/20 border-[#22c55e]/50 text-white' : 'bg-white/[0.03] border-white/10 text-white/70 hover:bg-white/5'}`}
+            >
+              Income
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">{categoryType === 'INCOME' ? 'Monthly Target' : 'Monthly Budget'}</label>
           <div className="relative">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 font-bold">$</span>
             <input 

@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import AccountCenter from './Sidebar/AccountCenter';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useEnvironment } from '../contexts/EnvironmentContext';
 import { fetchAccounts } from '../api/accountService';
 import type { AccountRecord } from '../types/accounts';
 import { formatMoney } from '../lib/currency';
@@ -125,6 +126,7 @@ function SectionHeader({ label, isOpen, onToggle }: { label: string; isOpen: boo
 
 export default function Sidebar() {
   const { isCollapsed } = useSidebar();
+  const { currentEnvironmentId } = useEnvironment();
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     credit: true,
     depository: true,
@@ -134,8 +136,12 @@ export default function Sidebar() {
 
   useEffect(() => {
     const loadAccounts = () => {
-      const envId = localStorage.getItem('activeEnvironmentId') || '11111111-1111-1111-1111-111111111111';
-      fetchAccounts(envId).then(setAccounts).catch(() => {});
+      if (!currentEnvironmentId) {
+        setAccounts([]);
+        return;
+      }
+
+      fetchAccounts(currentEnvironmentId).then(setAccounts).catch(() => {});
     };
 
     loadAccounts();
@@ -149,7 +155,7 @@ export default function Sidebar() {
     return () => {
       window.removeEventListener('accounts:updated', handleAccountsUpdated);
     };
-  }, []);
+  }, [currentEnvironmentId]);
 
   const creditCards  = accounts.filter(a => a.category === 'Credit cards');
   const depository   = accounts.filter(a => a.category === 'Depository');

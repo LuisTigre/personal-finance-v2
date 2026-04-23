@@ -32,6 +32,7 @@ export default function Header() {
     onAddGoal, 
     onAddAccount,
     onEditCategory, 
+    onDeleteCategory,
     onAddCategory, 
     onToggleCategoryInlineEdit,
     onAddTransaction, 
@@ -333,6 +334,16 @@ export default function Header() {
                            <span className="material-symbols-outlined text-[16px]">{isCategoryEditing ? 'save_alt' : 'edit'}</span>
                            {isCategoryEditing ? 'Save Budget' : 'Edit Budget'}
                         </button>
+
+                          {onDeleteCategory && (
+                            <button
+                              onClick={onDeleteCategory}
+                              className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
+                            >
+                              <span className="material-symbols-outlined text-[16px]">delete</span>
+                              Delete Category
+                            </button>
+                          )}
                         
                         {isCategoryEditing ? (
                           <button className="w-7 h-7 flex items-center justify-center rounded-md border border-white/10 text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all">

@@ -26,7 +26,6 @@ interface CategorySheetProps {
   overviewType?: 'expense' | 'income';
   overviewTarget?: number;
   onSave?: (updated: Category) => void;
-  onDelete?: (category: Category) => void;
   isEditing?: boolean;
   saveTrigger?: number;
 }
@@ -112,7 +111,6 @@ export default function CategorySheet({
   overviewType = 'expense',
   overviewTarget = 0,
   onSave,
-  onDelete,
   isEditing = false,
   saveTrigger = 0
 }: CategorySheetProps) {
@@ -265,16 +263,6 @@ export default function CategorySheet({
             </div>
 
             <div className="text-right space-y-3">
-              {category && onDelete && (
-                <button
-                  type="button"
-                  onClick={() => onDelete(category)}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#ef4444]/30 bg-[#ef4444]/10 text-[11px] font-extrabold uppercase tracking-[1.2px] text-[#fca5a5] hover:bg-[#ef4444]/15 transition-all"
-                >
-                  <span className="material-symbols-outlined text-[15px]">delete</span>
-                  Delete Category
-                </button>
-              )}
                {/* Spent Summary Data match Image benchmarks */}
                <div className="space-y-0.5">
                   <p className="text-[14px] font-bold text-white tracking-tight">{isIncomeContext ? 'Earned in Nov' : 'Spent in Nov'}</p>

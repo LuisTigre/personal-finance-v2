@@ -45,22 +45,27 @@ public class EnvironmentController {
 
     @GetMapping
     @Operation(summary = "List all environments the user belongs to")
-    public List<Environment> getMyEnvironments(@AuthenticationPrincipal Jwt jwt) {
+    public List<EnvironmentView> getMyEnvironments(@AuthenticationPrincipal Jwt jwt) {
         User user = userService.getOrCreateUser(jwt);
         return environmentMemberRepository.findAllByUserId(user.getId()).stream()
-                .map(EnvironmentMember::getEnvironment)
+                .map(EnvironmentView::from)
                 .toList();
     }
 
     @PostMapping
     @Transactional
     @Operation(summary = "Create a new environment")
-    public Environment createEnvironment(@AuthenticationPrincipal Jwt jwt, @RequestBody EnvironmentMutationRequest request) {
+    public EnvironmentView createEnvironment(@AuthenticationPrincipal Jwt jwt, @RequestBody EnvironmentMutationRequest request) {
         if (request.name() == null || request.name().isBlank() || request.type() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "name and type are required");
         }
 
         User user = userService.getOrCreateUser(jwt);
+        Environment firstWorkspace = environmentMemberRepository.findAllByUserId(user.getId()).stream()
+                .map(EnvironmentMember::getEnvironment)
+                .min(java.util.Comparator.comparing(Environment::getCreatedAt))
+                .orElse(null);
+
         Environment environment = Environment.builder()
                 .name(request.name().trim())
                 .type(request.type())
@@ -76,15 +81,17 @@ public class EnvironmentController {
                 .build();
         environmentMemberRepository.save(member);
 
-        defaultCategoryBootstrapService.seedDefaults(saved);
+        if (firstWorkspace != null) {
+            defaultCategoryBootstrapService.copyExpenseCategoriesFromEnvironment(firstWorkspace, saved);
+        }
 
-        return saved;
+        return EnvironmentView.from(member);
     }
 
     @PutMapping("/{environmentId}")
     @Transactional
     @Operation(summary = "Update an environment")
-    public Environment updateEnvironment(
+    public EnvironmentView updateEnvironment(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID environmentId,
             @RequestBody EnvironmentMutationRequest request
@@ -101,7 +108,8 @@ public class EnvironmentController {
         environment.setName(request.name().trim());
         environment.setType(request.type());
         environment.setBaseCurrency(resolveBaseCurrency(request.baseCurrency(), environment.getBaseCurrency()));
-        return environmentRepository.save(environment);
+        environmentRepository.save(environment);
+        return EnvironmentView.from(membership);
     }
 
     @DeleteMapping("/{environmentId}")
@@ -260,4 +268,23 @@ public class EnvironmentController {
     }
 
     public record EnvironmentMutationRequest(String name, EnvironmentType type, String baseCurrency) {}
+
+    public record EnvironmentView(
+            UUID id,
+            String name,
+            EnvironmentType type,
+            EnvironmentRole role,
+            String baseCurrency
+    ) {
+        static EnvironmentView from(EnvironmentMember membership) {
+            Environment environment = membership.getEnvironment();
+            return new EnvironmentView(
+                    environment.getId(),
+                    environment.getName(),
+                    environment.getType(),
+                    membership.getRole(),
+                    environment.getBaseCurrency() != null ? environment.getBaseCurrency() : "PLN"
+            );
+        }
+    }
 }

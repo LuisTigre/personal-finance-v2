@@ -1,4 +1,4 @@
-import axios from 'axios';
+import api from './client';
 
 const API_BASE = '/api/v1';
 
@@ -50,6 +50,7 @@ export interface UpdateCategoryRequest {
   emoji?: string;
   colorClass?: string;
   recurring?: boolean;
+  type?: 'INCOME' | 'EXPENSE';
 }
 
 class CategoryService {
@@ -75,8 +76,11 @@ class CategoryService {
    */
   async listCategories(environmentId: string): Promise<Category[]> {
     try {
-      const response = await axios.get<ApiCategoryResponse[]>(`${API_BASE}/environments/${environmentId}/categories`);
-      return (response.data || []).map((category) => this.mapCategory(category));
+      const response = await api.get<ApiCategoryResponse[] | unknown>(`${API_BASE}/environments/${environmentId}/categories`);
+      if (!Array.isArray(response.data)) {
+        throw new Error('Category list response was not an array');
+      }
+      return response.data.map((category) => this.mapCategory(category));
     } catch (error) {
       console.error('Failed to list categories:', error);
       throw error;
@@ -88,7 +92,7 @@ class CategoryService {
    */
   async getCategory(environmentId: string, categoryId: string): Promise<Category> {
     try {
-      const response = await axios.get<ApiCategoryResponse>(
+      const response = await api.get<ApiCategoryResponse>(
         `${API_BASE}/environments/${environmentId}/categories/${categoryId}`
       );
       return this.mapCategory(response.data);
@@ -106,7 +110,7 @@ class CategoryService {
     request: CreateCategoryRequest
   ): Promise<Category> {
     try {
-      const response = await axios.post<ApiCategoryResponse>(
+      const response = await api.post<ApiCategoryResponse>(
         `${API_BASE}/environments/${environmentId}/categories`,
         request
       );
@@ -126,7 +130,7 @@ class CategoryService {
     request: UpdateCategoryRequest
   ): Promise<Category> {
     try {
-      const response = await axios.put<ApiCategoryResponse>(
+      const response = await api.put<ApiCategoryResponse>(
         `${API_BASE}/environments/${environmentId}/categories/${categoryId}`,
         request
       );
@@ -142,7 +146,7 @@ class CategoryService {
    */
   async deleteCategory(environmentId: string, categoryId: string): Promise<DeleteCategoryResult> {
     try {
-      const response = await axios.delete<DeleteCategoryResult>(`${API_BASE}/environments/${environmentId}/categories/${categoryId}`);
+      const response = await api.delete<DeleteCategoryResult>(`${API_BASE}/environments/${environmentId}/categories/${categoryId}`);
       return response.data;
     } catch (error) {
       console.error(`Failed to delete category ${categoryId}:`, error);

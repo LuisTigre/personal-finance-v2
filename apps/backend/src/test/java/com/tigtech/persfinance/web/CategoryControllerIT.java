@@ -219,6 +219,28 @@ public class CategoryControllerIT {
     }
 
     @Test
+    void create_income_category_with_admin_role_succeeds() throws Exception {
+        String requestBody = objectMapper.writeValueAsString(Map.of(
+                "name", "Freelance",
+                "type", "INCOME",
+                "emoji", "🧑‍💻",
+                "colorClass", "bg-cat-income"
+        ));
+
+        mockMvc.perform(post("/api/v1/environments/{envId}/categories", environmentId)
+                        .header("Authorization", "Bearer good-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Freelance"))
+                .andExpect(jsonPath("$.type").value("INCOME"));
+
+        var categories = categoryRepository.findAllByEnvironmentId(environmentId);
+        assertThat(categories).hasSize(1);
+        assertThat(categories.get(0).getType()).isEqualTo(TransactionType.INCOME);
+    }
+
+    @Test
     void create_category_restores_archived_category_with_same_name() throws Exception {
         Category archived = Category.builder()
                 .name("Transport")
@@ -396,6 +418,31 @@ public class CategoryControllerIT {
         var updated = categoryRepository.findById(category.getId()).orElseThrow();
         assertThat(updated.getName()).isEqualTo("Vehicles");
         assertThat(updated.getEmoji()).isEqualTo("🚙");
+    }
+
+    @Test
+    void update_category_can_change_type_to_income() throws Exception {
+        Category category = Category.builder()
+                .name("Consulting")
+                .type(TransactionType.EXPENSE)
+                .emoji("💼")
+                .environment(testEnvironment)
+                .build();
+        category = categoryRepository.save(category);
+
+        String requestBody = objectMapper.writeValueAsString(Map.of(
+                "type", "INCOME"
+        ));
+
+        mockMvc.perform(put("/api/v1/environments/{envId}/categories/{catId}", environmentId, category.getId())
+                        .header("Authorization", "Bearer good-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.type").value("INCOME"));
+
+        var updated = categoryRepository.findById(category.getId()).orElseThrow();
+        assertThat(updated.getType()).isEqualTo(TransactionType.INCOME);
     }
 
     @Test

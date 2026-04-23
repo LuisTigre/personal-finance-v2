@@ -8,7 +8,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -16,54 +19,130 @@ import java.util.UUID;
 @Transactional
 public class DefaultCategoryBootstrapService {
 
-    private static final TransactionType DEFAULT_CATEGORY_TYPE = TransactionType.EXPENSE;
-
     private final CategoryRepository categoryRepository;
 
     private static final List<DefaultCategorySeed> DEFAULT_CATEGORIES = List.of(
-            new DefaultCategorySeed("Donations", "🏆", "#f97316", true, List.of()),
-            new DefaultCategorySeed("Food", "🍔", "#eab308", false, List.of(
-                new DefaultSubcategorySeed("Restaurants", "🍽️", "#eab308", false),
-                new DefaultSubcategorySeed("Groceries", "🛒", "#eab308", false),
-                new DefaultSubcategorySeed("Take Away", "🥡", "#eab308", false)
+            new DefaultCategorySeed("Donations", "🏆", "#f97316", true, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Food", "🍔", "#eab308", false, TransactionType.EXPENSE, List.of(
+                new DefaultSubcategorySeed("Restaurants", "🍽️", "#eab308", false, TransactionType.EXPENSE),
+                new DefaultSubcategorySeed("Groceries", "🛒", "#eab308", false, TransactionType.EXPENSE),
+                new DefaultSubcategorySeed("Take Away", "🥡", "#eab308", false, TransactionType.EXPENSE)
             )),
-            new DefaultCategorySeed("Gym", "🏋️", "#22c55e", false, List.of()),
-            new DefaultCategorySeed("Dates", "🎆", "#f043ca", false, List.of()),
-            new DefaultCategorySeed("Gas & Tolls", "🚗", "#2dd4bf", false, List.of()),
-            new DefaultCategorySeed("Subscriptions", "💳", "#22c55e", true, List.of()),
-            new DefaultCategorySeed("Fun", "🎋", "#6366f1", false, List.of()),
-            new DefaultCategorySeed("Gifts", "🎁", "#ec4899", false, List.of()),
-            new DefaultCategorySeed("Hangout", "🎮", "#3b82f6", false, List.of()),
-            new DefaultCategorySeed("Miscellaneous", "🕹️", "#4e617d", false, List.of()),
-            new DefaultCategorySeed("Personal Care", "✂️", "#4e617d", false, List.of()),
-            new DefaultCategorySeed("Work Expenses", "💼", "#4e617d", false, List.of()),
-            new DefaultCategorySeed("Insurance", "☂️", "#4e617d", false, List.of()),
-            new DefaultCategorySeed("Travel & Vacation", "🏖️", "#4e617d", false, List.of())
+            new DefaultCategorySeed("Gym", "🏋️", "#22c55e", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Dates", "🎆", "#f043ca", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Gas & Tolls", "🚗", "#2dd4bf", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Subscriptions", "💳", "#22c55e", true, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Fun", "🎋", "#6366f1", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Gifts", "🎁", "#ec4899", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Hangout", "🎮", "#3b82f6", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Miscellaneous", "🕹️", "#4e617d", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Personal Care", "✂️", "#4e617d", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Work Expenses", "💼", "#4e617d", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Insurance", "☂️", "#4e617d", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Travel & Vacation", "🏖️", "#4e617d", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Salary", "💼", "#22c55e", false, TransactionType.INCOME, List.of()),
+            new DefaultCategorySeed("Freelance", "🧑‍💻", "#2dd4bf", false, TransactionType.INCOME, List.of()),
+            new DefaultCategorySeed("Investments", "📈", "#3b82f6", false, TransactionType.INCOME, List.of()),
+            new DefaultCategorySeed("Rental Income", "🏠", "#6366f1", false, TransactionType.INCOME, List.of())
     );
 
     public void seedDefaults(Environment environment) {
         for (DefaultCategorySeed topLevelSeed : DEFAULT_CATEGORIES) {
-            Category parent = upsertCategory(environment, topLevelSeed.name(), topLevelSeed.emoji(), topLevelSeed.colorClass(), topLevelSeed.recurring(), null);
+            Category parent = upsertCategory(environment, topLevelSeed.name(), topLevelSeed.emoji(), topLevelSeed.colorClass(), topLevelSeed.recurring(), topLevelSeed.type(), null);
 
             for (DefaultSubcategorySeed subcategorySeed : topLevelSeed.subcategories()) {
-                upsertCategory(environment, subcategorySeed.name(), subcategorySeed.emoji(), subcategorySeed.colorClass(), subcategorySeed.recurring(), parent);
+                upsertCategory(environment, subcategorySeed.name(), subcategorySeed.emoji(), subcategorySeed.colorClass(), subcategorySeed.recurring(), subcategorySeed.type(), parent);
             }
         }
     }
 
-    private Category upsertCategory(Environment environment, String name, String emoji, String colorClass, boolean recurring, Category parentCategory) {
+    public void copyExpenseCategoriesFromEnvironment(Environment sourceEnvironment, Environment targetEnvironment) {
+        if (sourceEnvironment == null || targetEnvironment == null) {
+            return;
+        }
+
+        if (sourceEnvironment.getId().equals(targetEnvironment.getId())) {
+            return;
+        }
+
+        List<Category> sourceExpenseCategories = categoryRepository.findAllByEnvironmentId(sourceEnvironment.getId()).stream()
+                .filter(Category::isActive)
+                .filter(category -> category.getType() == TransactionType.EXPENSE)
+                .toList();
+
+        Map<UUID, Category> copiedBySourceId = new HashMap<>();
+
+        sourceExpenseCategories.stream()
+                .filter(category -> category.getParentCategory() == null)
+                .forEach(topLevel -> {
+                    Category copied = upsertCategory(
+                            targetEnvironment,
+                            topLevel.getName(),
+                            topLevel.getEmoji(),
+                            topLevel.getColorClass(),
+                            topLevel.isRecurring(),
+                            topLevel.getType(),
+                            null
+                    );
+                    copiedBySourceId.put(topLevel.getId(), copied);
+                });
+
+        List<Category> pending = new ArrayList<>(sourceExpenseCategories.stream()
+                .filter(category -> category.getParentCategory() != null)
+                .toList());
+
+        while (!pending.isEmpty()) {
+            int copiedInPass = 0;
+
+            for (int i = pending.size() - 1; i >= 0; i--) {
+                Category sourceCategory = pending.get(i);
+                Category copiedParent = copiedBySourceId.get(sourceCategory.getParentCategory().getId());
+                if (copiedParent == null) {
+                    continue;
+                }
+
+                Category copied = upsertCategory(
+                        targetEnvironment,
+                        sourceCategory.getName(),
+                        sourceCategory.getEmoji(),
+                        sourceCategory.getColorClass(),
+                        sourceCategory.isRecurring(),
+                        sourceCategory.getType(),
+                        copiedParent
+                );
+
+                copiedBySourceId.put(sourceCategory.getId(), copied);
+                pending.remove(i);
+                copiedInPass++;
+            }
+
+            if (copiedInPass == 0) {
+                break;
+            }
+        }
+    }
+
+    private Category upsertCategory(
+            Environment environment,
+            String name,
+            String emoji,
+            String colorClass,
+            boolean recurring,
+            TransactionType type,
+            Category parentCategory
+    ) {
         UUID parentCategoryId = parentCategory != null ? parentCategory.getId() : null;
 
         Category existing = categoryRepository.findMatchingCategory(
                         environment.getId(),
                         name,
-                        DEFAULT_CATEGORY_TYPE,
+                        type,
                         parentCategoryId)
                 .orElse(null);
 
         if (existing != null) {
             existing.setName(name);
-            existing.setType(DEFAULT_CATEGORY_TYPE);
+            existing.setType(type);
             existing.setEmoji(emoji);
             existing.setColorClass(colorClass);
             existing.setRecurring(recurring);
@@ -76,7 +155,7 @@ public class DefaultCategoryBootstrapService {
 
         Category created = Category.builder()
                 .name(name)
-                .type(DEFAULT_CATEGORY_TYPE)
+            .type(type)
                 .emoji(emoji)
                 .colorClass(colorClass)
                 .recurring(recurring)
@@ -92,7 +171,8 @@ public class DefaultCategoryBootstrapService {
             String name,
             String emoji,
             String colorClass,
-                boolean recurring,
+            boolean recurring,
+            TransactionType type,
             List<DefaultSubcategorySeed> subcategories
     ) {}
 
@@ -100,6 +180,7 @@ public class DefaultCategoryBootstrapService {
             String name,
             String emoji,
             String colorClass,
-            boolean recurring
+            boolean recurring,
+            TransactionType type
     ) {}
 }

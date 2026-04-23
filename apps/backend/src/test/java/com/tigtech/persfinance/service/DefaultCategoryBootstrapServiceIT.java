@@ -3,6 +3,7 @@ package com.tigtech.persfinance.service;
 import com.tigtech.persfinance.domain.Category;
 import com.tigtech.persfinance.domain.Environment;
 import com.tigtech.persfinance.domain.EnvironmentType;
+import com.tigtech.persfinance.domain.TransactionType;
 import com.tigtech.persfinance.domain.User;
 import com.tigtech.persfinance.domain.UserStatus;
 import com.tigtech.persfinance.repository.BudgetDefinitionRepository;
@@ -85,11 +86,11 @@ class DefaultCategoryBootstrapServiceIT {
         defaultCategoryBootstrapService.seedDefaults(environment);
 
         var all = categoryRepository.findAllByEnvironmentId(environment.getId());
-        assertThat(all).hasSize(17);
+                assertThat(all).hasSize(21);
         assertThat(all).allMatch(Category::isActive);
 
         var topLevel = all.stream().filter(category -> category.getParentCategory() == null).toList();
-        assertThat(topLevel).hasSize(14);
+                assertThat(topLevel).hasSize(18);
 
         Category food = topLevel.stream()
                 .filter(category -> "Food".equals(category.getName()))
@@ -104,6 +105,11 @@ class DefaultCategoryBootstrapServiceIT {
         assertThat(foodSubcategories).hasSize(3);
         assertThat(foodSubcategories).extracting(Category::getName)
                 .containsExactlyInAnyOrder("Restaurants", "Groceries", "Take Away");
+
+        assertThat(topLevel)
+                .filteredOn(category -> category.getType() == TransactionType.INCOME)
+                .extracting(Category::getName)
+                .containsExactlyInAnyOrder("Salary", "Freelance", "Investments", "Rental Income");
     }
 
     @Test
@@ -112,7 +118,7 @@ class DefaultCategoryBootstrapServiceIT {
         defaultCategoryBootstrapService.seedDefaults(environment);
 
         var all = categoryRepository.findAllByEnvironmentId(environment.getId());
-        assertThat(all).hasSize(17);
+                assertThat(all).hasSize(21);
     }
 
     @Test
@@ -132,7 +138,7 @@ class DefaultCategoryBootstrapServiceIT {
         defaultCategoryBootstrapService.seedDefaults(environment);
 
         var all = categoryRepository.findAllByEnvironmentId(environment.getId());
-        assertThat(all).hasSize(17);
+        assertThat(all).hasSize(21);
 
         Category restored = categoryRepository.findById(archivedId).orElseThrow();
         assertThat(restored.isActive()).isTrue();
@@ -140,5 +146,67 @@ class DefaultCategoryBootstrapServiceIT {
         assertThat(restored.getName()).isEqualTo("Gas & Tolls");
         assertThat(restored.getEmoji()).isEqualTo("🚗");
         assertThat(restored.getColorClass()).isEqualTo("#2dd4bf");
+    }
+
+    @Test
+    void copyExpenseCategoriesFromEnvironment_copies_only_expense_categories() {
+        User owner = environment.getOwner();
+
+        Environment source = Environment.builder()
+                .name("Source Env")
+                .type(EnvironmentType.PERSONAL)
+                .owner(owner)
+                .baseCurrency("PLN")
+                .build();
+        source = environmentRepository.save(source);
+
+        Environment target = Environment.builder()
+                .name("Target Env")
+                .type(EnvironmentType.SHARED)
+                .owner(owner)
+                .baseCurrency("PLN")
+                .build();
+        target = environmentRepository.save(target);
+
+        Category expenseParent = Category.builder()
+                .name("Food")
+                .type(TransactionType.EXPENSE)
+                .emoji("🍔")
+                .colorClass("#eab308")
+                .environment(source)
+                .active(true)
+                .build();
+        expenseParent = categoryRepository.save(expenseParent);
+
+        Category expenseChild = Category.builder()
+                .name("Groceries")
+                .type(TransactionType.EXPENSE)
+                .emoji("🛒")
+                .colorClass("#eab308")
+                .environment(source)
+                .parentCategory(expenseParent)
+                .active(true)
+                .build();
+        categoryRepository.save(expenseChild);
+
+        Category incomeTop = Category.builder()
+                .name("Salary")
+                .type(TransactionType.INCOME)
+                .emoji("💼")
+                .colorClass("#22c55e")
+                .environment(source)
+                .active(true)
+                .build();
+        categoryRepository.save(incomeTop);
+
+        defaultCategoryBootstrapService.copyExpenseCategoriesFromEnvironment(source, target);
+
+        var copied = categoryRepository.findAllByEnvironmentId(target.getId());
+        assertThat(copied).hasSize(2);
+        assertThat(copied).allMatch(category -> category.getType() == TransactionType.EXPENSE);
+        assertThat(copied).extracting(Category::getName)
+                .containsExactlyInAnyOrder("Food", "Groceries");
+        assertThat(copied).extracting(Category::getName)
+                .doesNotContain("Salary");
     }
 }
