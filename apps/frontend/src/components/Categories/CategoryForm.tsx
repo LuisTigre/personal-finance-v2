@@ -51,9 +51,10 @@ export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE'
             placeholder="e.g. Subscriptions"
             className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
           />
-          <p className="text-[11px] leading-4 text-[#fca5a5] bg-[#7f1d1d]/25 border border-[#ef4444]/35 rounded-md px-2.5 py-2">
-            After creating this category, find it in the table and double-click it to enter Edit mode. Then add or rename subcategories.
-          </p>
+          <div className="flex items-start gap-2 text-[11px] leading-4 text-[#bfdbfe] bg-[#0b2942]/35 border border-[#3b82f6]/35 rounded-md px-2.5 py-2">
+            <span className="material-symbols-outlined text-[14px] leading-none mt-[1px] text-[#93c5fd]">tips_and_updates</span>
+            <span>After creating the category, double-click it in the table to enter Edit mode and update its name or subcategories as needed.</span>
+          </div>
         </div>
 
         <div className="space-y-1.5">
