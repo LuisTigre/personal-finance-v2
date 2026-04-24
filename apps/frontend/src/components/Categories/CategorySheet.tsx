@@ -3,6 +3,7 @@ import type { Category } from './CategoriesList';
 import type { Transaction as SharedTransaction, TransactionGroup } from '../../data/transactions';
 import CategoryHistoryRow from './CategoryHistoryRow';
 import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
+import { formatMoney, normalizeCurrency } from '../../lib/currency';
 
 interface LegacyTransaction {
   id: string;
@@ -28,6 +29,7 @@ interface CategorySheetProps {
   onSave?: (updated: Category) => void;
   isEditing?: boolean;
   saveTrigger?: number;
+  currencyCode?: string;
 }
 
 // Mock category transactions in shared format for CategoryHistoryRow, matched to Benchmark Date Groups
@@ -66,12 +68,10 @@ const CATEGORY_TRANSACTIONS: TransactionGroup[] = [
 
 const EMOJIS = ['🏆', '🍔', '🏋️', '🎆', '🚗', '💳', '🎋', '🎁', '🎮', '🕹️', '✂️', '💼', '☂️', '🏖️', '✈️', '🎨', '🎸', '👟', '🍕', '☕', '🏠', '🛒', '🚲'];
 
-function fmt(num: number) {
-  return new Intl.NumberFormat('en-US', { 
-    style: 'currency', 
-    currency: 'USD', 
-    maximumFractionDigits: (num % 1 === 0 ? 0 : 2) 
-  }).format(num);
+function fmt(num: number, currencyCode: string) {
+  return formatMoney(num, currencyCode, {
+    maximumFractionDigits: num % 1 === 0 ? 0 : 2,
+  });
 }
 
 type YearlyMetricRow = {
@@ -82,7 +82,7 @@ type YearlyMetricRow = {
   avgMonthlyEarned: string;
 };
 
-function buildYearlyMetricRows(baseAmount: number, isIncomeCategory: boolean): YearlyMetricRow[] {
+function buildYearlyMetricRows(baseAmount: number, isIncomeCategory: boolean, currencyCode: string): YearlyMetricRow[] {
   const safeBase = Math.max(0, baseAmount);
   const yearlyScales = [1, 0.92, 0.84];
   const years = ['2025', '2024', '2023'];
@@ -94,10 +94,10 @@ function buildYearlyMetricRows(baseAmount: number, isIncomeCategory: boolean): Y
 
     return {
       year,
-      spent: fmt(annualSpent),
-      earned: fmt(annualEarned),
-      avgMonthlySpent: fmt(annualSpent / 12),
-      avgMonthlyEarned: fmt(annualEarned / 12),
+      spent: fmt(annualSpent, currencyCode),
+      earned: fmt(annualEarned, currencyCode),
+      avgMonthlySpent: fmt(annualSpent / 12, currencyCode),
+      avgMonthlyEarned: fmt(annualEarned / 12, currencyCode),
     };
   });
 }
@@ -112,7 +112,8 @@ export default function CategorySheet({
   overviewTarget = 0,
   onSave,
   isEditing = false,
-  saveTrigger = 0
+  saveTrigger = 0,
+  currencyCode = 'PLN'
 }: CategorySheetProps) {
   const [edited, setEdited] = useState<Category | null>(null);
   const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
@@ -138,7 +139,11 @@ export default function CategorySheet({
   const summaryTarget = category ? (isEditing ? (edited?.budget || 0) : category.budget) : overviewTarget;
   const remainingToTarget = Math.max(0, summaryTarget - summaryAmount);
   const overTarget = Math.max(0, summaryAmount - summaryTarget);
-  const yearlyMetricRows = buildYearlyMetricRows(metricBaseAmount, Boolean(isIncomeContext));
+  const yearlyMetricRows = buildYearlyMetricRows(metricBaseAmount, Boolean(isIncomeContext), currencyCode);
+  const currencySymbol = new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency: normalizeCurrency(currencyCode),
+  }).formatToParts(0).find((part) => part.type === 'currency')?.value ?? normalizeCurrency(currencyCode);
   const chartThreshold = category ? (isEditing ? (edited?.budget ?? category.budget) : category.budget) : 200;
 
   const barValues = useMemo(() => {
@@ -336,19 +341,19 @@ export default function CategorySheet({
                <div className="space-y-0.5">
                   <p className="text-[14px] font-bold text-white tracking-tight">{isIncomeContext ? 'Earned in Nov' : 'Spent in Nov'}</p>
                   <h4 className="text-[28px] font-extrabold text-white tracking-tighter leading-tight tabular-nums whitespace-nowrap">
-                    {fmt(summaryAmount)}
+                    {fmt(summaryAmount, currencyCode)}
                   </h4>
                   {isIncomeContext ? (
                     <p className="text-[13px] font-bold text-[#86efac] opacity-90 tabular-nums whitespace-nowrap">
                       {summaryTarget > 0
                         ? (remainingToTarget > 0
-                            ? `${fmt(remainingToTarget)} to target`
-                            : `Target reached +${fmt(overTarget)}`)
+                            ? `${fmt(remainingToTarget, currencyCode)} to target`
+                            : `Target reached +${fmt(overTarget, currencyCode)}`)
                         : 'No target set'}
                     </p>
                   ) : (
                     <p className="text-[13px] font-bold text-[#486e9e] opacity-80 tabular-nums">
-                      {fmt(category ? ((isEditing ? (edited?.budget || 0) : category.budget) - category.spent) : (0))} left
+                      {fmt(category ? ((isEditing ? (edited?.budget || 0) : category.budget) - category.spent) : (0), currencyCode)} left
                     </p>
                   )}
                </div>
@@ -450,7 +455,7 @@ export default function CategorySheet({
                         className="w-20 bg-transparent text-center text-[12px] font-extrabold text-[#1a202c] outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                     ) : (
-                      category ? fmt(chartThreshold) : '$200.00'
+                      category ? fmt(chartThreshold, currencyCode) : fmt(200, currencyCode)
                     )}
                  </div>
               </div>
@@ -572,7 +577,7 @@ export default function CategorySheet({
                         key={tx.id} 
                         tx={{
                           ...tx,
-                          amount: fmt(tx.amount),
+                          amount: fmt(tx.amount, currencyCode),
                           account: (tx as any).account || 'Personal Account',
                           income: (tx as any).income || false,
                           categoryEmoji: category?.emoji || '❓',
@@ -617,7 +622,7 @@ export default function CategorySheet({
                    <div className="space-y-1">
                       <p className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">New Monthly Goal</p>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-[18px] font-extrabold text-[#486e9e] opacity-60">$</span>
+                        <span className="text-[18px] font-extrabold text-[#486e9e] opacity-60">{currencySymbol}</span>
                         <span className="text-[42px] font-extrabold text-white tracking-tighter tabular-nums leading-none">
                           {Math.round(rebalanceValue)}
                         </span>
@@ -626,7 +631,7 @@ export default function CategorySheet({
                    <div className="space-y-1 text-right">
                       <p className="text-[10px] font-extrabold text-[#22c55e]/80 uppercase tracking-[1.5px]">Monthly Savings</p>
                       <div className="flex items-baseline justify-end gap-1">
-                        <span className="text-[18px] font-extrabold text-[#22c55e] opacity-60">$</span>
+                        <span className="text-[18px] font-extrabold text-[#22c55e] opacity-60">{currencySymbol}</span>
                         <span className="text-[42px] font-extrabold text-[#22c55e] tracking-tighter tabular-nums leading-none">
                           {Math.round(Math.max(0, category.budget - rebalanceValue))}
                         </span>
@@ -657,7 +662,7 @@ export default function CategorySheet({
                      style={{ left: `${(category.budget / (category.budget * 1.5)) * 100}%`, transform: 'translateX(-50%)' }}
                    >
                       <div className="text-[10px] font-extrabold text-[#486e9e] whitespace-nowrap bg-[#0d1b32] px-2 py-0.5 rounded border border-white/5">
-                        Current budget ${Math.round(category.budget)}
+                        Current budget {fmt(Math.round(category.budget), currencyCode)}
                       </div>
                       <div className="w-0.5 h-4 bg-white/20" />
                    </div>

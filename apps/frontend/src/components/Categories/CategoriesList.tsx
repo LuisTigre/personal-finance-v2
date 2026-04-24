@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatMoney } from '../../lib/currency';
 
 export type SubCategory = {
   id: string;
@@ -22,12 +23,10 @@ export interface Category {
   subcategories?: SubCategory[];
 }
 
-function fmt(num: number) {
-  return new Intl.NumberFormat('en-US', { 
-    style: 'currency', 
-    currency: 'USD', 
-    maximumFractionDigits: (num % 1 === 0 ? 0 : 2) 
-  }).format(num);
+function fmt(num: number, currencyCode: string) {
+  return formatMoney(num, currencyCode, {
+    maximumFractionDigits: num % 1 === 0 ? 0 : 2,
+  });
 }
 
 function ProgressBar({ spent, budget, color, recurring = false }: { spent: number; budget: number; color: string; recurring?: boolean }) {
@@ -117,6 +116,7 @@ interface CategoriesListProps {
   onUpdateSubcategory: (parentId: string, subId: string, payload: Partial<Pick<SubCategory, 'label' | 'budget' | 'emoji' | 'color'>>) => void;
   totalSpent: number;
   totalBudget: number;
+  currencyCode: string;
 }
 
 type EditingSubState = {
@@ -147,7 +147,8 @@ export default function CategoriesList({
   onCreateSubcategory,
   onUpdateSubcategory,
   totalSpent, 
-  totalBudget 
+  totalBudget,
+  currencyCode,
 }: CategoriesListProps) {
   const [search, setSearch] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -369,9 +370,9 @@ export default function CategoriesList({
                           <span className="text-[10px] text-white/25 font-mono tabular-nums">{subcategories.length}</span>
                         )}
                       </div>
-                      <div className="w-20 text-right shrink-0 app-text-data !w-20">{fmt(cat.spent)}</div>
+                      <div className="w-20 text-right shrink-0 app-text-data !w-20">{fmt(cat.spent, currencyCode)}</div>
                       <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={cat.spent} budget={cat.budget} color={cat.color} recurring={cat.isRecurring} /></div>
-                      <div className="w-20 text-right shrink-0 app-text-data !w-20 !text-white/60">{fmt(cat.budget)}</div>
+                      <div className="w-20 text-right shrink-0 app-text-data !w-20 !text-white/60">{fmt(cat.budget, currencyCode)}</div>
                     </div>
 
                     {showSubcategorySection && (
@@ -440,7 +441,7 @@ export default function CategoriesList({
                                     className="ml-2 w-full bg-transparent border-b border-white/10 focus:border-[#5b96f1] outline-none text-[12px] text-white placeholder:text-white/25"
                                   />
                                 </div>
-                                <div className="w-20 text-right shrink-0 app-text-data !w-20 !text-[11px] !text-white/30">{fmt(sub.spent)}</div>
+                                <div className="w-20 text-right shrink-0 app-text-data !w-20 !text-[11px] !text-white/30">{fmt(sub.spent, currencyCode)}</div>
                                 <div className="flex-1 mx-8 min-w-[120px] text-[10px] text-white/35 uppercase tracking-wider">Enter to save, Esc to cancel</div>
                                 <div className="w-20 shrink-0 !w-20">
                                   <input
@@ -483,9 +484,9 @@ export default function CategoriesList({
                                   <span className="text-[12px] text-white/50 font-medium tracking-tight truncate">{sub.label}</span>
                                 </div>
                               </div>
-                              <div className="w-20 text-right shrink-0 app-text-data !w-20 !text-[11px] !text-white/45">{fmt(sub.spent)}</div>
+                              <div className="w-20 text-right shrink-0 app-text-data !w-20 !text-[11px] !text-white/45">{fmt(sub.spent, currencyCode)}</div>
                               <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={sub.spent} budget={sub.budget} color={sub.color} recurring={sub.isRecurring} /></div>
-                              <div className="w-20 text-right shrink-0 app-text-data !w-20 !text-[11px] !text-white/35">{fmt(sub.budget)}</div>
+                              <div className="w-20 text-right shrink-0 app-text-data !w-20 !text-[11px] !text-white/35">{fmt(sub.budget, currencyCode)}</div>
                             </div>
                           );
                         })}
@@ -544,9 +545,7 @@ export default function CategoriesList({
         >
           <div className="bg-[#050b14]/50 border border-white/5 rounded-xl p-5 flex items-center justify-between group-hover:bg-white/[0.02] transition-colors">
             <div className="flex-1">
-              <div className="app-text-title !text-[28px] mb-1">
-                ${Math.round(totalSpent).toLocaleString()}
-              </div>
+              <div className="app-text-title !text-[28px] mb-1">{fmt(totalSpent, currencyCode)}</div>
               <div className="app-text-label !lowercase">spent in Nov</div>
             </div>
 
@@ -555,9 +554,7 @@ export default function CategoriesList({
             </div>
 
             <div className="flex-1 text-right">
-              <div className="app-text-title !text-[28px] mb-1">
-                ${Math.round(totalBudget).toLocaleString()}
-              </div>
+              <div className="app-text-title !text-[28px] mb-1">{fmt(totalBudget, currencyCode)}</div>
               <div className="app-text-label !lowercase">total budget</div>
             </div>
           </div>

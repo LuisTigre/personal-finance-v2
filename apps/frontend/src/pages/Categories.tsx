@@ -105,7 +105,7 @@ function mapApiCategoryToUi(category: Awaited<ReturnType<typeof categoryService.
 }
 
 export default function Categories() {
-  const { currentEnvironmentId } = useEnvironment();
+  const { currentEnvironmentId, currentEnvironment } = useEnvironment();
   const [categories, setCategories] = useState<Category[]>([]);
   const [incomeCategories, setIncomeCategories] = useState<Category[]>([]);
   const [activeOverviewSection, setActiveOverviewSection] = useState<'expense' | 'income'>('expense');
@@ -497,6 +497,7 @@ export default function Categories() {
           onUpdateSubcategory={handleUpdateSubcategory}
           totalSpent={totalSpent}
           totalBudget={totalBudget}
+          currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
         />
       </div>
 
@@ -516,6 +517,7 @@ export default function Categories() {
           onSave={handleSaveCategory}
           isEditing={isEditing}
           saveTrigger={saveTrigger}
+          currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
         />
       </div>
 
@@ -528,6 +530,7 @@ export default function Categories() {
           onSave={handleSaveNewCategory} 
           defaultType={activeOverviewSection === 'income' ? 'INCOME' : 'EXPENSE'}
           onCancel={() => setIsModalOpen(false)}
+          currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
         />
       </TransactionModal>
     </div>

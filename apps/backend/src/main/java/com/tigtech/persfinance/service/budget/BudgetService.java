@@ -37,10 +37,18 @@ public class BudgetService {
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
 
+        if (!category.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Category does not belong to this environment");
+        }
+
+        String environmentCurrency = resolveEnvironmentCurrency(env);
+        validateRequestedCurrency(request.getCurrency(), environmentCurrency);
+
         BudgetDefinition definition = BudgetDefinition.builder()
                 .environment(env)
                 .name(request.getName())
                 .category(category)
+            .currency(environmentCurrency)
                 .limitAmount(request.getLimitAmount())
                 .periodType(request.getPeriodType())
                 .active(true)
@@ -70,8 +78,16 @@ public class BudgetService {
         if (request.getCategoryId() != null) {
             Category category = categoryRepository.findById(request.getCategoryId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+            if (!category.getEnvironment().getId().equals(environmentId)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Category does not belong to this environment");
+            }
             definition.setCategory(category);
         }
+        String environmentCurrency = resolveEnvironmentCurrency(definition.getEnvironment());
+        if (request.getCurrency() != null) {
+            validateRequestedCurrency(request.getCurrency(), environmentCurrency);
+        }
+        definition.setCurrency(environmentCurrency);
         if (request.getActive() != null) definition.setActive(request.getActive());
 
         definition = budgetDefinitionRepository.save(definition);
@@ -150,5 +166,23 @@ public class BudgetService {
         if (itemized == null) itemized = BigDecimal.ZERO;
 
         return nonItemized.add(itemized);
+    }
+
+    private String resolveEnvironmentCurrency(Environment environment) {
+        if (environment.getBaseCurrency() == null || environment.getBaseCurrency().isBlank()) {
+            return "PLN";
+        }
+        return environment.getBaseCurrency().trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private void validateRequestedCurrency(String requestedCurrency, String environmentCurrency) {
+        if (requestedCurrency == null || requestedCurrency.isBlank()) {
+            return;
+        }
+        String normalizedRequested = requestedCurrency.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!normalizedRequested.equals(environmentCurrency)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Budget currency must match workspace base currency");
+        }
     }
 }

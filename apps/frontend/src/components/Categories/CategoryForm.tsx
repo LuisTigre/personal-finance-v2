@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { normalizeCurrency } from '../../lib/currency';
 
 const EMOJIS = ['🏆', '🍔', '🏋️', '🎆', '🚗', '💳', '🎋', '🎁', '🎮', '🕹️', '✂️', '💼', '☂️', '🏖️', '✈️', '🎨', '🎸', '👟', '🍕', '☕', '🏠', '🛒', '🚲'];
 const COLORS = ['#f97316', '#eab308', '#22c55e', '#f043ca', '#2dd4bf', '#6366f1', '#ec4899', '#3b82f6', '#4e617d'];
@@ -7,9 +8,10 @@ interface CategoryFormProps {
   onSave: (data: any) => void;
   onCancel: () => void;
   defaultType?: 'EXPENSE' | 'INCOME';
+  currencyCode?: string;
 }
 
-export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE' }: CategoryFormProps) {
+export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE', currencyCode = 'PLN' }: CategoryFormProps) {
   const [label, setLabel] = useState('');
   const [emoji, setEmoji] = useState(EMOJIS[0]);
   const [budget, setBudget] = useState('');
@@ -17,6 +19,10 @@ export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE'
   const [isRecurring, setIsRecurring] = useState(false);
   const [categoryType, setCategoryType] = useState<'EXPENSE' | 'INCOME'>(defaultType);
   const customColorInputRef = useRef<HTMLInputElement>(null);
+  const currencySymbol = new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency: normalizeCurrency(currencyCode),
+  }).formatToParts(0).find((part) => part.type === 'currency')?.value ?? normalizeCurrency(currencyCode);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +79,7 @@ export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE'
         <div className="space-y-1.5">
           <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">{categoryType === 'INCOME' ? 'Monthly Target' : 'Monthly Budget'}</label>
           <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 font-bold">$</span>
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 font-bold">{currencySymbol}</span>
             <input 
               type="number"
               step="0.01"

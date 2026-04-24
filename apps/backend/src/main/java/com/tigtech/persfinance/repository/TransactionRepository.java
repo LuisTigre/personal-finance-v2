@@ -19,6 +19,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
         List<Transaction> findAllByEnvironmentId(UUID environmentId);
 
+        boolean existsByEnvironmentId(UUID environmentId);
+
         boolean existsByCategoryIdIn(Collection<UUID> categoryIds);
 
     @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t " +

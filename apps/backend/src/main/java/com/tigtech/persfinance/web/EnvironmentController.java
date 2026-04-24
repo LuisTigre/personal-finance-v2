@@ -7,9 +7,11 @@ import com.tigtech.persfinance.domain.EnvironmentMember;
 import com.tigtech.persfinance.domain.EnvironmentRole;
 import com.tigtech.persfinance.domain.EnvironmentType;
 import com.tigtech.persfinance.domain.User;
+import com.tigtech.persfinance.repository.BudgetDefinitionRepository;
 import com.tigtech.persfinance.repository.EnvironmentInvitationRepository;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
+import com.tigtech.persfinance.repository.TransactionRepository;
 import com.tigtech.persfinance.service.DefaultCategoryBootstrapService;
 import com.tigtech.persfinance.service.EnvironmentDataService;
 import com.tigtech.persfinance.service.UserService;
@@ -39,6 +41,8 @@ public class EnvironmentController {
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final EnvironmentInvitationRepository environmentInvitationRepository;
+    private final BudgetDefinitionRepository budgetDefinitionRepository;
+    private final TransactionRepository transactionRepository;
     private final EnvironmentDataService environmentDataService;
     private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
     private final UserService userService;
@@ -105,10 +109,28 @@ public class EnvironmentController {
         requireAdmin(membership);
 
         Environment environment = membership.getEnvironment();
+        String currentBaseCurrency = environment.getBaseCurrency() != null ? environment.getBaseCurrency() : "PLN";
+        String requestedBaseCurrency = resolveBaseCurrency(request.baseCurrency(), currentBaseCurrency);
+        boolean currencyChanged = !currentBaseCurrency.equals(requestedBaseCurrency);
+
+        if (currencyChanged && transactionRepository.existsByEnvironmentId(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Workspace currency cannot be changed after transactions exist");
+        }
+
         environment.setName(request.name().trim());
         environment.setType(request.type());
-        environment.setBaseCurrency(resolveBaseCurrency(request.baseCurrency(), environment.getBaseCurrency()));
+        environment.setBaseCurrency(requestedBaseCurrency);
         environmentRepository.save(environment);
+
+        if (currencyChanged) {
+            var definitions = budgetDefinitionRepository.findAllByEnvironmentId(environmentId);
+            for (var definition : definitions) {
+                definition.setCurrency(requestedBaseCurrency);
+            }
+            budgetDefinitionRepository.saveAll(definitions);
+        }
+
         return EnvironmentView.from(membership);
     }
 
