@@ -44,3 +44,16 @@ The system identifies internal movements (e.g., Checking to Savings) as a neutra
 - **Debit side (White)**: Leaving source account.
 - **Credit side (Green)**: Arriving in destination account.
 - **Net Impact**: $0 change to total assets, tracking the movement across buckets instead of a loss/gain.
+
+---
+
+## 4. Category Lifecycle Rule (Key)
+
+Category records follow a strict data-integrity rule when users request deletion:
+
+- **If category has transaction history** (directly or via subcategories), the category is **archived**, not deleted.
+- **If category has only budget links** (and no transaction history), the category is **permanently deleted** and linked budget definitions are removed.
+
+### Why this rule exists
+- Transaction-linked categories are part of historical analytics and must remain traceable.
+- Budget-only links are configuration data, so they should not block cleanup.

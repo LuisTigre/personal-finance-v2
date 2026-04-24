@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import type { Category } from './CategoriesList';
 import type { Transaction as SharedTransaction, TransactionGroup } from '../../data/transactions';
 import CategoryHistoryRow from './CategoryHistoryRow';
@@ -122,6 +122,12 @@ export default function CategorySheet({
   const [filter, setFilter] = useState<'All' | 'Unreviewed' | 'Income'>('All');
   const [isRebalanceOpen, setIsRebalanceOpen] = useState(false);
   const [rebalanceValue, setRebalanceValue] = useState(0);
+  const [isThresholdEditing, setIsThresholdEditing] = useState(false);
+  const [thresholdInput, setThresholdInput] = useState('');
+  const [isDraggingThreshold, setIsDraggingThreshold] = useState(false);
+  const thresholdChartRef = useRef<HTMLDivElement | null>(null);
+  const thresholdClickTimerRef = useRef<number | null>(null);
+  const didDragThresholdRef = useRef(false);
 
   const isIncomeCategory = category?.categoryType === 'INCOME';
   const isIncomeContext = isIncomeCategory || (!category && overviewType === 'income');
@@ -133,6 +139,55 @@ export default function CategorySheet({
   const remainingToTarget = Math.max(0, summaryTarget - summaryAmount);
   const overTarget = Math.max(0, summaryAmount - summaryTarget);
   const yearlyMetricRows = buildYearlyMetricRows(metricBaseAmount, Boolean(isIncomeContext));
+  const chartThreshold = category ? (isEditing ? (edited?.budget ?? category.budget) : category.budget) : 200;
+
+  const barValues = useMemo(() => {
+    return monthlySpend.map((m) => (category ? (category.spent / 2 + m.spent / 4) : m.spent));
+  }, [category, monthlySpend]);
+
+  const chartDomainMax = useMemo(() => {
+    const maxBar = Math.max(...barValues, 1);
+    return Math.max(maxBar, chartThreshold, 1) * 1.1;
+  }, [barValues, chartThreshold]);
+
+  const isAnyBarOverThreshold = useMemo(() => {
+    return barValues.some((value) => value > chartThreshold);
+  }, [barValues, chartThreshold]);
+
+  const thresholdLinePercent = Math.max(0, Math.min(100, 100 - (chartThreshold / chartDomainMax) * 100));
+  const thresholdAccent = isAnyBarOverThreshold ? '#22c55e' : '#dae1e7';
+
+  const setBudgetFromClientY = (clientY: number) => {
+    if (!category || !isEditing || !thresholdChartRef.current) return;
+
+    const rect = thresholdChartRef.current.getBoundingClientRect();
+    const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+    const ratioFromBottom = 1 - y / rect.height;
+    const nextBudget = Math.max(0, Math.round(ratioFromBottom * chartDomainMax));
+
+    setEdited((prev) => (prev ? { ...prev, budget: nextBudget } : prev));
+    setThresholdInput(String(nextBudget));
+  };
+
+  const applyThresholdInput = () => {
+    if (!category || !isEditing) {
+      setIsThresholdEditing(false);
+      return;
+    }
+
+    const parsed = Number(thresholdInput);
+    if (Number.isFinite(parsed)) {
+      const bounded = Math.max(0, Math.round(parsed));
+      setEdited((prev) => (prev ? { ...prev, budget: bounded } : prev));
+    }
+
+    setIsThresholdEditing(false);
+  };
+
+  const commitBudgetFromThreshold = () => {
+    if (!category || !isEditing || !edited || !onSave) return;
+    onSave({ ...edited, budget: chartThreshold });
+  };
 
   const { setOnRebalance } = useHeaderSetters();
 
@@ -165,8 +220,22 @@ export default function CategorySheet({
     if (!isEditing) {
       setIsEmojiPickerOpen(false);
       setIsBudgetModeOpen(false);
+      setIsThresholdEditing(false);
+      setIsDraggingThreshold(false);
     }
   }, [isEditing]);
+
+  useEffect(() => {
+    setThresholdInput(String(Math.max(0, Math.round(chartThreshold))));
+  }, [chartThreshold]);
+
+  useEffect(() => {
+    return () => {
+      if (thresholdClickTimerRef.current !== null) {
+        window.clearTimeout(thresholdClickTimerRef.current);
+      }
+    };
+  }, []);
 
   // Listen for save trigger from parent
   useEffect(() => {
@@ -299,34 +368,104 @@ export default function CategorySheet({
                   Every item <span className="material-symbols-outlined text-[14px]">expand_more</span>
                </button>
             </div>
-            <div className="h-40 flex flex-col justify-end relative">
+            <div className="h-40 flex flex-col justify-end relative" ref={thresholdChartRef}>
               {/* The Horizontal Threshold Line (Exact Gradient) */}
               <div 
-                className="absolute top-1/2 left-0 right-0 h-px z-10" 
-                style={{ background: 'linear-gradient(to right, transparent, rgba(255,255,255,0.2) 10%, rgba(255,255,255,0.2) 90%, transparent)' }}
+                className="absolute left-0 right-0 h-px z-10 transition-colors duration-300" 
+                style={{
+                  top: `${thresholdLinePercent}%`,
+                  background: `linear-gradient(to right, transparent, ${isAnyBarOverThreshold ? 'rgba(34,197,94,0.9)' : 'rgba(255,255,255,0.2)'} 10%, ${isAnyBarOverThreshold ? 'rgba(34,197,94,0.9)' : 'rgba(255,255,255,0.2)'} 90%, transparent)`
+                }}
               />
               
               {/* The Threshold Badge (Triangle Tip) */}
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center z-20">
-                 <div className="w-0 h-0 border-y-[8px] border-y-transparent border-r-[8px] border-r-[#dae1e7]" />
-                 <div className="bg-[#dae1e7] h-8 px-3 flex items-center justify-center text-[12px] font-extrabold text-[#1a202c] rounded-r-md tabular-nums shadow-lg">
-                    {category ? fmt(isEditing ? (edited?.budget || 0) : category.budget) : '$200.00'}
+              <div
+                className={`absolute right-4 -translate-y-1/2 flex items-center z-20 ${category && isEditing ? 'cursor-ns-resize' : ''} ${isDraggingThreshold ? 'scale-[1.02]' : ''}`}
+                style={{ top: `${thresholdLinePercent}%` }}
+                title={category && isEditing ? 'Drag to adjust budget, click to save budget, double-click to type a value' : undefined}
+                onClick={() => {
+                  if (!category || !isEditing || isThresholdEditing || isDraggingThreshold) return;
+                  if (didDragThresholdRef.current) {
+                    didDragThresholdRef.current = false;
+                    return;
+                  }
+                  if (thresholdClickTimerRef.current !== null) {
+                    window.clearTimeout(thresholdClickTimerRef.current);
+                  }
+                  thresholdClickTimerRef.current = window.setTimeout(() => {
+                    commitBudgetFromThreshold();
+                    thresholdClickTimerRef.current = null;
+                  }, 220);
+                }}
+                onPointerDown={(event) => {
+                  if (!category || !isEditing || event.button !== 0) return;
+                  event.preventDefault();
+                  didDragThresholdRef.current = false;
+                  setIsDraggingThreshold(true);
+                  (event.currentTarget as HTMLDivElement).setPointerCapture(event.pointerId);
+                  setBudgetFromClientY(event.clientY);
+                }}
+                onPointerMove={(event) => {
+                  if (!isDraggingThreshold) return;
+                  didDragThresholdRef.current = true;
+                  setBudgetFromClientY(event.clientY);
+                }}
+                onPointerUp={(event) => {
+                  if (!isDraggingThreshold) return;
+                  setIsDraggingThreshold(false);
+                  (event.currentTarget as HTMLDivElement).releasePointerCapture(event.pointerId);
+                }}
+                onDoubleClick={() => {
+                  if (!category || !isEditing) return;
+                  if (thresholdClickTimerRef.current !== null) {
+                    window.clearTimeout(thresholdClickTimerRef.current);
+                    thresholdClickTimerRef.current = null;
+                  }
+                  setThresholdInput(String(Math.max(0, Math.round(chartThreshold))));
+                  setIsThresholdEditing(true);
+                }}
+              >
+                 <div className="w-0 h-0 border-y-[8px] border-y-transparent border-r-[8px] transition-colors duration-300" style={{ borderRightColor: thresholdAccent }} />
+                 <div className="h-8 px-3 flex items-center justify-center text-[12px] font-extrabold text-[#1a202c] rounded-r-md tabular-nums shadow-lg transition-colors duration-300" style={{ backgroundColor: thresholdAccent }}>
+                    {isThresholdEditing ? (
+                      <input
+                        type="number"
+                        min={0}
+                        step={1}
+                        autoFocus
+                        value={thresholdInput}
+                        onChange={(e) => setThresholdInput(e.target.value)}
+                        onBlur={applyThresholdInput}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            applyThresholdInput();
+                          }
+                          if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setIsThresholdEditing(false);
+                            setThresholdInput(String(Math.max(0, Math.round(chartThreshold))));
+                          }
+                        }}
+                        className="w-20 bg-transparent text-center text-[12px] font-extrabold text-[#1a202c] outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                    ) : (
+                      category ? fmt(chartThreshold) : '$200.00'
+                    )}
                  </div>
               </div>
 
               {/* Bars Wrapper (Space-Between) */}
                <div className="flex items-end justify-between h-28 z-0 px-1 mb-2">
                 {monthlySpend.map((m, i) => {
-                  const threshold = category ? (isEditing ? (edited?.budget || 0) : category.budget) : 200;
-                  // Dynamic spent scaling for visual effect if category is null (overview) or specific
-                  const rawSpent = category ? (category.spent/2 + m.spent/4) : m.spent;
-                  const isOver = rawSpent > threshold;
-                  const barHeight = Math.max(4, Math.min(100, (rawSpent / (threshold * 1.5 || 400)) * 100));
+                  const rawSpent = barValues[i] ?? m.spent;
+                  const isOver = rawSpent > chartThreshold;
+                  const barHeight = Math.max(4, Math.min(100, (rawSpent / chartDomainMax) * 100));
                   
                   return (
                     <div key={i} className="flex flex-col items-center group relative h-full justify-end">
                        <div 
-                         className={`w-1.5 rounded-full transition-all duration-500 ${isOver ? 'bg-[#ff1744]' : 'bg-[#00c853]'} ${rawSpent < threshold * 0.1 ? 'opacity-40' : ''}`} 
+                         className={`w-1.5 rounded-full transition-all duration-500 ${isOver ? 'bg-[#ff1744]' : 'bg-[#00c853]'} ${rawSpent < chartThreshold * 0.1 ? 'opacity-40' : ''}`} 
                          style={{ height: `${barHeight}%` }} 
                        />
                     </div>

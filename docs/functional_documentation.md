@@ -170,6 +170,9 @@ Primary unit of financial classification.
 
 * No subcategories
 * Group is internal (analytics only)
+* Deletion lifecycle:
+	* If a category has transaction history, it is archived (not hard-deleted).
+	* If a category has only budget links and no transaction history, it is permanently deleted and linked budget definitions are removed.
 
 ---
 

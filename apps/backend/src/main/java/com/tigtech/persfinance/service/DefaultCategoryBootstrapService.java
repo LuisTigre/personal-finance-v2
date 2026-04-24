@@ -1,13 +1,17 @@
 package com.tigtech.persfinance.service;
 
+import com.tigtech.persfinance.domain.BudgetDefinition;
+import com.tigtech.persfinance.domain.BudgetPeriodType;
 import com.tigtech.persfinance.domain.Category;
 import com.tigtech.persfinance.domain.Environment;
 import com.tigtech.persfinance.domain.TransactionType;
+import com.tigtech.persfinance.repository.BudgetDefinitionRepository;
 import com.tigtech.persfinance.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,6 +24,7 @@ import java.util.UUID;
 public class DefaultCategoryBootstrapService {
 
     private final CategoryRepository categoryRepository;
+    private final BudgetDefinitionRepository budgetDefinitionRepository;
 
     private static final List<DefaultCategorySeed> DEFAULT_CATEGORIES = List.of(
             new DefaultCategorySeed("Donations", "🏆", "#f97316", true, TransactionType.EXPENSE, List.of()),
@@ -49,9 +54,13 @@ public class DefaultCategoryBootstrapService {
     public void seedDefaults(Environment environment) {
         for (DefaultCategorySeed topLevelSeed : DEFAULT_CATEGORIES) {
             Category parent = upsertCategory(environment, topLevelSeed.name(), topLevelSeed.emoji(), topLevelSeed.colorClass(), topLevelSeed.recurring(), topLevelSeed.type(), null);
+            // Create default budget for parent category (0 budget)
+            createDefaultBudget(environment, parent);
 
             for (DefaultSubcategorySeed subcategorySeed : topLevelSeed.subcategories()) {
-                upsertCategory(environment, subcategorySeed.name(), subcategorySeed.emoji(), subcategorySeed.colorClass(), subcategorySeed.recurring(), subcategorySeed.type(), parent);
+                Category subcategory = upsertCategory(environment, subcategorySeed.name(), subcategorySeed.emoji(), subcategorySeed.colorClass(), subcategorySeed.recurring(), subcategorySeed.type(), parent);
+                // Create default budget for subcategory (0 budget)
+                createDefaultBudget(environment, subcategory);
             }
         }
     }
@@ -165,6 +174,33 @@ public class DefaultCategoryBootstrapService {
                 .build();
 
         return categoryRepository.save(created);
+    }
+
+    private void createDefaultBudget(Environment environment, Category category) {
+        // Check if budget already exists
+        boolean alreadyExists = budgetDefinitionRepository
+            .findFirstByEnvironmentIdAndCategoryIdAndActiveTrueOrderByUpdatedAtDesc(environment.getId(), category.getId())
+            .isPresent();
+
+        if (alreadyExists) {
+            return;
+        }
+
+        String currency = (environment.getBaseCurrency() == null || environment.getBaseCurrency().isBlank())
+            ? "PLN"
+            : environment.getBaseCurrency();
+
+        BudgetDefinition budget = BudgetDefinition.builder()
+            .environment(environment)
+            .category(category)
+            .name(category.getName())
+            .currency(currency)
+            .limitAmount(BigDecimal.ZERO)
+            .periodType(BudgetPeriodType.MONTHLY)
+            .active(true)
+            .build();
+
+        budgetDefinitionRepository.save(budget);
     }
 
     private record DefaultCategorySeed(

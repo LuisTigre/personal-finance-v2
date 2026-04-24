@@ -10,6 +10,7 @@ export interface ApiCategoryResponse {
   colorClass?: string;
   recurring?: boolean;
   active: boolean;
+  budget?: number;
   parentCategoryId?: string;
   subcategories?: ApiCategoryResponse[];
 }
@@ -51,6 +52,7 @@ export interface UpdateCategoryRequest {
   colorClass?: string;
   recurring?: boolean;
   type?: 'INCOME' | 'EXPENSE';
+  budget?: number;
 }
 
 class CategoryService {
@@ -66,7 +68,7 @@ class CategoryService {
       parentCategoryId: category.parentCategoryId,
       subcategories: (category.subcategories ?? []).map((subcategory) => this.mapCategory(subcategory)),
       spent: 0,
-      budget: 0,
+      budget: typeof category.budget === 'number' ? category.budget : 0,
       color: category.colorClass || '#4e617d',
     };
   }

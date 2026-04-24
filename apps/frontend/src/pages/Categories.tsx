@@ -106,8 +106,8 @@ function mapApiCategoryToUi(category: Awaited<ReturnType<typeof categoryService.
 
 export default function Categories() {
   const { currentEnvironmentId } = useEnvironment();
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
-  const [incomeCategories, setIncomeCategories] = useState<Category[]>(INITIAL_INCOME_CATEGORIES);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [incomeCategories, setIncomeCategories] = useState<Category[]>([]);
   const [activeOverviewSection, setActiveOverviewSection] = useState<'expense' | 'income'>('expense');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,9 +140,8 @@ export default function Categories() {
       } catch (err) {
         console.error('Failed to fetch categories:', err);
         setError('Failed to load categories');
-        // Fall back to initial categories on error
-        setCategories(INITIAL_CATEGORIES);
-        setIncomeCategories(INITIAL_INCOME_CATEGORIES);
+        setCategories([]);
+        setIncomeCategories([]);
       } finally {
         setLoading(false);
       }
@@ -241,6 +240,85 @@ export default function Categories() {
     return { ...category, budget, spent };
   };
 
+  const roundToCents = (value: number): number => Math.round(Math.max(0, value) * 100) / 100;
+
+  const scaleSubcategoryBudgets = (subcategories: SubCategory[], parentBudget: number): SubCategory[] => {
+    if (subcategories.length === 0) return subcategories;
+
+    const safeParentBudget = roundToCents(parentBudget);
+    const currentTotal = subcategories.reduce((sum, sub) => sum + Math.max(0, sub.budget), 0);
+
+    if (currentTotal <= 0) {
+      return subcategories.map((sub) => ({ ...sub, budget: 0 }));
+    }
+
+    let consumed = 0;
+    return subcategories.map((sub, idx) => {
+      if (idx === subcategories.length - 1) {
+        return { ...sub, budget: roundToCents(safeParentBudget - consumed) };
+      }
+
+      const scaled = roundToCents((Math.max(0, sub.budget) / currentTotal) * safeParentBudget);
+      consumed += scaled;
+      return { ...sub, budget: scaled };
+    });
+  };
+
+  const capSubcategoryBudget = (parent: Category, subcategoryId: string, requestedBudget: number): number => {
+    const subcategories = parent.subcategories ?? [];
+    const otherBudget = subcategories
+      .filter((sub) => sub.id !== subcategoryId)
+      .reduce((sum, sub) => sum + Math.max(0, sub.budget), 0);
+    const maxAllowed = Math.max(0, roundToCents(parent.budget - otherBudget));
+    return roundToCents(Math.min(Math.max(0, requestedBudget), maxAllowed));
+  };
+
+  const applyCategoryUpdateLocally = (list: Category[], updated: Category): Category[] => {
+    return list.map((item) => {
+      if (item.id === updated.id) {
+        const nextBudget = roundToCents(updated.budget);
+        const nextSubcategories = item.subcategories && item.subcategories.length > 0
+          ? scaleSubcategoryBudgets(item.subcategories, nextBudget)
+          : item.subcategories;
+        return {
+          ...item,
+          label: updated.label,
+          emoji: updated.emoji,
+          color: updated.color,
+          budget: nextBudget,
+          categoryType: updated.categoryType ?? item.categoryType,
+          subcategories: nextSubcategories,
+        };
+      }
+
+      if (!item.subcategories || item.subcategories.length === 0) {
+        return item;
+      }
+
+      const hasSubMatch = item.subcategories.some((sub) => sub.id === updated.id);
+      if (!hasSubMatch) {
+        return item;
+      }
+
+      const constrainedBudget = capSubcategoryBudget(item, updated.id, updated.budget);
+
+      const nextSubs = item.subcategories.map((sub) =>
+        sub.id === updated.id
+          ? {
+              ...sub,
+              label: updated.label,
+              emoji: updated.emoji,
+              color: updated.color,
+              budget: constrainedBudget,
+            }
+          : sub
+      );
+
+      const spent = nextSubs.reduce((sum, sub) => sum + sub.spent, 0);
+      return { ...item, subcategories: nextSubs, spent };
+    });
+  };
+
   const handleSaveCategory = (updated: Category) => {
     if (!currentEnvironmentId) return;
 
@@ -259,12 +337,15 @@ export default function Categories() {
       emoji: updated.emoji,
       colorClass: updated.color,
       type: updated.categoryType,
-    }).then(async () => {
-      await refreshCategories(currentEnvironmentId);
+      budget: updated.budget,
+    }).then(() => {
+      setCategories((prev) => applyCategoryUpdateLocally(prev, updated));
+      setIncomeCategories((prev) => applyCategoryUpdateLocally(prev, updated));
       setIsEditing(false);
     }).catch((err) => {
       console.error('Failed to update category:', err);
       setError('Failed to update category');
+      void refreshCategories(currentEnvironmentId);
     });
   };
 
@@ -319,6 +400,23 @@ export default function Categories() {
 
     const parent = categories.find((c) => c.id === parentId) || incomeCategories.find((c) => c.id === parentId);
     const parentType = parent?.categoryType === 'INCOME' ? 'INCOME' : 'EXPENSE';
+    if (!parent) return;
+
+    const existingSubcategory = (parent.subcategories ?? []).find((sub) => sub.id === subId);
+    if (!existingSubcategory) return;
+
+    const nextBudget = typeof payload.budget === 'number'
+      ? capSubcategoryBudget(parent, subId, payload.budget)
+      : existingSubcategory.budget;
+
+    const updatedSubcategory: Category = {
+      ...existingSubcategory,
+      label: payload.label ?? existingSubcategory.label,
+      emoji: payload.emoji ?? existingSubcategory.emoji,
+      color: payload.color ?? existingSubcategory.color,
+      budget: nextBudget,
+      categoryType: parentType,
+    } as Category;
 
     try {
       await categoryService.updateSubcategory(currentEnvironmentId, subId, {
@@ -326,11 +424,15 @@ export default function Categories() {
         emoji: payload.emoji,
         colorClass: payload.color,
         type: parentType,
+        budget: nextBudget,
       });
-      await refreshCategories(currentEnvironmentId);
+
+      setCategories((prev) => applyCategoryUpdateLocally(prev, updatedSubcategory));
+      setIncomeCategories((prev) => applyCategoryUpdateLocally(prev, updatedSubcategory));
     } catch (err) {
       console.error('Failed to update subcategory:', err);
       setError('Failed to update subcategory');
+      await refreshCategories(currentEnvironmentId);
     }
   };
 
@@ -356,6 +458,10 @@ export default function Categories() {
       console.error('Failed to create category:', err);
       setError('Failed to create category');
     }
+  };
+
+  const handleRowDoubleClickToggleInlineEdit = () => {
+    setIsInlineEditMode((prev) => !prev);
   };
 
   return (
@@ -385,6 +491,7 @@ export default function Categories() {
           onSelect={setSelectedCategoryId}
           onSectionFocus={setActiveOverviewSection}
           onEdit={() => {}} // Legacy prop
+          onToggleInlineEditMode={handleRowDoubleClickToggleInlineEdit}
           isEditMode={isInlineEditMode}
           onCreateSubcategory={handleCreateSubcategory}
           onUpdateSubcategory={handleUpdateSubcategory}

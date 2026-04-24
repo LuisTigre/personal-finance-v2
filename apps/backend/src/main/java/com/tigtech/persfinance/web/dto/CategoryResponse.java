@@ -4,6 +4,7 @@ import com.tigtech.persfinance.domain.TransactionType;
 import lombok.Builder;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.Set;
 import java.util.UUID;
 
@@ -26,6 +27,8 @@ public class CategoryResponse {
     private boolean active;
 
     private UUID parentCategoryId;
+
+    private BigDecimal budget;
 
     private Set<CategoryResponse> subcategories;
 }

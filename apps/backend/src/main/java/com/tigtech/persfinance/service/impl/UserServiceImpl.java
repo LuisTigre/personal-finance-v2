@@ -4,7 +4,6 @@ import com.tigtech.persfinance.domain.*;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
 import com.tigtech.persfinance.repository.UserRepository;
-import com.tigtech.persfinance.service.DefaultCategoryBootstrapService;
 import com.tigtech.persfinance.service.EnvironmentDataService;
 import com.tigtech.persfinance.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +26,6 @@ public class UserServiceImpl implements UserService {
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final EnvironmentDataService environmentDataService;
-    private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
 
     @Override
     public User getOrCreateUser(Jwt jwt) {
@@ -84,7 +82,8 @@ public class UserServiceImpl implements UserService {
                         .role(EnvironmentRole.ADMIN)
                         .build());
 
-                    defaultCategoryBootstrapService.seedDefaults(personalEnv);
+                    // Categories will be seeded when the first account is created,
+                    // allowing the user's selected currency to be used instead of hardcoded PLN
                     }
 
     @Override

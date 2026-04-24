@@ -111,6 +111,7 @@ interface CategoriesListProps {
   onSelect: (id: string | null) => void;
   onSectionFocus: (section: 'expense' | 'income') => void;
   onEdit: (cat: Category) => void;
+  onToggleInlineEditMode: () => void;
   isEditMode: boolean;
   onCreateSubcategory: (parentId: string, payload: Omit<SubCategory, 'id' | 'spent'>) => void;
   onUpdateSubcategory: (parentId: string, subId: string, payload: Partial<Pick<SubCategory, 'label' | 'budget' | 'emoji' | 'color'>>) => void;
@@ -141,6 +142,7 @@ export default function CategoriesList({
   onSelect, 
   onSectionFocus,
   onEdit, 
+  onToggleInlineEditMode,
   isEditMode,
   onCreateSubcategory,
   onUpdateSubcategory,
@@ -321,6 +323,11 @@ export default function CategoriesList({
                         onSectionFocus(section);
                         onSelect(cat.id);
                       }}
+                      onDoubleClick={() => {
+                        onSectionFocus(section);
+                        onSelect(cat.id);
+                        onToggleInlineEditMode();
+                      }}
                     >
                       <div className="flex items-center gap-3 w-52 shrink-0">
                         <div className="w-4 h-4 flex items-center justify-center shrink-0">
@@ -351,11 +358,11 @@ export default function CategoriesList({
                         {isEditMode && isParentSelected && (
                           <button
                             type="button"
-                            className="ml-auto w-5 h-5 flex items-center justify-center rounded-md text-white/30 hover:text-white hover:bg-white/10 transition-colors"
+                            className="ml-auto h-6 px-2 flex items-center justify-center rounded-md text-[10px] font-bold uppercase tracking-[0.6px] text-white/70 hover:text-white hover:bg-white/10 transition-colors"
                             onClick={(e) => startCreateSub(section, cat, e)}
                             title="Add subcategory"
                           >
-                            <span className="material-symbols-outlined text-[14px]">add</span>
+                            Edit
                           </button>
                         )}
                         {hasSubcategories && (
@@ -459,6 +466,11 @@ export default function CategoriesList({
                                 onSectionFocus(section);
                                 onSelect(sub.id);
                                 if (isEditMode) startEditSub(section, cat.id, sub);
+                              }}
+                              onDoubleClick={() => {
+                                onSectionFocus(section);
+                                onSelect(sub.id);
+                                onToggleInlineEditMode();
                               }}
                             >
                               <div className="flex items-center w-52 shrink-0 self-stretch">

@@ -3,6 +3,8 @@ package com.tigtech.persfinance.web.dto;
 import com.tigtech.persfinance.domain.TransactionType;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 @Data
 public class UpdateCategoryRequest {
 
@@ -15,4 +17,6 @@ public class UpdateCategoryRequest {
     private Boolean recurring;
 
     private TransactionType type;
+
+    private BigDecimal budget;
 }

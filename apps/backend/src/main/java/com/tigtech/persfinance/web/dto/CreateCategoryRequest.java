@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Data
@@ -21,6 +22,8 @@ public class CreateCategoryRequest {
     private String colorClass;
 
     private Boolean recurring;
+
+    private BigDecimal budget;
 
     private UUID parentCategoryId; // Optional parent for subcategories
 }

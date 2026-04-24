@@ -498,6 +498,37 @@ public class CategoryControllerIT {
     }
 
     @Test
+    void delete_category_with_budget_only_deletes_permanently() throws Exception {
+        Category category = Category.builder()
+                .name("Subscriptions")
+                .type(TransactionType.EXPENSE)
+                .environment(testEnvironment)
+                .build();
+        category = categoryRepository.save(category);
+
+        BudgetDefinition budgetDefinition = BudgetDefinition.builder()
+                .environment(testEnvironment)
+                .category(category)
+                .name("Subscriptions")
+                .currency("USD")
+                .periodType(BudgetPeriodType.MONTHLY)
+                .limitAmount(new BigDecimal("300.00"))
+                .active(true)
+                .build();
+        budgetDefinition = budgetDefinitionRepository.save(budgetDefinition);
+
+        mockMvc.perform(delete("/api/v1/environments/{envId}/categories/{catId}", environmentId, category.getId())
+                        .header("Authorization", "Bearer good-user"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoryId").value(category.getId().toString()))
+                .andExpect(jsonPath("$.outcome").value("DELETED"))
+                .andExpect(jsonPath("$.active").value(false));
+
+        assertThat(categoryRepository.findById(category.getId())).isEmpty();
+        assertThat(budgetDefinitionRepository.findById(budgetDefinition.getId())).isEmpty();
+    }
+
+    @Test
     void delete_category_cascades_to_subcategories() throws Exception {
         // Create parent with subcategories
         Category parent = Category.builder()

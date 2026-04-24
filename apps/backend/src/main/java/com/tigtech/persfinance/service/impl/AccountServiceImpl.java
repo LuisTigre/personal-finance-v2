@@ -3,6 +3,7 @@ package com.tigtech.persfinance.service.impl;
 import com.tigtech.persfinance.domain.*;
 import com.tigtech.persfinance.repository.*;
 import com.tigtech.persfinance.service.AccountService;
+import com.tigtech.persfinance.service.DefaultCategoryBootstrapService;
 import com.tigtech.persfinance.web.dto.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,9 +26,11 @@ public class AccountServiceImpl implements AccountService {
         private static final Set<String> SUPPORTED_CURRENCIES = Set.of("EUR", "USD", "PLN", "AOA");
 
     private final AccountRepository accountRepository;
+    private final CategoryRepository categoryRepository;
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final TransactionRepository transactionRepository;
+    private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
 
     @Override
     public AccountResponse createAccount(UUID environmentId, User user, CreateAccountRequest request) {
@@ -36,9 +39,26 @@ public class AccountServiceImpl implements AccountService {
         Environment env = environmentRepository.findById(environmentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Environment not found"));
 
+        // Resolve the account currency (validate and normalize)
+        String accountCurrency = resolveAndValidateCurrency(request.getCurrency(), "PLN");
+
+        // Bootstrap missing workspace data before saving the account.
+        // This also repairs older broken personal workspaces that have accounts but no categories.
+        if (env.getType() == EnvironmentType.PERSONAL) {
+            boolean categoriesMissing = categoryRepository.findAllByEnvironmentId(environmentId).isEmpty();
+            if (categoriesMissing) {
+                // Align workspace currency with the selected account currency before bootstrapping defaults.
+                if (!env.getBaseCurrency().equals(accountCurrency)) {
+                    env.setBaseCurrency(accountCurrency);
+                    env = environmentRepository.save(env);
+                }
+                defaultCategoryBootstrapService.seedDefaults(env);
+            }
+        }
+
         Account account = Account.builder()
                 .name(request.getName())
-            .currency(resolveAndValidateCurrency(request.getCurrency(), "PLN"))
+                .currency(accountCurrency)
                 .balance(request.getInitialBalance() != null ? request.getInitialBalance() : BigDecimal.ZERO)
                 .provider(request.getProvider())
                 .maskedNumber(request.getMaskedNumber())

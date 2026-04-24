@@ -266,7 +266,7 @@ const ACCOUNT_TYPES = [
 
 export default function Accounts() {
   const { setOnAddAccount } = useHeaderSetters();
-  const { currentEnvironmentId } = useEnvironment();
+  const { currentEnvironmentId, currentEnvironment } = useEnvironment();
   const [selectedId, setSelectedId] = useState('1');
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -280,7 +280,7 @@ export default function Accounts() {
   const [pickedInst, setPickedInst]     = useState<Institution | null>(null);
   const [manualName, setManualName]     = useState('');
   const [manualValue, setManualValue]   = useState('');
-  const [manualCurrency, setManualCurrency] = useState('PLN');
+  const [manualCurrency, setManualCurrency] = useState(currentEnvironment?.baseCurrency ?? 'PLN');
   const [manualType, setManualType]     = useState(MANUAL_TYPES[0]);
   const [manualMasked, setManualMasked] = useState('');
 
@@ -328,6 +328,13 @@ export default function Accounts() {
       alert('Failed to save changes. Please try again.');
     }
   };
+
+  // Sync manual currency with environment's base currency
+  useEffect(() => {
+    if (currentEnvironment?.baseCurrency) {
+      setManualCurrency(currentEnvironment.baseCurrency);
+    }
+  }, [currentEnvironment?.baseCurrency]);
 
   // Fetch accounts from backend
   useEffect(() => {
@@ -424,7 +431,7 @@ export default function Accounts() {
       // Reset form and close
       setManualName('');
       setManualValue('');
-      setManualCurrency('PLN');
+      setManualCurrency(currentEnvironment?.baseCurrency ?? 'PLN');
       setManualMasked('');
       setPickedType(null);
       setPickedInst(null);

@@ -45,6 +45,9 @@ export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE'
             placeholder="e.g. Subscriptions"
             className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
           />
+          <p className="text-[11px] leading-4 text-[#fca5a5] bg-[#7f1d1d]/25 border border-[#ef4444]/35 rounded-md px-2.5 py-2">
+            After creating this category, find it in the table and double-click it to enter Edit mode. Then add or rename subcategories.
+          </p>
         </div>
 
         <div className="space-y-1.5">
