@@ -309,7 +309,7 @@ export default function Header() {
                           className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
                         >
                            <span className="material-symbols-outlined text-[16px]">{isCategoryEditing ? 'save_alt' : 'edit'}</span>
-                           {isCategoryEditing ? 'Save Budget' : 'Edit Budget'}
+                           {isCategoryEditing ? 'Save Budget' : 'Budget'}
                         </button>
 
                           {onDeleteCategory && (

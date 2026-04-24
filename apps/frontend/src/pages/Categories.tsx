@@ -445,6 +445,7 @@ export default function Categories() {
         emoji: data.emoji,
         colorClass: data.color,
         recurring: data.recurring === true,
+        budget: typeof data.budget === 'number' ? data.budget : 0,
       });
 
       const mapped = mapApiCategoryToUi(newCat);

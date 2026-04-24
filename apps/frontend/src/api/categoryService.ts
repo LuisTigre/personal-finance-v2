@@ -43,6 +43,7 @@ export interface CreateCategoryRequest {
   emoji?: string;
   colorClass?: string;
   recurring?: boolean;
+  budget?: number;
   parentCategoryId?: string;
 }
 
