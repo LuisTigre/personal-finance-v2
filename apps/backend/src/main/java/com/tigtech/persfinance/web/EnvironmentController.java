@@ -65,6 +65,8 @@ public class EnvironmentController {
         }
 
         User user = userService.getOrCreateUser(jwt);
+        enforceSinglePersonalWorkspace(user.getId(), request.type(), null);
+
         Environment firstWorkspace = environmentMemberRepository.findAllByUserId(user.getId()).stream()
                 .map(EnvironmentMember::getEnvironment)
                 .min(java.util.Comparator.comparing(Environment::getCreatedAt))
@@ -107,6 +109,7 @@ public class EnvironmentController {
         User user = userService.getOrCreateUser(jwt);
         EnvironmentMember membership = requireMembership(environmentId, user.getId());
         requireAdmin(membership);
+        enforceSinglePersonalWorkspace(user.getId(), request.type(), environmentId);
 
         Environment environment = membership.getEnvironment();
         String currentBaseCurrency = environment.getBaseCurrency() != null ? environment.getBaseCurrency() : "PLN";
@@ -162,6 +165,21 @@ public class EnvironmentController {
     private void requireAdmin(EnvironmentMember membership) {
         if (membership.getRole() != EnvironmentRole.ADMIN) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only ADMIN can modify or delete a workspace");
+        }
+    }
+
+    private void enforceSinglePersonalWorkspace(UUID userId, EnvironmentType requestedType, UUID currentEnvironmentId) {
+        if (requestedType != EnvironmentType.PERSONAL) {
+            return;
+        }
+
+        boolean hasOtherPersonal = environmentMemberRepository.findAllByUserId(userId).stream()
+                .map(EnvironmentMember::getEnvironment)
+                .anyMatch(environment -> environment.getType() == EnvironmentType.PERSONAL
+                        && (currentEnvironmentId == null || !environment.getId().equals(currentEnvironmentId)));
+
+        if (hasOtherPersonal) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You can only have one personal workspace.");
         }
     }
 

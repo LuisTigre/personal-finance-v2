@@ -150,6 +150,7 @@ const TYPE_META: Record<string, { icon: string; color: string; label: string; de
 };
 
 const ACTIVE_WORKSPACE_TYPES = ['PERSONAL', 'SHARED'] as const;
+const CREATABLE_WORKSPACE_TYPES = ['SHARED'] as const;
 const LOCKED_WORKSPACE_TYPES  = ['PROFESSIONAL'] as const;
 
 interface UserEnvironment { id: string; name: string; type: string; role: string; baseCurrency: string; }
@@ -171,7 +172,7 @@ function WorkspacesPanel({
 }) {
   const [showForm,    setShowForm]    = useState(false);
   const [newName,     setNewName]     = useState('');
-  const [newType,     setNewType]     = useState('PERSONAL');
+  const [newType,     setNewType]     = useState('SHARED');
   const [newCurrency, setNewCurrency] = useState('PLN');
   const [creating,    setCreating]    = useState(false);
   const [editingId,   setEditingId]   = useState<string | null>(null);
@@ -183,6 +184,25 @@ function WorkspacesPanel({
   const [invitingId,  setInvitingId]  = useState<string | null>(null);
   const [error,       setError]       = useState<string | null>(null);
   const [myInvites,   setMyInvites]   = useState<PendingInvitation[]>([]);
+  const hasPersonalWorkspace = environments.some((env) => env.type === 'PERSONAL');
+
+  const extractApiMessage = (err: unknown, fallback: string): string => {
+    if (err instanceof Error && err.message) {
+      return err.message;
+    }
+
+    const responseMessage = (err as any)?.response?.data?.message;
+    if (typeof responseMessage === 'string' && responseMessage.trim().length > 0) {
+      return responseMessage;
+    }
+
+    const responseError = (err as any)?.response?.data?.error;
+    if (typeof responseError === 'string' && responseError.trim().length > 0) {
+      return responseError;
+    }
+
+    return fallback;
+  };
 
   useEffect(() => {
     getMyInvitations().then(setMyInvites).catch(() => {});
@@ -190,6 +210,10 @@ function WorkspacesPanel({
 
   const handleCreate = async () => {
     if (!newName.trim()) return;
+    if (newType === 'PERSONAL' && hasPersonalWorkspace) {
+      setError('You can only have one personal workspace.');
+      return;
+    }
     if (TYPE_META[newType]?.locked) {
       setError('Professional workspace is visible but locked for now.');
       return;
@@ -199,11 +223,11 @@ function WorkspacesPanel({
     try {
       await onCreate(newName.trim(), newType, newCurrency);
       setNewName('');
-      setNewType('PERSONAL');
+      setNewType('SHARED');
       setNewCurrency('PLN');
       setShowForm(false);
-    } catch {
-      setError('Failed to create workspace. Please try again.');
+    } catch (err) {
+      setError(extractApiMessage(err, 'Failed to create workspace. Please try again.'));
     } finally {
       setCreating(false);
     }
@@ -222,6 +246,11 @@ function WorkspacesPanel({
 
   const saveEdit = async () => {
     if (!editingId || !editingName.trim()) return;
+    const hasOtherPersonalWorkspace = environments.some((env) => env.type === 'PERSONAL' && env.id !== editingId);
+    if (editingType === 'PERSONAL' && hasOtherPersonalWorkspace) {
+      setError('You can only have one personal workspace.');
+      return;
+    }
     if (TYPE_META[editingType]?.locked) {
       setError('Professional workspace is visible but locked for now.');
       return;
@@ -232,7 +261,7 @@ function WorkspacesPanel({
       await onUpdate(editingId, editingName.trim(), editingType, editingCurrency);
       cancelEdit();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update workspace. Please try again.');
+      setError(extractApiMessage(err, 'Failed to update workspace. Please try again.'));
     } finally {
       setSavingId(null);
     }
@@ -301,6 +330,7 @@ function WorkspacesPanel({
           const cannotDelete   = environments.length <= 1 || isPersonal || isProfessional;
           const cannotEdit     = isProfessional;
           const cannotSwitch   = isProfessional;
+          const hasOtherPersonalWorkspace = environments.some((workspace) => workspace.type === 'PERSONAL' && workspace.id !== env.id);
 
           return (
             <div key={env.id} className="flex flex-col">
@@ -318,13 +348,20 @@ function WorkspacesPanel({
                       />
                       <div className="flex items-center gap-2">
                         {ACTIVE_WORKSPACE_TYPES.map((type) => (
+                          (() => {
+                            const disablePersonal = type === 'PERSONAL' && hasOtherPersonalWorkspace;
+                            return (
                           <button
                             key={type}
-                            onClick={() => setEditingType(type)}
-                            className={`px-2.5 h-7 rounded-lg border text-[11px] font-bold transition-all ${editingType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/50 hover:text-white/70 hover:border-white/10'}`}
+                            onClick={() => { if (!disablePersonal) setEditingType(type); }}
+                            disabled={disablePersonal}
+                            title={disablePersonal ? 'You can only have one personal workspace.' : undefined}
+                            className={`px-2.5 h-7 rounded-lg border text-[11px] font-bold transition-all ${editingType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/50 hover:text-white/70 hover:border-white/10'} ${disablePersonal ? 'opacity-40 cursor-not-allowed hover:text-white/50 hover:border-white/5' : ''}`}
                           >
                             {TYPE_META[type].label}
                           </button>
+                            );
+                          })()
                         ))}
                         <div className="flex-1" />
                         {LOCKED_WORKSPACE_TYPES.map((type) => (
@@ -434,13 +471,16 @@ function WorkspacesPanel({
             <div>
               <label className="block text-[11px] font-extrabold text-[#486e9e] uppercase tracking-widest mb-2">Type</label>
               <div className="flex items-center gap-3">
-                {ACTIVE_WORKSPACE_TYPES.map((type) => {
+                {CREATABLE_WORKSPACE_TYPES.map((type) => {
                   const meta = TYPE_META[type];
+                  const disablePersonal = type === 'PERSONAL' && hasPersonalWorkspace;
                   return (
                     <button
                       key={type}
-                      onClick={() => setNewType(type)}
-                      className={`flex items-center gap-2 px-3 h-11 rounded-xl border transition-all text-[13px] font-bold ${newType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/40 hover:text-white/70 hover:border-white/10'}`}
+                      onClick={() => { if (!disablePersonal) setNewType(type); }}
+                      disabled={disablePersonal}
+                      title={disablePersonal ? 'You can only have one personal workspace.' : undefined}
+                      className={`flex items-center gap-2 px-3 h-11 rounded-xl border transition-all text-[13px] font-bold ${newType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/40 hover:text-white/70 hover:border-white/10'} ${disablePersonal ? 'opacity-40 cursor-not-allowed hover:text-white/40 hover:border-white/5' : ''}`}
                     >
                       <span className="material-symbols-outlined text-[18px]">{meta.icon}</span>
                       <span className="truncate">{meta.label}</span>
@@ -487,14 +527,14 @@ function WorkspacesPanel({
               <button onClick={handleCreate} disabled={!newName.trim() || creating} className="flex-1 h-11 rounded-xl bg-[#5b96f1] text-[13px] font-extrabold text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all">
                 {creating ? 'Creating...' : 'Create Workspace'}
               </button>
-              <button onClick={() => { setShowForm(false); setNewName(''); setError(null); }} className="h-11 px-5 rounded-xl bg-white/5 border border-white/10 text-[13px] font-bold text-white/60 hover:text-white transition-all">
+              <button onClick={() => { setShowForm(false); setNewName(''); setNewType('SHARED'); setError(null); }} className="h-11 px-5 rounded-xl bg-white/5 border border-white/10 text-[13px] font-bold text-white/60 hover:text-white transition-all">
                 Cancel
               </button>
             </div>
           </div>
         </div>
       ) : (
-        <button onClick={() => setShowForm(true)} className="flex items-center gap-2 px-4 h-10 rounded-xl bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[13px] font-bold text-[#5b96f1] hover:bg-[#5b96f1]/20 transition-all">
+        <button onClick={() => { setNewType('SHARED'); setShowForm(true); }} className="flex items-center gap-2 px-4 h-10 rounded-xl bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[13px] font-bold text-[#5b96f1] hover:bg-[#5b96f1]/20 transition-all">
           <span className="material-symbols-outlined text-[18px]">add</span>
           Add Workspace
         </button>

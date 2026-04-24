@@ -27,7 +27,7 @@ interface EnvironmentContextType {
 const EnvironmentContext = createContext<EnvironmentContextType | undefined>(undefined);
 
 export function EnvironmentProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [environments, setEnvironments] = useState<UserEnvironment[]>([]);
   const [currentEnvironmentId, setCurrentEnvironmentIdState] = useState<string | null>(
     localStorage.getItem('activeEnvironmentId')
@@ -62,6 +62,10 @@ export function EnvironmentProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    if (loading) {
+      return;
+    }
+
     if (!user) {
       setEnvironments([]);
       syncActiveEnvironment([]);
@@ -90,7 +94,7 @@ export function EnvironmentProvider({ children }: { children: ReactNode }) {
     };
 
     void loadEnvironments();
-  }, [user]);
+  }, [user, loading]);
 
   const setCurrentEnvironmentId = (id: string) => {
     if (id === currentEnvironmentId) return;

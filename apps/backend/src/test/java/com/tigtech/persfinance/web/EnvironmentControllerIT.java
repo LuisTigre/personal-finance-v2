@@ -40,6 +40,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -203,6 +204,62 @@ class EnvironmentControllerIT {
         assertThat(reloadedEnvironment.getBaseCurrency()).isEqualTo("EUR");
         assertThat(reloadedActiveBudget.getCurrency()).isEqualTo("EUR");
         assertThat(reloadedInactiveBudget.getCurrency()).isEqualTo("EUR");
+    }
+
+    @Test
+    void create_second_personal_workspace_is_blocked() throws Exception {
+        Map<String, Object> request = new HashMap<>();
+        request.put("name", "Another Personal");
+        request.put("type", "PERSONAL");
+        request.put("baseCurrency", "PLN");
+
+        mockMvc.perform(post("/api/v1/environments")
+                        .header("Authorization", "Bearer good-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void create_shared_workspace_is_allowed_when_personal_exists() throws Exception {
+        Map<String, Object> request = new HashMap<>();
+        request.put("name", "Shared Family");
+        request.put("type", "SHARED");
+        request.put("baseCurrency", "PLN");
+
+        mockMvc.perform(post("/api/v1/environments")
+                        .header("Authorization", "Bearer good-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.type").value("SHARED"));
+    }
+
+    @Test
+    void update_shared_workspace_to_personal_is_blocked_when_personal_exists() throws Exception {
+        Environment shared = environmentRepository.save(Environment.builder()
+                .name("Shared Team")
+                .type(EnvironmentType.SHARED)
+                .baseCurrency("USD")
+                .owner(user)
+                .build());
+
+        environmentMemberRepository.save(EnvironmentMember.builder()
+                .environment(shared)
+                .user(user)
+                .role(EnvironmentRole.ADMIN)
+                .build());
+
+        Map<String, Object> request = new HashMap<>();
+        request.put("name", "Shared Team");
+        request.put("type", "PERSONAL");
+        request.put("baseCurrency", "USD");
+
+        mockMvc.perform(put("/api/v1/environments/{environmentId}", shared.getId())
+                        .header("Authorization", "Bearer good-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict());
     }
 
     @TestConfiguration
