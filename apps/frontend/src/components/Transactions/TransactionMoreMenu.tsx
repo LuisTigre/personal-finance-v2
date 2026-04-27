@@ -1,12 +1,16 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useHeaderActions } from '../../contexts/HeaderActionsContext';
 
 interface TransactionMoreMenuProps {
   type: 'more' | 'split';
   onClose: () => void;
+  anchorRect?: DOMRect | null;
+  onSplitEvenly?: () => void;
+  onCustomSplit?: () => void;
 }
 
-export default function TransactionMoreMenu({ type, onClose }: TransactionMoreMenuProps) {
+export default function TransactionMoreMenu({ type, onClose, anchorRect, onSplitEvenly, onCustomSplit }: TransactionMoreMenuProps) {
   const {  } = useHeaderActions();
   const [activeSubMenu, setActiveSubMenu] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState('regular');
@@ -42,8 +46,18 @@ export default function TransactionMoreMenu({ type, onClose }: TransactionMoreMe
     </div>
   );
 
-  return (
-    <div className="absolute top-full right-0 mt-2 flex animate-in fade-in zoom-in-95 duration-200 z-[1000] items-start">
+  if (!anchorRect) {
+    return null;
+  }
+
+  return createPortal(
+    <div
+      className="fixed flex animate-in fade-in zoom-in-95 duration-200 z-[1400] items-start"
+      style={{
+        top: anchorRect.bottom + 8,
+        left: anchorRect.right - 224,
+      }}
+    >
       {/* Sub-menu (Left Side) */}
       {activeSubMenu === 'transaction-type' && (
         <div className="w-56 bg-[#0a1425] border border-white/10 rounded-2xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-right-4 duration-300 mr-2">
@@ -80,8 +94,20 @@ export default function TransactionMoreMenu({ type, onClose }: TransactionMoreMe
             </>
           ) : (
             <>
-              <MenuItem label="Split evenly" onClick={() => onClose()} />
-              <MenuItem label="Custom split" onClick={() => onClose()} />
+              <MenuItem
+                label="Split evenly"
+                onClick={() => {
+                  onSplitEvenly?.();
+                  onClose();
+                }}
+              />
+              <MenuItem
+                label="Custom split"
+                onClick={() => {
+                  onCustomSplit?.();
+                  onClose();
+                }}
+              />
               <div className="h-px bg-white/[0.03] my-1" />
               <MenuItem 
                 label="Transaction type" 
@@ -92,6 +118,7 @@ export default function TransactionMoreMenu({ type, onClose }: TransactionMoreMe
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

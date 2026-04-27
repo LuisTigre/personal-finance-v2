@@ -6,9 +6,9 @@ COPY src ./src
 RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:17-jre
-# Install Tesseract for OCR features and Fonts for PDFBox
+# Install fonts for PDFBox rendering
 RUN apt-get update && \
-    apt-get install -y tesseract-ocr tesseract-ocr-pol tesseract-ocr-eng fontconfig libfreetype6 && \
+    apt-get install -y fontconfig libfreetype6 && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

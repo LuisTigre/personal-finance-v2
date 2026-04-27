@@ -1,0 +1,195 @@
+import type {
+  ApiTransactionResponse,
+  ListTransactionsResponse,
+  TransactionTotalsResponse,
+} from '../api/transactionService';
+import type { Transaction, TransactionGroup } from '../data/transactions';
+
+const CATEGORY_CLASS_BY_KEY: Array<{ match: RegExp; className: string }> = [
+  { match: /food|restaurant|dining|grocer/i, className: 'bg-cat-food/15 text-cat-food' },
+  { match: /donation|charity|church|tithe/i, className: 'bg-cat-donations/15 text-cat-donations' },
+  { match: /gas|fuel|toll|auto/i, className: 'bg-cat-gas/15 text-cat-gas' },
+  { match: /travel|hotel|flight|vacation|date/i, className: 'bg-cat-travel/15 text-cat-travel' },
+  { match: /coffee|cafe/i, className: 'bg-cat-coffee/15 text-cat-coffee' },
+  { match: /health|medical|insurance/i, className: 'bg-cat-health/15 text-cat-health' },
+  { match: /shop|shopping|retail/i, className: 'bg-cat-shops/15 text-cat-shops' },
+  { match: /subscription|entertainment|stream/i, className: 'bg-cat-subs/15 text-cat-subs' },
+];
+
+export interface TransactionsViewData {
+  groups: TransactionGroup[];
+  totals: TransactionTotalsResponse;
+}
+
+export function buildTransactionsView(response: ListTransactionsResponse): TransactionsViewData {
+  const items = response.items.map(mapApiTransactionToTransaction);
+
+  return {
+    groups: groupTransactions(items),
+    totals: response.totals,
+  };
+}
+
+export function mapApiTransactionToTransaction(tx: ApiTransactionResponse): Transaction {
+  const amountValue = Math.abs(Number(tx.amount) || 0);
+  const transactionDate = tx.transactionDate;
+  const merchant = buildMerchantLabel(tx);
+  const account = buildAccountLabel(tx);
+  const category = (tx.categoryName || '').toUpperCase();
+  const categoryEmoji = tx.categoryEmoji || '';
+
+  return {
+    id: tx.id,
+    merchant,
+    account,
+    category,
+    categoryEmoji,
+    categoryClass: resolveCategoryClass(category),
+    amount: formatCurrency(amountValue, tx.currency || 'USD'),
+    amountValue,
+    currency: tx.currency || 'USD',
+    date: formatTransactionDate(transactionDate),
+    dateKey: getDateKey(transactionDate),
+    dateLabel: formatDateGroupLabel(transactionDate),
+    transactionDate,
+    income: tx.type === 'INCOME',
+    type: tx.type,
+    isReviewed: Boolean(tx.categoryName),
+    isRecurring: false,
+    status: tx.status,
+    description: tx.description || '',
+    categoryId: tx.categoryId || undefined,
+    accountId: tx.accountId || undefined,
+    isItemized: tx.itemized,
+    itemCount: tx.itemCount,
+  };
+}
+
+export function groupTransactions(items: Transaction[]): TransactionGroup[] {
+  const sorted = [...items].sort((left, right) => {
+    const leftTime = new Date(left.transactionDate || left.date).getTime();
+    const rightTime = new Date(right.transactionDate || right.date).getTime();
+    return rightTime - leftTime;
+  });
+
+  const groups = new Map<string, TransactionGroup>();
+
+  sorted.forEach((item) => {
+    const dateKey = item.dateKey || getDateKey(item.transactionDate || item.date);
+    const dateLabel = item.dateLabel || formatDateGroupLabel(item.transactionDate || item.date);
+    const existing = groups.get(dateKey);
+
+    if (existing) {
+      existing.items.push({ ...item, dateKey, dateLabel });
+      return;
+    }
+
+    groups.set(dateKey, {
+      dateLabel,
+      items: [{ ...item, dateKey, dateLabel }],
+    });
+  });
+
+  return Array.from(groups.values());
+}
+
+export function formatCurrency(amount: number, currency: string): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+export function getNumericAmount(tx: Transaction): number {
+  if (typeof tx.amountValue === 'number') {
+    return tx.amountValue;
+  }
+
+  return parseFloat(tx.amount.replace(/[^0-9.]/g, '')) || 0;
+}
+
+function buildMerchantLabel(tx: ApiTransactionResponse): string {
+  const merchant = tx.merchant?.trim();
+  if (merchant) {
+    return merchant;
+  }
+
+  const description = tx.description?.trim();
+  if (description) {
+    return description;
+  }
+
+  if (tx.type === 'TRANSFER') {
+    return 'Transfer';
+  }
+
+  return 'Unnamed transaction';
+}
+
+function buildAccountLabel(tx: ApiTransactionResponse): string {
+  if (tx.accountName) {
+    return tx.accountName;
+  }
+
+  if (tx.type === 'TRANSFER') {
+    const parts = [tx.fromAccountName, tx.toAccountName].filter(Boolean);
+    return parts.join(' -> ');
+  }
+
+  return tx.fromAccountName || tx.toAccountName || '';
+}
+
+function resolveCategoryClass(category: string): string {
+  if (!category) {
+    return '';
+  }
+
+  const match = CATEGORY_CLASS_BY_KEY.find((entry) => entry.match.test(category));
+  return match?.className || 'bg-white/[0.05] text-white/80';
+}
+
+function formatTransactionDate(value: string): string {
+  const date = new Date(value);
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(date);
+}
+
+function getDateKey(value: string): string {
+  const date = new Date(value);
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatDateGroupLabel(value: string): string {
+  const date = stripTime(new Date(value));
+  const today = stripTime(new Date());
+  const diffDays = Math.round((today.getTime() - date.getTime()) / 86400000);
+
+  if (diffDays === 0) {
+    return 'TODAY';
+  }
+
+  if (diffDays === 1) {
+    return 'YESTERDAY';
+  }
+
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'long',
+    day: 'numeric',
+  })
+    .format(date)
+    .toUpperCase();
+}
+
+function stripTime(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}

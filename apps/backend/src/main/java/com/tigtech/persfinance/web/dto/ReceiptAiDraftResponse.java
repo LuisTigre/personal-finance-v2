@@ -6,34 +6,29 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * Draft response returned by the AI receipt extraction pipeline.
+ * The receipt scan flow is AI-driven (no local OCR), so the shape
+ * intentionally exposes only the structured items + totals the model
+ * extracted, plus validation metadata.
+ */
 @Data
 @Builder
-public class ReceiptOcrDraftResponse {
-    private String fullText; // Alias/Same as ocrText but preferred name
-    private String ocrText;
+public class ReceiptAiDraftResponse {
     private String merchant;
     private BigDecimal totalAmount;
     private String currency;
     private List<ReceiptDraftItem> items;
-    private List<PageOcrResult> pages;
     private List<String> warnings;
-    
+
     // Metadata
     private String fileType;
     private Integer pdfPageCount;
-    private int ocrProcessedPages;
     private String status;
-    
-    // New fields for validation
+
+    // Validation
     private boolean needsReview;
     private BigDecimal computedTotal;
     private BigDecimal detectedTotal;
     private BigDecimal diffTotal;
-    
-    @Data
-    @Builder
-    public static class PageOcrResult {
-        private int pageIndex;
-        private String text;
-    }
 }

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import type { Transaction } from '../../data/transactions';
 import TransactionRow from './TransactionRow';
 import { useTags } from '../../contexts/TagsContext';
@@ -7,16 +7,18 @@ import { GoalPicker } from './GoalPicker';
 import { useGoals } from '../../contexts/GoalsContext';
 import { useRules, type Frequency, type AutoReviewType } from '../../contexts/RulesContext';
 import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
+import { useTransactions } from '../../contexts/TransactionsContext';
 
 interface Props {
   transaction: Transaction | null;
+  itemContext?: { parentMerchant: string; parentAmount: string; parentDateLabel: string; itemCount: number } | null;
   onTagsChange?: (tagIds: string[]) => void;
   onGoalChange?: (goalId: string | undefined) => void;
   onToggleReview?: () => void;
   onMerchantClick?: (merchant: string) => void;
 }
 
-// ─── Static similar-transaction data ─────────────────────────────────────────
+// ─── Similar-transaction types (computed live from user's transactions) ──────
 interface SimilarItem {
   id: string;
   day: string;
@@ -34,33 +36,95 @@ interface SimilarGroup {
   items: SimilarItem[];
 }
 
-const SIMILAR: Record<string, SimilarGroup[]> = {
-  'Chipotle Mexican Grill': [
-    {
-      month: 'November 2025', total: '($54.48)',
-      items: [
-        { day: 'WED, NOV 5', id: 'hist-1', name: 'Chipotle Mexican Grill', amount: '$23.87', account: 'Freedom Unlimi...', category: 'FOOD', categoryEmoji: '🍔', categoryClass: 'bg-cat-food/15 text-cat-food' },
-        { day: 'SUN, NOV 2', id: 'hist-2', name: 'Chipotle Mexican Grill', amount: '$24.04', account: 'Freedom Unlimi...', category: 'FOOD', categoryEmoji: '🍔', categoryClass: 'bg-cat-food/15 text-cat-food' },
-      ],
-    },
-    {
-      month: 'October 2025', total: '($123.76)',
-      items: [
-        { day: 'TUE, OCT 28', id: 'hist-3', name: 'Chipotle Mexican Grill', account: 'Freedom Unlimi...', categoryEmoji: '🍔', category: 'FOOD', categoryClass: 'bg-cat-food/15 text-cat-food', amount: '$23.87' },
-        { day: 'FRI, OCT 24', id: 'hist-4', name: 'Chipotle Mexican Grill', account: 'Freedom Unlimi...', categoryEmoji: '🍔', category: 'FOOD', categoryClass: 'bg-cat-food/15 text-cat-food', amount: '$24.04' },
-      ],
-    },
-  ],
-};
+// Normalize merchant for grouping: lowercase, drop trailing store/order numbers
+// and `#1234` suffixes, collapse whitespace.
+function normalizeMerchant(m: string | undefined | null): string {
+  if (!m) return '';
+  return m
+    .toLowerCase()
+    .replace(/\s+#?\d[\w-]*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export default function TransactionDetail({ 
   transaction, 
+  itemContext = null,
   onTagsChange, 
   onGoalChange, 
   onToggleReview,
   onMerchantClick 
 }: Props) {
   const { getTagById } = useTags();
+  const { groups: allGroups } = useTransactions();
+
+  // Live "Merchant History": same-merchant transactions from the user's data,
+  // grouped by month (newest first), excluding the current transaction itself
+  // and any synthesized line-item entries.
+  const similar: SimilarGroup[] = useMemo(() => {
+    if (!transaction) return [];
+    const realId = transaction.id.split('::')[0];
+    const target = normalizeMerchant(transaction.merchant);
+    if (!target) return [];
+
+    const all = allGroups.flatMap(g => g.items);
+    const matches = all.filter(t =>
+      t.id !== realId &&
+      !t.id.includes('::') &&
+      normalizeMerchant(t.merchant) === target
+    );
+    if (matches.length === 0) return [];
+
+    const byMonth = new Map<string, Transaction[]>();
+    for (const t of matches) {
+      const d = new Date(t.transactionDate || t.date);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`;
+      const bucket = byMonth.get(key) ?? [];
+      bucket.push(t);
+      byMonth.set(key, bucket);
+    }
+
+    const monthLabel = (key: string) => {
+      const [y, m] = key.split('-').map(Number);
+      return new Date(y, m, 1)
+        .toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    };
+    const dayLabel = (t: Transaction) => {
+      const d = new Date(t.transactionDate || t.date);
+      return d
+        .toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+        .toUpperCase();
+    };
+    const sumTotal = (items: Transaction[]) => {
+      const sum = items.reduce((acc, t) => acc + (t.amountValue ?? 0), 0);
+      const currency = items[0]?.currency || 'USD';
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(sum);
+    };
+
+    return Array.from(byMonth.entries())
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([key, items]) => ({
+        month: monthLabel(key),
+        total: sumTotal(items),
+        items: items
+          .sort((a, b) =>
+            new Date(b.transactionDate || b.date).getTime() -
+            new Date(a.transactionDate || a.date).getTime()
+          )
+          .map<SimilarItem>(t => ({
+            day: dayLabel(t),
+            id: t.id,
+            name: t.merchant,
+            amount: t.amount,
+            account: t.account,
+            category: t.category,
+            categoryEmoji: t.categoryEmoji,
+            categoryClass: t.categoryClass,
+          })),
+      }));
+  }, [transaction, allGroups]);
+
   const [note, setNote] = useState('');
   const [isAddingTag, setIsAddingTag] = useState(false);
   const tagButtonRef = useRef<HTMLButtonElement>(null);
@@ -156,8 +220,6 @@ export default function TransactionDetail({
     );
   }
 
-  const similar = SIMILAR[transaction.merchant] ?? [];
-
   return (
     <div className="w-full h-full flex flex-col bg-[#020914] font-manrope overflow-hidden relative">
       
@@ -165,6 +227,19 @@ export default function TransactionDetail({
       <div className="flex items-center justify-end px-6 py-3 border-b border-white/[0.03] bg-[#020914]/80 backdrop-blur-md z-[200]">
         {/* Buttons moved to Header */}
       </div>
+
+      {itemContext && (
+        <div className="flex items-center gap-2.5 px-6 py-2.5 border-b border-white/[0.04] bg-[#5b96f1]/[0.04]">
+          <span className="material-symbols-outlined text-[14px] text-[#5b96f1]">subdirectory_arrow_right</span>
+          <span className="text-[10px] font-extrabold uppercase tracking-[1.5px] text-[#486e9e]">Item from</span>
+          <span className="text-[12px] font-bold text-white truncate">{itemContext.parentMerchant}</span>
+          <span className="w-[1px] h-2.5 bg-white/10 shrink-0" />
+          <span className="text-[10px] font-extrabold uppercase tracking-[1px] text-white/40">{itemContext.parentDateLabel}</span>
+          <span className="w-[1px] h-2.5 bg-white/10 shrink-0" />
+          <span className="text-[10px] font-mono text-white/40 tabular-nums">{itemContext.parentAmount}</span>
+          <span className="ml-auto text-[10px] font-mono text-white/30 tabular-nums">{itemContext.itemCount} items</span>
+        </div>
+      )}
 
       {showRulePopup && (
         <div className="absolute top-14 left-6 z-[300] w-[320px] bg-[#0a1425] border border-white/10 rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.9)] p-6 animate-in fade-in slide-in-from-top-4 duration-300">

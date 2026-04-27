@@ -1,8 +1,10 @@
 package com.tigtech.persfinance.service.impl;
 
 import com.tigtech.persfinance.domain.*;
+import com.tigtech.persfinance.repository.AccountRepository;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
+import com.tigtech.persfinance.repository.TransactionRepository;
 import com.tigtech.persfinance.repository.UserRepository;
 import com.tigtech.persfinance.service.EnvironmentDataService;
 import com.tigtech.persfinance.service.UserService;
@@ -10,12 +12,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +32,16 @@ public class UserServiceImpl implements UserService {
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final EnvironmentDataService environmentDataService;
+    private final AccountRepository accountRepository;
+    private final TransactionRepository transactionRepository;
+    private final PlatformTransactionManager transactionManager;
+
+    /**
+     * Per-user lock used to serialize "ensure personal workspace" on first login,
+     * so concurrent first requests (e.g. /api/me + /accounts + /categories) don't
+     * each create a duplicate Personal Board.
+     */
+    private static final ConcurrentMap<String, Object> personalWorkspaceLocks = new ConcurrentHashMap<>();
 
     @Override
     public User getOrCreateUser(Jwt jwt) {
@@ -60,30 +76,91 @@ public class UserServiceImpl implements UserService {
     }
 
                     private void ensurePersonalWorkspace(User user) {
-                    boolean hasPersonal = environmentMemberRepository.findAllByUserId(user.getId()).stream()
-                        .map(EnvironmentMember::getEnvironment)
-                        .anyMatch(environment -> environment.getType() == EnvironmentType.PERSONAL);
+                    // Self-heal: collapse any pre-existing duplicate Personal Boards.
+                    pruneDuplicatePersonalEnvironments(user);
 
-                    if (hasPersonal) {
+                    // Fast path: already has a personal env.
+                    if (hasPersonalEnvironment(user.getId())) {
                         return;
                     }
 
-                    Environment personalEnv = Environment.builder()
-                        .name("Personal Board")
-                        .type(EnvironmentType.PERSONAL)
-                        .baseCurrency("PLN")
-                        .owner(user)
-                        .build();
-                    personalEnv = environmentRepository.save(personalEnv);
+                    // Slow path: serialize creation per user to avoid races between
+                    // concurrent first requests creating duplicate Personal Boards.
+                    // Use REQUIRES_NEW so the create+commit happens *inside* the
+                    // synchronized block; otherwise the outer @Transactional would
+                    // only commit after the lock is released, allowing another
+                    // waiting thread to read no-personal-env and create a duplicate.
+                    Object lock = personalWorkspaceLocks.computeIfAbsent(user.getKeycloakSub(), k -> new Object());
+                    synchronized (lock) {
+                        try {
+                            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+                            tx.setPropagationBehavior(TransactionTemplate.PROPAGATION_REQUIRES_NEW);
+                            tx.executeWithoutResult(status -> {
+                                if (hasPersonalEnvironment(user.getId())) {
+                                    return;
+                                }
 
-                    environmentMemberRepository.save(EnvironmentMember.builder()
-                        .user(user)
-                        .environment(personalEnv)
-                        .role(EnvironmentRole.ADMIN)
-                        .build());
+                                Environment personalEnv = Environment.builder()
+                                    .name("Personal Board")
+                                    .type(EnvironmentType.PERSONAL)
+                                    .baseCurrency("PLN")
+                                    .owner(user)
+                                    .build();
+                                personalEnv = environmentRepository.save(personalEnv);
 
-                    // Categories will be seeded when the first account is created,
-                    // allowing the user's selected currency to be used instead of hardcoded PLN
+                                environmentMemberRepository.save(EnvironmentMember.builder()
+                                    .user(user)
+                                    .environment(personalEnv)
+                                    .role(EnvironmentRole.ADMIN)
+                                    .build());
+
+                                // Categories will be seeded when the first account is created,
+                                // allowing the user's selected currency to be used instead of hardcoded PLN
+                            });
+                        } finally {
+                            personalWorkspaceLocks.remove(user.getKeycloakSub(), lock);
+                        }
+                    }
+                    }
+
+                    private boolean hasPersonalEnvironment(UUID userId) {
+                        return environmentMemberRepository.findAllByUserId(userId).stream()
+                            .map(EnvironmentMember::getEnvironment)
+                            .anyMatch(environment -> environment.getType() == EnvironmentType.PERSONAL);
+                    }
+
+                    /**
+                     * Removes empty duplicate Personal Boards owned by this user, keeping
+                     * only the oldest one. An env is considered empty when it has no
+                     * accounts and no transactions yet.
+                     */
+                    private void pruneDuplicatePersonalEnvironments(User user) {
+                        List<Environment> personalEnvs = environmentMemberRepository.findAllByUserId(user.getId()).stream()
+                            .map(EnvironmentMember::getEnvironment)
+                            .filter(env -> env.getType() == EnvironmentType.PERSONAL)
+                            .filter(env -> env.getOwner() != null && env.getOwner().getId().equals(user.getId()))
+                            .sorted((a, b) -> {
+                                if (a.getCreatedAt() == null && b.getCreatedAt() == null) return 0;
+                                if (a.getCreatedAt() == null) return 1;
+                                if (b.getCreatedAt() == null) return -1;
+                                return a.getCreatedAt().compareTo(b.getCreatedAt());
+                            })
+                            .toList();
+
+                        if (personalEnvs.size() <= 1) {
+                            return;
+                        }
+
+                        // Keep the oldest, drop the rest if they are empty.
+                        for (int i = 1; i < personalEnvs.size(); i++) {
+                            Environment dup = personalEnvs.get(i);
+                            boolean hasAccounts = !accountRepository.findAllByEnvironmentId(dup.getId()).isEmpty();
+                            boolean hasTransactions = transactionRepository.existsByEnvironmentId(dup.getId());
+                            if (hasAccounts || hasTransactions) {
+                                continue;
+                            }
+                            environmentDataService.deleteEnvironmentCompletely(dup);
+                        }
                     }
 
     @Override

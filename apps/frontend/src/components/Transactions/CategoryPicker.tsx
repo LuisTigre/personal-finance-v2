@@ -1,38 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import categoryService from '../../api/categoryService';
+import { useEnvironment } from '../../contexts/EnvironmentContext';
+import { flattenCategoryOptions, getCategoryDisplayLabel, type CategoryOption } from '../../lib/categoryOptions';
 
-export interface CategoryOption {
-  id: string;
-  label: string;
-  emoji: string;
-  cls: string;
-  parentLabel?: string;
-}
-
-// ─── Search-first options (parents + subcategories) ──────────────────────────
-export const CATEGORY_OPTIONS: CategoryOption[] = [
-  { id: 'food', label: 'Food', emoji: '🍔', cls: 'bg-cat-food/15 text-cat-food' },
-  { id: 'food-restaurants', label: 'Restaurants', parentLabel: 'Food', emoji: '🍽️', cls: 'bg-cat-food/15 text-cat-food' },
-  { id: 'food-groceries', label: 'Groceries', parentLabel: 'Food', emoji: '🛒', cls: 'bg-cat-food/15 text-cat-food' },
-  { id: 'food-takeaway', label: 'Take Away', parentLabel: 'Food', emoji: '🥡', cls: 'bg-cat-food/15 text-cat-food' },
-  { id: 'coffee', label: 'Coffee', emoji: '☕', cls: 'bg-cat-coffee/15 text-cat-coffee' },
-  { id: 'health', label: 'Health', emoji: '💪', cls: 'bg-cat-health/15 text-cat-health' },
-  { id: 'subscriptions', label: 'Subscriptions', emoji: '💳', cls: 'bg-cat-subs/15 text-cat-subs' },
-  { id: 'shopping', label: 'Shopping', emoji: '🛍️', cls: 'bg-cat-shops/15 text-cat-shops' },
-  { id: 'car', label: 'Car', emoji: '🚗', cls: 'bg-cat-car/15 text-cat-car' },
-  { id: 'gas-tolls', label: 'Gas & Tolls', emoji: '⛽', cls: 'bg-cat-gas/15 text-cat-gas' },
-  { id: 'travel', label: 'Travel & Vacation', emoji: '✈️', cls: 'bg-cat-travel/15 text-cat-travel' },
-  { id: 'donations', label: 'Donations', emoji: '🤝', cls: 'bg-cat-donations/15 text-cat-donations' },
-  { id: 'entertainment', label: 'Entertainment', emoji: '🍿', cls: 'bg-cat-subs/15 text-cat-subs' },
-  { id: 'insurance', label: 'Insurance', emoji: '☂️', cls: 'bg-cat-health/15 text-cat-health' },
-  { id: 'dates', label: 'Dates', emoji: '📅', cls: 'bg-cat-travel/15 text-cat-travel' },
-];
-
-export const CATEGORIES = CATEGORY_OPTIONS;
-
-export function getCategoryDisplayLabel(option: CategoryOption): string {
-  return option.parentLabel ? `${option.parentLabel} > ${option.label}` : option.label;
-}
+export const CATEGORIES: CategoryOption[] = [];
 
 interface CategoryPickerProps {
   onSelect: (label: string, emoji: string, cls: string) => void;
@@ -41,9 +13,42 @@ interface CategoryPickerProps {
 }
 
 export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPickerProps) {
+  const { currentEnvironmentId } = useEnvironment();
   const [searchTerm, setSearchTerm] = useState('');
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadCategories() {
+      if (!currentEnvironmentId) {
+        if (isMounted) {
+          setCategories([]);
+        }
+        return;
+      }
+
+      try {
+        const items = await categoryService.listCategories(currentEnvironmentId);
+        if (isMounted) {
+          setCategories(flattenCategoryOptions(items));
+        }
+      } catch (error) {
+        console.error('Failed to load category picker options:', error);
+        if (isMounted) {
+          setCategories([]);
+        }
+      }
+    }
+
+    void loadCategories();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentEnvironmentId]);
 
   useEffect(() => {
     function handle(e: MouseEvent) { 
@@ -67,7 +72,7 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
   if (!anchorRect) return null;
 
   const query = searchTerm.trim().toLowerCase();
-  const filtered = CATEGORIES.filter((option) => {
+  const filtered = categories.filter((option) => {
     if (!query) return true;
     const full = getCategoryDisplayLabel(option).toLowerCase();
     return (
@@ -131,7 +136,7 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
         ))}
         {filtered.length === 0 && (
           <div className="px-3 py-4 text-center text-[12px] text-[#486e9e]">
-            No categories found
+            No live categories found
           </div>
         )}
       </div>

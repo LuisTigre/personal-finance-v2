@@ -68,7 +68,10 @@ services:
       - KEYCLOAK_ADMIN_CLIENT_SECRET=personalfinance-admin-secret
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/PersonalFinance
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://persfinance-keycloak:8080/realms/PersonalFinance/protocol/openid-connect/certs
-      - OCR_TESSERACT_PATH=tesseract
+      - RECEIPTS_AI_ENABLED=true
+      - RECEIPTS_AI_BASE_URL=http://receipts-api:8000
+      - RECEIPTS_AI_TIMEOUT_MS=120000
+      - RECEIPTS_AI_POLL_INTERVAL_MS=1500
     depends_on:
       persfinance-postgres:
         condition: service_healthy
@@ -76,7 +79,6 @@ services:
         condition: service_healthy
     volumes:
       - ./apps/backend/uploads:/app/uploads
-      - ./apps/backend/ocr-dumps:/app/ocr-dumps
 
   # ─── FRONTEND (REACT / NGINX) ────────────────────────────────────────
   persfinance-frontend:

@@ -1,0 +1,599 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { AccountRecord } from '../../types/accounts';
+import { fetchAccounts } from '../../api/accountService';
+import categoryService from '../../api/categoryService';
+import {
+  confirmReceipt,
+  scanReceipt,
+  type ReceiptAiDraftResponse,
+} from '../../api/receiptService';
+import {
+  flattenCategoryOptions,
+  getCategoryDisplayLabel,
+  type CategoryOption,
+} from '../../lib/categoryOptions';
+
+type Step = 'upload' | 'review';
+
+interface EditableItem {
+  id: string;
+  name: string;
+  quantity: string;
+  unitPrice: string;
+  amount: string;
+  categoryId: string;
+  suggestedCategory?: string;
+}
+
+interface ReceiptScanFormProps {
+  environmentId: string;
+  onSaved: () => void | Promise<void>;
+  onCancel: () => void;
+}
+
+function normalize(input?: string): string {
+  return (input || '').trim().toLowerCase();
+}
+
+function round2(value: number): number {
+  return Number(value.toFixed(2));
+}
+
+function parseNumber(input: string): number {
+  const parsed = Number(input);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function findCategoryIdBySuggestion(options: CategoryOption[], suggestion?: string): string {
+  const target = normalize(suggestion);
+  if (!target) {
+    return '';
+  }
+
+  const exact = options.find((option) => normalize(option.label) === target);
+  if (exact) {
+    return exact.id;
+  }
+
+  const byFullLabel = options.find((option) => normalize(getCategoryDisplayLabel(option)) === target);
+  if (byFullLabel) {
+    return byFullLabel.id;
+  }
+
+  const includes = options.find((option) => normalize(option.label).includes(target));
+  return includes?.id || '';
+}
+
+export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: ReceiptScanFormProps) {
+  const [step, setStep] = useState<Step>('upload');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loadingOptions, setLoadingOptions] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
+
+  const [accounts, setAccounts] = useState<AccountRecord[]>([]);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+
+  const [merchant, setMerchant] = useState('');
+  const [description, setDescription] = useState('Created from receipt scan');
+  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().slice(0, 10));
+  const [totalAmount, setTotalAmount] = useState('0.00');
+  const [accountId, setAccountId] = useState('');
+  const [items, setItems] = useState<EditableItem[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadOptions() {
+      setLoadingOptions(true);
+      try {
+        const [accountItems, categoryTree] = await Promise.all([
+          fetchAccounts(environmentId),
+          categoryService.listCategories(environmentId),
+        ]);
+
+        if (!mounted) {
+          return;
+        }
+
+        const flatCategories = flattenCategoryOptions(categoryTree);
+        setAccounts(accountItems);
+        setCategories(flatCategories);
+        setAccountId((previous) => previous || accountItems[0]?.id || '');
+      } catch (loadError) {
+        if (!mounted) {
+          return;
+        }
+        console.error('Failed to load receipt options:', loadError);
+        setError('Unable to load accounts/categories for receipt review.');
+      } finally {
+        if (mounted) {
+          setLoadingOptions(false);
+        }
+      }
+    }
+
+    void loadOptions();
+
+    return () => {
+      mounted = false;
+    };
+  }, [environmentId]);
+
+  const allocated = useMemo(
+    () => items.reduce((sum, item) => sum + parseNumber(item.amount), 0),
+    [items],
+  );
+
+  const totalNumeric = useMemo(() => parseNumber(totalAmount), [totalAmount]);
+  const itemSum = useMemo(() => round2(allocated), [allocated]);
+  const remaining = useMemo(() => round2(totalNumeric - allocated), [totalNumeric, allocated]);
+  const balanced = Math.abs(remaining) < 0.01;
+
+  const setItemsFromDraft = (draft: ReceiptAiDraftResponse) => {
+    const mapped = (draft.items || []).map((item, index) => {
+      const quantity = item.quantity && item.quantity > 0 ? item.quantity : 1;
+      const amount = typeof item.amount === 'number' ? item.amount : 0;
+      const unitPrice =
+        typeof item.unitPrice === 'number'
+          ? item.unitPrice
+          : quantity > 0
+            ? amount / quantity
+            : amount;
+
+      return {
+        id: crypto.randomUUID(),
+        name: item.name || `Item ${index + 1}`,
+        quantity: round2(quantity).toFixed(2),
+        unitPrice: round2(unitPrice).toFixed(2),
+        amount: round2(amount).toFixed(2),
+        categoryId: findCategoryIdBySuggestion(categories, item.category),
+        suggestedCategory: item.category,
+      } satisfies EditableItem;
+    });
+
+    setItems(
+      mapped.length > 0
+        ? mapped
+        : [
+            {
+              id: crypto.randomUUID(),
+              name: 'Receipt Item',
+              quantity: '1.00',
+              unitPrice: totalAmount,
+              amount: totalAmount,
+              categoryId: '',
+            },
+          ],
+    );
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile) {
+      setError('Choose a receipt image or PDF file first.');
+      return;
+    }
+
+    if (selectedFile.size > 10 * 1024 * 1024) {
+      setError('File is larger than 10MB. Please upload a smaller file.');
+      return;
+    }
+
+    setUploading(true);
+    setError(null);
+    setWarning(null);
+
+    try {
+      const draft = await scanReceipt(environmentId, selectedFile);
+      const extractedTotal =
+        typeof draft.totalAmount === 'number'
+          ? draft.totalAmount
+          : typeof draft.computedTotal === 'number'
+            ? draft.computedTotal
+            : 0;
+
+      const nextMerchant = draft.merchant || selectedFile.name.replace(/\.[^.]+$/, '');
+      setMerchant(nextMerchant);
+      setDescription(`Receipt from ${nextMerchant}`);
+      setTotalAmount(round2(extractedTotal).toFixed(2));
+      setTransactionDate(new Date().toISOString().slice(0, 10));
+      setItemsFromDraft({ ...draft, items: draft.items || [] });
+
+      if (draft.warnings && draft.warnings.length > 0) {
+        setWarning(draft.warnings.join(' '));
+      }
+
+      setStep('review');
+    } catch (uploadError) {
+      console.error('Receipt AI scan failed:', uploadError);
+      const apiMessage = (uploadError as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(apiMessage || 'Unable to process this receipt right now.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const updateItem = (id: string, key: keyof EditableItem, value: string) => {
+    setItems((previous) =>
+      previous.map((item) => {
+        if (item.id !== id) {
+          return item;
+        }
+
+        const next = { ...item, [key]: value };
+        if (key === 'quantity' || key === 'unitPrice') {
+          const quantity = parseNumber(key === 'quantity' ? value : next.quantity);
+          const unitPrice = parseNumber(key === 'unitPrice' ? value : next.unitPrice);
+          next.amount = round2(quantity * unitPrice).toFixed(2);
+        }
+
+        return next;
+      }),
+    );
+  };
+
+  const addItem = () => {
+    setItems((previous) => [
+      ...previous,
+      {
+        id: crypto.randomUUID(),
+        name: '',
+        quantity: '1.00',
+        unitPrice: '0.00',
+        amount: '0.00',
+        categoryId: '',
+      },
+    ]);
+  };
+
+  const removeItem = (id: string) => {
+    setItems((previous) => previous.filter((item) => item.id !== id));
+  };
+
+  const handleConfirm = async () => {
+    if (!accountId) {
+      setError('Choose an account to save the receipt transaction.');
+      return;
+    }
+
+    if (items.length === 0) {
+      setError('At least one receipt item is required.');
+      return;
+    }
+
+    if (!balanced) {
+      setError('Line items must add up to the receipt total before saving.');
+      return;
+    }
+
+    const normalizedItems = items.map((item, index) => ({
+      name: item.name.trim() || `Item ${index + 1}`,
+      amount: parseNumber(item.amount),
+      categoryId: item.categoryId,
+    }));
+
+    if (normalizedItems.some((item) => item.amount <= 0)) {
+      setError('Every line item amount must be greater than zero.');
+      return;
+    }
+
+    if (normalizedItems.some((item) => !item.categoryId)) {
+      setError('Every line item must have a category selected.');
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+
+    try {
+      await confirmReceipt(environmentId, {
+        accountId,
+        transactionDate: new Date(`${transactionDate}T12:00:00`).toISOString(),
+        merchant: merchant.trim() || 'Receipt Upload',
+        description: description.trim() || 'Created from receipt scan',
+        totalAmount: totalNumeric,
+        currency: accounts.find((account) => account.id === accountId)?.currency || 'PLN',
+        items: normalizedItems,
+      });
+
+      await onSaved();
+    } catch (confirmError) {
+      console.error('Receipt confirmation failed:', confirmError);
+      const apiMessage = (confirmError as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(apiMessage || 'Unable to save receipt items as transactions.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (step === 'upload') {
+    return (
+      <div className="space-y-5">
+        <div className="rounded-xl border border-[#5b96f1]/35 bg-[#5b96f1]/10 px-4 py-3 text-[13px] font-semibold text-[#9ec4ff]">
+          AI scanning can take a few seconds. Keep this modal open while your receipt is analyzed.
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
+          <div className="grid gap-3 md:grid-cols-[220px_1fr] md:items-end">
+            <div>
+              <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">
+                Wallet To Deduct
+              </label>
+              <select
+                value={accountId}
+                onChange={(event) => setAccountId(event.target.value)}
+                className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+              >
+                <option value="">Select account</option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name} ({account.currency})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-[12px] text-white/55 md:text-right">
+              Support for JPEG, PNG and PDF receipts.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-[#081224]/75 p-6 text-center space-y-4">
+            <div className="mx-auto w-12 h-12 rounded-full border border-[#5b96f1]/50 bg-[#5b96f1]/10 flex items-center justify-center text-[#8fb8ff]">
+              <span className="material-symbols-outlined text-[24px]">cloud_upload</span>
+            </div>
+            <div>
+              <p className="text-[24px] font-bold text-white tracking-tight">Upload Receipt Image</p>
+              <p className="text-[13px] text-white/55 mt-1">Select a file and process it in one step.</p>
+            </div>
+
+            <div className="space-y-2">
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                onChange={(event) => setSelectedFile(event.target.files?.[0] || null)}
+                className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-[12px] text-white file:mr-3 file:rounded-lg file:border-0 file:bg-[#1d2e4a] file:px-3 file:py-2 file:text-[11px] file:font-bold file:text-white"
+              />
+              {selectedFile && (
+                <p className="text-[12px] text-white/65">Selected: {selectedFile.name}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleUpload}
+              disabled={uploading || loadingOptions}
+              className="flex-1 py-3 rounded-xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)] transition-all disabled:opacity-50"
+            >
+              {uploading ? 'Processing...' : 'Choose File & Process'}
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-[#ef4444]/20 bg-[#ef4444]/10 px-4 py-2 text-[11px] font-semibold text-[#ffb4b4]">
+            {error}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 md:grid-cols-3">
+        <div>
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Wallet</label>
+          <select
+            value={accountId}
+            onChange={(event) => setAccountId(event.target.value)}
+            className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+          >
+            <option value="">Select account</option>
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name} ({account.currency})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Date</label>
+          <input
+            type="date"
+            value={transactionDate}
+            onChange={(event) => setTransactionDate(event.target.value)}
+            className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white [color-scheme:dark] focus:outline-none focus:border-[#5b96f1]"
+          />
+        </div>
+        <div>
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Merchant</label>
+          <input
+            value={merchant}
+            onChange={(event) => setMerchant(event.target.value)}
+            className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-[1fr_240px]">
+        <div>
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Description</label>
+          <input
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+          />
+        </div>
+        <div>
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Total Amount</label>
+          <input
+            type="number"
+            step="0.01"
+            value={totalAmount}
+            onChange={(event) => setTotalAmount(event.target.value)}
+            className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+          />
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-white/[0.03] border border-white/10 px-4 py-3 space-y-2">
+        <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-[1px] text-[#486e9e]">
+          <span>Items</span>
+          <span className="text-[#9ec4ff]">{items.length}</span>
+        </div>
+        <div className="flex items-center justify-between text-[11px] font-semibold text-white/80">
+          <span>Sum of items</span>
+          <span className="text-[#22c55e]">{itemSum.toFixed(2)}</span>
+        </div>
+        <div className="flex items-center justify-between text-[11px] font-semibold text-white/80">
+          <span>Remaining to allocate</span>
+          <span className={balanced ? 'text-[#22c55e]' : 'text-[#ef4444]'}>{remaining.toFixed(2)}</span>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden">
+        <div className="grid grid-cols-[2fr_1fr_1.1fr_auto] gap-3 px-4 py-3 border-b border-white/10 text-[11px] font-extrabold uppercase tracking-[1px] text-[#486e9e]">
+          <span>Item</span>
+          <span>Amount</span>
+          <span>Category</span>
+          <span className="text-right">Actions</span>
+        </div>
+
+        <div className="space-y-2 max-h-[300px] overflow-y-auto no-scrollbar p-3">
+          {items.map((item, index) => (
+            <div key={item.id} className="rounded-xl border border-white/10 bg-[#081224]/65 p-3 space-y-2">
+              <div className="grid grid-cols-[2fr_1fr_1.1fr_auto] gap-3 items-center">
+                <input
+                  value={item.name}
+                  onChange={(event) => updateItem(item.id, 'name', event.target.value)}
+                  placeholder={`Item ${index + 1}`}
+                  className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white placeholder:text-white/25 focus:outline-none focus:border-[#5b96f1]"
+                />
+
+                <input
+                  value={item.amount}
+                  onChange={(event) => updateItem(item.id, 'amount', event.target.value)}
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Amount"
+                  className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+                />
+
+                <select
+                  value={item.categoryId}
+                  onChange={(event) => updateItem(item.id, 'categoryId', event.target.value)}
+                  className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+                >
+                  <option value="">Select category</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.emoji} {getCategoryDisplayLabel(category)}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => removeItem(item.id)}
+                  disabled={items.length <= 1}
+                  className="h-9 px-2 text-[#ef4444] disabled:opacity-30 hover:text-white transition-colors"
+                  title="Remove item"
+                >
+                  <span className="material-symbols-outlined text-[18px]">delete</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  value={item.quantity}
+                  onChange={(event) => updateItem(item.id, 'quantity', event.target.value)}
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Qty"
+                  className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[12px] text-white focus:outline-none focus:border-[#5b96f1]"
+                />
+                <input
+                  value={item.unitPrice}
+                  onChange={(event) => updateItem(item.id, 'unitPrice', event.target.value)}
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Unit price"
+                  className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[12px] text-white focus:outline-none focus:border-[#5b96f1]"
+                />
+              </div>
+
+              {item.suggestedCategory && (
+                <p className="text-[11px] text-[#486e9e]">
+                  Suggested: {item.suggestedCategory}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {warning && (
+        <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-4 py-2 text-[11px] font-semibold text-[#fcd34d]">
+          {warning}
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-xl border border-[#ef4444]/20 bg-[#ef4444]/10 px-4 py-2 text-[11px] font-semibold text-[#ffb4b4]">
+          {error}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={addItem}
+          className="py-2 px-4 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-extrabold uppercase tracking-[1px] text-[#5b96f1] hover:text-white transition-colors"
+        >
+          + Add Item
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStep('upload')}
+          disabled={saving}
+          className="text-[11px] font-extrabold uppercase tracking-[1px] text-[#8a94a6] hover:text-white transition-colors"
+        >
+          Back to upload
+        </button>
+      </div>
+
+      <div className="pt-2 flex gap-3">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={saving || !balanced || items.length === 0}
+          className="flex-1 py-3 rounded-xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)] transition-all disabled:opacity-50"
+        >
+          {saving ? 'Saving...' : 'Confirm & Save'}
+        </button>
+      </div>
+    </div>
+  );
+}

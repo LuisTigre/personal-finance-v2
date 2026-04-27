@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTags } from '../../contexts/TagsContext';
 import { useTransactions } from '../../contexts/TransactionsContext';
 import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
-import { CATEGORIES } from './CategoryPicker';
+import { useEnvironment } from '../../contexts/EnvironmentContext';
+import categoryService from '../../api/categoryService';
+import { flattenCategoryOptions, type CategoryOption } from '../../lib/categoryOptions';
 
 interface FilterMenuProps {
   onClose: () => void;
@@ -13,8 +15,39 @@ interface FilterMenuProps {
 export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
   const { tags } = useTags();
   const { groups } = useTransactions();
+  const { currentEnvironmentId } = useEnvironment();
   const { setSortConfig } = useHeaderSetters();
   const [activeSubMenu, setActiveSubMenu] = useState<string | null>(null);
+  const [categoryOptions, setCategoryOptions] = useState<CategoryOption[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    if (!currentEnvironmentId) {
+      setCategoryOptions([]);
+      return () => {
+        isMounted = false;
+      };
+    }
+
+    void categoryService
+      .listCategories(currentEnvironmentId)
+      .then((items) => {
+        if (isMounted) {
+          setCategoryOptions(flattenCategoryOptions(items));
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to load filter categories:', error);
+        if (isMounted) {
+          setCategoryOptions([]);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentEnvironmentId]);
 
   // Dynamically extract unique accounts
   const accounts = Array.from(new Set(groups.flatMap(g => g.items.map(i => i.account)))).filter(Boolean).sort();
@@ -168,12 +201,12 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
       {activeSubMenu === 'category' && (
         <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2 max-h-80 overflow-y-auto no-scrollbar">
-            {CATEGORIES.map((c) => (
+            {categoryOptions.map((c) => (
               <div
-                key={c.label}
+                key={c.id}
                 className="flex items-center gap-3 px-4 py-2 hover:bg-white/[0.04] cursor-pointer group"
                 onClick={() => {
-                  onSelect?.({ id: c.label, label: c.label, type: 'category' });
+                  onSelect?.({ id: c.label.toUpperCase(), label: c.label, type: 'category' });
                   onClose();
                 }}
               >

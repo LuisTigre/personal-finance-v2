@@ -8,12 +8,24 @@ export interface Transaction {
   categoryEmoji: string;
   categoryClass: string;
   amount: string;
+  amountValue?: number;
+  currency?: string;
   date: string;
+  dateKey?: string;
+  dateLabel?: string;
+  transactionDate?: string;
   income: boolean;
+  type?: 'EXPENSE' | 'INCOME' | 'TRANSFER';
   tagIds?: string[];
   goalId?: string;
   isReviewed?: boolean;
   isRecurring?: boolean;
+  status?: string;
+  description?: string;
+  categoryId?: string;
+  accountId?: string;
+  isItemized?: boolean;
+  itemCount?: number;
 }
 
 export interface TransactionGroup {

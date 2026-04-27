@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
-import type { TransactionGroup } from '../../data/transactions';
-import TransactionRow from './TransactionRow';
+import type { TransactionGroup, Transaction } from '../../data/transactions';
+import TransactionRow, { type TransactionRowItem } from './TransactionRow';
 import { CATEGORIES, CategoryPicker } from './CategoryPicker';
 import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
 import FilterBar from './FilterBar';
+import { getNumericAmount } from '../../lib/transactions';
 
 interface Filter {
   id: string;
@@ -14,6 +15,10 @@ interface Filter {
 
 interface Props {
   groups: TransactionGroup[];
+  viewMode?: 'transaction' | 'item';
+  onViewModeChange?: (mode: 'transaction' | 'item') => void;
+  loading?: boolean;
+  error?: string | null;
   activeId: string | null;
   selectedIds: Set<string>;
   onSelect: (id: string) => void;
@@ -28,12 +33,18 @@ interface Props {
   onAddFilterClick?: () => void;
   onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string) => void;
   onTagsChange?: (id: string, tagIds: string[]) => void;
+  onItemSelect?: (parentTx: Transaction, item: TransactionRowItem) => void;
+  activeItemId?: string | null;
   sortConfig?: { key: 'date' | 'amount'; direction: 'asc' | 'desc'; label: string } | null;
   onRemoveSort?: () => void;
 }
 
 export default function TransactionFeed({ 
   groups, 
+  viewMode = 'transaction',
+  onViewModeChange = () => {},
+  loading = false,
+  error = null,
   activeId, 
   selectedIds,
   onSelect, 
@@ -48,6 +59,8 @@ export default function TransactionFeed({
   onAddFilterClick = () => {},
   onCategoryChange,
   onTagsChange,
+  onItemSelect,
+  activeItemId = null,
   sortConfig,
   onRemoveSort
 }: Props) {
@@ -85,6 +98,7 @@ export default function TransactionFeed({
     setBulkGoalPickerOpen(!bulkGoalPickerOpen);
   };
 
+  const isItemMode = viewMode === 'item';
   const allVisibleIds = groups.flatMap(g => g.items.map(i => i.id));
   const isAllSelected = allVisibleIds.length > 0 && allVisibleIds.every(id => selectedIds.has(id));
 
@@ -114,8 +128,8 @@ export default function TransactionFeed({
 
   // Calculate dynamic stats
   const allTxs = groups.flatMap(g => g.items);
-  const totalIncome = allTxs.reduce((sum, tx) => sum + (tx.income ? (parseFloat(tx.amount.replace(/[^0-9.]/g, '')) || 0) : 0), 0);
-  const totalSpent = allTxs.reduce((sum, tx) => sum + (!tx.income ? (parseFloat(tx.amount.replace(/[^0-9.]/g, '')) || 0) : 0), 0);
+  const totalIncome = allTxs.reduce((sum, tx) => sum + (tx.income ? getNumericAmount(tx) : 0), 0);
+  const totalSpent = allTxs.reduce((sum, tx) => sum + (!tx.income ? getNumericAmount(tx) : 0), 0);
   const balance = totalIncome - totalSpent;
 
   return (
@@ -127,6 +141,23 @@ export default function TransactionFeed({
         sortConfig={sortConfig}
         onRemoveSort={onRemoveSort}
       />
+
+      <div className="px-6 py-2 border-b border-white/[0.03] bg-[#020914]/70">
+        <div className="inline-flex rounded-xl border border-white/[0.06] bg-white/[0.02] p-1">
+          <button
+            onClick={() => onViewModeChange('transaction')}
+            className={`px-3 h-8 rounded-lg text-[10px] font-extrabold uppercase tracking-[1px] transition-all ${!isItemMode ? 'bg-[#5b96f1] text-white' : 'text-[#486e9e] hover:text-white hover:bg-white/[0.05]'}`}
+          >
+            Transaction View
+          </button>
+          <button
+            onClick={() => onViewModeChange('item')}
+            className={`px-3 h-8 rounded-lg text-[10px] font-extrabold uppercase tracking-[1px] transition-all ${isItemMode ? 'bg-[#5b96f1] text-white' : 'text-[#486e9e] hover:text-white hover:bg-white/[0.05]'}`}
+          >
+            Item View
+          </button>
+        </div>
+      </div>
 
       {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}
       <div className="absolute top-[56px] bottom-[116px] right-0 w-px z-[100] pointer-events-none">
@@ -146,10 +177,11 @@ export default function TransactionFeed({
         className="flex-1 overflow-y-auto no-scrollbar relative"
       >
         {/* ── Master Select Header ── */}
-        <div 
-          onClick={() => onSelectAll(!isAllSelected)}
-          className="flex items-center px-6 h-10 border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors cursor-pointer group"
-        >
+        {!isItemMode && (
+          <div 
+            onClick={() => onSelectAll(!isAllSelected)}
+            className="flex items-center px-6 h-10 border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors cursor-pointer group"
+          >
           <div className={`
             w-4 h-4 rounded flex-shrink-0 flex items-center justify-center transition-all mr-4
             ${isAllSelected 
@@ -165,9 +197,31 @@ export default function TransactionFeed({
           <span className="w-48 shrink-0 px-4 text-right text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Category</span>
           
           <span className="w-24 shrink-0 text-right text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Amount</span>
-        </div>
+          </div>
+        )}
 
-        {groups.map((group) => (
+        {!loading && !error && groups.length === 0 && (
+          <FeedState
+            title="No transactions found"
+            body="This workspace has no transactions to display yet."
+          />
+        )}
+
+        {loading && (
+          <FeedState
+            title="Loading transactions"
+            body="Fetching live transactions for the current workspace."
+          />
+        )}
+
+        {!loading && error && (
+          <FeedState
+            title="Transactions unavailable"
+            body={error}
+          />
+        )}
+
+        {!loading && !error && groups.map((group) => (
           <div key={group.dateLabel}>
             <div className="table-header-condensed">
               <span className="table-text-header">{group.dateLabel}</span>
@@ -184,6 +238,8 @@ export default function TransactionFeed({
                   onToggleSelect={onToggleSelect}
                   onCategoryChange={onCategoryChange}
                   onTagsChange={(id, tags) => onTagsChange?.(id, tags)}
+                  onItemSelect={onItemSelect}
+                  activeItemId={activeItemId}
                 />
               ))}
             </div>
@@ -195,7 +251,7 @@ export default function TransactionFeed({
       {/* ── Bottom Section: Floating Toolbar & Summary ── */}
       <div className="flex-shrink-0 relative">
         {/* Floating Toolbar */}
-        {selectedIds.size > 0 && (
+        {!isItemMode && selectedIds.size > 0 && (
           <div className="absolute left-1/2 -translate-x-1/2 -top-14 z-50">
             <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#0a1425] border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500">
               <div className="flex items-center gap-2 pr-2.5 border-r border-white/5">
@@ -319,6 +375,21 @@ function Stat({ label, value, color }: { label: string; value: string; color: st
       </div>
       <div className="text-[9px] font-extrabold text-[#486e9e] uppercase tracking-[2px]">
         {label}
+      </div>
+    </div>
+  );
+}
+
+function FeedState({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="px-8 py-16 text-center">
+      <div className="mx-auto max-w-sm rounded-2xl border border-white/[0.05] bg-white/[0.02] px-6 py-8">
+        <div className="text-[13px] font-extrabold uppercase tracking-[1.8px] text-white">
+          {title}
+        </div>
+        <div className="mt-3 text-[11px] font-semibold leading-5 text-[#486e9e]">
+          {body}
+        </div>
       </div>
     </div>
   );

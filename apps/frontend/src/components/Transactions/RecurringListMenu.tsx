@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useHeaderSetters } from '../../contexts/HeaderActionsContext';
 
 interface RecurringItem {
@@ -18,11 +19,21 @@ const RECURRING_MOCK: RecurringItem[] = [
   { id: '7', name: 'Venmo', secondary: 'Social Payments', icon: 'universal_currency', iconColor: 'text-[#ef4444]' },
 ];
 
-export default function RecurringListMenu() {
+export default function RecurringListMenu({ anchorRect }: { anchorRect?: DOMRect | null }) {
   const { setIsRecurringMenuOpen } = useHeaderSetters();
 
-  return (
-    <div className="absolute top-full right-0 mt-2 w-[400px] bg-[#0a1425] border border-white/10 rounded-[28px] shadow-[0_32px_80px_rgba(0,0,0,0.9)] overflow-hidden z-[1000] animate-in fade-in zoom-in-95 duration-200">
+  if (!anchorRect) {
+    return null;
+  }
+
+  return createPortal(
+    <div
+      className="fixed w-[400px] bg-[#0a1425] border border-white/10 rounded-[28px] shadow-[0_32px_80px_rgba(0,0,0,0.9)] overflow-hidden z-[1400] animate-in fade-in zoom-in-95 duration-200"
+      style={{
+        top: anchorRect.bottom + 8,
+        left: anchorRect.right - 400,
+      }}
+    >
       {/* Header */}
       <div className="px-6 py-5 flex items-center justify-between border-b border-white/[0.03]">
         <div className="w-6" /> {/* Spacer */}
@@ -73,6 +84,7 @@ export default function RecurringListMenu() {
       
       {/* Visual Fade at Bottom */}
       <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-[#0a1425] to-transparent pointer-events-none" />
-    </div>
+    </div>,
+    document.body
   );
 }

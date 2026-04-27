@@ -156,8 +156,11 @@ public class TransactionServiceImpl implements TransactionService {
                 .map(ReplaceTransactionItemsRequest.ItemRequest::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        if (totalItems.compareTo(tx.getAmount()) != 0) {
-             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Item total mismatch");
+        // Allow ±0.01 rounding tolerance on currency splits.
+        BigDecimal diff = totalItems.subtract(tx.getAmount()).abs();
+        if (diff.compareTo(new BigDecimal("0.01")) > 0) {
+             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                 "Item total " + totalItems + " does not match transaction total " + tx.getAmount());
         }
 
         tx.getItems().clear();
@@ -175,6 +178,8 @@ public class TransactionServiceImpl implements TransactionService {
             tx.getItems().add(item);
         }
 
+        // Itemized parents are aggregators only — category lives on each item.
+        tx.setCategory(null);
         tx.setItemized(true);
         tx = transactionRepository.save(tx);
         return toResponse(tx);

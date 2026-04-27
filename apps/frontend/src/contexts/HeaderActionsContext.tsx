@@ -18,6 +18,8 @@ interface HeaderValues {
   onAddFilter?: (filter: { id: string; label: string; type: string }) => void;
   onOpenFilterMenu?: () => void;
   onSearch?: (query: string) => void;
+  onSplitTransaction?: (mode: 'even' | 'custom') => void;
+  onScanReceipt?: () => void;
   handleRecurringClick?: () => void;
   isReviewed?: boolean;
   handleReviewClick?: () => void;
@@ -42,6 +44,8 @@ interface HeaderSetters {
   setOnAddFilter: (fn: ((f: { id: string; label: string; type: string }) => void) | undefined) => void;
   setOnOpenFilterMenu: (fn: (() => void) | undefined) => void;
   setOnSearch: (fn: ((q: string) => void) | undefined) => void;
+  setOnSplitTransaction: (fn: ((mode: 'even' | 'custom') => void) | undefined) => void;
+  setOnScanReceipt: (fn: (() => void) | undefined) => void;
   setOnRecurringClick: (fn: (() => void) | undefined) => void;
   setIsReviewed: (v: boolean | undefined) => void;
   setOnReviewClick: (fn: (() => void) | undefined) => void;
@@ -70,6 +74,8 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   const [onAddFilter, setOnAddFilterRaw] = useState<((f: { id: string; label: string; type: string }) => void) | undefined>(undefined);
   const [onOpenFilterMenu, setOnOpenFilterMenuRaw] = useState<(() => void) | undefined>(undefined);
   const [onSearch, setOnSearchRaw] = useState<((q: string) => void) | undefined>(undefined);
+  const [onSplitTransaction, setOnSplitTransactionRaw] = useState<((mode: 'even' | 'custom') => void) | undefined>(undefined);
+  const [onScanReceipt, setOnScanReceiptRaw] = useState<(() => void) | undefined>(undefined);
   const [onRecurringClick, setOnRecurringClickRaw] = useState<(() => void) | undefined>(undefined);
   const [isReviewed, setIsReviewed] = useState<boolean | undefined>(undefined);
   const [onReviewClick, setOnReviewClickRaw] = useState<(() => void) | undefined>(undefined);
@@ -122,6 +128,14 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnSearchRaw(() => fn);
   }, []);
 
+  const setOnSplitTransaction = useCallback((fn: ((mode: 'even' | 'custom') => void) | undefined) => {
+    setOnSplitTransactionRaw(() => fn);
+  }, []);
+
+  const setOnScanReceipt = useCallback((fn: (() => void) | undefined) => {
+    setOnScanReceiptRaw(() => fn);
+  }, []);
+
   const setOnRecurringClick = useCallback((fn: (() => void) | undefined) => {
     setOnRecurringClickRaw(() => fn);
   }, []);
@@ -142,6 +156,8 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onAddFilter,
     onOpenFilterMenu,
     onSearch,
+    onSplitTransaction,
+    onScanReceipt,
     handleRecurringClick: onRecurringClick,
     isReviewed,
     handleReviewClick: onReviewClick,
@@ -161,6 +177,8 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onAddFilter,
     onOpenFilterMenu,
     onSearch,
+    onSplitTransaction,
+    onScanReceipt,
     onRecurringClick,
     isReviewed,
     onReviewClick,
@@ -185,6 +203,8 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnAddFilter,
     setOnOpenFilterMenu,
     setOnSearch,
+    setOnSplitTransaction,
+    setOnScanReceipt,
     setOnRecurringClick,
     setIsReviewed,
     setOnReviewClick,

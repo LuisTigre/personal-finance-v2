@@ -38,6 +38,8 @@ export default function Header() {
     onRebalance, 
     onAddFilter,
     onSearch,
+    onSplitTransaction,
+    onScanReceipt,
     handleRecurringClick,
     handleReviewClick,
     isReviewed,
@@ -61,6 +63,9 @@ export default function Header() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const filterBtnRef = useRef<HTMLDivElement>(null);
+  const splitBtnRef = useRef<HTMLButtonElement>(null);
+  const recurringBtnRef = useRef<HTMLButtonElement>(null);
+  const moreBtnRef = useRef<HTMLButtonElement>(null);
 
   // Register commands to open menu/search from other components
   useEffect(() => {
@@ -91,7 +96,7 @@ export default function Header() {
   const isSplitPage    = isTransactions || isGoals || isAccounts || isCategories || isRecurring;
 
   return (
-    <header className="app-header w-full flex-shrink-0 flex items-center z-50 text-white">
+    <header className="app-header relative overflow-visible w-full flex-shrink-0 flex items-center z-50 text-white">
       <div className="flex h-full w-full">
 
         {/* ── Sidebar-aligned: toggle · refresh · ← · → ── */}
@@ -114,7 +119,7 @@ export default function Header() {
         </div>
 
         {/* ── Main content area ── */}
-        <div className="flex-1 flex items-stretch min-w-0">
+        <div className="flex-1 flex items-stretch min-w-0 overflow-visible">
           
           {/* LEFT BUCKET (w-1/2 or full width if no divider) */}
           <div className={`${isSplitPage ? 'w-1/2' : 'flex-1'} flex flex-col justify-center`}>
@@ -383,8 +388,16 @@ export default function Header() {
                              <span>Review</span>
                           </button>
                         )}
+                        <button
+                          onClick={() => onScanReceipt?.()}
+                          className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">photo_camera</span>
+                          <span>Scan Receipt</span>
+                        </button>
                         <div className="relative">
                           <button 
+                            ref={splitBtnRef}
                             onClick={() => {
                               setIsSplitMenuOpen(!isSplitMenuOpen);
                               setIsRecurringMenuOpen(false);
@@ -398,7 +411,10 @@ export default function Header() {
                           {isSplitMenuOpen && (
                             <TransactionMoreMenu 
                               type="split" 
-                              onClose={() => setIsSplitMenuOpen(false)} 
+                              onClose={() => setIsSplitMenuOpen(false)}
+                              anchorRect={splitBtnRef.current?.getBoundingClientRect() ?? null}
+                              onSplitEvenly={() => onSplitTransaction?.('even')}
+                              onCustomSplit={() => onSplitTransaction?.('custom')}
                             />
                           )}
                         </div>
@@ -406,6 +422,7 @@ export default function Header() {
                         {/* Recurring Action Trigger */}
                         <div className="relative">
                           <button 
+                            ref={recurringBtnRef}
                             onClick={() => {
                               setIsRecurringMenuOpen(!isRecurringMenuOpen);
                               setIsSplitMenuOpen(false);
@@ -418,12 +435,13 @@ export default function Header() {
                             <span>Recurring</span>
                           </button>
                           {isRecurringMenuOpen && (
-                            <RecurringListMenu />
+                            <RecurringListMenu anchorRect={recurringBtnRef.current?.getBoundingClientRect() ?? null} />
                           )}
                         </div>
 
                         <div className="relative">
                            <button 
+                             ref={moreBtnRef}
                              onClick={() => {
                                setIsMoreMenuOpen(!isMoreMenuOpen);
                                setIsSplitMenuOpen(false);
@@ -436,7 +454,8 @@ export default function Header() {
                            {isMoreMenuOpen && (
                              <TransactionMoreMenu 
                                type="more" 
-                               onClose={() => setIsMoreMenuOpen(false)} 
+                               onClose={() => setIsMoreMenuOpen(false)}
+                               anchorRect={moreBtnRef.current?.getBoundingClientRect() ?? null}
                              />
                            )}
                         </div>

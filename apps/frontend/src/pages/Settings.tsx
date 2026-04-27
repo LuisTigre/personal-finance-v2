@@ -473,14 +473,13 @@ function WorkspacesPanel({
               <div className="flex items-center gap-3">
                 {CREATABLE_WORKSPACE_TYPES.map((type) => {
                   const meta = TYPE_META[type];
-                  const disablePersonal = type === 'PERSONAL' && hasPersonalWorkspace;
                   return (
                     <button
                       key={type}
-                      onClick={() => { if (!disablePersonal) setNewType(type); }}
-                      disabled={disablePersonal}
-                      title={disablePersonal ? 'You can only have one personal workspace.' : undefined}
-                      className={`flex items-center gap-2 px-3 h-11 rounded-xl border transition-all text-[13px] font-bold ${newType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/40 hover:text-white/70 hover:border-white/10'} ${disablePersonal ? 'opacity-40 cursor-not-allowed hover:text-white/40 hover:border-white/5' : ''}`}
+                      onClick={() => setNewType(type)}
+                      disabled={false}
+                      title={undefined}
+                      className={`flex items-center gap-2 px-3 h-11 rounded-xl border transition-all text-[13px] font-bold ${newType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/40 hover:text-white/70 hover:border-white/10'}`}
                     >
                       <span className="material-symbols-outlined text-[18px]">{meta.icon}</span>
                       <span className="truncate">{meta.label}</span>

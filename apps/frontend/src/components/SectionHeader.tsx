@@ -20,7 +20,7 @@ export default function SectionHeader({
   showBorder = true 
 }: SectionHeaderProps) {
   return (
-    <div className={`h-14 shrink-0 flex items-center justify-between px-6 transition-all ${showBorder ? 'border-b border-white/[0.03]' : ''} ${className}`}>
+    <div className={`relative overflow-visible h-14 shrink-0 flex items-center justify-between px-6 transition-all ${showBorder ? 'border-b border-white/[0.03]' : ''} ${className}`}>
       {/* Left Identity Section */}
       <div className="flex items-center gap-2 overflow-hidden">
         {icon && (
@@ -37,7 +37,7 @@ export default function SectionHeader({
 
       {/* Right Action Section */}
       {actions && (
-        <div className="flex items-center gap-2 px-1">
+        <div className="relative z-[60] flex items-center gap-2 px-1 overflow-visible">
           {actions}
         </div>
       )}
