@@ -10,11 +10,14 @@ interface AuthContextType {
   login: () => void;
   register: () => void;
   loginWithGoogle: () => void;
+  isGoogleLoginEnabled: boolean;
   logout: () => void;
   loading: boolean;
 }
 
 const GOOGLE_IDP_ALIAS = 'google';
+const GOOGLE_LOGIN_ENABLED =
+  (import.meta.env.VITE_ENABLE_GOOGLE_LOGIN ?? 'false') === 'true';
 
 const keycloakConfig = {
   url: 'http://localhost:8080',
@@ -97,7 +100,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = () => keycloak.login();
   const register = () => keycloak.register({ redirectUri: `${window.location.origin}/signup` });
-  const loginWithGoogle = () => keycloak.login({ idpHint: GOOGLE_IDP_ALIAS });
+  const loginWithGoogle = () => {
+    if (!GOOGLE_LOGIN_ENABLED) {
+      console.warn('Google login is disabled. Set VITE_ENABLE_GOOGLE_LOGIN=true after configuring Keycloak Google IdP credentials.');
+      return;
+    }
+    keycloak.login({ idpHint: GOOGLE_IDP_ALIAS });
+  };
   const logout = () => {
     keycloak.logout({ redirectUri: window.location.origin }).catch(err => console.error("Logout failed", err));
   };
@@ -109,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     register,
     loginWithGoogle,
+    isGoogleLoginEnabled: GOOGLE_LOGIN_ENABLED,
     logout,
     loading
   };

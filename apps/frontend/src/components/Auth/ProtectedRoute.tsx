@@ -14,6 +14,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     login,
     register,
     loginWithGoogle,
+    isGoogleLoginEnabled,
   } = useAuth();
   const location = useLocation();
   const isSignupPage = location.pathname === '/signup';
@@ -54,11 +55,22 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           <div className="w-full space-y-3">
             <button
               onClick={loginWithGoogle}
-              className="w-full py-4 bg-white text-black rounded-2xl font-bold text-lg shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:bg-gray-100 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-3"
+              disabled={!isGoogleLoginEnabled}
+              className={`w-full py-4 rounded-2xl font-bold text-lg transition-all duration-200 flex items-center justify-center gap-3 ${
+                isGoogleLoginEnabled
+                  ? 'bg-white text-black shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:bg-gray-100 hover:scale-[1.02] active:scale-[0.98]'
+                  : 'bg-white/15 text-white/70 cursor-not-allowed border border-white/20'
+              }`}
             >
               <span className="text-[20px] font-black">G</span>
               {isSignupPage ? 'Create Account With Google' : 'Continue With Google'}
             </button>
+
+            {!isGoogleLoginEnabled && (
+              <p className="text-xs text-amber-300/90 px-1">
+                Google sign-in is disabled in local setup. Set VITE_ENABLE_GOOGLE_LOGIN=true after configuring Keycloak Google IdP client credentials.
+              </p>
+            )}
 
             <div className="flex items-center gap-3 py-1">
               <div className="h-px flex-1 bg-white/10" />
