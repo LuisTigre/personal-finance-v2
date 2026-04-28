@@ -63,8 +63,10 @@ export default function Header() {
   
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const filterBtnRef = useRef<HTMLDivElement>(null);
+  const addBtnRef = useRef<HTMLDivElement>(null);
   const splitBtnRef = useRef<HTMLButtonElement>(null);
   const recurringBtnRef = useRef<HTMLButtonElement>(null);
   const moreBtnRef = useRef<HTMLButtonElement>(null);
@@ -79,6 +81,19 @@ export default function Header() {
     setOnSearch(() => setIsSearchOpen(true));
     return () => setOnSearch(undefined);
   }, [setOnSearch]);
+
+  useEffect(() => {
+    const onPointerDown = (event: MouseEvent) => {
+      if (!isAddMenuOpen) return;
+      const target = event.target as Node;
+      if (addBtnRef.current && !addBtnRef.current.contains(target)) {
+        setIsAddMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [isAddMenuOpen]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -314,11 +329,37 @@ export default function Header() {
                       )}
                     </div>
 
-                    <IconBtn 
-                      icon="add" 
-                      onClick={onAddTransaction}
-                      isActive={false} // Modal handles its own state
-                    />
+                    <div className="relative" ref={addBtnRef}>
+                      <IconBtn
+                        icon="add"
+                        onClick={() => setIsAddMenuOpen((prev) => !prev)}
+                        isActive={isAddMenuOpen}
+                      />
+                      {isAddMenuOpen && (
+                        <div className="absolute top-[calc(100%+8px)] right-0 w-44 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.7)] overflow-hidden z-[1200]">
+                          <button
+                            onClick={() => {
+                              onAddTransaction?.();
+                              setIsAddMenuOpen(false);
+                            }}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-semibold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[16px] leading-none">add</span>
+                            <span>Add transaction</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              onScanReceipt?.();
+                              setIsAddMenuOpen(false);
+                            }}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-semibold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-colors border-t border-white/[0.04]"
+                          >
+                            <span className="material-symbols-outlined text-[16px] leading-none">photo_camera</span>
+                            <span>Scan receipt</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                     <div>
                       <IconBtn icon="download" />
                     </div>
@@ -419,13 +460,6 @@ export default function Header() {
                              <span>Review</span>
                           </button>
                         )}
-                        <button
-                          onClick={() => onScanReceipt?.()}
-                          className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm"
-                        >
-                          <span className="material-symbols-outlined text-[16px]">photo_camera</span>
-                          <span>Scan Receipt</span>
-                        </button>
                         <div className="relative">
                           <button 
                             ref={splitBtnRef}
