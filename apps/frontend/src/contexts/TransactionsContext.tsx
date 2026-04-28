@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import type { Transaction, TransactionGroup } from '../data/transactions';
 import type { TransactionTotalsResponse } from '../api/transactionService';
-import { listTransactions } from '../api/transactionService';
+import { listTransactions, replaceTransactionTags } from '../api/transactionService';
 import { buildTransactionsView } from '../lib/transactions';
 import { useRules } from './RulesContext';
 import { useEnvironment } from './EnvironmentContext';
@@ -105,14 +105,30 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
       ...group,
       items: group.items.map(item => item.id === id ? { ...item, ...updates } : item)
     })));
-  }, []);
+
+    if (currentEnvironmentId && Object.prototype.hasOwnProperty.call(updates, 'tagIds')) {
+      void replaceTransactionTags(currentEnvironmentId, id, updates.tagIds || [])
+        .catch((saveError) => {
+          console.error('Failed to persist transaction tags:', saveError);
+        });
+    }
+  }, [currentEnvironmentId]);
 
   const bulkUpdateTransactions = useCallback((ids: string[], updates: Partial<Transaction>) => {
     setGroups(prev => prev.map(group => ({
       ...group,
       items: group.items.map(item => ids.includes(item.id) ? { ...item, ...updates } : item)
     })));
-  }, []);
+
+    if (currentEnvironmentId && Object.prototype.hasOwnProperty.call(updates, 'tagIds')) {
+      ids.forEach((id) => {
+        void replaceTransactionTags(currentEnvironmentId, id, updates.tagIds || [])
+          .catch((saveError) => {
+            console.error('Failed to persist transaction tags:', saveError);
+          });
+      });
+    }
+  }, [currentEnvironmentId]);
 
   const toggleReview = useCallback((id: string) => {
     setGroups(prev => prev.map(group => ({

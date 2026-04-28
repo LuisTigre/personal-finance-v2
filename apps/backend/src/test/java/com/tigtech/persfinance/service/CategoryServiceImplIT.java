@@ -11,7 +11,6 @@ import com.tigtech.persfinance.repository.BudgetDefinitionRepository;
 import com.tigtech.persfinance.repository.CategoryRepository;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
-import com.tigtech.persfinance.repository.TransactionItemRepository;
 import com.tigtech.persfinance.repository.TransactionRepository;
 import com.tigtech.persfinance.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,15 +49,11 @@ class CategoryServiceImplIT {
     @Autowired
     private TransactionRepository transactionRepository;
 
-    @Autowired
-    private TransactionItemRepository transactionItemRepository;
-
     private User user;
     private Environment personalEnvironment;
 
     @BeforeEach
     void setup() {
-        transactionItemRepository.deleteAll();
         transactionRepository.deleteAll();
         budgetDefinitionRepository.deleteAll();
         accountRepository.deleteAll();

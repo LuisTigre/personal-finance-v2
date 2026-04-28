@@ -1,0 +1,260 @@
+package com.tigtech.persfinance.service;
+
+import com.tigtech.persfinance.domain.Account;
+import com.tigtech.persfinance.domain.AccountCategory;
+import com.tigtech.persfinance.domain.AccountType;
+import com.tigtech.persfinance.domain.Category;
+import com.tigtech.persfinance.domain.Environment;
+import com.tigtech.persfinance.domain.EnvironmentMember;
+import com.tigtech.persfinance.domain.EnvironmentRole;
+import com.tigtech.persfinance.domain.EnvironmentType;
+import com.tigtech.persfinance.domain.TransactionStatus;
+import com.tigtech.persfinance.domain.TransactionType;
+import com.tigtech.persfinance.domain.User;
+import com.tigtech.persfinance.domain.UserStatus;
+import com.tigtech.persfinance.repository.AccountRepository;
+import com.tigtech.persfinance.repository.CategoryRepository;
+import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
+import com.tigtech.persfinance.repository.EnvironmentRepository;
+import com.tigtech.persfinance.repository.TransactionRepository;
+import com.tigtech.persfinance.repository.UserRepository;
+import com.tigtech.persfinance.web.dto.CreateTransactionRequest;
+import com.tigtech.persfinance.web.dto.ListTransactionsResponse;
+import com.tigtech.persfinance.web.dto.ReplaceTransactionItemsRequest;
+import com.tigtech.persfinance.web.dto.TransactionDetailsResponse;
+import com.tigtech.persfinance.web.dto.TransactionResponse;
+import com.tigtech.persfinance.web.dto.UpdateTransactionTagsRequest;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest
+@ActiveProfiles("test")
+class TransactionServiceImplIT {
+
+    @Autowired
+    private TransactionService transactionService;
+
+    @Autowired
+    private TransactionRepository transactionRepository;
+
+    @Autowired
+    private AccountRepository accountRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private EnvironmentMemberRepository environmentMemberRepository;
+
+    @Autowired
+    private EnvironmentRepository environmentRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private User user;
+    private Environment environment;
+    private Account account;
+    private Category expenseCategory;
+
+    @BeforeEach
+    void setup() {
+        transactionRepository.deleteAll();
+        accountRepository.deleteAll();
+        categoryRepository.deleteAll();
+        environmentMemberRepository.deleteAll();
+        environmentRepository.deleteAll();
+        userRepository.deleteAll();
+
+        user = userRepository.save(User.builder()
+                .displayName("Transaction Owner")
+                .email("transactions@example.com")
+                .keycloakSub("transactions-owner-sub")
+                .status(UserStatus.ACTIVE)
+                .build());
+
+        environment = environmentRepository.save(Environment.builder()
+                .name("Transactions Workspace")
+                .type(EnvironmentType.PERSONAL)
+                .baseCurrency("USD")
+                .owner(user)
+                .build());
+
+        environmentMemberRepository.save(EnvironmentMember.builder()
+                .environment(environment)
+                .user(user)
+                .role(EnvironmentRole.ADMIN)
+                .build());
+
+        account = accountRepository.save(Account.builder()
+                .name("Checking")
+                .currency("USD")
+                .balance(new BigDecimal("1000.00"))
+                .accountType(AccountType.CHECKING)
+                .category(AccountCategory.DEPOSITORY)
+                .environment(environment)
+                .build());
+
+        expenseCategory = categoryRepository.save(Category.builder()
+                .name("Food")
+                .type(TransactionType.EXPENSE)
+                .environment(environment)
+                .active(true)
+                .build());
+    }
+
+    @Test
+    void crud_flow_create_read_update_tags_and_soft_delete() {
+        TransactionResponse created = transactionService.createTransaction(
+                environment.getId(),
+                user,
+                buildExpenseRequest(new BigDecimal("42.50"), "Dinner")
+        );
+
+        assertThat(created.getParentId()).isNull();
+        assertThat(created.isItemized()).isFalse();
+
+        ListTransactionsResponse list = transactionService.listTransactions(
+                environment.getId(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                "POSTED"
+        );
+
+        assertThat(list.getItems()).hasSize(1);
+        assertThat(list.getItems().get(0).getId()).isEqualTo(created.getId());
+        assertThat(list.getItems().get(0).getParentId()).isNull();
+
+        UpdateTransactionTagsRequest tagsRequest = new UpdateTransactionTagsRequest();
+        tagsRequest.setTagIds(List.of("tag-food", "tag-weekend"));
+        TransactionResponse tagged = transactionService.updateTransactionTags(
+                environment.getId(),
+                created.getId(),
+                user,
+                tagsRequest
+        );
+        assertThat(tagged.getTagIds()).containsExactlyInAnyOrder("tag-food", "tag-weekend");
+
+        TransactionResponse deleted = transactionService.softDeleteTransaction(environment.getId(), created.getId());
+        assertThat(deleted.getStatus()).isEqualTo(TransactionStatus.DELETED);
+        assertThat(transactionRepository.findById(created.getId()).orElseThrow().getStatus())
+                .isEqualTo(TransactionStatus.DELETED);
+    }
+
+    @Test
+    void split_flow_replace_items_creates_children_and_details_read_from_children() {
+        TransactionResponse parent = transactionService.createTransaction(
+                environment.getId(),
+                user,
+                buildExpenseRequest(new BigDecimal("30.00"), "Supermarket")
+        );
+
+        ReplaceTransactionItemsRequest splitRequest = new ReplaceTransactionItemsRequest();
+        ReplaceTransactionItemsRequest.ItemRequest item1 = new ReplaceTransactionItemsRequest.ItemRequest();
+        item1.setName("Fruits");
+        item1.setCategoryId(expenseCategory.getId());
+        item1.setAmount(new BigDecimal("10.00"));
+        item1.setNote("Apples");
+
+        ReplaceTransactionItemsRequest.ItemRequest item2 = new ReplaceTransactionItemsRequest.ItemRequest();
+        item2.setName("Snacks");
+        item2.setCategoryId(expenseCategory.getId());
+        item2.setAmount(new BigDecimal("20.00"));
+        item2.setNote("Chips");
+
+        splitRequest.setItems(List.of(item1, item2));
+
+        TransactionResponse split = transactionService.replaceTransactionItems(
+                environment.getId(),
+                parent.getId(),
+                splitRequest
+        );
+
+        assertThat(split.isItemized()).isTrue();
+        assertThat(split.getItemCount()).isEqualTo(2);
+
+        TransactionDetailsResponse details = transactionService.getTransactionDetails(environment.getId(), parent.getId());
+        assertThat(details.getItems()).hasSize(2);
+        assertThat(details.getItems()).extracting("name").containsExactlyInAnyOrder("Fruits", "Snacks");
+
+        // List endpoint should still show only parent rows (children have parent_id set).
+        ListTransactionsResponse list = transactionService.listTransactions(
+                environment.getId(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                "POSTED"
+        );
+        assertThat(list.getItems()).hasSize(1);
+        assertThat(list.getItems().get(0).getId()).isEqualTo(parent.getId());
+
+                var children = transactionRepository.findAllByParentId(parent.getId());
+                assertThat(children).hasSize(2);
+
+                var firstChild = children.get(0);
+                UpdateTransactionTagsRequest childTags = new UpdateTransactionTagsRequest();
+                childTags.setTagIds(List.of("item-tag-1", "item-tag-2"));
+                transactionService.updateTransactionTags(environment.getId(), firstChild.getId(), user, childTags);
+
+                TransactionDetailsResponse detailsWithTags = transactionService.getTransactionDetails(environment.getId(), parent.getId());
+                assertThat(detailsWithTags.getItems())
+                                .anySatisfy((item) -> {
+                                        if (item.getId().equals(firstChild.getId())) {
+                                                assertThat(item.getTagIds()).containsExactlyInAnyOrder("item-tag-1", "item-tag-2");
+                                        }
+                                });
+
+    }
+
+    @Test
+    void clear_items_removes_children_and_sets_parent_back_to_single_transaction() {
+        TransactionResponse parent = transactionService.createTransaction(
+                environment.getId(),
+                user,
+                buildExpenseRequest(new BigDecimal("15.00"), "Coffee Shop")
+        );
+
+        ReplaceTransactionItemsRequest splitRequest = new ReplaceTransactionItemsRequest();
+        ReplaceTransactionItemsRequest.ItemRequest item = new ReplaceTransactionItemsRequest.ItemRequest();
+        item.setName("Coffee");
+        item.setCategoryId(expenseCategory.getId());
+        item.setAmount(new BigDecimal("15.00"));
+        splitRequest.setItems(List.of(item));
+
+        transactionService.replaceTransactionItems(environment.getId(), parent.getId(), splitRequest);
+        assertThat(transactionRepository.findAllByParentId(parent.getId())).hasSize(1);
+
+        TransactionResponse cleared = transactionService.clearTransactionItems(environment.getId(), parent.getId());
+        assertThat(cleared.isItemized()).isFalse();
+        assertThat(cleared.getItemCount()).isZero();
+        assertThat(transactionRepository.findAllByParentId(parent.getId())).isEmpty();
+    }
+
+    private CreateTransactionRequest buildExpenseRequest(BigDecimal amount, String merchant) {
+        CreateTransactionRequest request = new CreateTransactionRequest();
+        request.setAccountId(account.getId());
+        request.setType(TransactionType.EXPENSE);
+        request.setAmount(amount);
+        request.setCurrency("USD");
+        request.setTransactionDate(Instant.now());
+        request.setCategoryId(expenseCategory.getId());
+        request.setMerchant(merchant);
+        request.setDescription("integration-test");
+        return request;
+    }
+}

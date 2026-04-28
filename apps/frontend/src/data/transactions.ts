@@ -2,6 +2,7 @@
 
 export interface Transaction {
   id: string;
+  parentId?: string;
   merchant: string;
   account: string;
   category: string;
@@ -26,6 +27,7 @@ export interface Transaction {
   accountId?: string;
   isItemized?: boolean;
   itemCount?: number;
+  itemStoreName?: string;
 }
 
 export interface TransactionGroup {

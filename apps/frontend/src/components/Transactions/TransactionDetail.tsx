@@ -64,7 +64,8 @@ export default function TransactionDetail({
   const similar: SimilarGroup[] = useMemo(() => {
     if (!transaction) return [];
     const realId = transaction.id.split('::')[0];
-    const target = normalizeMerchant(transaction.merchant);
+    const targetMerchant = itemContext?.parentMerchant || transaction.merchant;
+    const target = normalizeMerchant(targetMerchant);
     if (!target) return [];
 
     const all = allGroups.flatMap(g => g.items);
@@ -123,7 +124,7 @@ export default function TransactionDetail({
             categoryClass: t.categoryClass,
           })),
       }));
-  }, [transaction, allGroups]);
+  }, [transaction, itemContext?.parentMerchant, allGroups]);
 
   const [note, setNote] = useState('');
   const [isAddingTag, setIsAddingTag] = useState(false);

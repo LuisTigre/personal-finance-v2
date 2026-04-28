@@ -12,7 +12,6 @@ import com.tigtech.persfinance.repository.BudgetDefinitionRepository;
 import com.tigtech.persfinance.repository.CategoryRepository;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
-import com.tigtech.persfinance.repository.TransactionItemRepository;
 import com.tigtech.persfinance.repository.TransactionRepository;
 import com.tigtech.persfinance.service.CategoryService;
 import com.tigtech.persfinance.service.DefaultCategoryBootstrapService;
@@ -49,7 +48,6 @@ public class CategoryServiceImpl implements CategoryService {
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final TransactionRepository transactionRepository;
-    private final TransactionItemRepository transactionItemRepository;
     private final BudgetDefinitionRepository budgetDefinitionRepository;
     private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
 
@@ -214,8 +212,7 @@ public class CategoryServiceImpl implements CategoryService {
         Set<UUID> categoryIds = new LinkedHashSet<>();
         collectCategoryIds(category, categoryIds);
 
-        boolean hasTransactionReferences = transactionRepository.existsByCategoryIdIn(categoryIds)
-            || transactionItemRepository.existsByCategoryIdIn(categoryIds);
+        boolean hasTransactionReferences = transactionRepository.existsByCategoryIdIn(categoryIds);
 
         if (hasTransactionReferences) {
             archiveCategoryTree(category, Instant.now());

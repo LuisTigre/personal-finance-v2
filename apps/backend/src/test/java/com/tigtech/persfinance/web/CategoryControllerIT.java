@@ -55,9 +55,6 @@ public class CategoryControllerIT {
         private TransactionRepository transactionRepository;
 
         @Autowired
-        private TransactionItemRepository transactionItemRepository;
-
-        @Autowired
         private BudgetDefinitionRepository budgetDefinitionRepository;
 
         private final ObjectMapper objectMapper = new ObjectMapper();
@@ -72,7 +69,6 @@ public class CategoryControllerIT {
         this.mockMvc = webAppContextSetup(this.wac).apply(springSecurity()).build();
 
         // Clean up
-        transactionItemRepository.deleteAll();
         transactionRepository.deleteAll();
         budgetDefinitionRepository.deleteAll();
         categoryRepository.deleteAll();

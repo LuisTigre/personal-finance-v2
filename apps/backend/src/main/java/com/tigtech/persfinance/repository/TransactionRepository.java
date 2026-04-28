@@ -19,12 +19,21 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
         List<Transaction> findAllByEnvironmentId(UUID environmentId);
 
+        List<Transaction> findAllByEnvironmentIdAndParentIsNull(UUID environmentId);
+
+        List<Transaction> findAllByParentId(UUID parentId);
+
+        long countByParentId(UUID parentId);
+
+        void deleteAllByParentId(UUID parentId);
+
         boolean existsByEnvironmentId(UUID environmentId);
 
         boolean existsByCategoryIdIn(Collection<UUID> categoryIds);
 
     @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t " +
             "WHERE t.environment.id = :envId " +
+            "AND t.parent IS NULL " +
             "AND t.type = com.tigtech.persfinance.domain.TransactionType.EXPENSE " +
             "AND t.isItemized = false " +
             "AND t.category.id = :categoryId " +
@@ -36,6 +45,18 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
     @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t " +
             "WHERE t.environment.id = :envId " +
+            "AND t.parent IS NOT NULL " +
+            "AND t.type = com.tigtech.persfinance.domain.TransactionType.EXPENSE " +
+            "AND t.category.id = :categoryId " +
+            "AND t.transactionDate >= :start AND t.transactionDate < :end")
+    java.math.BigDecimal sumChildExpensesByCategoryId(@Param("envId") UUID envId,
+                                                       @Param("categoryId") UUID categoryId,
+                                                       @Param("start") Instant start,
+                                                       @Param("end") Instant end);
+
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t " +
+            "WHERE t.environment.id = :envId " +
+            "AND t.parent IS NULL " +
             "AND t.type = :type " +
             "AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED " +
             "AND t.transactionDate >= :start AND t.transactionDate < :end")
@@ -44,12 +65,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
                                                @Param("start") Instant start,
                                                @Param("end") Instant end);
 
-    @Query("SELECT t FROM Transaction t WHERE t.environment.id = :envId ORDER BY t.transactionDate DESC, t.createdAt DESC")
+        @Query("SELECT t FROM Transaction t WHERE t.environment.id = :envId AND t.parent IS NULL ORDER BY t.transactionDate DESC, t.createdAt DESC")
     List<Transaction> findRecentTransactions(@Param("envId") UUID envId, org.springframework.data.domain.Pageable pageable);
 
     @Query("SELECT t.category.name, SUM(t.amount) " +
             "FROM Transaction t " +
             "WHERE t.environment.id = :envId " +
+            "AND t.parent IS NULL " +
             "AND t.type = com.tigtech.persfinance.domain.TransactionType.EXPENSE " +
             "AND t.isItemized = false " +
             "AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED " +
@@ -62,6 +84,19 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     @Query("SELECT t.category.name, SUM(t.amount) " +
             "FROM Transaction t " +
             "WHERE t.environment.id = :envId " +
+            "AND t.parent IS NOT NULL " +
+            "AND t.type = com.tigtech.persfinance.domain.TransactionType.EXPENSE " +
+            "AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED " +
+            "AND t.transactionDate >= :start AND t.transactionDate < :end " +
+            "GROUP BY t.category.name")
+    List<Object[]> sumChildExpensesByCategory(@Param("envId") UUID envId,
+                                              @Param("start") Instant start,
+                                              @Param("end") Instant end);
+
+    @Query("SELECT t.category.name, SUM(t.amount) " +
+            "FROM Transaction t " +
+            "WHERE t.environment.id = :envId " +
+            "AND t.parent IS NULL " +
             "AND t.type = com.tigtech.persfinance.domain.TransactionType.INCOME " +
             "AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED " +
             "AND t.transactionDate >= :start AND t.transactionDate < :end " +
@@ -73,6 +108,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     @Query(value = "SELECT CAST(t.transaction_date AS DATE) as tdate, SUM(t.amount) " +
             "FROM transactions t " +
             "WHERE t.environment_id = :envId " +
+            "AND t.parent_id IS NULL " +
             "AND t.type = 'EXPENSE' " +
             "AND t.status = 'POSTED' " +
             "AND t.transaction_date >= :start AND t.transaction_date < :end " +
@@ -85,6 +121,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     @Query("SELECT t.merchant, SUM(t.amount) " +
             "FROM Transaction t " +
             "WHERE t.environment.id = :envId " +
+            "AND t.parent IS NULL " +
             "AND t.type = com.tigtech.persfinance.domain.TransactionType.EXPENSE " +
             "AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED " +
             "AND t.merchant IS NOT NULL " +
@@ -106,6 +143,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     @Query("""
         SELECT t FROM Transaction t
         WHERE t.environment.id = :envId
+                                        AND t.parent IS NULL
           AND t.status = :status
           AND t.transactionDate >= :fromDate
           AND t.transactionDate <= :toDate
@@ -127,6 +165,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     @Query("""
         SELECT t FROM Transaction t
         WHERE t.environment.id = :envId
+                                        AND t.parent IS NULL
           AND t.account.id = :accountId
           AND t.status = :status
           AND t.transactionDate >= :fromDate
@@ -156,6 +195,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     @Query("""
         SELECT t FROM Transaction t
         WHERE t.environment.id = :envId
+                                        AND t.parent IS NULL
           AND t.type = :type
           AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED
           AND t.transactionDate >= :start

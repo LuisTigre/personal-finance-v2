@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.List;
 import java.util.Set;
@@ -30,7 +31,6 @@ public class TransactionServiceImpl implements TransactionService {
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final CategoryRepository categoryRepository;
-    private final TransactionItemRepository transactionItemRepository;
 
     @Override
     public TransactionResponse createTransaction(UUID environmentId, User user, CreateTransactionRequest request) {
@@ -133,8 +133,8 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         TransactionResponse base = toResponse(tx);
-        List<TransactionItemDto> items = tx.getItems().stream()
-                .map(this::toItemDto)
+        List<TransactionItemDto> items = transactionRepository.findAllByParentId(tx.getId()).stream()
+            .map(this::toItemDto)
                 .toList();
 
         return TransactionDetailsResponse.builder()
@@ -163,19 +163,32 @@ public class TransactionServiceImpl implements TransactionService {
                  "Item total " + totalItems + " does not match transaction total " + tx.getAmount());
         }
 
-        tx.getItems().clear();
+        transactionRepository.deleteAllByParentId(tx.getId());
         for (ReplaceTransactionItemsRequest.ItemRequest itemReq : request.getItems()) {
-            Category cat = categoryRepository.findById(itemReq.getCategoryId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
-            
-            TransactionItem item = TransactionItem.builder()
-                    .transaction(tx)
-                    .name(itemReq.getName())
-                    .category(cat)
-                    .amount(itemReq.getAmount())
-                    .note(itemReq.getNote())
+            Category cat = null;
+            if (itemReq.getCategoryId() != null) {
+            cat = categoryRepository.findById(itemReq.getCategoryId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+            }
+
+            Transaction child = Transaction.builder()
+                .environment(tx.getEnvironment())
+                .createdBy(tx.getCreatedBy())
+                .parent(tx)
+                .type(tx.getType())
+                .status(tx.getStatus())
+                .amount(itemReq.getAmount())
+                .currency(tx.getCurrency())
+                .transactionDate(tx.getTransactionDate())
+                .category(cat)
+                .description(itemReq.getNote())
+                .merchant(itemReq.getName())
+                .account(tx.getAccount())
+                .fromAccount(tx.getFromAccount())
+                .toAccount(tx.getToAccount())
+                .isItemized(false)
                     .build();
-            tx.getItems().add(item);
+            transactionRepository.save(child);
         }
 
         // Itemized parents are aggregators only — category lives on each item.
@@ -194,8 +207,30 @@ public class TransactionServiceImpl implements TransactionService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
         }
 
-        tx.getItems().clear();
+        transactionRepository.deleteAllByParentId(tx.getId());
         tx.setItemized(false);
+        tx = transactionRepository.save(tx);
+        return toResponse(tx);
+    }
+
+    @Override
+    public TransactionResponse updateTransactionTags(UUID environmentId, UUID transactionId, User user, UpdateTransactionTagsRequest request) {
+        requireWriteAccess(environmentId, user.getId());
+
+        Transaction tx = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+
+        if (!tx.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
+        }
+
+        Set<String> nextTags = request != null && request.getTagIds() != null
+                ? request.getTagIds().stream()
+                    .filter(tag -> tag != null && !tag.isBlank())
+                    .collect(Collectors.toCollection(HashSet::new))
+                : new HashSet<>();
+
+        tx.setTagIds(nextTags);
         tx = transactionRepository.save(tx);
         return toResponse(tx);
     }
@@ -317,6 +352,7 @@ public class TransactionServiceImpl implements TransactionService {
     private TransactionResponse toResponse(Transaction t) {
         return TransactionResponse.builder()
                 .id(t.getId())
+            .parentId(t.getParent() != null ? t.getParent().getId() : null)
                 .type(t.getType())
                 .status(t.getStatus())
                 .amount(t.getAmount())
@@ -327,8 +363,9 @@ public class TransactionServiceImpl implements TransactionService {
                 .categoryEmoji(t.getCategory() != null ? t.getCategory().getEmoji() : null)
                 .description(t.getDescription())
                 .merchant(t.getMerchant())
+                .tagIds(t.getTagIds())
                 .isItemized(t.isItemized())
-                .itemCount(t.getItems() != null ? t.getItems().size() : 0)
+                .itemCount((int) transactionRepository.countByParentId(t.getId()))
                 .accountId(t.getAccount() != null ? t.getAccount().getId() : null)
                 .accountName(t.getAccount() != null ? t.getAccount().getName() : null)
                 .fromAccountId(t.getFromAccount() != null ? t.getFromAccount().getId() : null)
@@ -338,14 +375,15 @@ public class TransactionServiceImpl implements TransactionService {
                 .build();
     }
 
-    private TransactionItemDto toItemDto(TransactionItem i) {
+    private TransactionItemDto toItemDto(Transaction i) {
         return TransactionItemDto.builder()
                 .id(i.getId())
-                .name(i.getName())
+                .name(i.getMerchant())
                 .categoryId(i.getCategory() != null ? i.getCategory().getId() : null)
                 .categoryName(i.getCategory() != null ? i.getCategory().getName() : null)
                 .amount(i.getAmount())
-                .note(i.getNote())
+                .note(i.getDescription())
+                .tagIds(new HashSet<>(i.getTagIds()))
                 .build();
     }
 

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import type { TransactionGroup, Transaction } from '../../data/transactions';
 import TransactionRow, { type TransactionRowItem } from './TransactionRow';
+import { useTags } from '../../contexts/TagsContext';
 import { CATEGORIES, CategoryPicker } from './CategoryPicker';
 import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
@@ -177,11 +178,10 @@ export default function TransactionFeed({
         className="flex-1 overflow-y-auto no-scrollbar relative"
       >
         {/* ── Master Select Header ── */}
-        {!isItemMode && (
-          <div 
-            onClick={() => onSelectAll(!isAllSelected)}
-            className="flex items-center px-6 h-10 border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors cursor-pointer group"
-          >
+        <div 
+          onClick={() => onSelectAll(!isAllSelected)}
+          className="flex items-center px-6 h-10 border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors cursor-pointer group"
+        >
           <div className={`
             w-4 h-4 rounded flex-shrink-0 flex items-center justify-center transition-all mr-4
             ${isAllSelected 
@@ -191,14 +191,10 @@ export default function TransactionFeed({
           `}>
             <span className="material-symbols-outlined text-[12px] font-bold">check</span>
           </div>
-          
           <span className="flex-1 text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Master selection</span>
-          
-          <span className="w-48 shrink-0 px-4 text-right text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Category</span>
-          
+          {!isItemMode && <span className="w-48 shrink-0 px-4 text-right text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Category</span>}
           <span className="w-24 shrink-0 text-right text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Amount</span>
-          </div>
-        )}
+        </div>
 
         {!loading && !error && groups.length === 0 && (
           <FeedState
@@ -221,7 +217,7 @@ export default function TransactionFeed({
           />
         )}
 
-        {!loading && !error && groups.map((group) => (
+        {!loading && !error && !isItemMode && groups.map((group) => (
           <div key={group.dateLabel}>
             <div className="table-header-condensed">
               <span className="table-text-header">{group.dateLabel}</span>
@@ -245,13 +241,37 @@ export default function TransactionFeed({
             </div>
           </div>
         ))}
+
+        {!loading && !error && isItemMode && (
+          <div className="flex flex-col">
+            {groups.map((group) => (
+              <div key={group.dateLabel}>
+                <div className="table-header-condensed">
+                  <span className="table-text-header">{group.dateLabel}</span>
+                </div>
+                {group.items.map((tx) => (
+                  <ItemViewRow
+                    key={tx.id}
+                    tx={tx}
+                    isActive={tx.id === activeId}
+                    isSelected={selectedIds.has(tx.id)}
+                    onSelect={onSelect}
+                    onToggleSelect={onToggleSelect}
+                    onCategoryChange={onCategoryChange}
+                    onTagsChange={onTagsChange}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
         <div className="h-32" />
       </div>
 
       {/* ── Bottom Section: Floating Toolbar & Summary ── */}
       <div className="flex-shrink-0 relative">
         {/* Floating Toolbar */}
-        {!isItemMode && selectedIds.size > 0 && (
+        {selectedIds.size > 0 && (
           <div className="absolute left-1/2 -translate-x-1/2 -top-14 z-50">
             <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#0a1425] border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500">
               <div className="flex items-center gap-2 pr-2.5 border-r border-white/5">
@@ -389,6 +409,147 @@ function FeedState({ title, body }: { title: string; body: string }) {
         </div>
         <div className="mt-3 text-[11px] font-semibold leading-5 text-[#486e9e]">
           {body}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ItemViewRow({
+  tx, isActive, isSelected, onSelect, onToggleSelect, onCategoryChange, onTagsChange
+}: {
+  tx: Transaction;
+  isActive: boolean;
+  isSelected: boolean;
+  onSelect: (id: string) => void;
+  onToggleSelect: (id: string) => void;
+  onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string) => void;
+  onTagsChange?: (id: string, tagIds: string[]) => void;
+}) {
+  const { getTagById } = useTags();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
+  const catRef = useRef<HTMLButtonElement>(null);
+  const [tagPickerOpen, setTagPickerOpen] = useState(false);
+  const [tagAnchorRect, setTagAnchorRect] = useState<DOMRect | null>(null);
+  const tagRef = useRef<HTMLDivElement>(null);
+
+  const handleOpenCatPicker = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (catRef.current) setAnchorRect(catRef.current.getBoundingClientRect());
+    setPickerOpen(true);
+  };
+
+  const handleOpenTagPicker = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (tagRef.current) setTagAnchorRect(tagRef.current.getBoundingClientRect());
+    setTagPickerOpen(true);
+  };
+
+  return (
+    <div
+      onClick={() => onSelect(tx.id)}
+      className={`
+        group cursor-pointer transition-all duration-150 border-b border-white/[0.04] last:border-b-0
+        ${isActive ? 'bg-[#5b96f1]/10' : isSelected ? 'is-selected-indicator' : 'hover:bg-white/[0.03]'}
+      `}
+    >
+      <div className="px-4 py-4 flex items-center gap-3">
+        {/* Checkbox */}
+        <div
+          onClick={(e) => { e.stopPropagation(); onToggleSelect(tx.id); }}
+          className={`
+            w-4 h-4 rounded flex-shrink-0 flex items-center justify-center transition-all group
+            ${isSelected
+              ? 'bg-[#5b96f1] border-[#5b96f1] text-white'
+              : 'border border-[#1e293b] text-transparent hover:border-[#5b96f1]/50'
+            }
+          `}
+        >
+          <span className="material-symbols-outlined text-[12px] font-bold">check</span>
+        </div>
+
+        {/* Col 1: item name (truncate) + account */}
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <p className="text-[13px] font-bold text-white leading-snug truncate">{tx.merchant}</p>
+          <p className="text-[11px] text-[#5b96f1] mt-0.5 leading-none truncate">{tx.account}</p>
+        </div>
+
+        {/* Tag indicator */}
+        <div className="relative shrink-0" ref={tagRef}>
+          {tx.tagIds && tx.tagIds.length > 0 ? (
+            <button
+              onClick={handleOpenTagPicker}
+              className="flex items-center gap-1.5 px-1.5 h-5 rounded-full bg-white/[0.04] border border-white/5 hover:bg-white/[0.1] transition-all"
+            >
+              <div
+                className={`w-1.5 h-1.5 rounded-full ${getTagById(tx.tagIds[0])?.hex ? '' : getTagById(tx.tagIds[0])?.dotColor || 'bg-white'}`}
+                style={getTagById(tx.tagIds[0])?.hex ? { backgroundColor: getTagById(tx.tagIds[0])?.hex } : {}}
+              />
+              <span className="text-[10px] font-extrabold text-[#486e9e] leading-none">{tx.tagIds.length}</span>
+            </button>
+          ) : (
+            <button
+              onClick={handleOpenTagPicker}
+              className="w-5 h-5 rounded-full flex items-center justify-center text-[#486e9e] opacity-0 group-hover:opacity-100 hover:bg-white/[0.05] hover:text-white transition-all"
+            >
+              <span className="material-symbols-outlined text-[14px]">sell</span>
+            </button>
+          )}
+          {tagPickerOpen && (
+            <TagPicker
+              anchorRect={tagAnchorRect}
+              selectedTagIds={tx.tagIds || []}
+              onToggle={(tagId) => {
+                const current = tx.tagIds || [];
+                const next = current.includes(tagId) ? current.filter(id => id !== tagId) : [...current, tagId];
+                onTagsChange?.(tx.id, next);
+              }}
+              onClearAll={() => { onTagsChange?.(tx.id, []); setTagPickerOpen(false); }}
+              onClose={() => setTagPickerOpen(false)}
+            />
+          )}
+        </div>
+
+        {/* Col 2: category + store */}
+        <div className="shrink-0 w-44">
+          {tx.category ? (
+            <button
+              ref={catRef}
+              onClick={handleOpenCatPicker}
+              className={`table-tag-condensed inline-flex w-fit ${tx.categoryClass || ''} shadow-sm max-w-full`}
+            >
+              <span className="text-[12px] shrink-0">{tx.categoryEmoji}</span>
+              <span className="truncate leading-none uppercase tracking-wider">{tx.category}</span>
+            </button>
+          ) : (
+            <button
+              ref={catRef}
+              onClick={handleOpenCatPicker}
+              className="flex items-center gap-1.5 px-3 py-0.5 rounded-full border border-dashed border-white/10 text-[9px] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all"
+            >
+              <span className="material-symbols-outlined text-[13px]">add</span>
+              CAT
+            </button>
+          )}
+          {tx.itemStoreName && (
+            <p className="text-[11px] text-[#486e9e] mt-0.5 leading-none truncate">{tx.itemStoreName}</p>
+          )}
+          {pickerOpen && (
+            <CategoryPicker
+              anchorRect={anchorRect}
+              onSelect={(label, emoji, cls) => {
+                onCategoryChange?.(tx.id, label, emoji, cls);
+                setPickerOpen(false);
+              }}
+              onClose={() => setPickerOpen(false)}
+            />
+          )}
+        </div>
+
+        {/* Col 3: amount */}
+        <div className="shrink-0 w-24 text-right">
+          <p className="text-[13px] font-extrabold text-white tabular-nums">{tx.amount}</p>
         </div>
       </div>
     </div>

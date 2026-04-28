@@ -28,7 +28,6 @@ public class BudgetService {
     private final CategoryRepository categoryRepository;
     private final EnvironmentRepository environmentRepository;
     private final TransactionRepository transactionRepository;
-    private final TransactionItemRepository transactionItemRepository;
 
     public BudgetDefinitionResponse createBudgetDefinition(UUID environmentId, CreateBudgetDefinitionRequest request) {
         Environment env = environmentRepository.findById(environmentId)
@@ -160,7 +159,7 @@ public class BudgetService {
         UUID envId = period.getBudgetDefinition().getEnvironment().getId();
 
         BigDecimal nonItemized = transactionRepository.sumNonItemizedExpenses(envId, categoryId, start, end);
-        BigDecimal itemized = transactionItemRepository.sumItemizedExpensesByCategoryId(envId, categoryId, start, end);
+        BigDecimal itemized = transactionRepository.sumChildExpensesByCategoryId(envId, categoryId, start, end);
         
         if (nonItemized == null) nonItemized = BigDecimal.ZERO;
         if (itemized == null) itemized = BigDecimal.ZERO;

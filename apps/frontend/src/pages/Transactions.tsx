@@ -10,7 +10,7 @@ import ReceiptScanForm from '../components/Transactions/ReceiptScanForm';
 import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useTransactions } from '../contexts/TransactionsContext';
 import type { Transaction, TransactionGroup } from '../data/transactions';
-import { getNumericAmount } from '../lib/transactions';
+import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { createTransaction, getTransactionDetails, type CreateTransactionPayload } from '../api/transactionService';
 
@@ -30,6 +30,8 @@ export default function Transactions() {
   const [itemModeGroups, setItemModeGroups] = useState<TransactionGroup[]>([]);
   const [itemModeLoading, setItemModeLoading] = useState(false);
   const [itemModeError, setItemModeError] = useState<string | null>(null);
+  const [itemChildrenByParent, setItemChildrenByParent] = useState<Record<string, TransactionRowItem[]>>({});
+  const [itemChildrenLoading, setItemChildrenLoading] = useState(false);
   const [ghostIds, setGhostIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<{ message: string; action: () => void } | null>(null);
   const toastTimeout = useRef<NodeJS.Timeout | null>(null);
@@ -61,7 +63,14 @@ export default function Transactions() {
       // Transaction must match AT LEAST ONE filter in EVERY group
       return Object.entries(filterGroups).every(([type, filters]) => {
         return filters.some(f => {
-          if (f.type === 'tag') return tx.tagIds?.includes(f.id);
+          if (f.type === 'tag') {
+            if (tx.tagIds?.includes(f.id)) return true;
+            const parentPrefix = `${tx.id}::`;
+            const hasTaggedItem = itemModeGroups.some((group) =>
+              group.items.some((item) => item.id.startsWith(parentPrefix) && (item.tagIds || []).includes(f.id)),
+            );
+            return hasTaggedItem;
+          }
           if (f.type === 'account') return tx.account === f.id;
           if (f.type === 'category') return tx.category === f.id;
           if (f.type === 'type') {
@@ -125,7 +134,7 @@ export default function Transactions() {
       const dir = sortConfig?.key === 'date' ? sortConfig.direction : 'desc';
       return dir === 'desc' ? dateB - dateA : dateA - dateB;
     });
-  }, [groups, searchQuery, activeFilters, sortConfig, ghostIds]);
+  }, [groups, itemModeGroups, searchQuery, activeFilters, sortConfig, ghostIds]);
 
   const allTransactions = useMemo(() => filteredGroups.flatMap(g => g.items), [filteredGroups]);
   // Unfiltered universe — used to resolve the parent of a selected item even
@@ -175,128 +184,234 @@ export default function Transactions() {
     };
   }, [selectedItem, allUnfilteredTransactions]);
 
-  // Build Item View data: each row is one item occurrence, grouped by item name
-  // with quick frequency/avg/total stats in the account subtitle.
+  // Preload child rows for itemized parent transactions so both Transaction and Item views
+  // are driven from transaction-backed data, not a separate transaction_item frontend flow.
   useEffect(() => {
     let cancelled = false;
 
-    const buildItemView = async () => {
-      if (viewMode !== 'item') return;
+    const loadItemChildren = async () => {
       if (!currentEnvironmentId) {
-        setItemModeGroups([]);
-        setItemModeError('No active environment selected.');
+        setItemChildrenByParent({});
+        setItemChildrenLoading(false);
         return;
       }
 
-      setItemModeLoading(true);
-      setItemModeError(null);
+      const sourceTxs = groups.flatMap((g) => g.items);
+      const itemizedParents = sourceTxs.filter((tx) => tx.isItemized && (tx.itemCount ?? 0) > 0);
 
+      if (itemizedParents.length === 0) {
+        setItemChildrenByParent({});
+        setItemChildrenLoading(false);
+        return;
+      }
+
+      setItemChildrenLoading(true);
       try {
-        const sourceTxs = filteredGroups.flatMap((g) => g.items);
-        const detailsList = await Promise.all(
-          sourceTxs.map(async (tx) => {
-            if (tx.isItemized && (tx.itemCount ?? 0) > 0) {
-              const details = await getTransactionDetails(currentEnvironmentId, tx.id);
-              return { tx, items: details.items || [] };
-            }
-            return {
-              tx,
-              items: [
-                {
-                  id: tx.id,
-                  name: tx.merchant,
-                  categoryId: tx.categoryId || null,
-                  categoryName: tx.category || null,
-                  amount: tx.amountValue ?? getNumericAmount(tx),
-                  note: tx.description || null,
-                },
-              ],
-            };
+        const loaded = await Promise.all(
+          itemizedParents.map(async (tx) => {
+            const details = await getTransactionDetails(currentEnvironmentId, tx.id);
+            const rows: TransactionRowItem[] = (details.items || []).map((item, idx) => {
+              const itemCategory = (item.categoryName || tx.category || '').toUpperCase();
+              return {
+                id: item.id || `${idx}`,
+                name: (item.name || 'Unnamed item').trim(),
+                categoryId: item.categoryId || tx.categoryId || '',
+                categoryLabel: itemCategory,
+                categoryEmoji: tx.categoryEmoji || resolveCategoryEmoji(itemCategory),
+                categoryClass: resolveCategoryClass(itemCategory) || tx.categoryClass,
+                amount: Math.abs(Number(item.amount || 0)),
+                note: item.note || tx.description || '',
+                tagIds: item.tagIds || [],
+              };
+            });
+            return { parentId: tx.id, rows };
           }),
         );
 
-        const grouped = new Map<string, Transaction[]>();
-        detailsList.forEach(({ tx, items }) => {
-          items.forEach((item, idx) => {
-            const itemName = (item.name || 'Unnamed item').trim();
-            const groupKey = itemName.toLowerCase();
-            const amountValue = Math.abs(Number(item.amount || 0));
-            const currency = tx.currency || 'USD';
-            const amount = new Intl.NumberFormat('en-US', {
-              style: 'currency',
-              currency,
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            }).format(amountValue);
-            const syntheticId = `${tx.id}::${item.id || idx}`;
-
-            const rows = grouped.get(groupKey) ?? [];
-            rows.push({
-              ...tx,
-              id: syntheticId,
-              merchant: itemName,
-              amount,
-              amountValue,
-              category: (item.categoryName || tx.category || '').toUpperCase(),
-              categoryId: item.categoryId || tx.categoryId,
-              description: item.note || tx.description,
-              isItemized: false,
-              itemCount: 0,
-              isReviewed: true,
-            });
-            grouped.set(groupKey, rows);
-          });
-        });
-
-        const groupsBuilt: TransactionGroup[] = Array.from(grouped.entries())
-          .map(([_, rows]) => {
-            const sorted = [...rows].sort((a, b) =>
-              new Date(b.transactionDate || b.date).getTime() -
-              new Date(a.transactionDate || a.date).getTime(),
-            );
-            const count = sorted.length;
-            const total = sorted.reduce((acc, row) => acc + (row.amountValue ?? 0), 0);
-            const avg = count > 0 ? total / count : 0;
-            const currency = sorted[0]?.currency || 'USD';
-            const avgText = new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(avg);
-
-            sorted.forEach((row) => {
-              row.account = `${count}x • avg ${avgText}`;
-            });
-
-            return {
-              dateLabel: sorted[0]?.merchant || 'Item',
-              items: sorted,
-            };
-          })
-          .sort((a, b) => {
-            const aCount = a.items.length;
-            const bCount = b.items.length;
-            if (bCount !== aCount) return bCount - aCount;
-            return a.dateLabel.localeCompare(b.dateLabel);
-          });
-
-        if (!cancelled) {
-          setItemModeGroups(groupsBuilt);
+        if (cancelled) {
+          return;
         }
-      } catch (buildError) {
+
+        const nextMap: Record<string, TransactionRowItem[]> = {};
+        loaded.forEach(({ parentId, rows }) => {
+          nextMap[parentId] = rows;
+        });
+        setItemChildrenByParent(nextMap);
+      } catch (loadError) {
         if (!cancelled) {
-          console.error('Failed to build item view:', buildError);
-          setItemModeGroups([]);
-          setItemModeError('Unable to load item view right now.');
+          console.error('Failed to preload item-view children:', loadError);
+          setItemChildrenByParent({});
         }
       } finally {
         if (!cancelled) {
-          setItemModeLoading(false);
+          setItemChildrenLoading(false);
         }
       }
     };
 
-    void buildItemView();
+    void loadItemChildren();
     return () => {
       cancelled = true;
     };
-  }, [viewMode, currentEnvironmentId, filteredGroups]);
+  }, [currentEnvironmentId, groups]);
+
+  // Build Item View data from parent transactions and preloaded child rows.
+  useEffect(() => {
+    if (viewMode !== 'item') return;
+    if (!currentEnvironmentId) {
+      setItemModeGroups([]);
+      setItemModeError('No active environment selected.');
+      return;
+    }
+
+    setItemModeLoading(itemChildrenLoading);
+    setItemModeError(null);
+
+    const sourceTxs = groups.flatMap((g) => g.items);
+    const itemRows: Array<Transaction & { dateLabel: string }> = [];
+
+    sourceTxs.forEach((tx) => {
+      const dateLabel = (tx as Transaction & { dateLabel?: string }).dateLabel
+        || groups.find(g => g.items.some(i => i.id === tx.id))?.dateLabel
+        || tx.date
+        || 'Other';
+
+      const childRows = itemChildrenByParent[tx.id];
+      const sourceItems: TransactionRowItem[] = childRows && childRows.length > 0
+        ? childRows
+        : [
+            {
+              id: tx.id,
+              name: tx.merchant,
+              categoryId: tx.categoryId || '',
+              categoryLabel: (tx.category || '').toUpperCase(),
+              categoryEmoji: tx.categoryEmoji || resolveCategoryEmoji(tx.category || ''),
+              categoryClass: tx.categoryClass || resolveCategoryClass(tx.category || ''),
+              amount: tx.amountValue ?? getNumericAmount(tx),
+              note: tx.description || '',
+            },
+          ];
+
+      sourceItems.forEach((item, idx) => {
+        const amountValue = Math.abs(Number(item.amount || 0));
+        const currency = tx.currency || 'USD';
+        const amount = new Intl.NumberFormat('en-US', {
+          style: 'currency',
+          currency,
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(amountValue);
+        const syntheticId = `${tx.id}::${item.id || idx}`;
+
+        itemRows.push({
+          ...tx,
+          id: syntheticId,
+          merchant: item.name || tx.merchant,
+          itemStoreName: tx.merchant,
+          amount,
+          amountValue,
+          category: item.categoryLabel,
+          categoryEmoji: item.categoryEmoji,
+          categoryClass: item.categoryClass,
+          categoryId: item.categoryId || tx.categoryId,
+          description: item.note || tx.description,
+          isItemized: false,
+          itemCount: 0,
+          isReviewed: tx.isReviewed,
+          tagIds: item.tagIds || [],
+          dateLabel,
+        });
+      });
+    });
+
+    const filteredItems = itemRows.filter((tx) => {
+      const matchesSearch = !searchQuery
+        || tx.merchant.toLowerCase().includes(searchQuery.toLowerCase())
+        || tx.category.toLowerCase().includes(searchQuery.toLowerCase())
+        || (tx.itemStoreName || '').toLowerCase().includes(searchQuery.toLowerCase());
+
+      if (!matchesSearch) return false;
+      if (activeFilters.length === 0) return true;
+
+      const filterGroups: { [key: string]: typeof activeFilters } = {};
+      activeFilters.forEach((f) => {
+        if (!filterGroups[f.type]) filterGroups[f.type] = [];
+        filterGroups[f.type].push(f);
+      });
+
+      return Object.entries(filterGroups).every(([_, filters]) => {
+        return filters.some((f) => {
+          if (f.type === 'tag') return tx.tagIds?.includes(f.id);
+          if (f.type === 'account') return tx.account === f.id;
+          if (f.type === 'category') return tx.category === f.id;
+          if (f.type === 'type') {
+            if (f.id === 'income') return tx.income;
+            if (f.id === 'expense') return !tx.income;
+          }
+          if (f.type === 'review') {
+            const reviewId = tx.id.includes('::') ? tx.id.split('::')[0] : tx.id;
+            if (ghostIds.has(reviewId) && f.id === 'to-review') return true;
+            if (f.id === 'to-review') return !tx.isReviewed;
+            if (f.id === 'reviewed') return tx.isReviewed;
+          }
+          if (f.type === 'recurring') {
+            if (f.id === 'is-recurring') return tx.isRecurring;
+            if (f.id === 'not-recurring') return !tx.isRecurring;
+          }
+          return true;
+        });
+      });
+    });
+
+    filteredItems.sort((a, b) => {
+      if (sortConfig?.key === 'amount') {
+        const valA = getNumericAmount(a);
+        const valB = getNumericAmount(b);
+        return sortConfig.direction === 'desc' ? valB - valA : valA - valB;
+      }
+
+      const dateA = new Date(a.date).getTime();
+      const dateB = new Date(b.date).getTime();
+      const dir = sortConfig?.key === 'date' ? sortConfig.direction : 'desc';
+      return dir === 'desc' ? dateB - dateA : dateA - dateB;
+    });
+
+    let groupsBuilt: TransactionGroup[];
+    if (sortConfig?.key === 'amount') {
+      groupsBuilt = [{
+        dateLabel: `SORTED BY ${sortConfig.label.toUpperCase()}`,
+        items: filteredItems,
+      }];
+    } else {
+      const groupedByDate = new Map<string, Transaction[]>();
+      const dateOrder: string[] = [];
+      filteredItems.forEach((item) => {
+        const label = (item as Transaction & { dateLabel?: string }).dateLabel || item.date;
+        if (!groupedByDate.has(label)) {
+          dateOrder.push(label);
+          groupedByDate.set(label, []);
+        }
+        groupedByDate.get(label)!.push(item);
+      });
+
+      groupsBuilt = dateOrder
+        .filter((label) => (groupedByDate.get(label)?.length ?? 0) > 0)
+        .map((label) => ({ dateLabel: label, items: groupedByDate.get(label)! }));
+    }
+
+    setItemModeGroups(groupsBuilt);
+    setItemModeLoading(false);
+  }, [
+    viewMode,
+    currentEnvironmentId,
+    groups,
+    itemChildrenByParent,
+    itemChildrenLoading,
+    activeFilters,
+    searchQuery,
+    sortConfig,
+    ghostIds,
+  ]);
 
   const itemSelectionMap = useMemo(() => {
     const map = new Map<string, { parentId: string; item: TransactionRowItem }>();
@@ -322,7 +437,6 @@ export default function Transactions() {
     return map;
   }, [itemModeGroups]);
 
-  // 2. Callbacks
   const handleToggleSelect = useCallback((id: string) => {
     setSelectedIds(prev => {
       const next = new Set(prev);
@@ -338,7 +452,7 @@ export default function Transactions() {
       if (selected) {
         setActiveId(selected.parentId);
         setSelectedItem(selected);
-        setSelectedIds(new Set([selected.parentId]));
+        setSelectedIds(new Set([id]));
         return;
       }
     }
@@ -354,24 +468,85 @@ export default function Transactions() {
 
   const handleSelectAll = useCallback((isSelect: boolean) => {
     if (isSelect) {
-      const ids = filteredGroups.flatMap(g => g.items.map(i => i.id));
+      const sourceGroups = viewMode === 'item' ? itemModeGroups : filteredGroups;
+      const ids = sourceGroups.flatMap(g => g.items.map(i => i.id));
       setSelectedIds(new Set(ids));
     } else {
       setSelectedIds(new Set());
     }
-  }, [filteredGroups]);
+  }, [filteredGroups, itemModeGroups, viewMode]);
 
   const handleCategoryChange = useCallback((id: string, category: string, categoryEmoji: string, categoryClass: string) => {
+    if (id.includes('::')) {
+      setItemModeGroups((prev) => prev.map((group) => ({
+        ...group,
+        items: group.items.map((item) => item.id === id
+          ? { ...item, category, categoryEmoji, categoryClass, isReviewed: true }
+          : item),
+      })));
+      return;
+    }
     updateTransaction(id, { category, categoryEmoji, categoryClass });
   }, [updateTransaction]);
 
   const handleBulkCategoryChange = useCallback((category: string, categoryEmoji: string, categoryClass: string) => {
-    bulkUpdateTransactions(Array.from(selectedIds), { category, categoryEmoji, categoryClass });
+    const selected = Array.from(selectedIds);
+    const syntheticIds = selected.filter((id) => id.includes('::'));
+    const normalIds = selected.filter((id) => !id.includes('::'));
+
+    if (syntheticIds.length > 0) {
+      const syntheticSet = new Set(syntheticIds);
+      setItemModeGroups((prev) => prev.map((group) => ({
+        ...group,
+        items: group.items.map((item) => syntheticSet.has(item.id)
+          ? { ...item, category, categoryEmoji, categoryClass, isReviewed: true }
+          : item),
+      })));
+    }
+
+    if (normalIds.length > 0) {
+      bulkUpdateTransactions(normalIds, { category, categoryEmoji, categoryClass });
+    }
   }, [bulkUpdateTransactions, selectedIds]);
 
-  const handleTagsChange = useCallback((id: string, tagIds: string[]) => {
-    updateTransaction(id, { tagIds });
+  const syncParentTagsFromItemGroups = useCallback((
+    nextGroups: TransactionGroup[],
+    parentIds: string[],
+  ) => {
+    const uniqueParentIds = Array.from(new Set(parentIds));
+    uniqueParentIds.forEach((parentId) => {
+      const prefix = `${parentId}::`;
+      const merged = new Set<string>();
+      nextGroups.forEach((group) => {
+        group.items.forEach((item) => {
+          if (!item.id.startsWith(prefix)) return;
+          (item.tagIds || []).forEach((tagId) => merged.add(tagId));
+        });
+      });
+      updateTransaction(parentId, { tagIds: Array.from(merged) });
+    });
   }, [updateTransaction]);
+
+  const handleTagsChange = useCallback((id: string, tagIds: string[]) => {
+    if (id.includes('::')) {
+      const [parentId, childId] = id.split('::');
+      setItemModeGroups((prev) => {
+        const next = prev.map((group) => ({
+          ...group,
+          items: group.items.map((item) => item.id === id
+            ? { ...item, tagIds }
+            : item),
+        }));
+        syncParentTagsFromItemGroups(next, [parentId]);
+        return next;
+      });
+      if (childId) {
+        updateTransaction(childId, { tagIds });
+      }
+      return;
+    }
+    updateTransaction(id, { tagIds });
+  }, [syncParentTagsFromItemGroups, updateTransaction]);
 
   const handleGoalChange = useCallback((id: string, goalId: string | undefined) => {
     updateTransaction(id, { goalId });
@@ -382,21 +557,88 @@ export default function Transactions() {
   }, [bulkUpdateTransactions, selectedIds]);
 
   const handleBulkTagToggle = useCallback((tagId: string) => {
-    const selectedTxs = groups.flatMap(g => g.items).filter(t => selectedIds.has(t.id));
+    const sourceGroups = viewMode === 'item' ? itemModeGroups : groups;
+    const selectedTxs = sourceGroups.flatMap(g => g.items).filter(t => selectedIds.has(t.id));
     const allHaveIt = selectedTxs.length > 0 && selectedTxs.every(t => (t.tagIds || []).includes(tagId));
-    
-    selectedTxs.forEach(t => {
-      const current = t.tagIds || [];
-      const next = allHaveIt 
-        ? current.filter(id => id !== tagId)
-        : (current.includes(tagId) ? current : [...current, tagId]);
-      updateTransaction(t.id, { tagIds: next });
-    });
-  }, [groups, selectedIds, updateTransaction]);
+
+    const selected = Array.from(selectedIds);
+    const syntheticIds = selected.filter((id) => id.includes('::'));
+    const normalIds = selected.filter((id) => !id.includes('::'));
+
+    if (syntheticIds.length > 0) {
+      const syntheticSet = new Set(syntheticIds);
+      const affectedParentIds = syntheticIds.map((id) => id.split('::')[0]);
+      const childTagUpdates: Array<{ childId: string; tagIds: string[] }> = [];
+      setItemModeGroups((prev) => {
+        const next = prev.map((group) => ({
+          ...group,
+          items: group.items.map((item) => {
+            if (!syntheticSet.has(item.id)) return item;
+            const [, childId = ''] = item.id.split('::');
+            const current = item.tagIds || [];
+            const updatedTagIds = allHaveIt
+              ? current.filter(id => id !== tagId)
+              : (current.includes(tagId) ? current : [...current, tagId]);
+            if (childId) {
+              childTagUpdates.push({ childId, tagIds: updatedTagIds });
+            }
+            return { ...item, tagIds: updatedTagIds };
+          }),
+        }));
+        syncParentTagsFromItemGroups(next, affectedParentIds);
+        return next;
+      });
+      childTagUpdates.forEach(({ childId, tagIds }) => {
+        updateTransaction(childId, { tagIds });
+      });
+    }
+
+    if (normalIds.length > 0) {
+      normalIds.forEach((id) => {
+        const tx = selectedTxs.find((t) => t.id === id);
+        if (!tx) return;
+        const current = tx.tagIds || [];
+        const next = allHaveIt
+          ? current.filter(itemId => itemId !== tagId)
+          : (current.includes(tagId) ? current : [...current, tagId]);
+        updateTransaction(id, { tagIds: next });
+      });
+    }
+  }, [groups, itemModeGroups, selectedIds, syncParentTagsFromItemGroups, updateTransaction, viewMode]);
 
   const handleBulkClearTags = useCallback(() => {
-    bulkUpdateTransactions(Array.from(selectedIds), { tagIds: [] });
-  }, [bulkUpdateTransactions, selectedIds]);
+    const selected = Array.from(selectedIds);
+    const syntheticIds = selected.filter((id) => id.includes('::'));
+    const normalIds = selected.filter((id) => !id.includes('::'));
+
+    if (syntheticIds.length > 0) {
+      const syntheticSet = new Set(syntheticIds);
+      const affectedParentIds = syntheticIds.map((id) => id.split('::')[0]);
+      const childTagUpdates: string[] = [];
+      setItemModeGroups((prev) => {
+        const next = prev.map((group) => ({
+          ...group,
+          items: group.items.map((item) => {
+            if (!syntheticSet.has(item.id)) return item;
+            const [, childId = ''] = item.id.split('::');
+            if (childId) {
+              childTagUpdates.push(childId);
+            }
+            return { ...item, tagIds: [] };
+          }),
+        }));
+        syncParentTagsFromItemGroups(next, affectedParentIds);
+        return next;
+      });
+      childTagUpdates.forEach((childId) => {
+        updateTransaction(childId, { tagIds: [] });
+      });
+    }
+
+    if (normalIds.length > 0) {
+      bulkUpdateTransactions(normalIds, { tagIds: [] });
+    }
+  }, [bulkUpdateTransactions, selectedIds, syncParentTagsFromItemGroups]);
 
   const handleBulkGoalChange = useCallback((goalId: string | undefined) => {
     bulkUpdateTransactions(Array.from(selectedIds), { goalId });
@@ -492,7 +734,8 @@ export default function Transactions() {
         return;
       }
 
-      const allIds = filteredGroups.flatMap(g => g.items.map(i => i.id));
+      const sourceGroups = viewMode === 'item' ? itemModeGroups : filteredGroups;
+      const allIds = sourceGroups.flatMap(g => g.items.map(i => i.id));
       const currentIndex = activeId ? allIds.indexOf(activeId) : -1;
 
       switch (e.key.toLowerCase()) {
@@ -521,7 +764,7 @@ export default function Transactions() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeId, filteredGroups, handleToggleReview, handleRowClick]);
+  }, [activeId, filteredGroups, itemModeGroups, viewMode, handleToggleReview, handleRowClick]);
 
   return (
     <div className="flex flex-1 overflow-hidden font-manrope bg-[#010810]">
@@ -533,9 +776,9 @@ export default function Transactions() {
           loading={viewMode === 'item' ? itemModeLoading : loading}
           error={viewMode === 'item' ? itemModeError : error}
           activeId={activeId}
-          selectedIds={viewMode === 'item' ? new Set<string>() : selectedIds}
+          selectedIds={selectedIds}
           onSelect={handleRowClick}
-          onToggleSelect={viewMode === 'item' ? () => {} : handleToggleSelect}
+          onToggleSelect={handleToggleSelect}
           onSelectAll={handleSelectAll}
           onBulkCategoryChange={handleBulkCategoryChange}
           onBulkTagToggle={handleBulkTagToggle}

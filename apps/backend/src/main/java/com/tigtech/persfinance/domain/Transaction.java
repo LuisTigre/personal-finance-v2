@@ -5,6 +5,8 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -14,6 +16,7 @@ import java.util.UUID;
                 @Index(name = "idx_transactions_date", columnList = "transaction_date"),
                 @Index(name = "idx_transactions_account_id", columnList = "account_id"),
                 @Index(name = "idx_transactions_env_id", columnList = "environment_id"),
+            @Index(name = "idx_transactions_parent_id", columnList = "parent_id"),
                 @Index(name = "idx_transactions_created_by_id", columnList = "created_by_id")
         }
 )
@@ -60,9 +63,15 @@ public class Transaction {
     @Builder.Default
     private boolean isItemized = false;
 
-    @OneToMany(mappedBy = "transaction", cascade = CascadeType.ALL, orphanRemoval = true)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    private Transaction parent;
+
+    @ElementCollection
+    @CollectionTable(name = "transaction_tags", joinColumns = @JoinColumn(name = "transaction_id"))
+    @Column(name = "tag_id", nullable = false)
     @Builder.Default
-    private java.util.List<TransactionItem> items = new java.util.ArrayList<>();
+    private Set<String> tagIds = new HashSet<>();
 
     // Linked Account (Source/Target for Income/Expense)
     @ManyToOne(fetch = FetchType.LAZY)

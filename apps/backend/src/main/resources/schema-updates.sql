@@ -9,21 +9,15 @@ ADD COLUMN is_itemized BOOLEAN NOT NULL DEFAULT FALSE;
 -- Create index for is_itemized
 CREATE INDEX idx_transactions_is_itemized ON transactions(is_itemized);
 
--- Create transaction_items table
-CREATE TABLE transaction_items (
-    id UUID PRIMARY KEY,
-    transaction_id UUID NOT NULL,
-    name VARCHAR(120) NOT NULL,
-    category VARCHAR(60) NOT NULL,
-    amount NUMERIC(38,2) NOT NULL,
-    note VARCHAR(255) NULL,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
-    CONSTRAINT fk_transaction_items_transaction_id FOREIGN KEY (transaction_id) 
-        REFERENCES transactions(id) ON DELETE CASCADE
-);
+-- Migrate split/itemized structure to self-referencing transactions
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS parent_id UUID;
+ALTER TABLE transactions
+ADD CONSTRAINT fk_transactions_parent_id FOREIGN KEY (parent_id)
+    REFERENCES transactions(id) ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS idx_transactions_parent_id ON transactions(parent_id);
 
--- Create index for transaction_id in items table
-CREATE INDEX idx_transaction_items_transaction_id ON transaction_items(transaction_id);
+-- Keep schema clean after parent/child migration
+DROP TABLE IF EXISTS transaction_items;
 
 -- Add account type and category columns to accounts table
 ALTER TABLE accounts

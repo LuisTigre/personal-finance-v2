@@ -6,15 +6,49 @@ import type {
 import type { Transaction, TransactionGroup } from '../data/transactions';
 
 const CATEGORY_CLASS_BY_KEY: Array<{ match: RegExp; className: string }> = [
-  { match: /food|restaurant|dining|grocer/i, className: 'bg-cat-food/15 text-cat-food' },
+  { match: /food|restaurant|dining|grocer|bakery|snack|beverage|drink/i, className: 'bg-cat-food/15 text-cat-food' },
   { match: /donation|charity|church|tithe/i, className: 'bg-cat-donations/15 text-cat-donations' },
-  { match: /gas|fuel|toll|auto/i, className: 'bg-cat-gas/15 text-cat-gas' },
-  { match: /travel|hotel|flight|vacation|date/i, className: 'bg-cat-travel/15 text-cat-travel' },
+  { match: /gas|fuel|toll|\bauto\b|\bcar\b|\bvehicle\b|transport|commut/i, className: 'bg-cat-gas/15 text-cat-gas' },
+  { match: /travel|hotel|flight|vacation|date|trip/i, className: 'bg-cat-travel/15 text-cat-travel' },
   { match: /coffee|cafe/i, className: 'bg-cat-coffee/15 text-cat-coffee' },
-  { match: /health|medical|insurance/i, className: 'bg-cat-health/15 text-cat-health' },
-  { match: /shop|shopping|retail/i, className: 'bg-cat-shops/15 text-cat-shops' },
-  { match: /subscription|entertainment|stream/i, className: 'bg-cat-subs/15 text-cat-subs' },
+  { match: /personal care|hygiene|beauty|cosmetic|grooming|haircut|toiletries/i, className: 'bg-cat-health/15 text-cat-health' },
+  { match: /health|medical|insurance|pharmacy|doctor|dental|fitness|gym/i, className: 'bg-cat-health/15 text-cat-health' },
+  { match: /clothing|apparel|electronics|shop|shopping|retail|household|home/i, className: 'bg-cat-shops/15 text-cat-shops' },
+  { match: /subscription|entertainment|stream|movie|music|gaming/i, className: 'bg-cat-subs/15 text-cat-subs' },
 ];
+
+const CATEGORY_EMOJI_BY_KEY: Array<{ match: RegExp; emoji: string }> = [
+  { match: /food|restaurant|dining|grocer|bakery|snack/i, emoji: '🍔' },
+  { match: /beverage|drink/i, emoji: '🥤' },
+  { match: /donation|charity|church|tithe/i, emoji: '🤝' },
+  { match: /gas|fuel|toll/i, emoji: '⛽' },
+  { match: /\bauto\b|\bcar\b|\bvehicle\b|transport|commut/i, emoji: '🚗' },
+  { match: /travel|hotel|flight|vacation|trip/i, emoji: '✈️' },
+  { match: /coffee|cafe/i, emoji: '☕' },
+  { match: /pharmacy/i, emoji: '💊' },
+  { match: /personal care|hygiene|beauty|cosmetic|grooming|haircut|toiletries/i, emoji: '🧴' },
+  { match: /fitness|gym/i, emoji: '🏋️' },
+  { match: /health|medical|doctor|dental/i, emoji: '🏥' },
+  { match: /insurance/i, emoji: '🛡️' },
+  { match: /clothing|apparel/i, emoji: '👕' },
+  { match: /electronics/i, emoji: '💻' },
+  { match: /shop|shopping|retail/i, emoji: '🛍️' },
+  { match: /household|home/i, emoji: '🏠' },
+  { match: /subscription|stream/i, emoji: '📺' },
+  { match: /entertainment|movie/i, emoji: '🎬' },
+  { match: /music/i, emoji: '🎵' },
+  { match: /gaming/i, emoji: '🎮' },
+  { match: /education|school/i, emoji: '📚' },
+  { match: /income|salary|wage/i, emoji: '💰' },
+  { match: /transfer/i, emoji: '🔄' },
+  { match: /date/i, emoji: '📅' },
+];
+
+export function resolveCategoryEmoji(category: string): string {
+  if (!category) return '';
+  const match = CATEGORY_EMOJI_BY_KEY.find((entry) => entry.match.test(category));
+  return match?.emoji || '🏷️';
+}
 
 export interface TransactionsViewData {
   groups: TransactionGroup[];
@@ -36,10 +70,11 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse): Tran
   const merchant = buildMerchantLabel(tx);
   const account = buildAccountLabel(tx);
   const category = (tx.categoryName || '').toUpperCase();
-  const categoryEmoji = tx.categoryEmoji || '';
+  const categoryEmoji = tx.categoryEmoji || resolveCategoryEmoji(category);
 
   return {
     id: tx.id,
+    parentId: tx.parentId || undefined,
     merchant,
     account,
     category,
@@ -57,6 +92,7 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse): Tran
     isReviewed: Boolean(tx.categoryName),
     isRecurring: false,
     status: tx.status,
+    tagIds: tx.tagIds || [],
     description: tx.description || '',
     categoryId: tx.categoryId || undefined,
     accountId: tx.accountId || undefined,
@@ -141,7 +177,7 @@ function buildAccountLabel(tx: ApiTransactionResponse): string {
   return tx.fromAccountName || tx.toAccountName || '';
 }
 
-function resolveCategoryClass(category: string): string {
+export function resolveCategoryClass(category: string): string {
   if (!category) {
     return '';
   }

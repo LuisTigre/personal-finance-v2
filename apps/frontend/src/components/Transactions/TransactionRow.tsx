@@ -24,6 +24,7 @@ interface ItemRowState {
   categoryClass: string;
   amount: number;
   note: string;
+  tagIds?: string[];
 }
 
 export type TransactionRowItem = ItemRowState;
@@ -38,6 +39,7 @@ function mapItemToRow(item: ApiTransactionItemResponse): ItemRowState {
     categoryClass: 'bg-white/[0.05] text-white/80',
     amount: Number(item.amount || 0),
     note: item.note || '',
+    tagIds: item.tagIds || [],
   };
 }
 

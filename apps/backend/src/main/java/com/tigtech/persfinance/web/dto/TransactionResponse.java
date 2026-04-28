@@ -7,12 +7,14 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 @Data
 @Builder
 public class TransactionResponse {
     private UUID id;
+    private UUID parentId;
     private TransactionType type;
     private TransactionStatus status;
     private BigDecimal amount;
@@ -23,6 +25,7 @@ public class TransactionResponse {
     private String categoryEmoji;
     private String description;
     private String merchant;
+    private Set<String> tagIds;
     private boolean isItemized;
     private int itemCount;
     

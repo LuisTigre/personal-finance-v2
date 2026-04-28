@@ -4,6 +4,7 @@ export type ApiTransactionType = 'EXPENSE' | 'INCOME' | 'TRANSFER';
 
 export interface ApiTransactionResponse {
   id: string;
+  parentId?: string | null;
   type: ApiTransactionType;
   status: string;
   amount: number;
@@ -12,6 +13,7 @@ export interface ApiTransactionResponse {
   categoryId?: string | null;
   categoryName?: string | null;
   categoryEmoji?: string | null;
+  tagIds?: string[] | null;
   description?: string | null;
   merchant?: string | null;
   itemized: boolean;
@@ -55,6 +57,7 @@ export interface ApiTransactionItemResponse {
   categoryName?: string | null;
   amount: number;
   note?: string | null;
+  tagIds?: string[] | null;
 }
 
 export interface TransactionDetailsResponse {
@@ -121,6 +124,19 @@ export async function clearTransactionItems(
 ): Promise<ApiTransactionResponse> {
   const response = await api.delete<ApiTransactionResponse>(
     `/api/v1/environments/${environmentId}/transactions/${transactionId}/items`,
+  );
+
+  return response.data;
+}
+
+export async function replaceTransactionTags(
+  environmentId: string,
+  transactionId: string,
+  tagIds: string[],
+): Promise<ApiTransactionResponse> {
+  const response = await api.put<ApiTransactionResponse>(
+    `/api/v1/environments/${environmentId}/transactions/${transactionId}/tags`,
+    { tagIds },
   );
 
   return response.data;

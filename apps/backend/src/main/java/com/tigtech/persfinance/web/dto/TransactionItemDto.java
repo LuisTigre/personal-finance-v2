@@ -4,6 +4,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.Set;
 import java.util.UUID;
 
 @Data
@@ -15,4 +16,5 @@ public class TransactionItemDto {
     private String categoryName;
     private BigDecimal amount;
     private String note;
+    private Set<String> tagIds;
 }

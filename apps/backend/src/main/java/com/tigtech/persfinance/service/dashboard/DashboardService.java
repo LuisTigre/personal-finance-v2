@@ -5,7 +5,6 @@ import com.tigtech.persfinance.domain.Transaction;
 import com.tigtech.persfinance.domain.TransactionType;
 import com.tigtech.persfinance.repository.AccountRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
-import com.tigtech.persfinance.repository.TransactionItemRepository;
 import com.tigtech.persfinance.repository.TransactionRepository;
 import com.tigtech.persfinance.service.CurrencyConversionService;
 import com.tigtech.persfinance.service.budget.BudgetService;
@@ -28,7 +27,6 @@ import java.util.*;
 public class DashboardService {
 
     private final TransactionRepository transactionRepository;
-    private final TransactionItemRepository transactionItemRepository;
     private final AccountRepository accountRepository;
     private final EnvironmentRepository environmentRepository;
     private final CurrencyConversionService conversionService;
@@ -120,7 +118,7 @@ public class DashboardService {
         Map<String, BigDecimal> spendMap = new HashMap<>();
         List<Object[]> nonItemized = transactionRepository.sumNonItemizedExpensesByCategory(environmentId, start, end);
         mergeIntoMap(spendMap, nonItemized);
-        List<Object[]> itemized = transactionItemRepository.sumItemizedExpensesByCategory(environmentId, start, end);
+        List<Object[]> itemized = transactionRepository.sumChildExpensesByCategory(environmentId, start, end);
         mergeIntoMap(spendMap, itemized);
 
         // Income by Category

@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.UUID;
 
 @Service
@@ -66,24 +65,31 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
                 .isItemized(true)
                 .account(account)
                 .createdBy(user)
-                .items(new ArrayList<>())
                 .build();
+
+        tx = transactionRepository.save(tx);
         
         // 4. Create items
         for (ConfirmReceiptItem itemDto : request.getItems()) {
             Category cat = categoryRepository.findById(itemDto.getCategoryId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + itemDto.getCategoryId()));
 
-            TransactionItem item = TransactionItem.builder()
-                    .transaction(tx)
-                    .name(itemDto.getName())
+            Transaction child = Transaction.builder()
+                    .environment(env)
+                    .createdBy(user)
+                    .parent(tx)
+                    .type(TransactionType.EXPENSE)
+                    .status(TransactionStatus.POSTED)
+                    .currency(request.getCurrency())
+                    .transactionDate(request.getTransactionDate())
+                    .account(account)
+                    .merchant(itemDto.getName())
+                    .description(request.getDescription())
                     .category(cat)
                     .amount(itemDto.getAmount())
                     .build();
-            tx.getItems().add(item);
+            transactionRepository.save(child);
         }
-
-        tx = transactionRepository.save(tx);
 
         // 5. Update account balance
         BigDecimal current = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;

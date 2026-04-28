@@ -16,7 +16,6 @@ import com.tigtech.persfinance.repository.BudgetDefinitionRepository;
 import com.tigtech.persfinance.repository.CategoryRepository;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
-import com.tigtech.persfinance.repository.TransactionItemRepository;
 import com.tigtech.persfinance.repository.TransactionRepository;
 import com.tigtech.persfinance.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,9 +73,6 @@ class EnvironmentControllerIT {
     @Autowired
     private TransactionRepository transactionRepository;
 
-    @Autowired
-    private TransactionItemRepository transactionItemRepository;
-
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private User user;
@@ -87,7 +83,6 @@ class EnvironmentControllerIT {
     void setup() {
         this.mockMvc = webAppContextSetup(this.wac).apply(springSecurity()).build();
 
-        transactionItemRepository.deleteAll();
         transactionRepository.deleteAll();
         budgetDefinitionRepository.deleteAll();
         categoryRepository.deleteAll();

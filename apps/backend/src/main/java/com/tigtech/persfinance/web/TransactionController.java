@@ -91,4 +91,15 @@ public class TransactionController {
             @AuthenticationPrincipal Jwt jwt) {
         return transactionService.clearTransactionItems(environmentId, transactionId);
     }
+
+    @PutMapping("/{transactionId}/tags")
+    @Operation(summary = "Replace transaction tags")
+    public TransactionResponse replaceTags(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID transactionId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody UpdateTransactionTagsRequest request) {
+        User user = userService.getOrCreateUser(jwt);
+        return transactionService.updateTransactionTags(environmentId, transactionId, user, request);
+    }
 }
