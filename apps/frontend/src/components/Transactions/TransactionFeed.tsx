@@ -17,7 +17,6 @@ interface Filter {
 interface Props {
   groups: TransactionGroup[];
   viewMode?: 'transaction' | 'item';
-  onViewModeChange?: (mode: 'transaction' | 'item') => void;
   loading?: boolean;
   error?: string | null;
   activeId: string | null;
@@ -43,7 +42,6 @@ interface Props {
 export default function TransactionFeed({ 
   groups, 
   viewMode = 'transaction',
-  onViewModeChange = () => {},
   loading = false,
   error = null,
   activeId, 
@@ -142,23 +140,6 @@ export default function TransactionFeed({
         sortConfig={sortConfig}
         onRemoveSort={onRemoveSort}
       />
-
-      <div className="px-6 py-2 border-b border-white/[0.03] bg-[#020914]/70">
-        <div className="inline-flex rounded-xl border border-white/[0.06] bg-white/[0.02] p-1">
-          <button
-            onClick={() => onViewModeChange('transaction')}
-            className={`px-3 h-8 rounded-lg text-[10px] font-extrabold uppercase tracking-[1px] transition-all ${!isItemMode ? 'bg-[#5b96f1] text-white' : 'text-[#486e9e] hover:text-white hover:bg-white/[0.05]'}`}
-          >
-            Transaction View
-          </button>
-          <button
-            onClick={() => onViewModeChange('item')}
-            className={`px-3 h-8 rounded-lg text-[10px] font-extrabold uppercase tracking-[1px] transition-all ${isItemMode ? 'bg-[#5b96f1] text-white' : 'text-[#486e9e] hover:text-white hover:bg-white/[0.05]'}`}
-          >
-            Item View
-          </button>
-        </div>
-      </div>
 
       {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}
       <div className="absolute top-[56px] bottom-[116px] right-0 w-px z-[100] pointer-events-none">

@@ -37,7 +37,16 @@ export default function Transactions() {
   const toastTimeout = useRef<NodeJS.Timeout | null>(null);
 
   const { onOpenFilterMenu, sortConfig } = useHeaderActions();
-  const { setOnAddTransaction, setOnAddFilter, setOnSearch, setOnSplitTransaction, setOnScanReceipt, setSortConfig } = useHeaderSetters();
+  const {
+    setOnAddTransaction,
+    setOnAddFilter,
+    setOnSearch,
+    setOnSplitTransaction,
+    setOnScanReceipt,
+    setOnTransactionsViewModeChange,
+    setTransactionsViewMode,
+    setSortConfig,
+  } = useHeaderSetters();
 
   // 1. Move Memos Up (to avoid ReferenceErrors in hooks defined below)
   const filteredGroups = useMemo(() => {
@@ -718,14 +727,21 @@ export default function Transactions() {
     setOnSearch((q: string) => setSearchQuery(q));
     setOnSplitTransaction((mode) => handleOpenSplit(mode));
     setOnScanReceipt(() => setIsReceiptModalOpen(true));
+    setOnTransactionsViewModeChange((mode) => setViewMode(mode));
     return () => {
       setOnAddTransaction(undefined);
       setOnAddFilter(undefined);
       setOnSearch(undefined);
       setOnSplitTransaction(undefined);
       setOnScanReceipt(undefined);
+      setOnTransactionsViewModeChange(undefined);
     };
-  }, [setOnAddTransaction, setOnAddFilter, setOnSearch, setOnSplitTransaction, setOnScanReceipt, handleOpenSplit]);
+  }, [setOnAddTransaction, setOnAddFilter, setOnSearch, setOnSplitTransaction, setOnScanReceipt, setOnTransactionsViewModeChange, handleOpenSplit]);
+
+  useEffect(() => {
+    setTransactionsViewMode(viewMode);
+    return () => setTransactionsViewMode(undefined);
+  }, [viewMode, setTransactionsViewMode]);
 
   // Keyboard Navigation & Hotkeys
   useEffect(() => {
@@ -772,7 +788,6 @@ export default function Transactions() {
         <TransactionFeed
           groups={viewMode === 'item' ? itemModeGroups : filteredGroups}
           viewMode={viewMode}
-          onViewModeChange={setViewMode}
           loading={viewMode === 'item' ? itemModeLoading : loading}
           error={viewMode === 'item' ? itemModeError : error}
           activeId={activeId}
