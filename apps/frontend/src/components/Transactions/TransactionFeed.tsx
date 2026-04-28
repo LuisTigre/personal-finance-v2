@@ -125,10 +125,17 @@ export default function TransactionFeed({
     };
   }, [groups]);
 
-  // Calculate dynamic stats
+  // Calculate dynamic stats; transfers are neutral and should not inflate spent.
   const allTxs = groups.flatMap(g => g.items);
-  const totalIncome = allTxs.reduce((sum, tx) => sum + (tx.income ? getNumericAmount(tx) : 0), 0);
-  const totalSpent = allTxs.reduce((sum, tx) => sum + (!tx.income ? getNumericAmount(tx) : 0), 0);
+  const statsCurrency = allTxs.find((tx) => tx.currency)?.currency || 'USD';
+  const formatStatAmount = (value: number) => new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: statsCurrency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value);
+  const totalIncome = allTxs.reduce((sum, tx) => sum + (tx.type === 'INCOME' ? getNumericAmount(tx) : 0), 0);
+  const totalSpent = allTxs.reduce((sum, tx) => sum + (tx.type === 'EXPENSE' ? getNumericAmount(tx) : 0), 0);
   const balance = totalIncome - totalSpent;
 
   return (
@@ -339,13 +346,13 @@ export default function TransactionFeed({
 
         {/* Stats Summary Area */}
         <div className="flex items-center justify-around px-8 py-4 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
-          <Stat label="Total Income" value={`$${totalIncome.toLocaleString()}`} color="text-[#22c55e]" />
+          <Stat label="Total Income" value={formatStatAmount(totalIncome)} color="text-[#22c55e]" />
           <div className="w-px h-6 bg-white/[0.03]" />
-          <Stat label="Total Spent" value={`$${totalSpent.toLocaleString()}`} color="text-[#ef4444]" />
+          <Stat label="Total Spent" value={formatStatAmount(totalSpent)} color="text-[#ef4444]" />
           <div className="w-px h-6 bg-white/[0.03]" />
           <Stat 
             label={balance >= 0 ? "Net Gain" : "Over Budget"} 
-            value={`$${Math.abs(balance).toLocaleString()}`} 
+            value={formatStatAmount(Math.abs(balance))} 
             color={balance >= 0 ? "text-[#5b96f1]" : "text-[#ef4444]"} 
           />
         </div>
@@ -530,7 +537,9 @@ function ItemViewRow({
 
         {/* Col 3: amount */}
         <div className="shrink-0 w-24 text-right">
-          <p className="text-[13px] font-extrabold text-white tabular-nums">{tx.amount}</p>
+          <p className={`text-[13px] font-extrabold tabular-nums ${tx.income ? 'text-[#22c55e]' : 'text-white'}`}>
+            {tx.income ? '+' : ''}{tx.amount}
+          </p>
         </div>
       </div>
     </div>

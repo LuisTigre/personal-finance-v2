@@ -7,6 +7,9 @@ import com.tigtech.persfinance.domain.Environment;
 import com.tigtech.persfinance.domain.EnvironmentMember;
 import com.tigtech.persfinance.domain.EnvironmentRole;
 import com.tigtech.persfinance.domain.EnvironmentType;
+import com.tigtech.persfinance.domain.Transaction;
+import com.tigtech.persfinance.domain.TransactionStatus;
+import com.tigtech.persfinance.domain.TransactionType;
 import com.tigtech.persfinance.domain.User;
 import com.tigtech.persfinance.repository.BudgetDefinitionRepository;
 import com.tigtech.persfinance.repository.CategoryRepository;
@@ -16,8 +19,11 @@ import com.tigtech.persfinance.repository.TransactionRepository;
 import com.tigtech.persfinance.service.CategoryService;
 import com.tigtech.persfinance.service.DefaultCategoryBootstrapService;
 import com.tigtech.persfinance.web.dto.CategoryResponse;
+import com.tigtech.persfinance.web.dto.CategorySummaryResponse;
 import com.tigtech.persfinance.web.dto.CreateCategoryRequest;
 import com.tigtech.persfinance.web.dto.DeleteCategoryResponse;
+import com.tigtech.persfinance.web.dto.MerchantSummaryResponse;
+import com.tigtech.persfinance.web.dto.MonthlySpentEntry;
 import com.tigtech.persfinance.web.dto.UpdateCategoryRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -28,6 +34,11 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -71,6 +82,88 @@ public class CategoryServiceImpl implements CategoryService {
                 .filter(cat -> cat.getParentCategory() == null) // Only top-level categories
             .map(cat -> mapToResponse(cat, budgetByCategoryId))
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CategorySummaryResponse> listCategorySummaries(UUID environmentId, Instant from, Instant to, User user) {
+        requireReadAccess(environmentId, user.getId());
+
+        ensurePersonalWorkspaceDefaults(environmentId);
+
+        Instant rangeStart = from != null ? from : startOfCurrentMonthUtc();
+        Instant rangeEnd = to != null ? to : startOfNextMonthUtc();
+
+        Map<UUID, BigDecimal> budgetByCategoryId = loadBudgetLookup(environmentId);
+        List<Category> allCategories = categoryRepository.findAllByEnvironmentId(environmentId).stream()
+            .filter(Category::isActive)
+            .collect(Collectors.toList());
+        Map<UUID, Category> categoryById = allCategories.stream()
+            .collect(Collectors.toMap(Category::getId, category -> category, (left, right) -> left, HashMap::new));
+
+        // Start of 36 months ago (history window)
+        Instant historyStart = ZonedDateTime.now(ZoneOffset.UTC)
+            .withDayOfMonth(1)
+            .minusMonths(35)
+            .toLocalDate()
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant();
+
+        // Load all valid transactions once, then split into current-period and history
+        List<Transaction> allValidTx = transactionRepository.findAllByEnvironmentId(environmentId).stream()
+            .filter(tx -> tx.getStatus() == TransactionStatus.POSTED)
+            .filter(tx -> tx.getType() != TransactionType.TRANSFER)
+            .filter(tx -> tx.getCategory() != null)
+            .filter(tx -> !tx.isItemized() || tx.getParent() != null)
+            .collect(Collectors.toList());
+
+        // Current-period transactions (for spent / merchants)
+        List<Transaction> summaryTransactions = allValidTx.stream()
+            .filter(tx -> !tx.getTransactionDate().isBefore(rangeStart) && tx.getTransactionDate().isBefore(rangeEnd))
+            .collect(Collectors.toList());
+
+        Map<UUID, BigDecimal> directSpentByCategoryId = new HashMap<>();
+        Map<UUID, Map<String, MerchantAccumulator>> directMerchantsByCategoryId = new HashMap<>();
+
+        for (Transaction tx : summaryTransactions) {
+            UUID categoryId = tx.getCategory().getId();
+            if (!categoryById.containsKey(categoryId)) {
+                continue;
+            }
+
+            BigDecimal amount = tx.getAmount() == null ? BigDecimal.ZERO : tx.getAmount().abs();
+            directSpentByCategoryId.merge(categoryId, amount, BigDecimal::add);
+
+            String merchantLabel = resolveMerchantLabel(tx);
+            directMerchantsByCategoryId
+                .computeIfAbsent(categoryId, ignored -> new HashMap<>())
+                .computeIfAbsent(merchantLabel, ignored -> new MerchantAccumulator())
+                .add(amount);
+        }
+
+        // 36-month history: categoryId -> YearMonth -> spent
+        Map<UUID, Map<YearMonth, BigDecimal>> monthlyHistoryByCategoryId = new HashMap<>();
+
+        for (Transaction tx : allValidTx) {
+            if (tx.getTransactionDate().isBefore(historyStart) || !tx.getTransactionDate().isBefore(rangeEnd)) {
+                continue;
+            }
+            UUID categoryId = tx.getCategory().getId();
+            if (!categoryById.containsKey(categoryId)) {
+                continue;
+            }
+            ZonedDateTime txDate = tx.getTransactionDate().atZone(ZoneOffset.UTC);
+            YearMonth ym = YearMonth.of(txDate.getYear(), txDate.getMonthValue());
+            BigDecimal amount = tx.getAmount() == null ? BigDecimal.ZERO : tx.getAmount().abs();
+            monthlyHistoryByCategoryId
+                .computeIfAbsent(categoryId, ignored -> new HashMap<>())
+                .merge(ym, amount, BigDecimal::add);
+        }
+
+        return allCategories.stream()
+            .filter(category -> category.getParentCategory() == null)
+            .map(category -> mapToSummaryResponse(category, budgetByCategoryId, directSpentByCategoryId, directMerchantsByCategoryId, monthlyHistoryByCategoryId))
+            .collect(Collectors.toList());
     }
 
     private void ensurePersonalWorkspaceDefaults(UUID environmentId) {
@@ -252,7 +345,7 @@ public class CategoryServiceImpl implements CategoryService {
         }
     }
 
-        private CategoryResponse mapToResponse(Category category, Map<UUID, BigDecimal> budgetByCategoryId) {
+    private CategoryResponse mapToResponse(Category category, Map<UUID, BigDecimal> budgetByCategoryId) {
         return CategoryResponse.builder()
                 .id(category.getId())
                 .name(category.getName())
@@ -270,6 +363,159 @@ public class CategoryServiceImpl implements CategoryService {
                                 .collect(Collectors.toSet())
                         : java.util.Collections.emptySet())
                 .build();
+    }
+
+    private CategorySummaryResponse mapToSummaryResponse(
+            Category category,
+            Map<UUID, BigDecimal> budgetByCategoryId,
+            Map<UUID, BigDecimal> directSpentByCategoryId,
+            Map<UUID, Map<String, MerchantAccumulator>> directMerchantsByCategoryId,
+            Map<UUID, Map<YearMonth, BigDecimal>> monthlyHistoryByCategoryId) {
+        List<CategorySummaryResponse> subcategories = (category.getSubcategories() == null
+                ? Set.<Category>of()
+                : category.getSubcategories())
+            .stream()
+            .filter(Category::isActive)
+            .map(subcategory -> mapToSummaryResponse(subcategory, budgetByCategoryId, directSpentByCategoryId, directMerchantsByCategoryId, monthlyHistoryByCategoryId))
+            .sorted(Comparator.comparing(CategorySummaryResponse::getName, String.CASE_INSENSITIVE_ORDER))
+            .collect(Collectors.toList());
+
+        BigDecimal ownSpent = directSpentByCategoryId.getOrDefault(category.getId(), BigDecimal.ZERO);
+        BigDecimal totalSpent = ownSpent.add(subcategories.stream()
+            .map(CategorySummaryResponse::getSpent)
+            .reduce(BigDecimal.ZERO, BigDecimal::add));
+
+        Map<String, MerchantAccumulator> mergedMerchants = new HashMap<>();
+        directMerchantsByCategoryId.getOrDefault(category.getId(), Map.of()).forEach((name, accumulator) ->
+            mergedMerchants.put(name, accumulator.copy())
+        );
+        subcategories.forEach(subcategory -> subcategory.getMerchants().forEach(merchant ->
+            mergedMerchants
+                .computeIfAbsent(merchant.getName(), ignored -> new MerchantAccumulator())
+                .add(merchant.getAmount(), merchant.getTransactionCount())
+        ));
+
+        List<MerchantSummaryResponse> merchants = mergedMerchants.entrySet().stream()
+            .map(entry -> MerchantSummaryResponse.builder()
+                .name(entry.getKey())
+                .amount(entry.getValue().amount)
+                .transactionCount(entry.getValue().transactionCount)
+                .build())
+            .sorted(Comparator.comparing(MerchantSummaryResponse::getAmount).reversed()
+                .thenComparing(MerchantSummaryResponse::getName, String.CASE_INSENSITIVE_ORDER))
+            .collect(Collectors.toList());
+
+        BigDecimal budget = budgetByCategoryId.getOrDefault(category.getId(), BigDecimal.ZERO);
+
+        // Aggregate monthly history: own + subcategories
+        Map<YearMonth, BigDecimal> ownMonthlyHistory = monthlyHistoryByCategoryId.getOrDefault(category.getId(), Map.of());
+        Map<YearMonth, BigDecimal> totalMonthlyHistory = new HashMap<>(ownMonthlyHistory);
+        for (CategorySummaryResponse sub : subcategories) {
+            if (sub.getMonthlyHistory() != null) {
+                for (MonthlySpentEntry entry : sub.getMonthlyHistory()) {
+                    YearMonth ym = YearMonth.of(entry.getYear(), entry.getMonth());
+                    totalMonthlyHistory.merge(ym, entry.getSpent(), BigDecimal::add);
+                }
+            }
+        }
+        List<MonthlySpentEntry> monthlyHistory = totalMonthlyHistory.entrySet().stream()
+            .map(e -> MonthlySpentEntry.builder()
+                .year(e.getKey().getYear())
+                .month(e.getKey().getMonthValue())
+                .spent(e.getValue())
+                .build())
+            .sorted(Comparator.comparingInt(MonthlySpentEntry::getYear).thenComparingInt(MonthlySpentEntry::getMonth))
+            .collect(Collectors.toList());
+
+        return CategorySummaryResponse.builder()
+            .id(category.getId())
+            .name(category.getName())
+            .type(category.getType())
+            .emoji(category.getEmoji())
+            .colorClass(category.getColorClass())
+            .recurring(category.isRecurring())
+            .active(category.isActive())
+            .parentCategoryId(category.getParentCategory() != null ? category.getParentCategory().getId() : null)
+            .budget(budget)
+            .spent(totalSpent)
+            .outcome(determineOutcome(category.getType(), totalSpent, budget))
+            .merchants(merchants)
+            .subcategories(subcategories)
+            .monthlyHistory(monthlyHistory)
+            .build();
+    }
+
+    private String determineOutcome(TransactionType type, BigDecimal amount, BigDecimal budget) {
+        if (budget == null || budget.compareTo(BigDecimal.ZERO) <= 0) {
+            return type == TransactionType.INCOME ? "NO_TARGET" : "NO_BUDGET";
+        }
+
+        int comparison = amount.compareTo(budget);
+        if (type == TransactionType.INCOME) {
+            if (comparison > 0) {
+                return "ABOVE_TARGET";
+            }
+            if (comparison == 0) {
+                return "AT_TARGET";
+            }
+            return "ON_TRACK";
+        }
+
+        if (comparison > 0) {
+            return "OVER_BUDGET";
+        }
+        if (comparison == 0) {
+            return "AT_LIMIT";
+        }
+        return "ON_TRACK";
+    }
+
+    private String resolveMerchantLabel(Transaction transaction) {
+        if (transaction.getMerchant() != null && !transaction.getMerchant().isBlank()) {
+            return transaction.getMerchant().trim();
+        }
+        if (transaction.getDescription() != null && !transaction.getDescription().isBlank()) {
+            return transaction.getDescription().trim();
+        }
+        return "Unassigned";
+    }
+
+    private Instant startOfCurrentMonthUtc() {
+        return ZonedDateTime.now(ZoneOffset.UTC)
+            .withDayOfMonth(1)
+            .toLocalDate()
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant();
+    }
+
+    private Instant startOfNextMonthUtc() {
+        return ZonedDateTime.now(ZoneOffset.UTC)
+            .withDayOfMonth(1)
+            .plusMonths(1)
+            .toLocalDate()
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant();
+    }
+
+    private static final class MerchantAccumulator {
+        private BigDecimal amount = BigDecimal.ZERO;
+        private long transactionCount = 0;
+
+        private void add(BigDecimal increment) {
+            add(increment, 1);
+        }
+
+        private void add(BigDecimal increment, long countIncrement) {
+            amount = amount.add(increment == null ? BigDecimal.ZERO : increment);
+            transactionCount += countIncrement;
+        }
+
+        private MerchantAccumulator copy() {
+            MerchantAccumulator copy = new MerchantAccumulator();
+            copy.amount = amount;
+            copy.transactionCount = transactionCount;
+            return copy;
+        }
     }
 
         private Map<UUID, BigDecimal> loadBudgetLookup(UUID environmentId) {

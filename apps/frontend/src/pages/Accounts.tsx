@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import PanelDivider from '../components/PanelDivider';
 import NetWorthChartCard from '../components/Accounts/NetWorthChartCard';
 import AccountListItem from '../components/Accounts/AccountListItem';
@@ -8,112 +8,96 @@ import type { AccountRecord, AccountTransaction, AccountSummaryData } from '../t
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { fetchAccounts } from '../api/accountService';
+import {
+  getTransactionDetails,
+  listTransactions,
+  type ApiTransactionItemResponse,
+  type ApiTransactionResponse,
+} from '../api/transactionService';
 import api from '../api/client';
 import { SUPPORTED_CURRENCIES, normalizeCurrency } from '../lib/currency';
+import { resolveCategoryEmoji } from '../lib/transactions';
 
-// ─── High-Fidelity Mock Data (Polish context — placeholder until API is wired) ─
-const SUMMARY_DATA: AccountSummaryData = {
-  totalNetWorth: 48100,
-  netWorthChange: 36.50,
-  netWorthTrend: 'up',
-  netWorthPath: "M0,90 L300,90 L360,60 L400,40",
-  assets: 123127,
-  assetsChange: 906.56,
-  debt: 957.13,
-  debtChange: 61.63,
-  debtPath: "M0,110 L300,110 L360,110 L400,110",
-};
+type RangeKey = '1W' | '1M' | '3M' | 'YTD' | '1Y' | 'ALL';
 
-const ACCOUNTS: AccountRecord[] = [
-  {
-    id: '1',
-    name: 'PKO BP Credit Card',
-    maskedNumber: '2524',
-    connectionAge: '3 years ago',
-    balance: 2983.14,
-    limit: 14200,
-    changePercent: 21.00,
-    trend: 'up',
-    sparklinePath: "M0,20 L50,20 L80,10 L100,10",
-    detailChartPath: "M 0 100 L 400 100 L 700 100 L 900 20 L 1000 20",
-    accountType: 'CREDIT_CARD',
-    accountCategory: 'CREDIT_CARDS',
-    currency: 'PLN',
-    icon: 'credit_card',
-    category: 'Credit cards'
-  },
-  {
-    id: '2',
-    name: "mBank Credit Card",
-    maskedNumber: '1236',
-    connectionAge: 'Manual account',
-    balance: 1112.05,
-    changePercent: 10.10,
-    trend: 'up',
-    sparklinePath: "M0,35 L40,35 L60,15 L100,35",
-    detailChartPath: "M 0 100 L 300 100 L 600 60 L 800 10 L 1000 10",
-    accountType: 'CREDIT_CARD',
-    accountCategory: 'CREDIT_CARDS',
-    currency: 'PLN',
-    icon: 'payments',
-    category: 'Credit cards'
-  },
-  {
-    id: '3',
-    name: "Santander Visa Card",
-    maskedNumber: '1163',
-    connectionAge: '2 years ago',
-    balance: 955.41,
-    changePercent: 7.07,
-    trend: 'up',
-    sparklinePath: "M0,30 L60,30 L100,30",
-    detailChartPath: "M 0 100 L 600 100 L 900 40 L 1000 40",
-    accountType: 'CREDIT_CARD',
-    accountCategory: 'CREDIT_CARDS',
-    currency: 'PLN',
-    icon: 'credit_card',
-    category: 'Credit cards'
-  },
-  {
-    id: '4',
-    name: "ING Savings Account",
-    maskedNumber: '4688',
-    connectionAge: 'Manual account',
-    balance: 22034.00,
-    changePercent: 82.43,
-    trend: 'up',
-    sparklinePath: "M0,30 L60,30 L80,10 L100,10",
-    detailChartPath: "M 0 100 L 200 100 L 500 40 L 1000 30",
-    accountType: 'SAVINGS',
-    accountCategory: 'DEPOSITORY',
-    currency: 'PLN',
-    icon: 'account_balance',
-    category: 'Depository'
-  },
-  {
-    id: '5',
-    name: "Pekao Main Account",
-    maskedNumber: '1244',
-    connectionAge: 'Manual account',
-    balance: 13779.31,
-    changePercent: 16.98,
-    trend: 'up',
-    sparklinePath: "M0,30 L60,30 L80,10 L100,10",
-    detailChartPath: "M 0 100 L 400 100 L 800 20 L 1000 20",
-    accountType: 'CHECKING',
-    accountCategory: 'DEPOSITORY',
-    currency: 'PLN',
-    icon: 'payments',
-    category: 'Depository'
+function toDayKey(value: string): string {
+  const date = new Date(value);
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getRangeStartDate(range: RangeKey): Date | null {
+  const now = new Date();
+  const start = new Date(now);
+  switch (range) {
+    case '1W':
+      start.setDate(now.getDate() - 6);
+      return start;
+    case '1M':
+      start.setMonth(now.getMonth() - 1);
+      return start;
+    case '3M':
+      start.setMonth(now.getMonth() - 3);
+      return start;
+    case 'YTD':
+      return new Date(now.getFullYear(), 0, 1);
+    case '1Y':
+      start.setFullYear(now.getFullYear() - 1);
+      return start;
+    case 'ALL':
+      return null;
+    default:
+      return null;
   }
-];
+}
 
-const TRANSACTIONS: AccountTransaction[] = [
-  { id: 't1', date: '12 Gru 2025', merchant: 'Biedronka', amount: 120.69, category: 'Zakupy', categoryEmoji: '🛒', count: 1 },
-  { id: 't2', date: '11 Gru 2025', merchant: 'PKP Intercity', amount: 89.00, category: 'Transport', categoryEmoji: '🚆' },
-  { id: 't3', date: '10 Gru 2025', merchant: 'Żabka', amount: 26.12, category: 'Spożywcze', categoryEmoji: '🍃', count: 1 },
-  { id: 't4', date: '9 Gru 2025', merchant: 'Allegro', amount: 199.00, category: 'Zakupy online', categoryEmoji: '📦', count: 1 },
-];
+function getMinFromSeries(values: number[]): number {
+  return values.reduce((min, value) => Math.min(min, value), Number.POSITIVE_INFINITY);
+}
+
+function getMaxFromSeries(values: number[]): number {
+  return values.reduce((max, value) => Math.max(max, value), Number.NEGATIVE_INFINITY);
+}
+
+function buildPath(values: number[], width: number, height: number): string {
+  if (values.length === 0) {
+    return `M0 ${height / 2} L${width} ${height / 2}`;
+  }
+
+  const min = getMinFromSeries(values);
+  const max = getMaxFromSeries(values);
+  const spread = max - min || 1;
+  const xStep = values.length > 1 ? width / (values.length - 1) : width;
+
+  return values
+    .map((value, index) => {
+      const x = Number((index * xStep).toFixed(2));
+      const normalized = (value - min) / spread;
+      const y = Number((height - normalized * height).toFixed(2));
+      return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
+    })
+    .join(' ');
+}
+
+function percentChange(current: number, previous: number): number {
+  if (previous === 0) {
+    if (current === 0) return 0;
+    return 100;
+  }
+  return ((current - previous) / Math.abs(previous)) * 100;
+}
+
+function resolveTransactionLabel(tx: ApiTransactionResponse): string {
+  const merchant = tx.merchant?.trim();
+  if (merchant) return merchant;
+
+  const description = tx.description?.trim();
+  if (description) return description;
+
+  return tx.type === 'TRANSFER' ? 'Transfer' : 'Unnamed transaction';
+}
 
 // ─── Institution data ─────────────────────────────────────────────────────────
 type Institution = {
@@ -269,10 +253,11 @@ export default function Accounts() {
   const { currentEnvironmentId, currentEnvironment } = useEnvironment();
   const [selectedId, setSelectedId] = useState('1');
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
+  const [transactions, setTransactions] = useState<ApiTransactionResponse[]>([]);
+  const [itemDetailsByParent, setItemDetailsByParent] = useState<Record<string, ApiTransactionItemResponse[]>>({});
   const [loading, setLoading] = useState(true);
+  const [activeRange, setActiveRange] = useState<RangeKey>('1M');
   
-  const selectedAccount = accounts.find(a => a.id === selectedId) || accounts[0];
-
   // Add-account modal state
   const [isInstOpen, setIsInstOpen]     = useState(false);
   const [isTypeOpen, setIsTypeOpen]     = useState(false);
@@ -329,6 +314,48 @@ export default function Accounts() {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    if (!editAccount) return;
+
+    const confirmed = window.confirm(
+      `Delete account "${editAccount.name}"? This is a soft delete and can only be done when the account has no transactions.`,
+    );
+    if (!confirmed) return;
+
+    try {
+      const environmentId = currentEnvironmentId || '';
+      if (!environmentId) {
+        alert('No active workspace. Please reload.');
+        return;
+      }
+
+      await api.delete(`/api/v1/environments/${environmentId}/accounts/${editAccount.id}`);
+
+      const [updatedAccounts, txResponse] = await Promise.all([
+        fetchAccounts(environmentId),
+        listTransactions(environmentId, { status: 'POSTED' }),
+      ]);
+
+      setAccounts(updatedAccounts);
+      setTransactions(txResponse.items || []);
+      if (updatedAccounts.length > 0) {
+        setSelectedId(updatedAccounts[0].id);
+      }
+
+      window.dispatchEvent(new Event('accounts:updated'));
+      setIsEditOpen(false);
+      setEditAccount(null);
+    } catch (err: any) {
+      console.error('Failed to delete account:', err);
+      const status = err?.response?.status;
+      if (status === 409) {
+        alert('This account has transactions and cannot be deleted.');
+        return;
+      }
+      alert('Failed to delete account. Please try again.');
+    }
+  };
+
   // Sync manual currency with environment's base currency
   useEffect(() => {
     if (currentEnvironment?.baseCurrency) {
@@ -336,21 +363,25 @@ export default function Accounts() {
     }
   }, [currentEnvironment?.baseCurrency]);
 
-  // Fetch accounts from backend
+  // Fetch accounts and transactions from backend
   useEffect(() => {
     const loadAccounts = async () => {
       try {
         const environmentId = currentEnvironmentId || '';
         if (!environmentId) return;
-        const data = await fetchAccounts(environmentId);
+        const [data, txResponse] = await Promise.all([
+          fetchAccounts(environmentId),
+          listTransactions(environmentId, { status: 'POSTED' }),
+        ]);
         setAccounts(data);
+        setTransactions(txResponse.items || []);
         if (data.length > 0) {
           setSelectedId(data[0].id);
         }
       } catch (error) {
         console.error('Failed to load accounts:', error);
-        // Fall back to empty state or keep mock data
         setAccounts([]);
+        setTransactions([]);
       } finally {
         setLoading(false);
       }
@@ -358,6 +389,275 @@ export default function Accounts() {
 
     loadAccounts();
   }, [currentEnvironmentId]);
+
+  const rangeStart = useMemo(() => getRangeStartDate(activeRange), [activeRange]);
+
+  const filteredTransactions = useMemo(() => {
+    if (!rangeStart) return transactions;
+    const startTs = rangeStart.getTime();
+    return transactions.filter((tx) => new Date(tx.transactionDate).getTime() >= startTs);
+  }, [transactions, rangeStart]);
+
+  const accountEffect = (tx: ApiTransactionResponse, accountId: string): number => {
+    const amount = Math.abs(Number(tx.amount) || 0);
+    if (tx.type === 'TRANSFER') {
+      if (tx.fromAccountId === accountId) return -amount;
+      if (tx.toAccountId === accountId) return amount;
+      return 0;
+    }
+
+    if (tx.accountId !== accountId) return 0;
+    return tx.type === 'INCOME' ? amount : -amount;
+  };
+
+  const dayAxis = useMemo(() => {
+    const keys = new Set<string>();
+    const start = rangeStart || (transactions.length > 0 ? new Date(Math.min(...transactions.map((tx) => new Date(tx.transactionDate).getTime()))) : new Date());
+    const end = new Date();
+
+    if (activeRange === 'ALL') {
+      filteredTransactions.forEach((tx) => keys.add(toDayKey(tx.transactionDate)));
+      keys.add(toDayKey(start.toISOString()));
+      keys.add(toDayKey(end.toISOString()));
+      return Array.from(keys).sort();
+    }
+
+    const cursor = new Date(start);
+    while (cursor <= end) {
+      keys.add(toDayKey(cursor.toISOString()));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    return Array.from(keys).sort();
+  }, [activeRange, filteredTransactions, rangeStart, transactions]);
+
+  const accountDeltaById = useMemo(() => {
+    const deltas = new Map<string, number>();
+    accounts.forEach((account) => deltas.set(account.id, 0));
+
+    filteredTransactions.forEach((tx) => {
+      accounts.forEach((account) => {
+        const effect = accountEffect(tx, account.id);
+        if (effect !== 0) {
+          deltas.set(account.id, (deltas.get(account.id) || 0) + effect);
+        }
+      });
+    });
+
+    return deltas;
+  }, [accounts, filteredTransactions]);
+
+  const accountSeriesById = useMemo(() => {
+    const byAccount = new Map<string, number[]>();
+
+    accounts.forEach((account) => {
+      const byDay = new Map<string, number>();
+      filteredTransactions.forEach((tx) => {
+        const effect = accountEffect(tx, account.id);
+        if (!effect) return;
+        const day = toDayKey(tx.transactionDate);
+        byDay.set(day, (byDay.get(day) || 0) + effect);
+      });
+
+      const delta = accountDeltaById.get(account.id) || 0;
+      const startBalance = account.balance - delta;
+      let running = startBalance;
+      const series: number[] = [];
+
+      dayAxis.forEach((day) => {
+        running += byDay.get(day) || 0;
+        series.push(running);
+      });
+
+      byAccount.set(account.id, series.length > 0 ? series : [account.balance, account.balance]);
+    });
+
+    return byAccount;
+  }, [accounts, filteredTransactions, dayAxis, accountDeltaById]);
+
+  const computedAccounts = useMemo(() => {
+    return accounts.map((account) => {
+      const delta = accountDeltaById.get(account.id) || 0;
+      const startBalance = account.balance - delta;
+      const trend: 'up' | 'down' = account.balance >= startBalance ? 'up' : 'down';
+      const series = accountSeriesById.get(account.id) || [account.balance, account.balance];
+
+      return {
+        ...account,
+        changePercent: percentChange(account.balance, startBalance),
+        trend,
+        sparklinePath: buildPath(series, 100, 40),
+        detailChartPath: buildPath(series, 1000, 100),
+      };
+    });
+  }, [accounts, accountDeltaById, accountSeriesById]);
+
+  const selectedAccount = computedAccounts.find((account) => account.id === selectedId) || computedAccounts[0];
+
+  useEffect(() => {
+    const environmentId = currentEnvironmentId || '';
+    if (!environmentId || !selectedAccount) {
+      setItemDetailsByParent({});
+      return;
+    }
+
+    const itemizedParentIds = filteredTransactions
+      .filter((tx) => !tx.parentId && tx.itemized && accountEffect(tx, selectedAccount.id) !== 0)
+      .map((tx) => tx.id);
+
+    if (itemizedParentIds.length === 0) {
+      setItemDetailsByParent({});
+      return;
+    }
+
+    let isMounted = true;
+
+    const loadItemDetails = async () => {
+      const detailEntries = await Promise.all(
+        itemizedParentIds.map(async (parentId) => {
+          try {
+            const details = await getTransactionDetails(environmentId, parentId);
+            return [parentId, details.items || []] as const;
+          } catch (error) {
+            console.error('Failed to fetch itemized details for parent:', parentId, error);
+            return [parentId, []] as const;
+          }
+        }),
+      );
+
+      if (!isMounted) return;
+
+      const nextMap: Record<string, ApiTransactionItemResponse[]> = {};
+      detailEntries.forEach(([parentId, items]) => {
+        nextMap[parentId] = [...items];
+      });
+      setItemDetailsByParent(nextMap);
+    };
+
+    void loadItemDetails();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentEnvironmentId, filteredTransactions, selectedAccount]);
+
+  const summaryData = useMemo<AccountSummaryData>(() => {
+    const assetAccounts = computedAccounts.filter((account) => account.accountCategory !== 'CREDIT_CARDS');
+    const debtAccounts = computedAccounts.filter((account) => account.accountCategory === 'CREDIT_CARDS');
+
+    const currentAssets = assetAccounts.reduce((sum, account) => sum + account.balance, 0);
+    const currentDebt = debtAccounts.reduce((sum, account) => sum + account.balance, 0);
+
+    const assetDelta = assetAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
+    const debtDelta = debtAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
+
+    const startAssets = currentAssets - assetDelta;
+    const startDebt = currentDebt - debtDelta;
+
+    const assetsSeries = dayAxis.map((_, idx) =>
+      assetAccounts.reduce((sum, account) => sum + ((accountSeriesById.get(account.id) || [account.balance])[idx] || 0), 0),
+    );
+    const debtSeries = dayAxis.map((_, idx) =>
+      debtAccounts.reduce((sum, account) => sum + ((accountSeriesById.get(account.id) || [account.balance])[idx] || 0), 0),
+    );
+
+    const currentNet = currentAssets - currentDebt;
+    const startNet = startAssets - startDebt;
+
+    return {
+      totalNetWorth: currentNet,
+      netWorthChange: percentChange(currentNet, startNet),
+      netWorthTrend: currentNet >= startNet ? 'up' : 'down',
+      netWorthPath: buildPath(assetsSeries.length ? assetsSeries : [currentAssets, currentAssets], 400, 120),
+      assets: currentAssets,
+      assetsChange: percentChange(currentAssets, startAssets),
+      assetsTrend: currentAssets >= startAssets ? 'up' : 'down',
+      debt: currentDebt,
+      debtChange: percentChange(currentDebt, startDebt),
+      debtTrend: currentDebt <= startDebt ? 'down' : 'up',
+      debtPath: buildPath(debtSeries.length ? debtSeries : [currentDebt, currentDebt], 400, 120),
+    };
+  }, [computedAccounts, accountDeltaById, dayAxis, accountSeriesById]);
+
+  const selectedAccountTransactions = useMemo<AccountTransaction[]>(() => {
+    if (!selectedAccount) return [];
+
+    const childrenByParentId = new Map<string, ApiTransactionResponse[]>();
+    filteredTransactions.forEach((tx) => {
+      if (!tx.parentId) return;
+      const existing = childrenByParentId.get(tx.parentId) || [];
+      existing.push(tx);
+      childrenByParentId.set(tx.parentId, existing);
+    });
+
+    return filteredTransactions
+      .filter((tx) => !tx.parentId)
+      .map((tx) => {
+        const effect = accountEffect(tx, selectedAccount.id);
+        if (!effect) return null;
+
+        const childRows = childrenByParentId.get(tx.id) || [];
+        const detailedItems = itemDetailsByParent[tx.id] || [];
+        const categorizedDetailedItems = detailedItems.filter((item) => (item.categoryName || '').trim().length > 0);
+        const categorizedChildren = childRows.filter((child) => (child.categoryName || '').trim().length > 0);
+
+        let effectiveCategory = (tx.categoryName || '').trim();
+        let effectiveEmoji = tx.categoryEmoji || '';
+
+        if (detailedItems.length > 0) {
+          const uniqueDetailedCategories = Array.from(
+            new Set(categorizedDetailedItems.map((item) => (item.categoryName || '').trim().toUpperCase())),
+          );
+
+          if (uniqueDetailedCategories.length === 1) {
+            effectiveCategory = uniqueDetailedCategories[0];
+            effectiveEmoji = resolveCategoryEmoji(effectiveCategory);
+          } else if (uniqueDetailedCategories.length > 1) {
+            effectiveCategory = 'MIXED';
+            effectiveEmoji = '🧩';
+          }
+        } else if (childRows.length > 0) {
+          const uniqueChildCategories = Array.from(
+            new Set(categorizedChildren.map((child) => (child.categoryName || '').trim().toUpperCase())),
+          );
+
+          if (uniqueChildCategories.length === 1) {
+            effectiveCategory = uniqueChildCategories[0];
+            const matchedChild = categorizedChildren.find(
+              (child) => (child.categoryName || '').trim().toUpperCase() === effectiveCategory,
+            );
+            effectiveEmoji = matchedChild?.categoryEmoji || effectiveEmoji;
+          } else if (uniqueChildCategories.length > 1) {
+            effectiveCategory = 'MIXED';
+            effectiveEmoji = '🧩';
+          }
+        }
+
+        if (!effectiveCategory) {
+          effectiveCategory = 'UNCATEGORIZED';
+        }
+
+        return {
+          id: tx.id,
+          date: new Intl.DateTimeFormat('en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          }).format(new Date(tx.transactionDate)),
+          transactionDate: tx.transactionDate,
+          merchant: resolveTransactionLabel(tx),
+          amount: Math.abs(Number(tx.amount) || 0),
+          category: effectiveCategory.toUpperCase(),
+          categoryEmoji: effectiveEmoji || (tx.type === 'TRANSFER' ? '🔄' : '🏷️'),
+          income: effect > 0,
+          accountId: selectedAccount.id,
+          type: tx.type,
+          count: tx.itemized ? (detailedItems.length || tx.itemCount || childRows.length) : undefined,
+        } as AccountTransaction;
+      })
+      .filter((item): item is AccountTransaction => Boolean(item))
+      .sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime());
+  }, [filteredTransactions, itemDetailsByParent, selectedAccount]);
 
   const closeAll = () => { setIsInstOpen(false); setIsTypeOpen(false); setIsManualOpen(false); setPickedInst(null); setPickedType(null); };
 
@@ -471,18 +771,23 @@ export default function Accounts() {
         <div className="flex-1 overflow-y-auto no-scrollbar pt-10">
           {/* Net Worth Summary Chart */}
           <div className="px-8 mb-12">
-            <NetWorthChartCard data={SUMMARY_DATA} />
+            <NetWorthChartCard
+              data={summaryData}
+              currency={currentEnvironment?.baseCurrency ?? selectedAccount?.currency ?? 'PLN'}
+              activeRange={activeRange}
+              onRangeChange={setActiveRange}
+            />
           </div>
 
           {/* Account Lists grouped by section */}
           <div className="pb-32">
-            {accounts.length === 0 ? (
+            {computedAccounts.length === 0 ? (
               <div className="px-8 py-6 text-[#4e617d] text-sm text-center">
                 {loading ? 'Loading accounts...' : 'No accounts yet. Click "Add Account" to get started.'}
               </div>
             ) : (
               categories.map(cat => {
-                const items = accounts.filter(a => a.category === cat);
+                const items = computedAccounts.filter(a => a.category === cat);
                 if (items.length === 0) return null;
                 const isCollapsed = !!collapsed[cat];
 
@@ -530,10 +835,14 @@ export default function Accounts() {
         {selectedAccount ? (
           <>
             {/* Account Detail Header & Visuals */}
-            <AccountDetailView account={selectedAccount} />
+            <AccountDetailView
+              account={selectedAccount}
+              activeRange={activeRange}
+              onRangeChange={setActiveRange}
+            />
 
             {/* Transaction Feed Header */}
-            <AccountTransactionFeed transactions={TRANSACTIONS} currency={selectedAccount.currency} />
+            <AccountTransactionFeed transactions={selectedAccountTransactions} currency={selectedAccount.currency} />
           </>
         ) : (
           <div className="flex items-center justify-center h-full text-[#4e617d]">
@@ -795,6 +1104,12 @@ export default function Accounts() {
               </div>
 
               <div className="flex gap-3 mt-2">
+                <button
+                  onClick={handleDeleteAccount}
+                  className="py-3 px-4 rounded-lg border border-[#ef4444]/30 text-[#ef4444] hover:bg-[#ef4444]/10 transition-all text-sm font-medium"
+                >
+                  Delete
+                </button>
                 <button
                   onClick={() => setIsEditOpen(false)}
                   className="flex-1 py-3 rounded-lg border border-white/10 text-[#486e9e] hover:text-white hover:border-white/20 transition-all text-sm font-medium"

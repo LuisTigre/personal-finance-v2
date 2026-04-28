@@ -51,8 +51,8 @@ export default function AccountListItem({ account, isSelected, onClick, onEdit }
 
       {/* Right: Balance, Change & Edit */}
       <div className="flex items-center gap-6 justify-end flex-1">
-        <div className="bg-[#22c55e]/10 px-2 py-0.5 rounded-full app-text-label !text-[#22c55e] border border-[#22c55e]/10">
-          <span className="text-[7px] mr-1 lowercase tracking-normal font-normal">●</span> {account.changePercent.toFixed(1)}%
+        <div className={`px-2 py-0.5 rounded-full app-text-label border ${account.trend === 'up' ? 'bg-[#22c55e]/10 !text-[#22c55e] border-[#22c55e]/10' : 'bg-[#ef4444]/10 !text-[#ef4444] border-[#ef4444]/10'}`}>
+          <span className="text-[7px] mr-1 lowercase tracking-normal font-normal">●</span> {Math.abs(account.changePercent).toFixed(1)}%
         </div>
         <span className="table-text-amount !w-24 text-right">
           {fmt(account.balance)}

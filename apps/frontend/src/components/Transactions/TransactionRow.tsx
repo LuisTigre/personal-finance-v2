@@ -328,7 +328,7 @@ export default function TransactionRow({
 
       {/* --- Amount Area --- */}
       <div className="flex items-center gap-2 ml-4">
-        <div className={`table-text-amount ${tx.income ? 'text-[#22c55e]' : 'text-white'} transition-transform duration-300 tabular-nums`}>
+        <div className={`table-text-amount ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums`}>
           {tx.income ? '+' : ''}{tx.amount}
         </div>
         

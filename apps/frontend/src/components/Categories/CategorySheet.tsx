@@ -11,17 +11,19 @@ interface LegacyTransaction {
   merchant: string;
   amount: number;
   category: string;
+  income?: boolean;
 }
 
 interface MonthlySpend {
   month: string;
   spent: number;
+  label?: string; // e.g. "Apr 2026" — used for tooltip
+  year?: number;
 }
 
 interface CategorySheetProps {
   category: Category | null;
   monthlySpend: MonthlySpend[];
-  transactions: LegacyTransaction[];
   totalSpent: number;
   categories: Category[];
   overviewType?: 'expense' | 'income';
@@ -82,18 +84,33 @@ type YearlyMetricRow = {
   avgMonthlyEarned: string;
 };
 
-function buildYearlyMetricRows(baseAmount: number, isIncomeCategory: boolean, currencyCode: string): YearlyMetricRow[] {
-  const safeBase = Math.max(0, baseAmount);
-  const yearlyScales = [1, 0.92, 0.84];
-  const years = ['2025', '2024', '2023'];
+function buildYearlyMetricRows(monthlySpend: MonthlySpend[], isIncomeCategory: boolean, currencyCode: string): YearlyMetricRow[] {
+  const currentYear = new Date().getFullYear();
+  const years = [currentYear, currentYear - 1, currentYear - 2];
 
-  return years.map((year, idx) => {
-    const annualAnchor = safeBase * 12 * yearlyScales[idx];
-    const annualEarned = isIncomeCategory ? annualAnchor : annualAnchor * 1.65;
-    const annualSpent = isIncomeCategory ? annualEarned * 0.28 : annualAnchor;
+  const totalByYear = monthlySpend.reduce<Map<number, number>>((acc, entry) => {
+    let year = entry.year;
+
+    if (!year && entry.label) {
+      const parsedYear = Number(entry.label.split(' ').at(-1));
+      if (Number.isFinite(parsedYear)) {
+        year = parsedYear;
+      }
+    }
+
+    if (!year) return acc;
+
+    acc.set(year, (acc.get(year) ?? 0) + (entry.spent || 0));
+    return acc;
+  }, new Map<number, number>());
+
+  return years.map((year) => {
+    const total = Math.max(0, totalByYear.get(year) ?? 0);
+    const annualSpent = isIncomeCategory ? 0 : total;
+    const annualEarned = isIncomeCategory ? total : 0;
 
     return {
-      year,
+      year: String(year),
       spent: fmt(annualSpent, currencyCode),
       earned: fmt(annualEarned, currencyCode),
       avgMonthlySpent: fmt(annualSpent / 12, currencyCode),
@@ -105,7 +122,6 @@ function buildYearlyMetricRows(baseAmount: number, isIncomeCategory: boolean, cu
 export default function CategorySheet({ 
   category, 
   monthlySpend, 
-  transactions, 
   totalSpent,
   categories,
   overviewType = 'expense',
@@ -126,29 +142,67 @@ export default function CategorySheet({
   const [isThresholdEditing, setIsThresholdEditing] = useState(false);
   const [thresholdInput, setThresholdInput] = useState('');
   const [isDraggingThreshold, setIsDraggingThreshold] = useState(false);
+  const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
   const thresholdChartRef = useRef<HTMLDivElement | null>(null);
-  const thresholdClickTimerRef = useRef<number | null>(null);
-  const didDragThresholdRef = useRef(false);
 
   const isIncomeCategory = category?.categoryType === 'INCOME';
   const isIncomeContext = isIncomeCategory || (!category && overviewType === 'income');
-  const metricBaseAmount = category
-    ? (isEditing ? (edited?.spent ?? category.spent) : category.spent)
-    : totalSpent;
+  const canAdjustThreshold = Boolean(category && isEditing && onSave);
+  const currentPeriodLabel = useMemo(() => new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date()).toUpperCase(), []);
+  const currentMonthShort = useMemo(() => new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+  }).format(new Date()), []);
+  const summaryPeriodLabel = useMemo(() => new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+  }).format(new Date()), []);
   const summaryAmount = category ? (isEditing ? (edited?.spent || 0) : category.spent) : totalSpent;
   const summaryTarget = category ? (isEditing ? (edited?.budget || 0) : category.budget) : overviewTarget;
   const remainingToTarget = Math.max(0, summaryTarget - summaryAmount);
   const overTarget = Math.max(0, summaryAmount - summaryTarget);
-  const yearlyMetricRows = buildYearlyMetricRows(metricBaseAmount, Boolean(isIncomeContext), currencyCode);
+  const yearlyMetricRows = useMemo(
+    () => buildYearlyMetricRows(monthlySpend, Boolean(isIncomeContext), currencyCode),
+    [monthlySpend, isIncomeContext, currencyCode],
+  );
   const currencySymbol = new Intl.NumberFormat('en', {
     style: 'currency',
     currency: normalizeCurrency(currencyCode),
   }).formatToParts(0).find((part) => part.type === 'currency')?.value ?? normalizeCurrency(currencyCode);
-  const chartThreshold = category ? (isEditing ? (edited?.budget ?? category.budget) : category.budget) : 200;
+  const chartThreshold = category ? (canAdjustThreshold ? (edited?.budget ?? category.budget) : category.budget) : 200;
+  const liveTransactions = useMemo<LegacyTransaction[]>(() => {
+    const sourceMerchants = category
+      ? (category.merchants ?? [])
+      : categories
+          .flatMap((entry) => entry.merchants ?? [])
+          .reduce<Array<{ name: string; amount: number; transactionCount: number }>>((acc, merchant) => {
+            const existing = acc.find((item) => item.name === merchant.name);
+            if (existing) {
+              existing.amount += merchant.amount;
+              existing.transactionCount += merchant.transactionCount;
+            } else {
+              acc.push({ ...merchant });
+            }
+            return acc;
+          }, []);
+
+    return sourceMerchants
+      .slice()
+      .sort((left, right) => right.amount - left.amount)
+      .map((merchant, index) => ({
+        id: `${category?.id ?? overviewType}-${merchant.name}-${index}`,
+        date: currentMonthShort,
+        merchant: merchant.name,
+        amount: merchant.amount,
+        category: category?.label ?? (isIncomeContext ? 'Income' : 'Expense'),
+        income: isIncomeContext,
+      }));
+  }, [category, categories, currentMonthShort, isIncomeContext, overviewType]);
 
   const barValues = useMemo(() => {
-    return monthlySpend.map((m) => (category ? (category.spent / 2 + m.spent / 4) : m.spent));
-  }, [category, monthlySpend]);
+    return monthlySpend.map((m) => m.spent);
+  }, [monthlySpend]);
 
   const chartDomainMax = useMemo(() => {
     const maxBar = Math.max(...barValues, 1);
@@ -163,7 +217,7 @@ export default function CategorySheet({
   const thresholdAccent = isAnyBarOverThreshold ? '#22c55e' : '#dae1e7';
 
   const setBudgetFromClientY = (clientY: number) => {
-    if (!category || !isEditing || !thresholdChartRef.current) return;
+    if (!category || !canAdjustThreshold || !thresholdChartRef.current) return;
 
     const rect = thresholdChartRef.current.getBoundingClientRect();
     const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
@@ -175,7 +229,7 @@ export default function CategorySheet({
   };
 
   const applyThresholdInput = () => {
-    if (!category || !isEditing) {
+    if (!category || !canAdjustThreshold) {
       setIsThresholdEditing(false);
       return;
     }
@@ -187,11 +241,6 @@ export default function CategorySheet({
     }
 
     setIsThresholdEditing(false);
-  };
-
-  const commitBudgetFromThreshold = () => {
-    if (!category || !isEditing || !edited || !onSave) return;
-    onSave({ ...edited, budget: chartThreshold });
   };
 
   const { setOnRebalance } = useHeaderSetters();
@@ -233,14 +282,6 @@ export default function CategorySheet({
   useEffect(() => {
     setThresholdInput(String(Math.max(0, Math.round(chartThreshold))));
   }, [chartThreshold]);
-
-  useEffect(() => {
-    return () => {
-      if (thresholdClickTimerRef.current !== null) {
-        window.clearTimeout(thresholdClickTimerRef.current);
-      }
-    };
-  }, []);
 
   // Listen for save trigger from parent
   useEffect(() => {
@@ -339,7 +380,7 @@ export default function CategorySheet({
             <div className="text-right space-y-3">
                {/* Spent Summary Data match Image benchmarks */}
                <div className="space-y-0.5">
-                  <p className="text-[14px] font-bold text-white tracking-tight">{isIncomeContext ? 'Earned in Nov' : 'Spent in Nov'}</p>
+                  <p className="text-[14px] font-bold text-white tracking-tight">{isIncomeContext ? `Earned in ${summaryPeriodLabel}` : `Spent in ${summaryPeriodLabel}`}</p>
                   <h4 className="text-[28px] font-extrabold text-white tracking-tighter leading-tight tabular-nums whitespace-nowrap">
                     {fmt(summaryAmount, currencyCode)}
                   </h4>
@@ -373,7 +414,7 @@ export default function CategorySheet({
                   Every item <span className="material-symbols-outlined text-[14px]">expand_more</span>
                </button>
             </div>
-            <div className="h-40 flex flex-col justify-end relative" ref={thresholdChartRef}>
+            <div className="h-40 flex flex-col justify-end relative isolate" ref={thresholdChartRef}>
               {/* The Horizontal Threshold Line (Exact Gradient) */}
               <div 
                 className="absolute left-0 right-0 h-px z-10 transition-colors duration-300" 
@@ -385,34 +426,22 @@ export default function CategorySheet({
               
               {/* The Threshold Badge (Triangle Tip) */}
               <div
-                className={`absolute right-4 -translate-y-1/2 flex items-center z-20 ${category && isEditing ? 'cursor-ns-resize' : ''} ${isDraggingThreshold ? 'scale-[1.02]' : ''}`}
+                className={`absolute right-4 -translate-y-1/2 flex items-center z-[70] ${canAdjustThreshold ? 'cursor-ns-resize' : ''} ${isDraggingThreshold ? 'scale-[1.02]' : ''}`}
                 style={{ top: `${thresholdLinePercent}%` }}
-                title={category && isEditing ? 'Drag to adjust budget, click to save budget, double-click to type a value' : undefined}
+                title={canAdjustThreshold ? 'Drag to adjust budget or double-click to type a value' : undefined}
                 onClick={() => {
-                  if (!category || !isEditing || isThresholdEditing || isDraggingThreshold) return;
-                  if (didDragThresholdRef.current) {
-                    didDragThresholdRef.current = false;
-                    return;
-                  }
-                  if (thresholdClickTimerRef.current !== null) {
-                    window.clearTimeout(thresholdClickTimerRef.current);
-                  }
-                  thresholdClickTimerRef.current = window.setTimeout(() => {
-                    commitBudgetFromThreshold();
-                    thresholdClickTimerRef.current = null;
-                  }, 220);
+                  // Keep click behavior passive; Save Budget button commits changes.
+                  if (!category || !canAdjustThreshold || isThresholdEditing || isDraggingThreshold) return;
                 }}
                 onPointerDown={(event) => {
-                  if (!category || !isEditing || event.button !== 0) return;
+                  if (!category || !canAdjustThreshold || event.button !== 0) return;
                   event.preventDefault();
-                  didDragThresholdRef.current = false;
                   setIsDraggingThreshold(true);
                   (event.currentTarget as HTMLDivElement).setPointerCapture(event.pointerId);
                   setBudgetFromClientY(event.clientY);
                 }}
                 onPointerMove={(event) => {
                   if (!isDraggingThreshold) return;
-                  didDragThresholdRef.current = true;
                   setBudgetFromClientY(event.clientY);
                 }}
                 onPointerUp={(event) => {
@@ -421,11 +450,7 @@ export default function CategorySheet({
                   (event.currentTarget as HTMLDivElement).releasePointerCapture(event.pointerId);
                 }}
                 onDoubleClick={() => {
-                  if (!category || !isEditing) return;
-                  if (thresholdClickTimerRef.current !== null) {
-                    window.clearTimeout(thresholdClickTimerRef.current);
-                    thresholdClickTimerRef.current = null;
-                  }
+                  if (!category || !canAdjustThreshold) return;
                   setThresholdInput(String(Math.max(0, Math.round(chartThreshold))));
                   setIsThresholdEditing(true);
                 }}
@@ -461,14 +486,28 @@ export default function CategorySheet({
               </div>
 
               {/* Bars Wrapper (Space-Between) */}
-               <div className="flex items-end justify-between h-28 z-0 px-1 mb-2">
+               <div className="flex items-end justify-between h-28 relative z-30 px-1 mb-2">
                 {monthlySpend.map((m, i) => {
                   const rawSpent = barValues[i] ?? m.spent;
                   const isOver = rawSpent > chartThreshold;
                   const barHeight = Math.max(4, Math.min(100, (rawSpent / chartDomainMax) * 100));
                   
                   return (
-                    <div key={i} className="flex flex-col items-center group relative h-full justify-end">
+                    <div key={i} className="flex flex-col items-center group relative h-full justify-end"
+                       onMouseEnter={() => setHoveredBarIndex(i)}
+                       onMouseLeave={() => setHoveredBarIndex(null)}
+                    >
+                       {/* Hover tooltip */}
+                       {hoveredBarIndex === i && rawSpent > 0 && (
+                         <div className="absolute bottom-full mb-2 z-[60] bg-[#0d1b32] border border-white/10 rounded-lg px-3 py-2 shadow-xl pointer-events-none min-w-[100px] text-center">
+                           <p className="text-[10px] font-bold text-[#486e9e] uppercase tracking-wide whitespace-nowrap">
+                             {monthlySpend[i]?.label ?? monthlySpend[i]?.month}
+                           </p>
+                           <p className="text-[13px] font-extrabold text-white tabular-nums whitespace-nowrap">
+                             {fmt(rawSpent, currencyCode)}
+                           </p>
+                         </div>
+                       )}
                        <div 
                          className={`w-1.5 rounded-full transition-all duration-500 ${isOver ? 'bg-[#ff1744]' : 'bg-[#00c853]'} ${rawSpent < chartThreshold * 0.1 ? 'opacity-40' : ''}`} 
                          style={{ height: `${barHeight}%` }} 
@@ -481,7 +520,7 @@ export default function CategorySheet({
               {/* Labels Wrapper */}
               <div className="flex justify-between px-1">
                 {monthlySpend.map((m, i) => {
-                  const isCurrent = i === monthlySpend.length - 2;
+                  const isCurrent = i === monthlySpend.length - 1;
                   return (
                     <span key={i} className={`text-[10px] font-bold text-center w-2 ${isCurrent ? 'text-white' : 'text-[#4a5568]'} uppercase`}>
                       {m.month}
@@ -544,7 +583,7 @@ export default function CategorySheet({
 
             <div className="flex-1 overflow-y-auto no-scrollbar relative">
               {Object.entries(
-                transactions
+                liveTransactions
                   .filter(tx => {
                     const matchesSearch = tx.merchant.toLowerCase().includes(search.toLowerCase());
                     const matchesStatus = filter === 'All' 
@@ -555,11 +594,7 @@ export default function CategorySheet({
                     return categoryMatch && matchesSearch && matchesStatus;
                   })
                   .reduce((groups: { [key: string]: LegacyTransaction[] }, tx) => {
-                    const dateParts = tx.date.split(' ');
-                    const monthMap: {[key: string]: string} = { 'Oct': 'OCTOBER', 'Sep': 'SEPTEMBER', 'Nov': 'NOVEMBER', 'Dec': 'DECEMBER', 'Jan': 'JANUARY', 'Feb': 'FEBRUARY', 'Mar': 'MARCH' };
-                    const month = monthMap[dateParts[0]] || dateParts[0].toUpperCase();
-                    const year = '2025';
-                    const label = `${month} ${year}`;
+                    const label = currentPeriodLabel;
                     if (!groups[label]) groups[label] = [];
                     groups[label].push(tx);
                     return groups;

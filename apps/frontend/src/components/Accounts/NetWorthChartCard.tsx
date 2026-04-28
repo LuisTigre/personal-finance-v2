@@ -1,16 +1,18 @@
-import React, { useState } from 'react';
-import type { AccountSummaryData } from '../../types/accounts';
+import React from 'react';
+import type { AccountRange, AccountSummaryData } from '../../types/accounts';
+import { formatMoney } from '../../lib/currency';
 
 interface NetWorthChartCardProps {
   data: AccountSummaryData;
+  currency: string;
+  activeRange: AccountRange;
+  onRangeChange: (range: AccountRange) => void;
 }
 
-export default function NetWorthChartCard({ data }: NetWorthChartCardProps) {
-  const [activeRange, setActiveRange] = useState('1W');
-  const ranges = ['1W', '1M', '3M', 'YTD', '1Y', 'ALL'];
+export default function NetWorthChartCard({ data, currency, activeRange, onRangeChange }: NetWorthChartCardProps) {
+  const ranges: AccountRange[] = ['1W', '1M', '3M', 'YTD', '1Y', 'ALL'];
 
-  const fmt = (num: number) => 
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
+  const fmt = (num: number) => formatMoney(num, currency, { maximumFractionDigits: 0 });
 
   return (
     <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-6 text-white relative flex flex-col">
@@ -28,9 +30,9 @@ export default function NetWorthChartCard({ data }: NetWorthChartCardProps) {
             <p className="app-text-label !text-[#a1a1a1]">Assets</p>
           </div>
           <h2 className="app-text-title !text-[20px] mb-2">{fmt(data.assets)}</h2>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full app-text-label bg-[#22c55e]/10 !text-[#22c55e] !font-bold">
-            <span className="material-symbols-outlined text-[14px]">north_east</span>
-            {data.assetsChange.toFixed(2)}%
+          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full app-text-label !font-bold ${data.assetsTrend === 'up' ? 'bg-[#22c55e]/10 !text-[#22c55e]' : 'bg-[#ef4444]/10 !text-[#ef4444]'}`}>
+            <span className="material-symbols-outlined text-[14px]">{data.assetsTrend === 'up' ? 'north_east' : 'south_east'}</span>
+            {Math.abs(data.assetsChange).toFixed(2)}%
           </div>
         </div>
 
@@ -41,9 +43,9 @@ export default function NetWorthChartCard({ data }: NetWorthChartCardProps) {
             <p className="app-text-label !text-[#a1a1a1]">Debt</p>
           </div>
           <h2 className="app-text-title !text-[20px] mb-2">{fmt(data.debt)}</h2>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full app-text-label bg-[#22c55e]/10 !text-[#22c55e] !font-bold">
-            <span className="material-symbols-outlined text-[14px]">south_east</span>
-            {data.debtChange.toFixed(2)}%
+          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full app-text-label !font-bold ${data.debtTrend === 'down' ? 'bg-[#22c55e]/10 !text-[#22c55e]' : 'bg-[#ef4444]/10 !text-[#ef4444]'}`}>
+            <span className="material-symbols-outlined text-[14px]">{data.debtTrend === 'down' ? 'south_east' : 'north_east'}</span>
+            {Math.abs(data.debtChange).toFixed(2)}%
           </div>
         </div>
       </div>
@@ -76,10 +78,10 @@ export default function NetWorthChartCard({ data }: NetWorthChartCardProps) {
 
       {/* Time Selector */}
       <div className="flex justify-center gap-3">
-        {ranges.map(range => (
+          {ranges.map(range => (
           <button
             key={range}
-            onClick={() => setActiveRange(range)}
+              onClick={() => onRangeChange(range)}
             className={`app-text-label px-4 py-1.5 rounded-full transition-all ${
               activeRange === range 
                 ? 'bg-[#1e293b]/80 text-white shadow-lg shadow-[#000]/40' 

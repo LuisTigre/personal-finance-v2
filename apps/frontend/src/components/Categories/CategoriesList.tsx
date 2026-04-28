@@ -9,6 +9,8 @@ export type SubCategory = {
   budget: number;
   color: string;
   isRecurring?: boolean;
+  outcome?: string;
+  merchants?: Array<{ name: string; amount: number; transactionCount: number }>;
 };
 
 export interface Category {
@@ -20,7 +22,10 @@ export interface Category {
   color: string;
   isRecurring?: boolean;
   categoryType?: 'EXPENSE' | 'INCOME';
+  outcome?: string;
+  merchants?: Array<{ name: string; amount: number; transactionCount: number }>;
   subcategories?: SubCategory[];
+  monthlyHistory?: Array<{ year: number; month: number; spent: number }>;
 }
 
 function fmt(num: number, currencyCode: string) {
@@ -31,7 +36,8 @@ function fmt(num: number, currencyCode: string) {
 
 function ProgressBar({ spent, budget, color, recurring = false }: { spent: number; budget: number; color: string; recurring?: boolean }) {
   if (budget <= 0) return <div className="flex-1 h-[6px] bg-[#151d29] rounded-full" />;
-  const pct = Math.min(100, (spent / budget) * 100);
+  const rawPct = (spent / budget) * 100;
+  const pct = Math.min(100, rawPct);
   const isFullOrOver = spent >= budget;
 
   if (recurring) {
@@ -50,20 +56,14 @@ function ProgressBar({ spent, budget, color, recurring = false }: { spent: numbe
   }
   
   return (
-    <div className={`flex-1 h-[8px] rounded-full relative transition-all duration-300 ${isFullOrOver ? 'bg-transparent border-[1.5px]' : 'bg-[#151d29]'}`}
-         style={{ borderColor: isFullOrOver ? color : 'transparent' }}
-         title={`${Math.round(pct)}% used`}>
-      {!isFullOrOver && (
-        <div 
-          className="absolute inset-y-0 left-0 transition-all duration-700 ease-out rounded-full"
-          style={{ width: `${pct}%`, backgroundColor: color }}
-        />
-      )}
+    <div className="flex-1 h-[8px] rounded-full relative transition-all duration-300 bg-[#151d29] overflow-visible"
+         title={`${Math.round(rawPct)}% used`}>
+      <div
+        className="absolute inset-y-0 left-0 transition-all duration-700 ease-out rounded-full"
+        style={{ width: `${pct}%`, backgroundColor: color }}
+      />
       {isFullOrOver && spent > budget && (
-         <div 
-            className="absolute inset-y-0 left-0 rounded-full"
-            style={{ width: '70%', backgroundColor: color, opacity: 0.15 }}
-         />
+        <div className="absolute top-1/2 -right-1.5 -translate-y-1/2 h-3 w-1 rounded-full shadow-[0_0_8px_rgba(255,23,68,0.7)] bg-[#ff1744]" />
       )}
     </div>
   );

@@ -15,9 +15,11 @@ import com.tigtech.persfinance.domain.User;
 import com.tigtech.persfinance.service.CategoryService;
 import com.tigtech.persfinance.service.UserService;
 import com.tigtech.persfinance.web.dto.CategoryResponse;
+import com.tigtech.persfinance.web.dto.CategorySummaryResponse;
 import com.tigtech.persfinance.web.dto.CreateCategoryRequest;
 import com.tigtech.persfinance.web.dto.DeleteCategoryResponse;
 import com.tigtech.persfinance.web.dto.UpdateCategoryRequest;
+import java.time.Instant;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -85,5 +87,16 @@ public class CategoryController {
             @AuthenticationPrincipal Jwt jwt) {
         User user = userService.getOrCreateUser(jwt);
         return categoryService.deleteCategory(environmentId, categoryId, user);
+    }
+
+    @GetMapping("/summary")
+    @Operation(summary = "List category summaries for environment")
+    public List<CategorySummaryResponse> listCategorySummaries(
+            @PathVariable UUID environmentId,
+            @RequestParam(required = false) Instant from,
+            @RequestParam(required = false) Instant to,
+            @AuthenticationPrincipal Jwt jwt) {
+        User user = userService.getOrCreateUser(jwt);
+        return categoryService.listCategorySummaries(environmentId, from, to, user);
     }
 }

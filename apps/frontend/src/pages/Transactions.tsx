@@ -84,7 +84,7 @@ export default function Transactions() {
           if (f.type === 'category') return tx.category === f.id;
           if (f.type === 'type') {
             if (f.id === 'income') return tx.income;
-            if (f.id === 'expense') return !tx.income;
+            if (f.id === 'expense') return tx.type === 'EXPENSE';
           }
           if (f.type === 'review') {
              // If Ghost ID, always match the "To Review" filter even if it's already reviewed
@@ -355,7 +355,7 @@ export default function Transactions() {
           if (f.type === 'category') return tx.category === f.id;
           if (f.type === 'type') {
             if (f.id === 'income') return tx.income;
-            if (f.id === 'expense') return !tx.income;
+            if (f.id === 'expense') return tx.type === 'EXPENSE';
           }
           if (f.type === 'review') {
             const reviewId = tx.id.includes('::') ? tx.id.split('::')[0] : tx.id;

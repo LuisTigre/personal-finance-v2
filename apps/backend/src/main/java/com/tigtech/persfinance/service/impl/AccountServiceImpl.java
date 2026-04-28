@@ -76,7 +76,7 @@ public class AccountServiceImpl implements AccountService {
     public List<AccountResponse> getAccountsForEnvironment(UUID environmentId, User user) {
         requireReadAccess(environmentId, user.getId());
         
-        return accountRepository.findAllByEnvironmentId(environmentId).stream()
+        return accountRepository.findAllByEnvironmentIdAndActiveTrue(environmentId).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -86,12 +86,8 @@ public class AccountServiceImpl implements AccountService {
     public AccountResponse getAccountDetails(UUID environmentId, UUID accountId, User user) {
         requireReadAccess(environmentId, user.getId());
         
-        Account account = accountRepository.findById(accountId)
+        Account account = accountRepository.findByIdAndEnvironmentIdAndActiveTrue(accountId, environmentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
-        
-        if (!account.getEnvironment().getId().equals(environmentId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account does not belong to this environment");
-        }
 
         return mapToResponse(account);
     }
@@ -100,12 +96,8 @@ public class AccountServiceImpl implements AccountService {
     public AccountResponse updateAccount(UUID environmentId, UUID accountId, User user, UpdateAccountRequest request) {
         requireAdminAccess(environmentId, user.getId());
 
-        Account account = accountRepository.findById(accountId)
+        Account account = accountRepository.findByIdAndEnvironmentIdAndActiveTrue(accountId, environmentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
-
-        if (!account.getEnvironment().getId().equals(environmentId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account does not belong to this environment");
-        }
 
         account.setName(request.getName());
         account.setCurrency(resolveAndValidateCurrency(request.getCurrency(), account.getCurrency()));
@@ -124,18 +116,15 @@ public class AccountServiceImpl implements AccountService {
     public void deleteAccount(UUID environmentId, UUID accountId, User user) {
         requireAdminAccess(environmentId, user.getId());
         
-        Account account = accountRepository.findById(accountId)
+        Account account = accountRepository.findByIdAndEnvironmentIdAndActiveTrue(accountId, environmentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
-
-        if (!account.getEnvironment().getId().equals(environmentId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account does not belong to this environment");
-        }
 
         if (transactionRepository.hasRelatedTransactions(accountId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot delete account with existing transactions");
         }
 
-        accountRepository.delete(account);
+        account.setActive(false);
+        accountRepository.save(account);
     }
 
     private void requireReadAccess(UUID envId, UUID userId) {

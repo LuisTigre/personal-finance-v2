@@ -10,13 +10,45 @@ interface AccountTransactionFeedProps {
 export default function AccountTransactionFeed({ transactions, currency }: AccountTransactionFeedProps) {
   const fmt = (num: number) => formatMoney(num, currency);
 
-  // Simple grouping for demonstration
-  const groups = [
-    { title: 'December 2025', total: 562.80, items: transactions.slice(0, 1) },
-    { title: 'Today', items: transactions.slice(1, 2) },
-    { title: 'Yesterday', items: transactions.slice(2, 3) },
-    { title: 'Tuesday, December 9', items: transactions.slice(3, 4) },
-  ];
+  const stripTime = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  const getDateLabel = (value: string) => {
+    const date = stripTime(new Date(value));
+    const today = stripTime(new Date());
+    const diffDays = Math.round((today.getTime() - date.getTime()) / 86400000);
+
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+
+    return new Intl.DateTimeFormat('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+    }).format(date);
+  };
+
+  const sorted = [...transactions].sort((a, b) =>
+    new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime(),
+  );
+
+  const groupMap = new Map<string, { title: string; items: AccountTransaction[]; total: number }>();
+  sorted.forEach((tx) => {
+    const key = tx.transactionDate.slice(0, 10);
+    const existing = groupMap.get(key);
+    if (existing) {
+      existing.items.push(tx);
+      existing.total += tx.income ? tx.amount : -tx.amount;
+      return;
+    }
+
+    groupMap.set(key, {
+      title: getDateLabel(tx.transactionDate),
+      items: [tx],
+      total: tx.income ? tx.amount : -tx.amount,
+    });
+  });
+
+  const groups = Array.from(groupMap.values());
 
   // Color mapping helper for vivid tags
   const getCategoryStyle = (category: string) => {
@@ -34,7 +66,9 @@ export default function AccountTransactionFeed({ transactions, currency }: Accou
         <div key={idx} className="space-y-3">
           <div className="flex justify-between items-center px-4 border-b border-white/[0.03] pb-2 mb-2">
             <h5 className="app-text-label !text-[#486e9e]">{group.title}</h5>
-            {group.total && <span className="app-text-data !text-[#8a94a6] tabular-nums">{fmt(group.total)}</span>}
+            <span className={`app-text-data tabular-nums ${group.total >= 0 ? '!text-[#22c55e]' : '!text-[#ef4444]'}`}>
+              {group.total >= 0 ? '+' : '-'}{fmt(Math.abs(group.total))}
+            </span>
           </div>
 
           <div className="space-y-px">
@@ -71,8 +105,8 @@ export default function AccountTransactionFeed({ transactions, currency }: Accou
                 </div>
 
                 {/* Amount */}
-                <span className="table-text-amount">
-                  {fmt(tx.amount)}
+                <span className={`table-text-amount ${tx.income ? '!text-[#22c55e]' : ''}`}>
+                  {tx.income ? '+' : ''}{fmt(tx.amount)}
                 </span>
               </div>
             ))}

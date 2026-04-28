@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import PanelDivider from '../components/PanelDivider';
 import CategoriesList, { type Category, type SubCategory } from '../components/Categories/CategoriesList';
 import CategorySheet from '../components/Categories/CategorySheet';
@@ -54,20 +54,19 @@ const INITIAL_INCOME_CATEGORIES: Category[] = [
   { id: 'inc-4', emoji: '🏠', label: 'Rental Income', spent: 700.00, budget: 700.00, color: '#6366f1', categoryType: 'INCOME' },
 ];
 
-const MONTHLY_SPEND = [
-  // Year 1
-  { month: 'J', spent: 40 }, { month: 'F', spent: 45 }, { month: 'M', spent: 50 }, { month: 'A', spent: 40 }, 
-  { month: 'M', spent: 55 }, { month: 'J', spent: 30 }, { month: 'J', spent: 45 }, { month: 'A', spent: 50 }, 
-  { month: 'S', spent: 40 }, { month: 'O', spent: 45 }, { month: 'N', spent: 160 }, { month: 'D', spent: 280 }, 
-  // Year 2
-  { month: 'J', spent: 60 }, { month: 'F', spent: 110 }, { month: 'M', spent: 450 }, { month: 'A', spent: 700 }, 
-  { month: 'M', spent: 380 }, { month: 'J', spent: 140 }, { month: 'J', spent: 950 }, { month: 'A', spent: 190 }, 
-  { month: 'S', spent: 70 }, { month: 'O', spent: 140 }, { month: 'N', spent: 320 }, { month: 'D', spent: 110 }, 
-  // Year 3
-  { month: 'J', spent: 50 }, { month: 'F', spent: 130 }, { month: 'M', spent: 40 }, { month: 'A', spent: 60 }, 
-  { month: 'M', spent: 70 }, { month: 'J', spent: 650 }, { month: 'J', spent: 320 }, { month: 'A', spent: 410 }, 
-  { month: 'S', spent: 720 }, { month: 'O', spent: 480 }, { month: 'N', spent: 100 }, { month: 'D', spent: 40 },
-];
+/** Build the 36-month grid template anchored to the current calendar date */
+function buildMonthGrid(): Array<{ year: number; month: number; monthLetter: string; label: string }> {
+  const now = new Date();
+  return Array.from({ length: 36 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (35 - i), 1);
+    return {
+      year: d.getFullYear(),
+      month: d.getMonth() + 1, // 1-12
+      monthLetter: new Intl.DateTimeFormat('en-US', { month: 'short' }).format(d)[0],
+      label: new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(d),
+    };
+  });
+}
 
 const MOCK_TRANSACTIONS = [
   { id: 't1', date: 'Oct 22', merchant: 'Banana Republic', amount: 69.99, category: 'Dates', account: 'Chase Sapphire', income: false },
@@ -91,6 +90,9 @@ function mapApiCategoryToUi(category: Awaited<ReturnType<typeof categoryService.
     color: category.colorClass || category.color || '#4e617d',
     isRecurring: category.recurring === true,
     categoryType: category.type,
+    outcome: category.outcome,
+    merchants: category.merchants,
+    monthlyHistory: category.monthlyHistory,
     subcategories: (category.subcategories ?? []).map((subcategory) => ({
       id: subcategory.id,
       label: subcategory.name,
@@ -100,6 +102,9 @@ function mapApiCategoryToUi(category: Awaited<ReturnType<typeof categoryService.
       categoryType: subcategory.type,
       budget: subcategory.budget || 0,
       spent: subcategory.spent || 0,
+      outcome: subcategory.outcome,
+      merchants: subcategory.merchants,
+      monthlyHistory: subcategory.monthlyHistory,
     })),
   };
 }
@@ -121,7 +126,7 @@ export default function Categories() {
   const { setOnEditCategory, setOnDeleteCategory, setOnAddCategory, setOnToggleCategoryInlineEdit, setIsCategoryEditing, setIsCategoryInlineEditMode } = useHeaderSetters();
 
   const refreshCategories = async (environmentId: string) => {
-    const data = await categoryService.listCategories(environmentId);
+    const data = await categoryService.listCategorySummaries(environmentId);
     const mapped = data.map(mapApiCategoryToUi);
     setCategories(mapped.filter((category) => category.categoryType !== 'INCOME'));
     setIncomeCategories(mapped.filter((category) => category.categoryType === 'INCOME'));
@@ -232,6 +237,34 @@ export default function Categories() {
   const overviewCategories = activeOverviewSection === 'income' ? incomeCategories : categories;
   const overviewTotalAmount = activeOverviewSection === 'income' ? incomeTotalEarned : totalSpent;
   const overviewTotalTarget = activeOverviewSection === 'income' ? incomeTotalTarget : totalBudget;
+
+  /** 36-month bar chart data — always anchored to the current calendar date */
+  const monthlySpend = useMemo(() => {
+    const grid = buildMonthGrid();
+    const historyMap = new Map<string, number>();
+
+    if (selectedCategory) {
+      // Single category: use its own monthly history
+      for (const h of selectedCategory.monthlyHistory ?? []) {
+        historyMap.set(`${h.year}-${h.month}`, h.spent);
+      }
+    } else {
+      // Overview: aggregate all visible categories
+      for (const cat of overviewCategories) {
+        for (const h of cat.monthlyHistory ?? []) {
+          const key = `${h.year}-${h.month}`;
+          historyMap.set(key, (historyMap.get(key) ?? 0) + h.spent);
+        }
+      }
+    }
+
+    return grid.map((m) => ({
+      month: m.monthLetter,
+      year: m.year,
+      spent: historyMap.get(`${m.year}-${m.month}`) ?? 0,
+      label: m.label,
+    }));
+  }, [selectedCategory, overviewCategories]);
 
   const recomputeParent = (category: Category): Category => {
     if (!category.subcategories || category.subcategories.length === 0) return category;
@@ -509,8 +542,7 @@ export default function Categories() {
         
         <CategorySheet 
           category={selectedCategory}
-          monthlySpend={MONTHLY_SPEND}
-          transactions={MOCK_TRANSACTIONS}
+          monthlySpend={monthlySpend}
           totalSpent={overviewTotalAmount}
           categories={overviewCategories}
           overviewType={activeOverviewSection}

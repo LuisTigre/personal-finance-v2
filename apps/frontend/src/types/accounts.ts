@@ -20,12 +20,18 @@ export interface AccountRecord {
 export interface AccountTransaction {
   id: string;
   date: string;
+  transactionDate: string;
   merchant: string;
   amount: number;
   category: string;
   categoryEmoji: string;
+  income: boolean;
+  accountId?: string;
+  type?: 'EXPENSE' | 'INCOME' | 'TRANSFER';
   count?: number;
 }
+
+export type AccountRange = '1W' | '1M' | '3M' | 'YTD' | '1Y' | 'ALL';
 
 export interface AccountSummaryData {
   totalNetWorth: number;
@@ -34,7 +40,9 @@ export interface AccountSummaryData {
   netWorthPath: string;
   assets: number;
   assetsChange: number;
+  assetsTrend: 'up' | 'down';
   debt: number;
   debtChange: number;
+  debtTrend: 'up' | 'down';
   debtPath: string;
 }

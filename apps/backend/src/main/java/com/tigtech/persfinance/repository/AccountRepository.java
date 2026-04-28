@@ -14,6 +14,12 @@ import java.util.UUID;
 public interface AccountRepository extends JpaRepository<Account, UUID> {
     List<Account> findAllByEnvironmentId(UUID environmentId);
 
-    @Query("SELECT COALESCE(SUM(a.balance), 0) FROM Account a WHERE a.environment.id = :environmentId")
+    List<Account> findAllByEnvironmentIdAndActiveTrue(UUID environmentId);
+
+    java.util.Optional<Account> findByIdAndActiveTrue(UUID id);
+
+    java.util.Optional<Account> findByIdAndEnvironmentIdAndActiveTrue(UUID id, UUID environmentId);
+
+    @Query("SELECT COALESCE(SUM(a.balance), 0) FROM Account a WHERE a.environment.id = :environmentId AND a.active = true")
     BigDecimal sumTotalBalanceByEnvironment(@Param("environmentId") UUID environmentId);
 }

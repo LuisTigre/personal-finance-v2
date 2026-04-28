@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
-import type { AccountRecord } from '../../types/accounts';
+import React from 'react';
+import type { AccountRange, AccountRecord } from '../../types/accounts';
 import { formatMoney } from '../../lib/currency';
 
 interface AccountDetailViewProps {
   account: AccountRecord;
+  activeRange: AccountRange;
+  onRangeChange: (range: AccountRange) => void;
 }
 
-export default function AccountDetailView({ account }: AccountDetailViewProps) {
-  const [activeRange, setActiveRange] = useState('1W');
-  const ranges = ['1W', '1M', '3M', 'YTD', '1Y', 'ALL'];
+export default function AccountDetailView({ account, activeRange, onRangeChange }: AccountDetailViewProps) {
+  const ranges: AccountRange[] = ['1W', '1M', '3M', 'YTD', '1Y', 'ALL'];
 
   const fmt = (num: number) => formatMoney(num, account.currency);
 
@@ -21,9 +22,9 @@ export default function AccountDetailView({ account }: AccountDetailViewProps) {
             {account.icon}
           </span>
         </div>
-        <div className="bg-[#22c55e]/15 px-3 py-1 rounded-full app-text-label !text-[#22c55e] flex items-center gap-1.5 border border-[#22c55e]/10">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />
-          21.23%
+        <div className={`px-3 py-1 rounded-full app-text-label flex items-center gap-1.5 border ${account.trend === 'up' ? 'bg-[#22c55e]/15 !text-[#22c55e] border-[#22c55e]/10' : 'bg-[#ef4444]/15 !text-[#ef4444] border-[#ef4444]/10'}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${account.trend === 'up' ? 'bg-[#22c55e]' : 'bg-[#ef4444]'}`} />
+          {Math.abs(account.changePercent).toFixed(2)}%
         </div>
       </div>
 
@@ -58,13 +59,13 @@ export default function AccountDetailView({ account }: AccountDetailViewProps) {
             <path 
                d={account.detailChartPath} 
                fill="none" 
-               stroke="#22c55e" 
+              stroke={account.trend === 'up' ? '#22c55e' : '#ef4444'} 
                strokeWidth="3.5" 
                strokeLinecap="round" 
                strokeLinejoin="round" 
-               filter="drop-shadow(0 0 8px rgba(34, 197, 94, 0.4))"
+              filter={account.trend === 'up' ? 'drop-shadow(0 0 8px rgba(34, 197, 94, 0.4))' : 'drop-shadow(0 0 8px rgba(239, 68, 68, 0.4))'}
             />
-            <circle cx="1000" cy="20" r="5" className="fill-[#020914] stroke-[#22c55e] stroke-[3]" />
+            <circle cx="1000" cy="20" r="5" className={`fill-[#020914] stroke-[3] ${account.trend === 'up' ? 'stroke-[#22c55e]' : 'stroke-[#ef4444]'}`} />
           </svg>
         </div>
 
@@ -72,7 +73,7 @@ export default function AccountDetailView({ account }: AccountDetailViewProps) {
           {ranges.map(range => (
             <button
               key={range}
-              onClick={() => setActiveRange(range)}
+              onClick={() => onRangeChange(range)}
               className={`app-text-label px-4 py-1.5 rounded-full transition-all ${
                 activeRange === range 
                   ? 'bg-[#1e293b] !text-white' 

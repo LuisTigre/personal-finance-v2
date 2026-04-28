@@ -236,7 +236,7 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private TransactionResponse createExpense(Environment env, User user, Category category, CreateTransactionRequest request) {
-        Account account = accountRepository.findById(request.getAccountId())
+        Account account = accountRepository.findByIdAndActiveTrue(request.getAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
 
         Transaction tx = Transaction.builder()
@@ -259,7 +259,7 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private TransactionResponse createIncome(Environment env, User user, Category category, CreateTransactionRequest request) {
-        Account account = accountRepository.findById(request.getAccountId())
+        Account account = accountRepository.findByIdAndActiveTrue(request.getAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
 
         Transaction tx = Transaction.builder()
@@ -282,9 +282,9 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private TransactionResponse createTransfer(Environment env, User user, Category category, CreateTransactionRequest request) {
-        Account from = accountRepository.findById(request.getFromAccountId())
+        Account from = accountRepository.findByIdAndActiveTrue(request.getFromAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "From account not found"));
-        Account to = accountRepository.findById(request.getToAccountId())
+        Account to = accountRepository.findByIdAndActiveTrue(request.getToAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "To account not found"));
 
         Transaction tx = Transaction.builder()

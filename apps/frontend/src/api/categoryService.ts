@@ -15,6 +15,35 @@ export interface ApiCategoryResponse {
   subcategories?: ApiCategoryResponse[];
 }
 
+export interface MerchantSummary {
+  name: string;
+  amount: number;
+  transactionCount: number;
+}
+
+export interface MonthlySpent {
+  year: number;
+  month: number; // 1-12
+  spent: number;
+}
+
+export interface ApiCategorySummaryResponse {
+  id: string;
+  name: string;
+  type: 'INCOME' | 'EXPENSE';
+  emoji?: string;
+  colorClass?: string;
+  recurring?: boolean;
+  active: boolean;
+  budget?: number;
+  spent?: number;
+  outcome?: string;
+  parentCategoryId?: string;
+  merchants?: MerchantSummary[];
+  subcategories?: ApiCategorySummaryResponse[];
+  monthlyHistory?: MonthlySpent[];
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -28,6 +57,9 @@ export interface Category {
   spent: number;
   budget: number;
   color: string;
+  outcome?: string;
+  merchants?: MerchantSummary[];
+  monthlyHistory?: MonthlySpent[];
 }
 
 export interface DeleteCategoryResult {
@@ -74,6 +106,26 @@ class CategoryService {
     };
   }
 
+  private mapCategorySummary(category: ApiCategorySummaryResponse): Category {
+    return {
+      id: category.id,
+      name: category.name,
+      type: category.type,
+      emoji: category.emoji,
+      colorClass: category.colorClass,
+      recurring: category.recurring === true,
+      active: category.active,
+      parentCategoryId: category.parentCategoryId,
+      subcategories: (category.subcategories ?? []).map((subcategory) => this.mapCategorySummary(subcategory)),
+      spent: typeof category.spent === 'number' ? category.spent : 0,
+      budget: typeof category.budget === 'number' ? category.budget : 0,
+      color: category.colorClass || '#4e617d',
+      outcome: category.outcome,
+      merchants: category.merchants ?? [],
+      monthlyHistory: category.monthlyHistory ?? [],
+    };
+  }
+
   /**
    * List all top-level categories for an environment
    */
@@ -86,6 +138,19 @@ class CategoryService {
       return response.data.map((category) => this.mapCategory(category));
     } catch (error) {
       console.error('Failed to list categories:', error);
+      throw error;
+    }
+  }
+
+  async listCategorySummaries(environmentId: string): Promise<Category[]> {
+    try {
+      const response = await api.get<ApiCategorySummaryResponse[] | unknown>(`${API_BASE}/environments/${environmentId}/categories/summary`);
+      if (!Array.isArray(response.data)) {
+        throw new Error('Category summary response was not an array');
+      }
+      return response.data.map((category) => this.mapCategorySummary(category));
+    } catch (error) {
+      console.error('Failed to list category summaries:', error);
       throw error;
     }
   }

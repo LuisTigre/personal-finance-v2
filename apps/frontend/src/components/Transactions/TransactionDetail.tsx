@@ -389,10 +389,9 @@ export default function TransactionDetail({
             <h1 className="text-[17px] font-extrabold text-white tracking-tight leading-[1.1] max-w-[280px]">
               {transaction.merchant}
             </h1>
-            <div className="text-right flex items-baseline gap-1">
-              <span className="text-[14px] font-bold text-white/20 tabular-nums">$</span>
-              <h2 className="text-[28px] font-extrabold text-white tracking-tighter tabular-nums leading-none">
-                {transaction.amount.replace('$', '')}
+              <div className="text-right flex items-baseline">
+                <h2 className={`text-[22px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
+                {transaction.income ? '+' : ''}{transaction.amount.replace('$', '')}
               </h2>
             </div>
           </div>

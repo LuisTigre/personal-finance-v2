@@ -50,6 +50,10 @@ public class Account {
     @JoinColumn(name = "environment_id", nullable = false)
     private Environment environment;
 
+    @Column(name = "active", nullable = false)
+    @Builder.Default
+    private boolean active = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private Instant createdAt = Instant.now();
@@ -62,6 +66,7 @@ public class Account {
     public void prePersist() {
         if (createdAt == null) createdAt = Instant.now();
         if (updatedAt == null) updatedAt = Instant.now();
+        if (!active) active = true;
     }
 
     @PreUpdate

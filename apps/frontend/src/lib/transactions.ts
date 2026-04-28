@@ -69,8 +69,8 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse): Tran
   const transactionDate = tx.transactionDate;
   const merchant = buildMerchantLabel(tx);
   const account = buildAccountLabel(tx);
-  const category = (tx.categoryName || '').toUpperCase();
-  const categoryEmoji = tx.categoryEmoji || resolveCategoryEmoji(category);
+  const category = ((tx.categoryName || '').toUpperCase() || (tx.type === 'TRANSFER' ? 'TRANSFER' : ''));
+  const categoryEmoji = tx.categoryEmoji || (tx.type === 'TRANSFER' ? '🔄' : resolveCategoryEmoji(category));
 
   return {
     id: tx.id,

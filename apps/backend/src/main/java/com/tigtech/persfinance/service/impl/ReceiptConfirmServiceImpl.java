@@ -45,7 +45,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         Environment env = environmentRepository.findById(environmentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Environment not found"));
 
-        Account account = accountRepository.findById(request.getAccountId())
+        Account account = accountRepository.findByIdAndActiveTrue(request.getAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
 
         if (!account.getEnvironment().getId().equals(environmentId)) {

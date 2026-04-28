@@ -37,6 +37,15 @@ export interface ListTransactionsResponse {
   totals: TransactionTotalsResponse;
 }
 
+export interface ListTransactionsParams {
+  accountId?: string;
+  from?: string;
+  to?: string;
+  type?: ApiTransactionType;
+  q?: string;
+  status?: string;
+}
+
 export interface CreateTransactionPayload {
   accountId?: string;
   fromAccountId?: string;
@@ -74,9 +83,22 @@ export interface ReplaceTransactionItemsPayload {
   }>;
 }
 
-export async function listTransactions(environmentId: string): Promise<ListTransactionsResponse> {
+export async function listTransactions(
+  environmentId: string,
+  params?: ListTransactionsParams,
+): Promise<ListTransactionsResponse> {
+  const query = new URLSearchParams();
+
+  if (params?.accountId) query.set('accountId', params.accountId);
+  if (params?.from) query.set('from', params.from);
+  if (params?.to) query.set('to', params.to);
+  if (params?.type) query.set('type', params.type);
+  if (params?.q) query.set('q', params.q);
+  if (params?.status) query.set('status', params.status);
+
+  const suffix = query.toString() ? `?${query.toString()}` : '';
   const response = await api.get<ListTransactionsResponse>(
-    `/api/v1/environments/${environmentId}/transactions`
+    `/api/v1/environments/${environmentId}/transactions${suffix}`
   );
 
   return response.data;
