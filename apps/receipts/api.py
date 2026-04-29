@@ -15,7 +15,7 @@ from db import (
     activate_subcategory,
     add_category,
     add_subcategory,
-    create_job,
+    create_job_scoped,
     deactivate_category,
     deactivate_subcategory,
     delete_category,
@@ -29,6 +29,9 @@ from db import (
     rename_category,
     rename_subcategory,
     replace_products,
+    purge_expired_jobs,
+    requeue_job,
+    delete_job,
 )
 from receipt_core import get_category_and_subcategory
 
@@ -50,6 +53,7 @@ class ReceiptStatusResponse(BaseModel):
     total_paid: Optional[float] = None
     result_path: Optional[str] = None
     error_message: Optional[str] = None
+    created_at: Optional[str] = None
 
 
 class ProductResponse(BaseModel):
@@ -112,6 +116,7 @@ class ManualItemRecategorizeResponse(BaseModel):
 
 
 app = FastAPI(title="Receipt AI API", version="1.0.0")
+RECEIPT_RETENTION_DAYS = int(os.environ.get("RECEIPTS_RETENTION_DAYS", "30"))
 
 
 def _load_cors_origins() -> List[str]:
@@ -136,6 +141,7 @@ if cors_origins:
 def startup_event():
     RECEIPT_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
     init_db()
+    purge_expired_jobs(RECEIPT_RETENTION_DAYS)
 
 
 @app.get("/health")
@@ -149,7 +155,12 @@ def readiness_check():
 
 
 @app.post("/receipts", response_model=ReceiptJobResponse)
-def submit_receipt(file: UploadFile = File(...), taxonomy: Optional[str] = Form(default=None)):
+def submit_receipt(
+    file: UploadFile = File(...),
+    taxonomy: Optional[str] = Form(default=None),
+    environment_id: Optional[str] = Form(default=None),
+):
+    purge_expired_jobs(RECEIPT_RETENTION_DAYS)
     parsed_taxonomy = []
     if taxonomy:
         try:
@@ -168,17 +179,22 @@ def submit_receipt(file: UploadFile = File(...), taxonomy: Optional[str] = Form(
     with destination.open("wb") as output_file:
         shutil.copyfileobj(file.file, output_file)
 
-    job_id = create_job(
+    job_id = create_job_scoped(
         image_filename=file.filename or unique_name,
         image_path=str(destination),
+        environment_id=environment_id,
         taxonomy=parsed_taxonomy,
     )
     return ReceiptJobResponse(receipt_id=job_id, status="queued")
 
 
 @app.get("/receipts", response_model=List[ReceiptStatusResponse])
-def get_receipts(status: Optional[str] = Query(default=None)):
-    rows = list_jobs(status=status)
+def get_receipts(
+    status: Optional[str] = Query(default=None),
+    environment_id: Optional[str] = Query(default=None),
+):
+    purge_expired_jobs(RECEIPT_RETENTION_DAYS)
+    rows = list_jobs(status=status, environment_id=environment_id)
     return [
         ReceiptStatusResponse(
             id=row["id"],
@@ -189,14 +205,16 @@ def get_receipts(status: Optional[str] = Query(default=None)):
             total_paid=row["total_paid"],
             result_path=row["result_path"],
             error_message=row["error_message"],
+            created_at=row["created_at"],
         )
         for row in rows
     ]
 
 
 @app.get("/receipts/{receipt_id}", response_model=ReceiptStatusResponse)
-def get_receipt(receipt_id: int):
-    row = get_job(receipt_id)
+def get_receipt(receipt_id: int, environment_id: Optional[str] = Query(default=None)):
+    purge_expired_jobs(RECEIPT_RETENTION_DAYS)
+    row = get_job(receipt_id, environment_id=environment_id)
     if not row:
         raise HTTPException(status_code=404, detail="Receipt not found")
 
@@ -209,16 +227,19 @@ def get_receipt(receipt_id: int):
         total_paid=row["total_paid"],
         result_path=row["result_path"],
         error_message=row["error_message"],
+        created_at=row["created_at"],
     )
 
 
 @app.get("/receipts/{receipt_id}/file")
-def get_receipt_file(receipt_id: int):
-    row = get_job(receipt_id)
+def get_receipt_file(receipt_id: int, environment_id: Optional[str] = Query(default=None)):
+    purge_expired_jobs(RECEIPT_RETENTION_DAYS)
+    row = get_job(receipt_id, environment_id=environment_id)
     if not row:
         raise HTTPException(status_code=404, detail="Receipt not found")
 
-    image_path = row.get("image_path")
+    row_keys = row.keys()
+    image_path = row["image_path"] if "image_path" in row_keys else None
     if not image_path:
         raise HTTPException(status_code=404, detail="Receipt image path missing")
 
@@ -226,13 +247,41 @@ def get_receipt_file(receipt_id: int):
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Receipt file not found")
 
-    filename = row.get("image_filename") or file_path.name
+    filename = (row["image_filename"] if "image_filename" in row_keys else None) or file_path.name
     return FileResponse(path=file_path, filename=filename)
 
 
+@app.post("/receipts/{receipt_id}/retry", response_model=ReceiptJobResponse)
+def retry_receipt(receipt_id: int, environment_id: Optional[str] = Query(default=None)):
+    purge_expired_jobs(RECEIPT_RETENTION_DAYS)
+    row = get_job(receipt_id, environment_id=environment_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Receipt not found")
+
+    if row["status"] != "error":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Only receipts in 'error' state can be retried (current status: {row['status']})",
+        )
+
+    if not requeue_job(receipt_id, environment_id=environment_id):
+        raise HTTPException(status_code=409, detail="Receipt could not be requeued")
+
+    return ReceiptJobResponse(receipt_id=receipt_id, status="queued")
+
+
+@app.delete("/receipts/{receipt_id}", status_code=204)
+def delete_receipt(receipt_id: int, environment_id: Optional[str] = Query(default=None)):
+    purge_expired_jobs(RECEIPT_RETENTION_DAYS)
+    if not delete_job(receipt_id, environment_id=environment_id):
+        raise HTTPException(status_code=404, detail="Receipt not found")
+    return None
+
+
 @app.get("/receipts/{receipt_id}/items", response_model=List[ProductResponse])
-def get_receipt_items(receipt_id: int):
-    row = get_job(receipt_id)
+def get_receipt_items(receipt_id: int, environment_id: Optional[str] = Query(default=None)):
+    purge_expired_jobs(RECEIPT_RETENTION_DAYS)
+    row = get_job(receipt_id, environment_id=environment_id)
     if not row:
         raise HTTPException(status_code=404, detail="Receipt not found")
 

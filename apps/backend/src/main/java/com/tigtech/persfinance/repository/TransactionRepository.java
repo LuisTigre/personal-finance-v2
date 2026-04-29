@@ -206,4 +206,21 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             @Param("type") TransactionType type,
             @Param("start") Instant start,
             @Param("end") Instant end);
+
+                @Query("""
+                                SELECT t FROM Transaction t
+                                WHERE t.environment.id = :envId
+                                        AND t.parent IS NULL
+                                        AND t.type = com.tigtech.persfinance.domain.TransactionType.EXPENSE
+                                        AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED
+                                        AND LOWER(TRIM(COALESCE(t.merchant, ''))) = LOWER(TRIM(:merchant))
+                                        AND t.transactionDate >= :fromDate
+                                        AND t.transactionDate <= :toDate
+                                ORDER BY t.transactionDate DESC
+                                """)
+                List<Transaction> findPossibleReceiptDuplicates(
+                                                @Param("envId") UUID envId,
+                                                @Param("merchant") String merchant,
+                                                @Param("fromDate") Instant fromDate,
+                                                @Param("toDate") Instant toDate);
 }

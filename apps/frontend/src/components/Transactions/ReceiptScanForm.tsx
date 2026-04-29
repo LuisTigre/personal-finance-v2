@@ -3,9 +3,10 @@ import type { AccountRecord } from '../../types/accounts';
 import { fetchAccounts } from '../../api/accountService';
 import categoryService from '../../api/categoryService';
 import {
+  checkReceiptDuplicate,
   confirmReceipt,
-  scanReceipt,
   type ReceiptAiDraftResponse,
+  type ReceiptDuplicateCheckResponse,
 } from '../../api/receiptService';
 import {
   flattenCategoryOptions,
@@ -40,10 +41,28 @@ interface ReceiptScanFormProps {
   environmentId: string;
   onSaved: () => void | Promise<void>;
   onCancel: () => void;
+  onOpenTransaction?: (transactionId: string) => void;
+  onProcessInBackground?: (file: File, accountId: string) => void;
+  initialDraft?: ReceiptAiDraftResponse;
+  initialFileName?: string;
+  initialFile?: File;
+  initialAccountId?: string;
+  backgroundStatus?: 'idle' | 'processing' | 'done' | 'error';
+  backgroundError?: string;
 }
 
 function normalize(input?: string): string {
   return (input || '').trim().toLowerCase();
+}
+
+function canonicalize(input?: string): string {
+  return (input || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function round2(value: number): number {
@@ -57,6 +76,7 @@ function parseNumber(input: string): number {
 
 function findCategoryIdBySuggestion(options: CategoryOption[], suggestion?: string): string {
   const target = normalize(suggestion);
+  const canonicalTarget = canonicalize(suggestion);
   if (!target) {
     return '';
   }
@@ -71,18 +91,61 @@ function findCategoryIdBySuggestion(options: CategoryOption[], suggestion?: stri
     return byFullLabel.id;
   }
 
+  const canonicalExact = options.find((option) => canonicalize(option.label) === canonicalTarget);
+  if (canonicalExact) {
+    return canonicalExact.id;
+  }
+
+  const canonicalDisplay = options.find(
+    (option) => canonicalize(getCategoryDisplayLabel(option)) === canonicalTarget,
+  );
+  if (canonicalDisplay) {
+    return canonicalDisplay.id;
+  }
+
   const includes = options.find((option) => normalize(option.label).includes(target));
-  return includes?.id || '';
+  if (includes) {
+    return includes.id;
+  }
+
+  const canonicalIncludes = options.find(
+    (option) => canonicalize(option.label).includes(canonicalTarget) || canonicalTarget.includes(canonicalize(option.label)),
+  );
+  if (canonicalIncludes) {
+    return canonicalIncludes.id;
+  }
+
+  const canonicalDisplayIncludes = options.find((option) => {
+    const display = canonicalize(getCategoryDisplayLabel(option));
+    return display.includes(canonicalTarget) || canonicalTarget.includes(display);
+  });
+
+  return canonicalDisplayIncludes?.id || '';
 }
 
-export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: ReceiptScanFormProps) {
+export default function ReceiptScanForm({
+  environmentId,
+  onSaved,
+  onCancel,
+  onOpenTransaction,
+  onProcessInBackground,
+  initialDraft,
+  initialFileName,
+  initialFile,
+  initialAccountId,
+  backgroundStatus = 'idle',
+  backgroundError,
+}: ReceiptScanFormProps) {
   const [step, setStep] = useState<Step>('upload');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
+  const [duplicateCheck, setDuplicateCheck] = useState<ReceiptDuplicateCheckResponse | null>(null);
+  const [checkingDuplicate, setCheckingDuplicate] = useState(false);
+  const [duplicateAcknowledged, setDuplicateAcknowledged] = useState(false);
+  const uploading = backgroundStatus === 'processing';
 
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
@@ -150,6 +213,139 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
   const remaining = useMemo(() => round2(totalNumeric - allocated), [totalNumeric, allocated]);
   const balanced = Math.abs(remaining) < 0.01;
 
+  useEffect(() => {
+    if (categories.length === 0) {
+      return;
+    }
+
+    setItems((previous) =>
+      previous.map((item) => {
+        if (!item.suggestion) {
+          return item;
+        }
+
+        const resolvedPrimary = item.suggestion.categoryId
+          ? item.suggestion.categoryId
+          : findCategoryIdBySuggestion(categories, item.suggestion.categoryName);
+
+        const resolvedAlt = item.suggestion.altCategoryId || !item.suggestion.altCategoryName
+          ? item.suggestion.altCategoryId
+          : findCategoryIdBySuggestion(categories, item.suggestion.altCategoryName);
+
+        if (resolvedPrimary === item.suggestion.categoryId && resolvedAlt === item.suggestion.altCategoryId) {
+          return item;
+        }
+
+        return {
+          ...item,
+          suggestion: {
+            ...item.suggestion,
+            categoryId: resolvedPrimary || undefined,
+            altCategoryId: resolvedAlt || undefined,
+          },
+        };
+      }),
+    );
+  }, [categories]);
+
+  const formatAsDateInput = (rawDate?: string): string => {
+    if (!rawDate) {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+      return rawDate;
+    }
+
+    const parsed = new Date(rawDate);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString().slice(0, 10);
+    }
+
+    return new Date().toISOString().slice(0, 10);
+  };
+
+  const runDuplicateCheck = async (merchantName: string, receiptDate: string, amount?: number) => {
+    const normalizedMerchant = merchantName.trim();
+    if (!normalizedMerchant || !receiptDate) {
+      setDuplicateCheck(null);
+      setDuplicateAcknowledged(false);
+      return;
+    }
+
+    setCheckingDuplicate(true);
+    try {
+      const result = await checkReceiptDuplicate(environmentId, {
+        merchant: normalizedMerchant,
+        receiptDate,
+        totalAmount: amount,
+      });
+      setDuplicateCheck(result);
+      setDuplicateAcknowledged(false);
+    } catch (duplicateError) {
+      console.error('Duplicate check failed:', duplicateError);
+      setDuplicateCheck(null);
+    } finally {
+      setCheckingDuplicate(false);
+    }
+  };
+
+  const applyDraftToReview = async (draft: ReceiptAiDraftResponse, fallbackFileName?: string) => {
+    const extractedTotal =
+      typeof draft.totalAmount === 'number'
+        ? draft.totalAmount
+        : typeof draft.computedTotal === 'number'
+          ? draft.computedTotal
+          : 0;
+
+    const nextMerchant = draft.merchant || (fallbackFileName || 'Receipt Upload').replace(/\.[^.]+$/, '');
+    const draftDate = formatAsDateInput(draft.receiptDate);
+
+    setMerchant(nextMerchant);
+    setDescription(`Receipt from ${nextMerchant}`);
+    setTotalAmount(round2(extractedTotal).toFixed(2));
+    setTransactionDate(draftDate);
+    setItemsFromDraft({ ...draft, items: draft.items || [] });
+
+    await runDuplicateCheck(
+      nextMerchant,
+      draft.receiptDate || draftDate,
+      extractedTotal > 0 ? extractedTotal : undefined,
+    );
+
+    if (draft.warnings && draft.warnings.length > 0) {
+      setWarning(draft.warnings.join(' '));
+    }
+
+    setStep('review');
+  };
+
+  useEffect(() => {
+    if (initialAccountId) {
+      setAccountId((previous) => previous || initialAccountId);
+    }
+  }, [initialAccountId]);
+
+  useEffect(() => {
+    if (initialFile) {
+      setSelectedFile(initialFile);
+      setStep('upload');
+      setError(null);
+    }
+  }, [initialFile]);
+
+  useEffect(() => {
+    if (!initialDraft) {
+      return;
+    }
+
+    setError(null);
+    setWarning(null);
+    setDuplicateCheck(null);
+    setDuplicateAcknowledged(false);
+    void applyDraftToReview(initialDraft, initialFileName);
+  }, [initialDraft, initialFileName]);
+
   const setItemsFromDraft = (draft: ReceiptAiDraftResponse) => {
     const mapped = (draft.items || []).map((item, index) => {
       const quantity = item.quantity && item.quantity > 0 ? item.quantity : 1;
@@ -207,7 +403,7 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
     );
   };
 
-  const handleUpload = async () => {
+  const handleProcess = () => {
     if (!selectedFile) {
       setError('Choose a receipt image or PDF file first.');
       return;
@@ -218,38 +414,16 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
       return;
     }
 
-    setUploading(true);
+    if (!accountId) {
+      setError('Choose an account before processing.');
+      return;
+    }
+
     setError(null);
     setWarning(null);
-
-    try {
-      const draft = await scanReceipt(environmentId, selectedFile);
-      const extractedTotal =
-        typeof draft.totalAmount === 'number'
-          ? draft.totalAmount
-          : typeof draft.computedTotal === 'number'
-            ? draft.computedTotal
-            : 0;
-
-      const nextMerchant = draft.merchant || selectedFile.name.replace(/\.[^.]+$/, '');
-      setMerchant(nextMerchant);
-      setDescription(`Receipt from ${nextMerchant}`);
-      setTotalAmount(round2(extractedTotal).toFixed(2));
-      setTransactionDate(new Date().toISOString().slice(0, 10));
-      setItemsFromDraft({ ...draft, items: draft.items || [] });
-
-      if (draft.warnings && draft.warnings.length > 0) {
-        setWarning(draft.warnings.join(' '));
-      }
-
-      setStep('review');
-    } catch (uploadError) {
-      console.error('Receipt AI scan failed:', uploadError);
-      const apiMessage = (uploadError as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setError(apiMessage || 'Unable to process this receipt right now.');
-    } finally {
-      setUploading(false);
-    }
+    setDuplicateCheck(null);
+    setDuplicateAcknowledged(false);
+    onProcessInBackground?.(selectedFile, accountId);
   };
 
   const updateItem = (id: string, key: keyof EditableItem, value: string) => {
@@ -393,6 +567,11 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
       return;
     }
 
+    if (duplicateCheck?.duplicateFound && !duplicateAcknowledged) {
+      setError('Possible duplicate found. Review the matched transaction and confirm you want to save anyway.');
+      return;
+    }
+
     const normalizedItems = items.map((item, index) => ({
       name: item.name.trim() || `Item ${index + 1}`,
       amount: parseNumber(item.amount),
@@ -437,8 +616,20 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
     return (
       <div className="space-y-5">
         <div className="rounded-xl border border-[#5b96f1]/35 bg-[#5b96f1]/10 px-4 py-3 text-[13px] font-semibold text-[#9ec4ff]">
-          AI scanning can take a few seconds. Keep this modal open while your receipt is analyzed.
+          AI scanning can take a while. If it takes more than 5 seconds we'll move it to the background so you can keep working — you can find it again from the Automation page.
         </div>
+
+        {backgroundStatus === 'processing' && (
+          <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-4 py-3 text-[12px] font-semibold text-[#fcd34d]">
+            Background processing is ongoing for {initialFileName || 'your receipt'}. You can close this and continue using the app.
+          </div>
+        )}
+
+        {backgroundStatus === 'error' && backgroundError && (
+          <div className="rounded-xl border border-[#ef4444]/20 bg-[#ef4444]/10 px-4 py-3 text-[12px] font-semibold text-[#ffb4b4]">
+            Background processing failed: {backgroundError}
+          </div>
+        )}
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
           <div className="grid gap-3 md:grid-cols-[220px_1fr] md:items-end">
@@ -490,18 +681,30 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all"
+              className={`${selectedFile && !uploading ? 'flex-1' : 'w-full'} py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all`}
             >
               Cancel
             </button>
-            <button
-              type="button"
-              onClick={handleUpload}
-              disabled={uploading || loadingOptions}
-              className="flex-1 py-3 rounded-xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)] transition-all disabled:opacity-50"
-            >
-              {uploading ? 'Processing...' : 'Choose File & Process'}
-            </button>
+            {selectedFile && !uploading && (
+              <button
+                type="button"
+                onClick={handleProcess}
+                disabled={loadingOptions || !onProcessInBackground}
+                className="flex-1 py-3 rounded-xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)] transition-all disabled:opacity-50"
+              >
+                Process
+              </button>
+            )}
+            {uploading && (
+              <button
+                type="button"
+                disabled
+                className="flex-1 py-3 rounded-xl bg-[#5b96f1]/60 text-white font-extrabold tracking-tight transition-all opacity-70 cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+                Processing…
+              </button>
+            )}
           </div>
         </div>
 
@@ -809,6 +1012,57 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
       {warning && (
         <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-4 py-2 text-[11px] font-semibold text-[#fcd34d]">
           {warning}
+        </div>
+      )}
+
+      {duplicateCheck?.duplicateFound && (
+        <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-4 py-3 space-y-3">
+          <p className="text-[12px] font-bold text-[#fcd34d]">{duplicateCheck.message}</p>
+          <div className="space-y-2">
+            {duplicateCheck.candidates.map((candidate) => (
+              <div
+                key={candidate.transactionId}
+                className="rounded-lg border border-white/10 bg-[#081224]/60 px-3 py-2 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-[12px] font-semibold text-white truncate">{candidate.merchant || 'Unknown merchant'}</p>
+                  <p className="text-[11px] text-white/60 truncate">
+                    {new Date(candidate.transactionDate).toLocaleString()} • {candidate.amount.toFixed(2)} {candidate.currency}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onOpenTransaction) {
+                      onOpenTransaction(candidate.transactionId);
+                    }
+                  }}
+                  className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[11px] font-bold transition-colors"
+                >
+                  Open Transaction
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-[11px] text-[#fcd34d] font-semibold">
+              <input
+                type="checkbox"
+                checked={duplicateAcknowledged}
+                onChange={(event) => setDuplicateAcknowledged(event.target.checked)}
+                className="h-4 w-4 rounded border-white/20 bg-white/10"
+              />
+              I reviewed this and still want to save a new transaction.
+            </label>
+            <button
+              type="button"
+              onClick={() => void runDuplicateCheck(merchant, transactionDate, totalNumeric > 0 ? totalNumeric : undefined)}
+              disabled={checkingDuplicate}
+              className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[11px] font-bold transition-colors disabled:opacity-50"
+            >
+              {checkingDuplicate ? 'Checking...' : 'Re-check'}
+            </button>
+          </div>
         </div>
       )}
 

@@ -132,6 +132,7 @@ public class ReceiptAiExtractionService {
         return ReceiptAiDraftResponse.builder()
                 .merchant(status.retailer)
                 .merchantType(status.merchantType)
+            .receiptDate(status.receiptDate)
                 .totalAmount(totalAmount)
                 .computedTotal(computedTotal)
                 .detectedTotal(detectedTotal)
@@ -160,6 +161,7 @@ public class ReceiptAiExtractionService {
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("file", fileResource);
         body.add("taxonomy", buildTaxonomyJson(environmentId));
+        body.add("environment_id", environmentId.toString());
 
         HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
         ResponseEntity<ReceiptAiJobResponse> response = restTemplate.exchange(
@@ -353,6 +355,8 @@ public class ReceiptAiExtractionService {
         private Integer id;
         private String status;
         private String retailer;
+        @JsonProperty("receipt_date")
+        private String receiptDate;
         @JsonProperty("merchant_type")
         private String merchantType;
         @JsonProperty("total_paid")

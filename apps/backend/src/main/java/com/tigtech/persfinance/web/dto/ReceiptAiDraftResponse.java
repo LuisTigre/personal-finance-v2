@@ -17,6 +17,7 @@ import java.util.List;
 public class ReceiptAiDraftResponse {
     private String merchant;
     private String merchantType;  // supermarket, pharmacy, fuel_station, restaurant, etc.
+    private String receiptDate;
     private BigDecimal totalAmount;
     private String currency;
     private List<ReceiptDraftItem> items;

@@ -22,6 +22,7 @@ export interface ReceiptDraftItemResponse {
 export interface ReceiptAiDraftResponse {
   merchant?: string;
   merchantType?: string;  // supermarket, pharmacy, fuel_station, restaurant, etc.
+  receiptDate?: string;
   totalAmount?: number;
   currency?: string;
   items: ReceiptDraftItemResponse[];
@@ -55,6 +56,27 @@ export interface ConfirmReceiptResponse {
   transactionId: string;
 }
 
+export interface ReceiptDuplicateCheckPayload {
+  merchant: string;
+  receiptDate: string;
+  totalAmount?: number;
+}
+
+export interface ReceiptDuplicateCandidate {
+  transactionId: string;
+  merchant?: string;
+  transactionDate: string;
+  amount: number;
+  currency: string;
+  description?: string;
+}
+
+export interface ReceiptDuplicateCheckResponse {
+  duplicateFound: boolean;
+  message: string;
+  candidates: ReceiptDuplicateCandidate[];
+}
+
 export async function scanReceipt(
   environmentId: string,
   file: File,
@@ -81,6 +103,18 @@ export async function confirmReceipt(
 ): Promise<ConfirmReceiptResponse> {
   const response = await api.post<ConfirmReceiptResponse>(
     `/api/v1/environments/${environmentId}/receipts/confirm`,
+    payload,
+  );
+
+  return response.data;
+}
+
+export async function checkReceiptDuplicate(
+  environmentId: string,
+  payload: ReceiptDuplicateCheckPayload,
+): Promise<ReceiptDuplicateCheckResponse> {
+  const response = await api.post<ReceiptDuplicateCheckResponse>(
+    `/api/v1/environments/${environmentId}/receipts/duplicate-check`,
     payload,
   );
 

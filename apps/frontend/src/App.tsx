@@ -18,41 +18,46 @@ import { GoalsProvider } from './contexts/GoalsContext'
 import { TransactionsProvider } from './contexts/TransactionsContext'
 import { RulesProvider } from './contexts/RulesContext'
 import { AuthProvider } from './contexts/AuthContext'
+import { BackgroundReceiptScanProvider } from './contexts/BackgroundReceiptScanContext'
+import BackgroundScanToast from './components/BackgroundScanToast'
 import ProtectedRoute from './components/Auth/ProtectedRoute'
 
 function App() {
   return (
     <AuthProvider>
       <EnvironmentProvider>
-        <RulesProvider>
-          <TagsProvider>
-            <TransactionsProvider>
-              <GoalsProvider>
-                <SidebarProvider>
-                  <HeaderActionsProvider>
-                    <BrowserRouter>
-                      <ProtectedRoute>
-                        <Layout>
-                          <Routes>
-                            <Route path="/" element={<Dashboard />} />
-                            <Route path="/transactions" element={<Transactions />} />
-                            <Route path="/goals" element={<Goals />} />
-                            <Route path="/cashflow" element={<CashFlow />} />
-                            <Route path="/accounts" element={<Accounts />} />
-                            <Route path="/categories" element={<Categories />} />
-                            <Route path="/recurrings" element={<Recurring />} />
-                            <Route path="/automation" element={<Automation />} />
-                            <Route path="/settings" element={<Settings />} />
-                          </Routes>
-                        </Layout>
-                      </ProtectedRoute>
-                    </BrowserRouter>
-                  </HeaderActionsProvider>
-                </SidebarProvider>
-              </GoalsProvider>
-            </TransactionsProvider>
-          </TagsProvider>
-        </RulesProvider>
+        <BackgroundReceiptScanProvider>
+          <RulesProvider>
+            <TagsProvider>
+              <TransactionsProvider>
+                <GoalsProvider>
+                  <SidebarProvider>
+                    <HeaderActionsProvider>
+                      <BrowserRouter>
+                        <ProtectedRoute>
+                          <Layout>
+                            <Routes>
+                              <Route path="/" element={<Dashboard />} />
+                              <Route path="/transactions" element={<Transactions />} />
+                              <Route path="/goals" element={<Goals />} />
+                              <Route path="/cashflow" element={<CashFlow />} />
+                              <Route path="/accounts" element={<Accounts />} />
+                              <Route path="/categories" element={<Categories />} />
+                              <Route path="/recurrings" element={<Recurring />} />
+                              <Route path="/automation" element={<Automation />} />
+                              <Route path="/settings" element={<Settings />} />
+                            </Routes>
+                            <BackgroundScanToast />
+                          </Layout>
+                        </ProtectedRoute>
+                      </BrowserRouter>
+                    </HeaderActionsProvider>
+                  </SidebarProvider>
+                </GoalsProvider>
+              </TransactionsProvider>
+            </TagsProvider>
+          </RulesProvider>
+        </BackgroundReceiptScanProvider>
       </EnvironmentProvider>
     </AuthProvider>
   )

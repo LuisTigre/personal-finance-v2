@@ -161,6 +161,8 @@ def init_db():
         }
         if "taxonomy_json" not in job_columns:
             cursor.execute("ALTER TABLE jobs ADD COLUMN taxonomy_json TEXT")
+        if "environment_id" not in job_columns:
+            cursor.execute("ALTER TABLE jobs ADD COLUMN environment_id TEXT")
 
         cursor.execute(
             """
@@ -562,33 +564,93 @@ def create_job(image_filename: str, image_path: str, taxonomy=None) -> int:
         cursor = connection.cursor()
         cursor.execute(
             """
-            INSERT INTO jobs (image_filename, image_path, taxonomy_json, status)
-            VALUES (?, ?, ?, 'queued')
+            INSERT INTO jobs (image_filename, image_path, taxonomy_json, environment_id, status)
+            VALUES (?, ?, ?, ?, 'queued')
             """,
-            (image_filename, image_path, taxonomy_json),
+            (image_filename, image_path, taxonomy_json, None),
         )
         connection.commit()
         return int(cursor.lastrowid)
 
 
-def get_job(job_id: int):
+def create_job_scoped(image_filename: str, image_path: str, environment_id: Optional[str], taxonomy=None) -> int:
+    taxonomy_json = json.dumps(taxonomy or [])
     with get_connection() as connection:
         cursor = connection.cursor()
-        cursor.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))
+        cursor.execute(
+            """
+            INSERT INTO jobs (image_filename, image_path, taxonomy_json, environment_id, status)
+            VALUES (?, ?, ?, ?, 'queued')
+            """,
+            (image_filename, image_path, taxonomy_json, environment_id),
+        )
+        connection.commit()
+        return int(cursor.lastrowid)
+
+
+def get_job(job_id: int, environment_id: Optional[str] = None):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        if environment_id:
+            cursor.execute("SELECT * FROM jobs WHERE id = ? AND environment_id = ?", (job_id, environment_id))
+        else:
+            cursor.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))
         return cursor.fetchone()
 
 
-def list_jobs(status: Optional[str] = None):
+def list_jobs(status: Optional[str] = None, environment_id: Optional[str] = None):
     with get_connection() as connection:
         cursor = connection.cursor()
-        if status:
+        if status and environment_id:
+            cursor.execute(
+                "SELECT * FROM jobs WHERE status = ? AND environment_id = ? ORDER BY id DESC",
+                (status, environment_id),
+            )
+        elif status:
             cursor.execute(
                 "SELECT * FROM jobs WHERE status = ? ORDER BY id DESC",
                 (status,),
             )
+        elif environment_id:
+            cursor.execute(
+                "SELECT * FROM jobs WHERE environment_id = ? ORDER BY id DESC",
+                (environment_id,),
+            )
         else:
             cursor.execute("SELECT * FROM jobs ORDER BY id DESC")
         return cursor.fetchall()
+
+
+def purge_expired_jobs(retention_days: int = 30):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+            SELECT id, image_path, result_path
+            FROM jobs
+            WHERE created_at < datetime('now', ?)
+            """,
+            (f"-{retention_days} days",),
+        )
+        expired_rows = cursor.fetchall()
+
+        for row in expired_rows:
+            image_path = row["image_path"]
+            result_path = row["result_path"]
+            if image_path:
+                path = Path(image_path)
+                if path.exists():
+                    path.unlink(missing_ok=True)
+            if result_path:
+                path = Path(result_path)
+                if path.exists():
+                    path.unlink(missing_ok=True)
+
+        cursor.execute(
+            "DELETE FROM jobs WHERE created_at < datetime('now', ?)",
+            (f"-{retention_days} days",),
+        )
+        connection.commit()
 
 
 def claim_next_queued_job():
@@ -651,6 +713,81 @@ def set_job_error(job_id: int, error_message: str):
             (error_message, job_id),
         )
         connection.commit()
+
+
+def requeue_job(job_id: int, environment_id: Optional[str] = None) -> bool:
+    """Reset a job back to 'queued' so the worker reprocesses it.
+
+    Only jobs in 'error' state can be requeued. Returns True if a row was updated.
+    """
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        if environment_id:
+            cursor.execute(
+                """
+                UPDATE jobs
+                SET status = 'queued',
+                    error_message = NULL,
+                    result_path = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND environment_id = ? AND status = 'error'
+                """,
+                (job_id, environment_id),
+            )
+        else:
+            cursor.execute(
+                """
+                UPDATE jobs
+                SET status = 'queued',
+                    error_message = NULL,
+                    result_path = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND status = 'error'
+                """,
+                (job_id,),
+            )
+        connection.commit()
+        return cursor.rowcount > 0
+
+
+def delete_job(job_id: int, environment_id: Optional[str] = None) -> bool:
+    """Delete a job (and its products via FK cascade) and best-effort remove
+    its associated image and result files. Returns True if a row was deleted.
+    """
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        if environment_id:
+            cursor.execute(
+                "SELECT image_path, result_path FROM jobs WHERE id = ? AND environment_id = ?",
+                (job_id, environment_id),
+            )
+        else:
+            cursor.execute(
+                "SELECT image_path, result_path FROM jobs WHERE id = ?",
+                (job_id,),
+            )
+        row = cursor.fetchone()
+        if not row:
+            return False
+
+        image_path = row["image_path"]
+        result_path = row["result_path"]
+        for raw in (image_path, result_path):
+            if not raw:
+                continue
+            path = Path(raw)
+            if path.exists():
+                path.unlink(missing_ok=True)
+
+        if environment_id:
+            cursor.execute(
+                "DELETE FROM jobs WHERE id = ? AND environment_id = ?",
+                (job_id, environment_id),
+            )
+        else:
+            cursor.execute("DELETE FROM jobs WHERE id = ?", (job_id,))
+        connection.commit()
+        return cursor.rowcount > 0
 
 
 def replace_products(job_id: int, items):

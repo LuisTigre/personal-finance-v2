@@ -2,11 +2,16 @@ package com.tigtech.persfinance.web;
 
 import com.tigtech.persfinance.domain.User;
 import com.tigtech.persfinance.service.ReceiptConfirmService;
+import com.tigtech.persfinance.service.ReceiptDuplicateService;
+import com.tigtech.persfinance.service.ReceiptHistoryService;
 import com.tigtech.persfinance.service.UserService;
 import com.tigtech.persfinance.service.impl.ReceiptAiExtractionService;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptRequest;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptResponse;
 import com.tigtech.persfinance.web.dto.ReceiptAiDraftResponse;
+import com.tigtech.persfinance.web.dto.ReceiptDuplicateCheckRequest;
+import com.tigtech.persfinance.web.dto.ReceiptDuplicateCheckResponse;
+import com.tigtech.persfinance.web.dto.ReceiptHistoryItemResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,6 +19,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -33,6 +40,8 @@ public class ReceiptController {
 
     private final ReceiptAiExtractionService receiptAiExtractionService;
     private final ReceiptConfirmService receiptConfirmService;
+    private final ReceiptDuplicateService receiptDuplicateService;
+    private final ReceiptHistoryService receiptHistoryService;
     private final UserService userService;
 
     @PostMapping(value = "/scan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -63,5 +72,56 @@ public class ReceiptController {
             @Valid @RequestBody ConfirmReceiptRequest request) {
         User user = userService.getOrCreateUser(jwt);
         return receiptConfirmService.confirm(environmentId, user, request);
+    }
+
+    @PostMapping("/duplicate-check")
+    @Operation(summary = "Check potential duplicate receipt", description = "Checks existing transactions for possible duplicates using merchant and receipt date/time")
+    public ReceiptDuplicateCheckResponse checkDuplicate(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody ReceiptDuplicateCheckRequest request) {
+        userService.getOrCreateUser(jwt);
+        return receiptDuplicateService.findPossibleDuplicates(environmentId, request);
+    }
+
+    @GetMapping("/history")
+    @Operation(summary = "List recent receipt uploads", description = "Returns receipt upload history for the environment, retained for 30 days")
+    public List<ReceiptHistoryItemResponse> history(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt) {
+        userService.getOrCreateUser(jwt);
+        return receiptHistoryService.listHistory(environmentId);
+    }
+
+    @GetMapping(value = "/history/{receiptId}/file", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    @Operation(summary = "Download receipt file", description = "Returns uploaded receipt file for preview/download from recent history")
+    public ResponseEntity<byte[]> historyFile(
+            @PathVariable UUID environmentId,
+            @PathVariable Integer receiptId,
+            @AuthenticationPrincipal Jwt jwt) {
+        userService.getOrCreateUser(jwt);
+        return receiptHistoryService.getReceiptFile(environmentId, receiptId);
+    }
+
+    @PostMapping("/history/{receiptId}/retry")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(summary = "Retry failed receipt", description = "Requeues a receipt that failed processing so the worker can reprocess it")
+    public void retryHistory(
+            @PathVariable UUID environmentId,
+            @PathVariable Integer receiptId,
+            @AuthenticationPrincipal Jwt jwt) {
+        userService.getOrCreateUser(jwt);
+        receiptHistoryService.retryReceipt(environmentId, receiptId);
+    }
+
+    @DeleteMapping("/history/{receiptId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete a receipt from history", description = "Removes the receipt record and its uploaded file from storage")
+    public void deleteHistory(
+            @PathVariable UUID environmentId,
+            @PathVariable Integer receiptId,
+            @AuthenticationPrincipal Jwt jwt) {
+        userService.getOrCreateUser(jwt);
+        receiptHistoryService.deleteReceipt(environmentId, receiptId);
     }
 }

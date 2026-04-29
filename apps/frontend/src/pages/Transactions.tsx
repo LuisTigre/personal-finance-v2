@@ -13,6 +13,14 @@ import type { Transaction, TransactionGroup } from '../data/transactions';
 import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { createTransaction, getTransactionDetails, type CreateTransactionPayload } from '../api/transactionService';
+import { consumePendingRetryReceipt, clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
+import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
+
+type ToastState = {
+  message: string;
+  action: () => void;
+  actionLabel?: string;
+};
 
 export default function Transactions() {
   const { currentEnvironmentId } = useEnvironment();
@@ -24,6 +32,7 @@ export default function Transactions() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSplitModalOpen, setIsSplitModalOpen] = useState(false);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
+  const [pendingRetryFile, setPendingRetryFile] = useState<File | null>(null);
   const [splitMode, setSplitMode] = useState<'even' | 'custom'>('custom');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'transaction' | 'item'>('transaction');
@@ -33,8 +42,26 @@ export default function Transactions() {
   const [itemChildrenByParent, setItemChildrenByParent] = useState<Record<string, TransactionRowItem[]>>({});
   const [itemChildrenLoading, setItemChildrenLoading] = useState(false);
   const [ghostIds, setGhostIds] = useState<Set<string>>(new Set());
-  const [toast, setToast] = useState<{ message: string; action: () => void } | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const { state: backgroundReceiptScan, start: startBackgroundReceiptScan, reset: resetBackgroundReceiptScan, notifyMinimized: notifyBackgroundMinimized } = useBackgroundReceiptScan();
   const toastTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  // If we navigated here from the Automation > Receipts retry button, the
+  // pending file holder will have a File for us. Open the upload modal with
+  // it pre-selected so the user can re-scan / re-upload.
+  useEffect(() => {
+    const file = consumePendingRetryReceipt();
+    if (file) {
+      setPendingRetryFile(file);
+      setIsReceiptModalOpen(true);
+    }
+  }, []);
+
+  const pushToast = useCallback((nextToast: ToastState) => {
+    setToast(nextToast);
+    if (toastTimeout.current) clearTimeout(toastTimeout.current);
+    toastTimeout.current = setTimeout(() => setToast(null), 5000);
+  }, []);
 
   const { onOpenFilterMenu, sortConfig } = useHeaderActions();
   const {
@@ -681,14 +708,11 @@ export default function Transactions() {
     }
 
     // Show undo toast
-    setToast({
+    pushToast({
       message: isNowReviewed ? 'Marked as reviewed' : 'Marked as unreviewed',
       action: () => toggleReview(id)
     });
-
-    if (toastTimeout.current) clearTimeout(toastTimeout.current);
-    toastTimeout.current = setTimeout(() => setToast(null), 5000);
-  }, [groups, toggleReview, activeFilters]);
+  }, [groups, toggleReview, activeFilters, pushToast]);
 
   const handleDeleteTransaction = useCallback(async (id: string) => {
     await removeTransaction(id);
@@ -700,10 +724,8 @@ export default function Transactions() {
       next.delete(id);
       return next;
     });
-    setToast({ message: 'Transaction deleted', action: () => { void reloadTransactions(); } });
-    if (toastTimeout.current) clearTimeout(toastTimeout.current);
-    toastTimeout.current = setTimeout(() => setToast(null), 5000);
-  }, [removeTransaction, reloadTransactions]);
+    pushToast({ message: 'Transaction deleted', action: () => { void reloadTransactions(); } });
+  }, [removeTransaction, reloadTransactions, pushToast]);
 
   // effects at lower priority
 
@@ -716,6 +738,35 @@ export default function Transactions() {
     await reloadTransactions();
     setIsModalOpen(false);
   }, [currentEnvironmentId, reloadTransactions]);
+
+  const handleProcessInBackground = useCallback((file: File, accountId: string) => {
+    startBackgroundReceiptScan(file, accountId);
+    // Keep the modal open while the scan is fast: if it finishes within 5s,
+    // the form switches to the review state in place. Otherwise we move it to
+    // the background and let the global toast take over.
+    window.setTimeout(() => {
+      setIsReceiptModalOpen((open) => {
+        if (open && backgroundScanStatusRef.current === 'processing') {
+          notifyBackgroundMinimized();
+          return false;
+        }
+        return open;
+      });
+    }, 5000);
+  }, [startBackgroundReceiptScan, notifyBackgroundMinimized]);
+
+  // Auto re-open the modal when the background scan finishes while user is on
+  // the transactions page (so they immediately see the review).
+  useEffect(() => {
+    if (backgroundReceiptScan.status === 'done' && !isReceiptModalOpen) {
+      setIsReceiptModalOpen(true);
+    }
+  }, [backgroundReceiptScan.status, isReceiptModalOpen]);
+
+  const backgroundScanStatusRef = useRef(backgroundReceiptScan.status);
+  useEffect(() => {
+    backgroundScanStatusRef.current = backgroundReceiptScan.status;
+  }, [backgroundReceiptScan.status]);
 
   const handleOpenSplit = useCallback((mode: 'even' | 'custom') => {
     const target = selectedTransaction || allTransactions[0] || null;
@@ -859,7 +910,7 @@ export default function Transactions() {
             onClick={() => { toast.action(); setToast(null); }}
             className="text-[11px] font-extrabold text-[#5b96f1] uppercase tracking-[1px] hover:text-white transition-colors"
           >
-            Undo
+            {toast.actionLabel || 'Undo'}
           </button>
           <div className="w-px h-3 bg-white/10" />
           <button 
@@ -868,6 +919,44 @@ export default function Transactions() {
           >
             close
           </button>
+        </div>
+      )}
+
+      {backgroundReceiptScan.status !== 'idle' && (
+        <div className="fixed top-24 right-6 z-[1000] w-[340px] rounded-2xl border border-white/10 bg-[#0a1425]/95 backdrop-blur px-4 py-4 shadow-[0_16px_40px_rgba(0,0,0,0.55)]">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fb8ff]">Background Receipt Scan</p>
+              <p className="mt-1 text-[13px] font-semibold text-white/90 truncate">
+                {backgroundReceiptScan.fileName || 'Receipt'}
+              </p>
+              <p className="mt-1 text-[12px] text-white/65">
+                {backgroundReceiptScan.status === 'processing' && 'Processing in background. You can keep working.'}
+                {backgroundReceiptScan.status === 'done' && 'Ready for review and confirmation.'}
+                {backgroundReceiptScan.status === 'error' && (backgroundReceiptScan.error || 'Background processing failed.')}
+              </p>
+            </div>
+            {backgroundReceiptScan.status === 'processing' && (
+              <span className="h-5 w-5 rounded-full border-2 border-[#5b96f1] border-t-transparent animate-spin" aria-hidden="true" />
+            )}
+          </div>
+
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setIsReceiptModalOpen(true)}
+              className="flex-1 rounded-lg bg-[#5b96f1] hover:bg-[#6da2f3] text-white text-[11px] font-extrabold py-2 transition-colors"
+            >
+              {backgroundReceiptScan.status === 'done' ? 'Open Review' : 'Open Scan'}
+            </button>
+            <button
+              type="button"
+              onClick={() => resetBackgroundReceiptScan()}
+              className="rounded-lg bg-white/10 hover:bg-white/15 text-white/80 text-[11px] font-bold px-3 py-2 transition-colors"
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
@@ -910,11 +999,31 @@ export default function Transactions() {
         >
           <ReceiptScanForm
             environmentId={currentEnvironmentId}
+            initialDraft={backgroundReceiptScan.status === 'done' ? backgroundReceiptScan.draft : undefined}
+            initialFileName={backgroundReceiptScan.fileName}
+            initialFile={pendingRetryFile ?? undefined}
+            initialAccountId={backgroundReceiptScan.defaultAccountId}
+            backgroundStatus={backgroundReceiptScan.status}
+            backgroundError={backgroundReceiptScan.error}
+            onProcessInBackground={handleProcessInBackground}
             onSaved={async () => {
               await reloadTransactions();
+              resetBackgroundReceiptScan();
+              setPendingRetryFile(null);
+              clearPendingRetryReceipt();
               setIsReceiptModalOpen(false);
             }}
-            onCancel={() => setIsReceiptModalOpen(false)}
+            onOpenTransaction={(transactionId) => {
+              setPendingRetryFile(null);
+              clearPendingRetryReceipt();
+              setIsReceiptModalOpen(false);
+              handleRowClick(transactionId);
+            }}
+            onCancel={() => {
+              setPendingRetryFile(null);
+              clearPendingRetryReceipt();
+              setIsReceiptModalOpen(false);
+            }}
           />
         </TransactionModal>
       )}
