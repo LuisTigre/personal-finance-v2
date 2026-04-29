@@ -14,6 +14,7 @@ public class TransactionItemDto {
     private String name;
     private UUID categoryId;
     private String categoryName;
+    private String categoryEmoji;
     private BigDecimal amount;
     private String note;
     private Set<String> tagIds;

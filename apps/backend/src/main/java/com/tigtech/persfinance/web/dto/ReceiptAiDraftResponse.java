@@ -16,6 +16,7 @@ import java.util.List;
 @Builder
 public class ReceiptAiDraftResponse {
     private String merchant;
+    private String merchantType;  // supermarket, pharmacy, fuel_station, restaurant, etc.
     private BigDecimal totalAmount;
     private String currency;
     private List<ReceiptDraftItem> items;

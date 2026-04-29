@@ -45,7 +45,7 @@ public class ReceiptController {
         userService.getOrCreateUser(jwt); // Ensure user exists
 
         try {
-            return receiptAiExtractionService.extract(file);
+            return receiptAiExtractionService.extract(environmentId, file);
 
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error processing file", e);

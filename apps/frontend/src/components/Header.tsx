@@ -40,6 +40,7 @@ export default function Header() {
     onSearch,
     onSplitTransaction,
     onScanReceipt,
+    onDeleteTransaction,
     onTransactionsViewModeChange,
     transactionsViewMode,
     handleRecurringClick,
@@ -521,6 +522,7 @@ export default function Header() {
                                type="more" 
                                onClose={() => setIsMoreMenuOpen(false)}
                                anchorRect={moreBtnRef.current?.getBoundingClientRect() ?? null}
+                               onDelete={onDeleteTransaction}
                              />
                            )}
                         </div>

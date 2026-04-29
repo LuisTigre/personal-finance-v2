@@ -22,7 +22,18 @@ interface EditableItem {
   unitPrice: string;
   amount: string;
   categoryId: string;
-  suggestedCategory?: string;
+  suggestion?: {
+    categoryId?: string;
+    categoryName: string;
+    confidence: number;
+    reason: string;
+    altCategoryName?: string;
+    altCategoryId?: string;
+    emoji?: string;
+    color?: string;
+    altEmoji?: string;
+    altColor?: string;
+  } | null;
 }
 
 interface ReceiptScanFormProps {
@@ -82,6 +93,13 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
   const [totalAmount, setTotalAmount] = useState('0.00');
   const [accountId, setAccountId] = useState('');
   const [items, setItems] = useState<EditableItem[]>([]);
+
+  // State for creating new category
+  const [creatingCategoryFor, setCreatingCategoryFor] = useState<string | null>(null);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryEmoji, setNewCategoryEmoji] = useState<string | undefined>(undefined);
+  const [newCategoryColor, setNewCategoryColor] = useState<string | undefined>(undefined);
+  const [creatingCategory, setCreatingCategory] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -143,14 +161,33 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
             ? amount / quantity
             : amount;
 
+      const categoryId = findCategoryIdBySuggestion(categories, item.category);
+      const altCategoryId = item.categoryAlt ? findCategoryIdBySuggestion(categories, item.categoryAlt) : '';
+      
+      // Always show suggestion card when the AI returned a category
+      const suggestion = item.category
+        ? {
+            categoryId: categoryId || undefined,
+            categoryName: item.category,
+            confidence: item.categoryConfidence ?? 50,
+            reason: item.categoryReason ?? `AI assigned "${item.category}" based on item description.`,
+            altCategoryName: item.categoryAlt || undefined,
+            altCategoryId: altCategoryId || undefined,
+            emoji: item.categoryEmoji || undefined,
+            color: item.categoryColor || undefined,
+            altEmoji: item.categoryAltEmoji || undefined,
+            altColor: item.categoryAltColor || undefined,
+          }
+        : null;
+
       return {
         id: crypto.randomUUID(),
         name: item.name || `Item ${index + 1}`,
         quantity: round2(quantity).toFixed(2),
         unitPrice: round2(unitPrice).toFixed(2),
         amount: round2(amount).toFixed(2),
-        categoryId: findCategoryIdBySuggestion(categories, item.category),
-        suggestedCategory: item.category,
+        categoryId,
+        suggestion,
       } satisfies EditableItem;
     });
 
@@ -250,6 +287,94 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
 
   const removeItem = (id: string) => {
     setItems((previous) => previous.filter((item) => item.id !== id));
+  };
+
+  const acceptSuggestion = (itemId: string) => {
+    setItems((previous) =>
+      previous.map((item) => {
+        if (item.id !== itemId || !item.suggestion?.categoryId) {
+          return item;
+        }
+
+        return {
+          ...item,
+          categoryId: item.suggestion.categoryId,
+          suggestion: undefined,
+        };
+      }),
+    );
+  };
+
+  const initiateCreateCategory = (
+    itemId: string,
+    categoryName: string,
+    emoji?: string,
+    color?: string,
+  ) => {
+    setCreatingCategoryFor(itemId);
+    setNewCategoryName(categoryName);
+    setNewCategoryEmoji(emoji);
+    setNewCategoryColor(color);
+  };
+
+  const handleCreateCategory = async () => {
+    if (!newCategoryName.trim()) {
+      setError('Category name is required.');
+      return;
+    }
+
+    if (!creatingCategoryFor) {
+      return;
+    }
+
+    setCreatingCategory(true);
+    setError(null);
+
+    try {
+      const emoji = newCategoryEmoji || '🏷️';
+      const colorClass = newCategoryColor || 'bg-white/[0.05] text-white/80';
+
+      const newCategory = await categoryService.createCategory(environmentId, {
+        name: newCategoryName.trim(),
+        type: 'EXPENSE',
+        emoji,
+        colorClass,
+      });
+
+      // Add new category to the list
+      setCategories((previous) => [...previous, {
+        id: newCategory.id,
+        label: newCategory.name,
+        emoji: newCategory.emoji || '🏷️',
+        cls: newCategory.colorClass || 'bg-white/[0.05] text-white/80',
+      }]);
+
+      // Update the item with the new category
+      setItems((previous) =>
+        previous.map((item) => {
+          if (item.id !== creatingCategoryFor) {
+            return item;
+          }
+
+          return {
+            ...item,
+            categoryId: newCategory.id,
+            suggestion: undefined,
+          };
+        }),
+      );
+
+      setCreatingCategoryFor(null);
+      setNewCategoryName('');
+      setNewCategoryEmoji(undefined);
+      setNewCategoryColor(undefined);
+    } catch (createError) {
+      console.error('Failed to create category:', createError);
+      const apiMessage = (createError as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(apiMessage || 'Failed to create new category. Please try again.');
+    } finally {
+      setCreatingCategory(false);
+    }
   };
 
   const handleConfirm = async () => {
@@ -536,10 +661,145 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
                 />
               </div>
 
-              {item.suggestedCategory && (
-                <p className="text-[11px] text-[#486e9e]">
-                  Suggested: {item.suggestedCategory}
-                </p>
+              {item.suggestion && (
+                <div className={`rounded-lg border p-3 space-y-2 ${
+                  item.suggestion.confidence >= 70
+                    ? 'border-[#5b96f1]/30 bg-[#5b96f1]/10'
+                    : item.suggestion.confidence >= 50
+                      ? 'border-[#f59e0b]/30 bg-[#f59e0b]/10'
+                      : 'border-[#6b7280]/30 bg-[#6b7280]/10'
+                }`}>
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <p className={`text-[11px] font-semibold ${
+                        item.suggestion.confidence >= 70
+                          ? 'text-[#9ec4ff]'
+                          : item.suggestion.confidence >= 50
+                            ? 'text-[#fcd34d]'
+                            : 'text-[#d1d5db]'
+                      }`}>
+                        💡 Smart Suggestion ({item.suggestion.confidence}% confident)
+                      </p>
+                      {item.suggestion.confidence < 50 && (
+                        <span className="text-[9px] px-2 py-1 rounded bg-[#6b7280]/50 text-[#e5e7eb] font-bold">
+                          LOW CONFIDENCE - REVIEW
+                        </span>
+                      )}
+                    </div>
+                    <p className={`text-[10px] mt-1 ${
+                      item.suggestion.confidence >= 70
+                        ? 'text-[#8ab4f8]'
+                        : item.suggestion.confidence >= 50
+                          ? 'text-[#fed7aa]'
+                          : 'text-[#b4b7bd]'
+                    }`}>
+                      {item.suggestion.reason}
+                    </p>
+                    <p className="text-[12px] font-bold text-white mt-2 flex items-center gap-2">
+                      {item.suggestion.emoji && (
+                        <span
+                          className="inline-flex items-center justify-center w-5 h-5 rounded text-[12px]"
+                          style={item.suggestion.color ? { backgroundColor: `${item.suggestion.color}33`, color: item.suggestion.color } : undefined}
+                        >
+                          {item.suggestion.emoji}
+                        </span>
+                      )}
+                      {item.suggestion.categoryName}
+                    </p>
+                    {item.suggestion.altCategoryName && (
+                      <div className="mt-2 pt-2 border-t border-white/10">
+                        <p className="text-[10px] text-white/50 mb-1">Alternative:</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const alt = item.suggestion?.altCategoryName;
+                            const altId = item.suggestion?.altCategoryId;
+                            if (!alt) return;
+                            if (altId) {
+                              setItems((prev) =>
+                                prev.map((p) =>
+                                  p.id === item.id
+                                    ? { ...p, categoryId: altId, suggestion: undefined }
+                                    : p,
+                                ),
+                              );
+                            } else {
+                              initiateCreateCategory(
+                                item.id,
+                                alt,
+                                item.suggestion?.altEmoji,
+                                item.suggestion?.altColor,
+                              );
+                            }
+                          }}
+                          className="text-[11px] font-semibold text-[#a78bfa] hover:text-[#c4b5fd] underline-offset-2 hover:underline inline-flex items-center gap-1"
+                        >
+                          {item.suggestion.altEmoji && (
+                            <span
+                              className="inline-flex items-center justify-center w-4 h-4 rounded text-[10px]"
+                              style={item.suggestion.altColor ? { backgroundColor: `${item.suggestion.altColor}33`, color: item.suggestion.altColor } : undefined}
+                            >
+                              {item.suggestion.altEmoji}
+                            </span>
+                          )}
+                          {item.suggestion.altCategoryId ? 'Use' : 'Create & Use'}: {item.suggestion.altCategoryName}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    {item.suggestion.categoryId ? (
+                      <button
+                        type="button"
+                        onClick={() => acceptSuggestion(item.id)}
+                        className={`flex-1 px-3 py-2 rounded-lg text-white text-[11px] font-bold transition-all ${
+                          item.suggestion.confidence >= 70
+                            ? 'bg-[#5b96f1] hover:bg-[#6da2f3]'
+                            : item.suggestion.confidence >= 50
+                              ? 'bg-[#f59e0b] hover:bg-[#d97706]'
+                              : 'bg-[#6b7280] hover:bg-[#4b5563]'
+                        }`}
+                      >
+                        {item.suggestion.confidence >= 70 ? 'Use This Category' : 'Review & Use'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (item.suggestion) {
+                            initiateCreateCategory(
+                              item.id,
+                              item.suggestion.categoryName,
+                              item.suggestion.emoji,
+                              item.suggestion.color,
+                            );
+                          }
+                        }}
+                        className={`flex-1 px-3 py-2 rounded-lg text-white text-[11px] font-bold transition-all ${
+                          item.suggestion.confidence >= 70
+                            ? 'bg-[#10b981] hover:bg-[#059669]'
+                            : 'bg-[#8b5cf6] hover:bg-[#7c3aed]'
+                        }`}
+                      >
+                        Create & Use: {item.suggestion.categoryName}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setItems((previous) =>
+                          previous.map((prev) => ({
+                            ...prev,
+                            suggestion: prev.id === item.id ? undefined : prev.suggestion,
+                          }))
+                        );
+                      }}
+                      className="px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 text-[11px] font-bold transition-all"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
           ))}
@@ -549,6 +809,55 @@ export default function ReceiptScanForm({ environmentId, onSaved, onCancel }: Re
       {warning && (
         <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-4 py-2 text-[11px] font-semibold text-[#fcd34d]">
           {warning}
+        </div>
+      )}
+
+      {/* Create Category Modal */}
+      {creatingCategoryFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="rounded-2xl border border-white/10 bg-[#0a1628] p-6 max-w-md w-full space-y-4">
+            <h3 className="text-[16px] font-bold text-white">Create New Category</h3>
+            <div>
+              <label className="text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">
+                Category Name
+              </label>
+              <input
+                type="text"
+                value={newCategoryName}
+                onChange={(event) => setNewCategoryName(event.target.value)}
+                autoFocus
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    void handleCreateCategory();
+                  }
+                }}
+                className="mt-2 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+              />
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatingCategoryFor(null);
+                  setNewCategoryName('');
+                  setNewCategoryEmoji(undefined);
+                  setNewCategoryColor(undefined);
+                }}
+                disabled={creatingCategory}
+                className="flex-1 px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-white font-bold text-[12px] transition-all disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCreateCategory()}
+                disabled={creatingCategory || !newCategoryName.trim()}
+                className="flex-1 px-4 py-2 rounded-lg bg-[#10b981] hover:bg-[#059669] text-white font-bold text-[12px] transition-all disabled:opacity-50"
+              >
+                {creatingCategory ? 'Creating...' : 'Create'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

@@ -381,6 +381,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .name(i.getMerchant())
                 .categoryId(i.getCategory() != null ? i.getCategory().getId() : null)
                 .categoryName(i.getCategory() != null ? i.getCategory().getName() : null)
+                .categoryEmoji(i.getCategory() != null ? i.getCategory().getEmoji() : null)
                 .amount(i.getAmount())
                 .note(i.getDescription())
                 .tagIds(new HashSet<>(i.getTagIds()))

@@ -8,9 +8,10 @@ interface TransactionMoreMenuProps {
   anchorRect?: DOMRect | null;
   onSplitEvenly?: () => void;
   onCustomSplit?: () => void;
+  onDelete?: () => void;
 }
 
-export default function TransactionMoreMenu({ type, onClose, anchorRect, onSplitEvenly, onCustomSplit }: TransactionMoreMenuProps) {
+export default function TransactionMoreMenu({ type, onClose, anchorRect, onSplitEvenly, onCustomSplit, onDelete }: TransactionMoreMenuProps) {
   const {  } = useHeaderActions();
   const [activeSubMenu, setActiveSubMenu] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState('regular');
@@ -55,7 +56,7 @@ export default function TransactionMoreMenu({ type, onClose, anchorRect, onSplit
       className="fixed flex animate-in fade-in zoom-in-95 duration-200 z-[1400] items-start"
       style={{
         top: anchorRect.bottom + 8,
-        left: anchorRect.right - 224,
+        right: Math.max(8, window.innerWidth - anchorRect.right),
       }}
     >
       {/* Sub-menu (Left Side) */}
@@ -89,7 +90,12 @@ export default function TransactionMoreMenu({ type, onClose, anchorRect, onSplit
               <MenuItem 
                 label="Delete" 
                 isDanger 
-                onClick={() => onClose()} 
+                onClick={() => {
+                  if (!onDelete) { onClose(); return; }
+                  const confirmed = window.confirm('Delete this transaction?\n\nThis action cannot be undone.');
+                  if (confirmed) onDelete();
+                  onClose();
+                }} 
               />
             </>
           ) : (

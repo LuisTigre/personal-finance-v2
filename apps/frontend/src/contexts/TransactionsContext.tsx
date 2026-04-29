@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import type { Transaction, TransactionGroup } from '../data/transactions';
 import type { TransactionTotalsResponse } from '../api/transactionService';
-import { listTransactions, replaceTransactionTags } from '../api/transactionService';
+import { deleteTransaction, listTransactions, replaceTransactionTags } from '../api/transactionService';
 import { buildTransactionsView } from '../lib/transactions';
 import { useRules } from './RulesContext';
 import { useEnvironment } from './EnvironmentContext';
@@ -17,6 +17,7 @@ interface TransactionsContextType {
   bulkUpdateTransactions: (ids: string[], updates: Partial<Transaction>) => void;
   toggleReview: (id: string) => void;
   reapplyRules: () => void;
+  removeTransaction: (id: string) => Promise<void>;
 }
 
 const TransactionsContext = createContext<TransactionsContextType | undefined>(undefined);
@@ -149,6 +150,29 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
     })));
   }, [applyRules]);
 
+  const removeTransaction = useCallback(async (id: string) => {
+    if (!currentEnvironmentId) {
+      throw new Error('No active workspace selected.');
+    }
+    const realId = id.split('::')[0];
+    const previousGroups = groups;
+    setGroups(prev =>
+      prev
+        .map(group => ({
+          ...group,
+          items: group.items.filter(item => item.id.split('::')[0] !== realId),
+        }))
+        .filter(group => group.items.length > 0),
+    );
+    try {
+      await deleteTransaction(currentEnvironmentId, realId);
+    } catch (deleteError) {
+      console.error('Failed to delete transaction:', deleteError);
+      setGroups(previousGroups);
+      throw deleteError;
+    }
+  }, [currentEnvironmentId, groups]);
+
   const value = useMemo(() => ({
     groups,
     loading,
@@ -158,8 +182,9 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
     updateTransaction,
     bulkUpdateTransactions,
     toggleReview,
-    reapplyRules
-  }), [groups, loading, error, totals, loadTransactions, updateTransaction, bulkUpdateTransactions, toggleReview, reapplyRules]);
+    reapplyRules,
+    removeTransaction,
+  }), [groups, loading, error, totals, loadTransactions, updateTransaction, bulkUpdateTransactions, toggleReview, reapplyRules, removeTransaction]);
 
   return (
     <TransactionsContext.Provider value={value}>

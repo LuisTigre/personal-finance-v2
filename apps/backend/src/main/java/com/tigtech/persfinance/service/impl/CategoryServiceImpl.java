@@ -12,6 +12,7 @@ import com.tigtech.persfinance.domain.TransactionStatus;
 import com.tigtech.persfinance.domain.TransactionType;
 import com.tigtech.persfinance.domain.User;
 import com.tigtech.persfinance.repository.BudgetDefinitionRepository;
+import com.tigtech.persfinance.repository.BudgetPeriodRepository;
 import com.tigtech.persfinance.repository.CategoryRepository;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
@@ -60,6 +61,7 @@ public class CategoryServiceImpl implements CategoryService {
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final TransactionRepository transactionRepository;
     private final BudgetDefinitionRepository budgetDefinitionRepository;
+    private final BudgetPeriodRepository budgetPeriodRepository;
     private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
 
     @Override
@@ -319,6 +321,12 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         // Budget-only references are configuration data and should not block hard delete.
+        // Must delete budget_periods first (FK: budget_periods.budget_definition_id → budget_definitions.id).
+        List<UUID> budgetDefinitionIds = budgetDefinitionRepository.findAllByCategoryIdIn(categoryIds)
+                .stream().map(bd -> bd.getId()).collect(Collectors.toList());
+        if (!budgetDefinitionIds.isEmpty()) {
+            budgetPeriodRepository.deleteAllByBudgetDefinitionIdIn(budgetDefinitionIds);
+        }
         budgetDefinitionRepository.deleteByCategoryIdIn(categoryIds);
 
         // Delete cascades to subcategories due to orphanRemoval = true

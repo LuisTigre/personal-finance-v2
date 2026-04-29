@@ -53,7 +53,7 @@ export default function TransactionDetail({
   onTagsChange, 
   onGoalChange, 
   onToggleReview,
-  onMerchantClick 
+  onMerchantClick,
 }: Props) {
   const { getTagById } = useTags();
   const { groups: allGroups } = useTransactions();
@@ -223,11 +223,6 @@ export default function TransactionDetail({
 
   return (
     <div className="w-full h-full flex flex-col bg-[#020914] font-manrope overflow-hidden relative">
-      
-      {/* ── Action Header (Filtered) ── */}
-      <div className="flex items-center justify-end px-6 py-3 border-b border-white/[0.03] bg-[#020914]/80 backdrop-blur-md z-[200]">
-        {/* Buttons moved to Header */}
-      </div>
 
       {itemContext && (
         <div className="flex items-center gap-2.5 px-6 py-2.5 border-b border-white/[0.04] bg-[#5b96f1]/[0.04]">

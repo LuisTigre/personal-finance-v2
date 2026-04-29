@@ -62,6 +62,16 @@ class ProductResponse(BaseModel):
     final_total: Optional[float] = None
     category: Optional[str] = None
     subcategory: Optional[str] = None
+    category_confidence: Optional[int] = None
+    category_reason: Optional[str] = None
+    category_alt: Optional[str] = None
+    subcategory_alt: Optional[str] = None
+    category_emoji: Optional[str] = None
+    category_color: Optional[str] = None
+    category_alt_emoji: Optional[str] = None
+    category_alt_color: Optional[str] = None
+    subcategory_emoji: Optional[str] = None
+    subcategory_alt_emoji: Optional[str] = None
 
 
 class NameRequest(BaseModel):
@@ -238,6 +248,16 @@ def get_receipt_items(receipt_id: int):
             final_total=product["final_total"],
             category=product["category"],
             subcategory=product["subcategory"],
+            category_confidence=product["category_confidence"],
+            category_reason=product["category_reason"],
+            category_alt=product["category_alt"],
+            subcategory_alt=product["subcategory_alt"],
+            category_emoji=product["category_emoji"],
+            category_color=product["category_color"],
+            category_alt_emoji=product["category_alt_emoji"],
+            category_alt_color=product["category_alt_color"],
+            subcategory_emoji=product["subcategory_emoji"],
+            subcategory_alt_emoji=product["subcategory_alt_emoji"],
         )
         for product in products
     ]
@@ -257,7 +277,7 @@ def recategorize_receipt(receipt_id: int):
     for product in products:
         product_pl = (product["product_pl"] or "").strip()
         product_en = (product["product_en"] or "").strip()
-        category, subcategory = get_category_and_subcategory(product_pl, product_en)
+        category, subcategory, confidence, reason = get_category_and_subcategory(product_pl, product_en)
 
         updated_items.append(
             {
@@ -270,6 +290,8 @@ def recategorize_receipt(receipt_id: int):
                 "final_total": product["final_total"],
                 "category": category,
                 "subcategory": subcategory,
+                "category_confidence": confidence,
+                "category_reason": reason,
             }
         )
 

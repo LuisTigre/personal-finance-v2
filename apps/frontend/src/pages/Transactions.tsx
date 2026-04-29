@@ -16,7 +16,7 @@ import { createTransaction, getTransactionDetails, type CreateTransactionPayload
 
 export default function Transactions() {
   const { currentEnvironmentId } = useEnvironment();
-  const { groups, loading, error, reloadTransactions, updateTransaction, bulkUpdateTransactions, toggleReview } = useTransactions();
+  const { groups, loading, error, reloadTransactions, updateTransaction, bulkUpdateTransactions, toggleReview, removeTransaction } = useTransactions();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<{ parentId: string; item: TransactionRowItem } | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -43,6 +43,7 @@ export default function Transactions() {
     setOnSearch,
     setOnSplitTransaction,
     setOnScanReceipt,
+    setOnDeleteTransaction,
     setOnTransactionsViewModeChange,
     setTransactionsViewMode,
     setSortConfig,
@@ -226,7 +227,7 @@ export default function Transactions() {
                 name: (item.name || 'Unnamed item').trim(),
                 categoryId: item.categoryId || tx.categoryId || '',
                 categoryLabel: itemCategory,
-                categoryEmoji: tx.categoryEmoji || resolveCategoryEmoji(itemCategory),
+                categoryEmoji: item.categoryEmoji || tx.categoryEmoji || resolveCategoryEmoji(itemCategory),
                 categoryClass: resolveCategoryClass(itemCategory) || tx.categoryClass,
                 amount: Math.abs(Number(item.amount || 0)),
                 note: item.note || tx.description || '',
@@ -689,6 +690,21 @@ export default function Transactions() {
     toastTimeout.current = setTimeout(() => setToast(null), 5000);
   }, [groups, toggleReview, activeFilters]);
 
+  const handleDeleteTransaction = useCallback(async (id: string) => {
+    await removeTransaction(id);
+    setActiveId(prev => (prev === id ? null : prev));
+    setSelectedItem(prev => (prev && prev.parentId === id ? null : prev));
+    setSelectedIds(prev => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    setToast({ message: 'Transaction deleted', action: () => { void reloadTransactions(); } });
+    if (toastTimeout.current) clearTimeout(toastTimeout.current);
+    toastTimeout.current = setTimeout(() => setToast(null), 5000);
+  }, [removeTransaction, reloadTransactions]);
+
   // effects at lower priority
 
   const handleSaveNewTransaction = useCallback(async (data: CreateTransactionPayload) => {
@@ -742,6 +758,18 @@ export default function Transactions() {
     setTransactionsViewMode(viewMode);
     return () => setTransactionsViewMode(undefined);
   }, [viewMode, setTransactionsViewMode]);
+
+  useEffect(() => {
+    if (!selectedTransaction) {
+      setOnDeleteTransaction(undefined);
+      return;
+    }
+    const targetId = selectedTransaction.id.split('::')[0];
+    setOnDeleteTransaction(() => {
+      void handleDeleteTransaction(targetId);
+    });
+    return () => setOnDeleteTransaction(undefined);
+  }, [selectedTransaction, setOnDeleteTransaction, handleDeleteTransaction]);
 
   // Keyboard Navigation & Hotkeys
   useEffect(() => {

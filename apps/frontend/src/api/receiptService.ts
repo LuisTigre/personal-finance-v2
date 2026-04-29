@@ -4,12 +4,24 @@ export interface ReceiptDraftItemResponse {
   name: string;
   amount: number;
   category?: string;
+  subcategory?: string;
   quantity?: number;
   unitPrice?: number;
+  categoryConfidence?: number;
+  categoryReason?: string;
+  categoryAlt?: string;
+  subcategoryAlt?: string;
+  categoryEmoji?: string;
+  categoryColor?: string;
+  categoryAltEmoji?: string;
+  categoryAltColor?: string;
+  subcategoryEmoji?: string;
+  subcategoryAltEmoji?: string;
 }
 
 export interface ReceiptAiDraftResponse {
   merchant?: string;
+  merchantType?: string;  // supermarket, pharmacy, fuel_station, restaurant, etc.
   totalAmount?: number;
   currency?: string;
   items: ReceiptDraftItemResponse[];

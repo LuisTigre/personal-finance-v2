@@ -64,6 +64,7 @@ export interface ApiTransactionItemResponse {
   name: string;
   categoryId?: string | null;
   categoryName?: string | null;
+  categoryEmoji?: string | null;
   amount: number;
   note?: string | null;
   tagIds?: string[] | null;
@@ -146,6 +147,17 @@ export async function clearTransactionItems(
 ): Promise<ApiTransactionResponse> {
   const response = await api.delete<ApiTransactionResponse>(
     `/api/v1/environments/${environmentId}/transactions/${transactionId}/items`,
+  );
+
+  return response.data;
+}
+
+export async function deleteTransaction(
+  environmentId: string,
+  transactionId: string,
+): Promise<ApiTransactionResponse> {
+  const response = await api.delete<ApiTransactionResponse>(
+    `/api/v1/environments/${environmentId}/transactions/${transactionId}`,
   );
 
   return response.data;

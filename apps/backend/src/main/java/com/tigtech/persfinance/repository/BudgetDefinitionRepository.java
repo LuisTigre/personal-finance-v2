@@ -15,5 +15,6 @@ public interface BudgetDefinitionRepository extends JpaRepository<BudgetDefiniti
     List<BudgetDefinition> findAllByEnvironmentIdAndActiveTrue(UUID environmentId);
     Optional<BudgetDefinition> findFirstByEnvironmentIdAndCategoryIdAndActiveTrueOrderByUpdatedAtDesc(UUID environmentId, UUID categoryId);
     boolean existsByCategoryIdIn(Collection<UUID> categoryIds);
+    List<BudgetDefinition> findAllByCategoryIdIn(Collection<UUID> categoryIds);
     void deleteByCategoryIdIn(Collection<UUID> categoryIds);
 }

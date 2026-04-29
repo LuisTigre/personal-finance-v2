@@ -1,6 +1,8 @@
 package com.tigtech.persfinance.service.impl;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.tigtech.persfinance.domain.Category;
+import com.tigtech.persfinance.repository.CategoryRepository;
 import com.tigtech.persfinance.web.dto.ReceiptAiDraftResponse;
 import com.tigtech.persfinance.web.dto.ReceiptDraftItem;
 import lombok.Data;
@@ -22,8 +24,12 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Calls the Python AI receipt-extraction microservice (Ollama-backed)
@@ -36,6 +42,7 @@ import java.util.Locale;
 public class ReceiptAiExtractionService {
 
     private final RestTemplate restTemplate;
+    private final CategoryRepository categoryRepository;
 
     @Value("${app.receipts.ai.enabled:true}")
     private boolean aiEnabled;
@@ -49,16 +56,20 @@ public class ReceiptAiExtractionService {
     @Value("${app.receipts.ai.poll-interval-ms:1500}")
     private long pollIntervalMs;
 
-    public ReceiptAiExtractionService(RestTemplate restTemplate) {
+    public ReceiptAiExtractionService(
+            RestTemplate restTemplate,
+            CategoryRepository categoryRepository
+    ) {
         this.restTemplate = restTemplate;
+        this.categoryRepository = categoryRepository;
     }
 
-    public ReceiptAiDraftResponse extract(MultipartFile file) throws IOException {
+    public ReceiptAiDraftResponse extract(UUID environmentId, MultipartFile file) throws IOException {
         if (!aiEnabled) {
             throw new IllegalStateException("AI receipt service is disabled by configuration.");
         }
 
-        int receiptId = submitJob(file);
+        int receiptId = submitJob(environmentId, file);
         ReceiptAiStatusResponse status = waitForResult(receiptId);
         List<ReceiptAiItemResponse> aiItems = fetchItems(receiptId);
 
@@ -83,8 +94,19 @@ public class ReceiptAiExtractionService {
                     .name(name)
                     .amount(amount)
                     .category(item.category)
+                    .subcategory(item.subcategory)
                     .quantity(quantity)
                     .unitPrice(unitPrice)
+                    .categoryConfidence(item.categoryConfidence)
+                    .categoryReason(item.categoryReason)
+                    .categoryAlt(item.categoryAlt)
+                    .subcategoryAlt(item.subcategoryAlt)
+                    .categoryEmoji(item.categoryEmoji)
+                    .categoryColor(item.categoryColor)
+                    .categoryAltEmoji(item.categoryAltEmoji)
+                    .categoryAltColor(item.categoryAltColor)
+                    .subcategoryEmoji(item.subcategoryEmoji)
+                    .subcategoryAltEmoji(item.subcategoryAltEmoji)
                     .build());
         }
 
@@ -109,6 +131,7 @@ public class ReceiptAiExtractionService {
 
         return ReceiptAiDraftResponse.builder()
                 .merchant(status.retailer)
+                .merchantType(status.merchantType)
                 .totalAmount(totalAmount)
                 .computedTotal(computedTotal)
                 .detectedTotal(detectedTotal)
@@ -123,7 +146,7 @@ public class ReceiptAiExtractionService {
                 .build();
     }
 
-    private int submitJob(MultipartFile file) throws IOException {
+    private int submitJob(UUID environmentId, MultipartFile file) throws IOException {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
 
@@ -136,6 +159,7 @@ public class ReceiptAiExtractionService {
 
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("file", fileResource);
+        body.add("taxonomy", buildTaxonomyJson(environmentId));
 
         HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
         ResponseEntity<ReceiptAiJobResponse> response = restTemplate.exchange(
@@ -151,6 +175,90 @@ public class ReceiptAiExtractionService {
         }
 
         return job.receiptId;
+    }
+
+    private String buildTaxonomyJson(UUID environmentId) {
+        List<Category> allCategories = categoryRepository.findAllByEnvironmentId(environmentId);
+
+        Map<UUID, TaxonomyItem> roots = new HashMap<>();
+        for (Category category : allCategories) {
+            if (!category.isActive() || category.getParentCategory() != null) {
+                continue;
+            }
+            roots.put(category.getId(), new TaxonomyItem(category.getName(), new ArrayList<>()));
+        }
+
+        for (Category category : allCategories) {
+            if (!category.isActive() || category.getParentCategory() == null) {
+                continue;
+            }
+
+            UUID parentId = category.getParentCategory().getId();
+            TaxonomyItem parent = roots.get(parentId);
+            if (parent != null) {
+                parent.subcategories().add(category.getName());
+            }
+        }
+
+        List<TaxonomyItem> taxonomy = roots.values().stream()
+                .peek(item -> item.subcategories().sort(String::compareToIgnoreCase))
+                .sorted(Comparator.comparing(TaxonomyItem::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+
+        return toTaxonomyJson(taxonomy);
+    }
+
+    private static String toTaxonomyJson(List<TaxonomyItem> taxonomy) {
+        StringBuilder json = new StringBuilder("[");
+        for (int i = 0; i < taxonomy.size(); i++) {
+            TaxonomyItem item = taxonomy.get(i);
+            if (i > 0) {
+                json.append(',');
+            }
+            json.append("{\"name\":\"")
+                    .append(escapeJson(item.name()))
+                    .append("\",\"subcategories\":[");
+
+            List<String> subcategories = item.subcategories();
+            for (int j = 0; j < subcategories.size(); j++) {
+                if (j > 0) {
+                    json.append(',');
+                }
+                json.append('"').append(escapeJson(subcategories.get(j))).append('"');
+            }
+
+            json.append("]}");
+        }
+        json.append(']');
+        return json.toString();
+    }
+
+    private static String escapeJson(String value) {
+        if (value == null) {
+            return "";
+        }
+
+        StringBuilder escaped = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '"' -> escaped.append("\\\"");
+                case '\\' -> escaped.append("\\\\");
+                case '\b' -> escaped.append("\\b");
+                case '\f' -> escaped.append("\\f");
+                case '\n' -> escaped.append("\\n");
+                case '\r' -> escaped.append("\\r");
+                case '\t' -> escaped.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        escaped.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        escaped.append(c);
+                    }
+                }
+            }
+        }
+        return escaped.toString();
     }
 
     private ReceiptAiStatusResponse waitForResult(int receiptId) {
@@ -245,6 +353,8 @@ public class ReceiptAiExtractionService {
         private Integer id;
         private String status;
         private String retailer;
+        @JsonProperty("merchant_type")
+        private String merchantType;
         @JsonProperty("total_paid")
         private Number totalPaid;
         @JsonProperty("error_message")
@@ -264,5 +374,29 @@ public class ReceiptAiExtractionService {
         @JsonProperty("final_total")
         private Number finalTotal;
         private String category;
+        @JsonProperty("subcategory")
+        private String subcategory;
+        @JsonProperty("category_confidence")
+        private Integer categoryConfidence;
+        @JsonProperty("category_reason")
+        private String categoryReason;
+        @JsonProperty("category_alt")
+        private String categoryAlt;
+        @JsonProperty("subcategory_alt")
+        private String subcategoryAlt;
+        @JsonProperty("category_emoji")
+        private String categoryEmoji;
+        @JsonProperty("category_color")
+        private String categoryColor;
+        @JsonProperty("category_alt_emoji")
+        private String categoryAltEmoji;
+        @JsonProperty("category_alt_color")
+        private String categoryAltColor;
+        @JsonProperty("subcategory_emoji")
+        private String subcategoryEmoji;
+        @JsonProperty("subcategory_alt_emoji")
+        private String subcategoryAltEmoji;
     }
+
+    private record TaxonomyItem(String name, List<String> subcategories) {}
 }

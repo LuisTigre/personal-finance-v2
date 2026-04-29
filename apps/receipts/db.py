@@ -215,6 +215,26 @@ def init_db():
         }
         if "subcategory_name" not in product_columns:
             cursor.execute("ALTER TABLE products ADD COLUMN subcategory_name TEXT")
+        if "category_confidence" not in product_columns:
+            cursor.execute("ALTER TABLE products ADD COLUMN category_confidence INTEGER")
+        if "category_reason" not in product_columns:
+            cursor.execute("ALTER TABLE products ADD COLUMN category_reason TEXT")
+        if "category_alt" not in product_columns:
+            cursor.execute("ALTER TABLE products ADD COLUMN category_alt TEXT")
+        if "subcategory_alt" not in product_columns:
+            cursor.execute("ALTER TABLE products ADD COLUMN subcategory_alt TEXT")
+        if "category_emoji" not in product_columns:
+            cursor.execute("ALTER TABLE products ADD COLUMN category_emoji TEXT")
+        if "category_color" not in product_columns:
+            cursor.execute("ALTER TABLE products ADD COLUMN category_color TEXT")
+        if "category_alt_emoji" not in product_columns:
+            cursor.execute("ALTER TABLE products ADD COLUMN category_alt_emoji TEXT")
+        if "category_alt_color" not in product_columns:
+            cursor.execute("ALTER TABLE products ADD COLUMN category_alt_color TEXT")
+        if "subcategory_emoji" not in product_columns:
+            cursor.execute("ALTER TABLE products ADD COLUMN subcategory_emoji TEXT")
+        if "subcategory_alt_emoji" not in product_columns:
+            cursor.execute("ALTER TABLE products ADD COLUMN subcategory_alt_emoji TEXT")
 
         cursor.execute(
             """
@@ -638,14 +658,14 @@ def replace_products(job_id: int, items):
         cursor = connection.cursor()
         cursor.execute("DELETE FROM products WHERE job_id = ?", (job_id,))
 
-        fallback_category_id = _ensure_category(cursor, "Other")
+        fallback_category_id = _ensure_category(cursor, "Uncategorized")
 
         for item in items:
             category_name = (item.get("category") or "").strip()
             if category_name:
-                cursor.execute("SELECT id FROM categories WHERE name = ?", (category_name,))
-                category_row = cursor.fetchone()
-                category_id = int(category_row["id"]) if category_row else fallback_category_id
+                # Auto-create unknown categories so the AI's suggestion isn't
+                # silently replaced by a generic fallback.
+                category_id = _ensure_category(cursor, category_name)
             else:
                 category_id = fallback_category_id
 
@@ -661,8 +681,18 @@ def replace_products(job_id: int, items):
                     discount,
                     final_total,
                     category_id,
-                    subcategory_name
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    subcategory_name,
+                    category_confidence,
+                    category_reason,
+                    category_alt,
+                    subcategory_alt,
+                    category_emoji,
+                    category_color,
+                    category_alt_emoji,
+                    category_alt_color,
+                    subcategory_emoji,
+                    subcategory_alt_emoji
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job_id,
@@ -675,6 +705,16 @@ def replace_products(job_id: int, items):
                     item.get("final_total"),
                     category_id,
                     item.get("subcategory"),
+                    item.get("category_confidence"),
+                    item.get("category_reason"),
+                    item.get("category_alt"),
+                    item.get("subcategory_alt"),
+                    item.get("category_emoji"),
+                    item.get("category_color"),
+                    item.get("category_alt_emoji"),
+                    item.get("category_alt_color"),
+                    item.get("subcategory_emoji"),
+                    item.get("subcategory_alt_emoji"),
                 ),
             )
 
@@ -697,7 +737,17 @@ def get_products_for_job(job_id: int):
                 p.discount,
                 p.final_total,
                 c.name AS category,
-                p.subcategory_name AS subcategory
+                p.subcategory_name AS subcategory,
+                p.category_confidence,
+                p.category_reason,
+                p.category_alt,
+                p.subcategory_alt,
+                p.category_emoji,
+                p.category_color,
+                p.category_alt_emoji,
+                p.category_alt_color,
+                p.subcategory_emoji,
+                p.subcategory_alt_emoji
             FROM products p
             LEFT JOIN categories c ON c.id = p.category_id
             WHERE p.job_id = ?
