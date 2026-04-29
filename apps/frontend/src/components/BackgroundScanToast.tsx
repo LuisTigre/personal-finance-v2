@@ -2,37 +2,45 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 
-type ToastState = {
-  message: string;
-  actionLabel?: string;
-  navigateTo?: string;
-};
-
 export default function BackgroundScanToast() {
-  const { subscribeNotifications, state } = useBackgroundReceiptScan();
-  const [toast, setToast] = useState<ToastState | null>(null);
+  const { state, reset } = useBackgroundReceiptScan();
+  const [dismissed, setDismissed] = useState(false);
   const navigate = useNavigate();
 
+  // Reset dismissal whenever a new scan starts (or filename changes).
   useEffect(() => {
-    const unsubscribe = subscribeNotifications((notification) => {
-      setToast(notification);
-      window.setTimeout(() => {
-        setToast((current) => (current === notification ? null : current));
-      }, 6000);
-    });
-    return unsubscribe;
-  }, [subscribeNotifications]);
+    if (state.status === 'processing') {
+      setDismissed(false);
+    }
+  }, [state.status, state.fileName]);
 
-  if (!toast) {
+  // Auto-hide after success/error.
+  useEffect(() => {
+    if (state.status === 'done' || state.status === 'error') {
+      const t = window.setTimeout(() => setDismissed(true), 4000);
+      return () => window.clearTimeout(t);
+    }
+  }, [state.status]);
+
+  if (state.status === 'idle' || dismissed) {
     return null;
   }
 
   const isProcessing = state.status === 'processing';
   const isError = state.status === 'error';
+  const isDone = state.status === 'done';
+
+  const message = isProcessing
+    ? `Processing${state.fileName ? ` · ${state.fileName}` : ''}`
+    : isDone
+      ? `Ready for review${state.fileName ? ` · ${state.fileName}` : ''}`
+      : `Failed${state.error ? ` · ${state.error}` : ''}`;
+
+  const actionLabel = isDone ? 'Review' : 'Open';
 
   return (
-    <div className="fixed bottom-6 right-6 z-[100] max-w-sm">
-      <div className={`rounded-2xl border px-4 py-3 shadow-2xl backdrop-blur-md flex items-center gap-3 ${
+    <div className="fixed bottom-4 right-4 z-[100] max-w-xs">
+      <div className={`rounded-full border pl-3 pr-1 py-1 shadow-lg backdrop-blur-md flex items-center gap-2 text-[11px] ${
         isError
           ? 'bg-red-500/15 border-red-500/30 text-red-100'
           : isProcessing
@@ -40,31 +48,26 @@ export default function BackgroundScanToast() {
             : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-100'
       }`}>
         {isProcessing && (
-          <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+          <span className="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
         )}
-        <p className="text-[13px] font-semibold flex-1">{toast.message}</p>
-        {toast.actionLabel && (
-          <button
-            type="button"
-            onClick={() => {
-              if (toast.navigateTo) {
-                navigate(toast.navigateTo);
-              }
-              setToast(null);
-            }}
-            className="text-[12px] font-extrabold uppercase tracking-[1px] px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 transition-colors"
-          >
-            {toast.actionLabel}
-          </button>
-        )}
+        <p className="font-semibold flex-1 truncate">{message}</p>
         <button
           type="button"
-          onClick={() => setToast(null)}
-          className="text-white/60 hover:text-white"
-          aria-label="Dismiss"
+          onClick={() => navigate('/transactions')}
+          className="text-[10px] font-extrabold uppercase tracking-[1px] px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/15 transition-colors"
         >
-          <span className="material-symbols-outlined text-[16px]">close</span>
+          {actionLabel}
         </button>
+        {!isProcessing && (
+          <button
+            type="button"
+            onClick={() => { setDismissed(true); if (isError) reset(); }}
+            className="text-white/60 hover:text-white p-0.5"
+            aria-label="Dismiss"
+          >
+            <span className="material-symbols-outlined text-[14px]">close</span>
+          </button>
+        )}
       </div>
     </div>
   );

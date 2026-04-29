@@ -922,43 +922,7 @@ export default function Transactions() {
         </div>
       )}
 
-      {backgroundReceiptScan.status !== 'idle' && (
-        <div className="fixed top-24 right-6 z-[1000] w-[340px] rounded-2xl border border-white/10 bg-[#0a1425]/95 backdrop-blur px-4 py-4 shadow-[0_16px_40px_rgba(0,0,0,0.55)]">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fb8ff]">Background Receipt Scan</p>
-              <p className="mt-1 text-[13px] font-semibold text-white/90 truncate">
-                {backgroundReceiptScan.fileName || 'Receipt'}
-              </p>
-              <p className="mt-1 text-[12px] text-white/65">
-                {backgroundReceiptScan.status === 'processing' && 'Processing in background. You can keep working.'}
-                {backgroundReceiptScan.status === 'done' && 'Ready for review and confirmation.'}
-                {backgroundReceiptScan.status === 'error' && (backgroundReceiptScan.error || 'Background processing failed.')}
-              </p>
-            </div>
-            {backgroundReceiptScan.status === 'processing' && (
-              <span className="h-5 w-5 rounded-full border-2 border-[#5b96f1] border-t-transparent animate-spin" aria-hidden="true" />
-            )}
-          </div>
-
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              onClick={() => setIsReceiptModalOpen(true)}
-              className="flex-1 rounded-lg bg-[#5b96f1] hover:bg-[#6da2f3] text-white text-[11px] font-extrabold py-2 transition-colors"
-            >
-              {backgroundReceiptScan.status === 'done' ? 'Open Review' : 'Open Scan'}
-            </button>
-            <button
-              type="button"
-              onClick={() => resetBackgroundReceiptScan()}
-              className="rounded-lg bg-white/10 hover:bg-white/15 text-white/80 text-[11px] font-bold px-3 py-2 transition-colors"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
+      {backgroundReceiptScan.status === 'error' && null}
 
       <TransactionModal
         isOpen={isModalOpen}

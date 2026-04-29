@@ -232,12 +232,19 @@ export default function ReceiptScanForm({
           ? item.suggestion.altCategoryId
           : findCategoryIdBySuggestion(categories, item.suggestion.altCategoryName);
 
-        if (resolvedPrimary === item.suggestion.categoryId && resolvedAlt === item.suggestion.altCategoryId) {
+        const nextCategoryId = item.categoryId || resolvedPrimary || '';
+
+        if (
+          nextCategoryId === item.categoryId &&
+          resolvedPrimary === item.suggestion.categoryId &&
+          resolvedAlt === item.suggestion.altCategoryId
+        ) {
           return item;
         }
 
         return {
           ...item,
+          categoryId: nextCategoryId,
           suggestion: {
             ...item.suggestion,
             categoryId: resolvedPrimary || undefined,
@@ -359,8 +366,11 @@ export default function ReceiptScanForm({
 
       const categoryId = findCategoryIdBySuggestion(categories, item.category);
       const altCategoryId = item.categoryAlt ? findCategoryIdBySuggestion(categories, item.categoryAlt) : '';
-      
-      // Always show suggestion card when the AI returned a category
+
+      // Always show the suggestion card when the AI returned a category, so
+      // the user can see confidence + alternative options. categoryId on the
+      // item itself is still populated when the suggestion matched an
+      // existing category, so Save works without an extra click.
       const suggestion = item.category
         ? {
             categoryId: categoryId || undefined,

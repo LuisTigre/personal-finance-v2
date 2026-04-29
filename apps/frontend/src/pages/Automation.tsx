@@ -6,7 +6,6 @@ import { fetchReceiptHistoryFileBlobUrl, fetchReceiptHistoryFileBlob, listReceip
 import { setPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import { useNavigate } from 'react-router-dom';
 import { listPendingReceipts, approvePendingReceipt, rejectPendingReceipt, type PendingReceipt } from '../api/pendingReceiptService';
-import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 
 function formatDateTime(input?: string): string {
   if (!input) {
@@ -39,7 +38,6 @@ export default function Automation() {
   const [retryingId, setRetryingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const navigate = useNavigate();
-  const { state: backgroundScan } = useBackgroundReceiptScan();
 
   useEffect(() => {
     if (!currentEnvironmentId) {
@@ -156,48 +154,6 @@ export default function Automation() {
         )}
 
         <div className="flex-1 overflow-y-auto p-8 no-scrollbar">
-          {backgroundScan.status !== 'idle' && (
-            <div className="max-w-6xl mb-6">
-              <div className={`rounded-2xl border px-5 py-4 flex items-center gap-4 ${
-                backgroundScan.status === 'error'
-                  ? 'bg-red-500/10 border-red-500/30'
-                  : backgroundScan.status === 'done'
-                    ? 'bg-emerald-500/10 border-emerald-500/30'
-                    : 'bg-[#5b96f1]/10 border-[#5b96f1]/30'
-              }`}>
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  backgroundScan.status === 'error'
-                    ? 'bg-red-500/20 text-red-200'
-                    : backgroundScan.status === 'done'
-                      ? 'bg-emerald-500/20 text-emerald-200'
-                      : 'bg-[#5b96f1]/20 text-[#9ec4ff]'
-                }`}>
-                  <span className={`material-symbols-outlined text-[20px] ${backgroundScan.status === 'processing' ? 'animate-spin' : ''}`}>
-                    {backgroundScan.status === 'processing' ? 'progress_activity' : backgroundScan.status === 'done' ? 'check_circle' : 'error'}
-                  </span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-extrabold text-white tracking-tight">
-                    {backgroundScan.status === 'processing' && 'Receipt processing in background'}
-                    {backgroundScan.status === 'done' && 'Receipt ready for review'}
-                    {backgroundScan.status === 'error' && 'Receipt processing failed'}
-                  </p>
-                  <p className="text-[12px] text-white/60 mt-0.5 truncate">
-                    {backgroundScan.fileName || 'Receipt'}
-                    {backgroundScan.status === 'error' && backgroundScan.error ? ` — ${backgroundScan.error}` : ''}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/transactions')}
-                  className="text-[11px] font-extrabold uppercase tracking-[1px] px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 transition-colors text-white"
-                >
-                  {backgroundScan.status === 'done' ? 'Review' : 'Open'}
-                </button>
-              </div>
-            </div>
-          )}
-
           {activeTab === 'Rules' && (
             <div className="max-w-6xl animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="mb-8 flex items-start justify-between gap-4">
