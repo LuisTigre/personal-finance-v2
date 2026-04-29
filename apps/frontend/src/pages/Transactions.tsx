@@ -896,6 +896,7 @@ export default function Transactions() {
         <TransactionDetail
           transaction={selectedTransaction}
           itemContext={itemContext}
+          itemChildrenByParent={itemChildrenByParent}
           onTagsChange={(tagIds) => selectedTransaction && handleTagsChange(selectedTransaction.id.split('::')[0], tagIds)}
           onGoalChange={(goalId) => selectedTransaction && handleGoalChange(selectedTransaction.id.split('::')[0], goalId)}
           onToggleReview={() => selectedTransaction && handleToggleReview(selectedTransaction.id.split('::')[0])}

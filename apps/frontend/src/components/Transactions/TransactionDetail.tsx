@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import type { Transaction } from '../../data/transactions';
-import TransactionRow from './TransactionRow';
+import TransactionRow, { type TransactionRowItem } from './TransactionRow';
 import { useTags } from '../../contexts/TagsContext';
 import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
@@ -12,6 +12,7 @@ import { useTransactions } from '../../contexts/TransactionsContext';
 interface Props {
   transaction: Transaction | null;
   itemContext?: { parentMerchant: string; parentAmount: string; parentDateLabel: string; itemCount: number } | null;
+  itemChildrenByParent?: Record<string, TransactionRowItem[]>;
   onTagsChange?: (tagIds: string[]) => void;
   onGoalChange?: (goalId: string | undefined) => void;
   onToggleReview?: () => void;
@@ -50,6 +51,7 @@ function normalizeMerchant(m: string | undefined | null): string {
 export default function TransactionDetail({ 
   transaction, 
   itemContext = null,
+  itemChildrenByParent = {},
   onTagsChange, 
   onGoalChange, 
   onToggleReview,
@@ -125,6 +127,63 @@ export default function TransactionDetail({
           })),
       }));
   }, [transaction, itemContext?.parentMerchant, allGroups]);
+
+  // ─── Per-item monthly spend (only when viewing a line item) ──────────────
+  // Computed in-memory from already-loaded item children. Last 24 months,
+  // bucketed by parent transaction date. Item match = case-insensitive
+  // exact name match (matches what AI extraction produced).
+  const itemHistory = useMemo(() => {
+    if (!itemContext || !transaction) return null;
+    const itemName = (transaction.merchant || '').trim().toLowerCase();
+    if (!itemName) return null;
+
+    const parentById = new Map<string, Transaction>();
+    for (const tx of allGroups.flatMap(g => g.items)) {
+      if (!tx.id.includes('::')) parentById.set(tx.id, tx);
+    }
+
+    const now = new Date();
+    const monthCount = 24;
+    const buckets: { key: string; label: string; total: number; count: number }[] = [];
+    for (let i = monthCount - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.push({
+        key: `${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`,
+        label: d.toLocaleDateString('en-US', { month: 'short' }).charAt(0),
+        total: 0,
+        count: 0,
+      });
+    }
+    const indexByKey = new Map(buckets.map((b, i) => [b.key, i]));
+
+    let currency: string | undefined;
+    let totalAll = 0;
+    let countAll = 0;
+    for (const [parentId, items] of Object.entries(itemChildrenByParent)) {
+      const parent = parentById.get(parentId);
+      if (!parent) continue;
+      const d = new Date(parent.transactionDate || parent.date);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`;
+      const bucketIdx = indexByKey.get(key);
+      if (bucketIdx === undefined) continue;
+      for (const it of items) {
+        if ((it.name || '').trim().toLowerCase() !== itemName) continue;
+        const amt = Math.abs(Number(it.amount) || 0);
+        buckets[bucketIdx].total += amt;
+        buckets[bucketIdx].count += 1;
+        totalAll += amt;
+        countAll += 1;
+        if (!currency) currency = parent.currency;
+      }
+    }
+
+    if (countAll === 0) return null;
+    const max = buckets.reduce((m, b) => Math.max(m, b.total), 0) || 1;
+    return { buckets, max, currency: currency || 'USD', totalAll, countAll };
+  }, [itemContext, transaction, itemChildrenByParent, allGroups]);
+
+  const [hoveredItemBar, setHoveredItemBar] = useState<number | null>(null);
 
   const [note, setNote] = useState('');
   const [isAddingTag, setIsAddingTag] = useState(false);
@@ -574,6 +633,90 @@ export default function TransactionDetail({
             )}
           </div>
         </section>
+
+        {/* ── Per-Item Historical Spending (only when viewing a line item) ── */}
+        {itemContext && itemHistory && (
+          <section className="pb-8 px-6">
+            <div className="h-px bg-white/[0.03] !my-2 -mx-6" />
+            <div className="flex items-center justify-between mt-4 mb-4">
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444]" />
+                <span className="text-[9px] font-extrabold text-[#486e9e]/80 uppercase tracking-[1px]">Historical Spending Analysis</span>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-bold text-[#486e9e] uppercase tracking-wide">{itemHistory.countAll}× total</p>
+                <p className="text-[15px] font-extrabold text-white tabular-nums">
+                  {new Intl.NumberFormat('en-US', { style: 'currency', currency: itemHistory.currency }).format(itemHistory.totalAll)}
+                </p>
+              </div>
+            </div>
+
+            <div className="h-40 flex flex-col justify-end relative isolate">
+              <div className="flex items-end justify-between h-28 relative z-30 px-1 mb-2">
+                {itemHistory.buckets.map((b, i) => {
+                  const heightPct = b.total > 0 ? Math.max(4, (b.total / itemHistory.max) * 100) : 0;
+                  const total = itemHistory.buckets.length;
+                  // Anchor tooltip so it stays inside the panel: left edge for first bars,
+                  // right edge for last bars, centered otherwise.
+                  const anchorLeft = i <= 2;
+                  const anchorRight = i >= total - 3;
+                  const tooltipPos = anchorLeft
+                    ? 'left-0'
+                    : anchorRight
+                    ? 'right-0'
+                    : 'left-1/2 -translate-x-1/2';
+                  return (
+                    <div
+                      key={b.key}
+                      className="flex flex-col items-center group relative h-full justify-end"
+                      onMouseEnter={() => setHoveredItemBar(i)}
+                      onMouseLeave={() => setHoveredItemBar(null)}
+                    >
+                      {hoveredItemBar === i && b.total > 0 && (
+                        <div className={`absolute bottom-full mb-2 z-[60] bg-[#0d1b32] border border-white/10 rounded-lg px-3 py-2 shadow-xl pointer-events-none min-w-[110px] text-center ${tooltipPos}`}>
+                          <p className="text-[10px] font-bold text-[#486e9e] uppercase tracking-wide whitespace-nowrap">
+                            {(() => {
+                              const [y, m] = b.key.split('-').map(Number);
+                              return new Date(y, m, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                            })()}
+                          </p>
+                          <p className="text-[13px] font-extrabold text-white tabular-nums whitespace-nowrap">
+                            {new Intl.NumberFormat('en-US', { style: 'currency', currency: itemHistory.currency }).format(b.total)}
+                          </p>
+                          <p className="text-[10px] font-bold text-[#486e9e] tabular-nums whitespace-nowrap mt-0.5">
+                            {b.count}× purchase{b.count === 1 ? '' : 's'}
+                          </p>
+                        </div>
+                      )}
+                      {b.total > 0 ? (
+                        <div
+                          className="w-1.5 rounded-full bg-[#00c853] transition-all duration-500"
+                          style={{ height: `${heightPct}%` }}
+                        />
+                      ) : (
+                        <div className="w-1.5 h-1 rounded-full bg-white/10" />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex justify-between px-1">
+                {itemHistory.buckets.map((b, i) => {
+                  const isCurrent = i === itemHistory.buckets.length - 1;
+                  return (
+                    <span key={b.key} className={`text-[10px] font-bold text-center w-2 ${isCurrent ? 'text-white' : 'text-[#4a5568]'} uppercase`}>
+                      {b.label}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+
+            <p className="text-[10px] font-bold text-[#486e9e]/60 mt-3 text-center">
+              Based on items already loaded in this view.
+            </p>
+          </section>
+        )}
       </div>
 
     </div>

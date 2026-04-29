@@ -486,7 +486,7 @@ export default function CategorySheet({
               </div>
 
               {/* Bars Wrapper (Space-Between) */}
-               <div className="flex items-end justify-between h-28 relative z-30 px-1 mb-2">
+               <div className="flex items-end justify-between h-28 relative z-[90] px-1 mb-2">
                 {monthlySpend.map((m, i) => {
                   const rawSpent = barValues[i] ?? m.spent;
                   const isOver = rawSpent > chartThreshold;
@@ -499,7 +499,7 @@ export default function CategorySheet({
                     >
                        {/* Hover tooltip */}
                        {hoveredBarIndex === i && rawSpent > 0 && (
-                         <div className="absolute bottom-full mb-2 z-[60] bg-[#0d1b32] border border-white/10 rounded-lg px-3 py-2 shadow-xl pointer-events-none min-w-[100px] text-center">
+                         <div className="absolute bottom-full mb-2 z-[80] bg-[#0d1b32] border border-white/10 rounded-lg px-3 py-2 shadow-xl pointer-events-none min-w-[100px] text-center left-1/2 -translate-x-1/2">
                            <p className="text-[10px] font-bold text-[#486e9e] uppercase tracking-wide whitespace-nowrap">
                              {monthlySpend[i]?.label ?? monthlySpend[i]?.month}
                            </p>
