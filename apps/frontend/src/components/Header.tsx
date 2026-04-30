@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import PanelDivider from './PanelDivider';
@@ -27,6 +27,7 @@ function VDivider() {
 
 export default function Header() {
   const location = useLocation();
+  const navigate = useNavigate();
 
   const handleRefresh = () => {
     window.location.reload();
@@ -131,6 +132,63 @@ export default function Header() {
   const isSplitPage    = isTransactions || isGoals || isAccounts || isCategories || isRecurring;
   const isItemMode = transactionsViewMode === 'item';
 
+  const cashflowPeriodOrder = ['ytd', '1m', '3m', '1y', 'all'] as const;
+  const compareOrder = ['previous-period', 'previous-year'] as const;
+  const searchParams = new URLSearchParams(location.search);
+  const cashflowPeriod = (searchParams.get('period') as (typeof cashflowPeriodOrder)[number]) || 'ytd';
+  const cashflowCompare = (searchParams.get('compare') as (typeof compareOrder)[number]) || 'previous-period';
+
+  const setCashflowParams = (next: { period?: (typeof cashflowPeriodOrder)[number]; compare?: (typeof compareOrder)[number] }) => {
+    const params = new URLSearchParams(location.search);
+    if (next.period) params.set('period', next.period);
+    if (next.compare) params.set('compare', next.compare);
+    navigate({ pathname: '/cashflow', search: params.toString() ? `?${params.toString()}` : '' }, { replace: true });
+  };
+
+  const cycleCashflowPeriod = () => {
+    const currentIdx = cashflowPeriodOrder.indexOf(cashflowPeriod);
+    const next = cashflowPeriodOrder[(currentIdx + 1) % cashflowPeriodOrder.length];
+    setCashflowParams({ period: next });
+  };
+
+  const cycleCashflowCompare = () => {
+    const currentIdx = compareOrder.indexOf(cashflowCompare);
+    const next = compareOrder[(currentIdx + 1) % compareOrder.length];
+    setCashflowParams({ compare: next });
+  };
+
+  const cashflowPeriodLabel = cashflowPeriod === 'ytd'
+    ? 'Year to date'
+    : cashflowPeriod === '1m'
+      ? '1 month'
+      : cashflowPeriod === '3m'
+        ? '3 months'
+        : cashflowPeriod === '1y'
+          ? '1 year'
+          : 'All time';
+
+  const cashflowCompareLabel = cashflowCompare === 'previous-year' ? 'Previous year' : 'Previous period';
+
+  const cashflowRangeLabel = (() => {
+    const now = new Date();
+    const start = new Date(now);
+
+    if (cashflowPeriod === 'ytd') {
+      start.setMonth(0, 1);
+    } else if (cashflowPeriod === '1m') {
+      start.setMonth(now.getMonth() - 1);
+    } else if (cashflowPeriod === '3m') {
+      start.setMonth(now.getMonth() - 3);
+    } else if (cashflowPeriod === '1y') {
+      start.setFullYear(now.getFullYear() - 1);
+    } else {
+      return 'All available data';
+    }
+
+    const fmt = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(d);
+    return `${fmt(start)} - ${fmt(now)}`;
+  })();
+
   return (
     <header className="app-header relative overflow-visible w-full flex-shrink-0 flex items-center z-50 text-white">
       <div className="flex h-full w-full">
@@ -175,13 +233,26 @@ export default function Header() {
                 actions={
                   <div className="flex items-center gap-4">
                     <div className="flex items-center gap-1 bg-[#1e293b]/30 rounded-lg p-0.5">
-                      <button className="px-3 py-1 rounded-md bg-[#1e293b] app-text-label">Year to date</button>
-                      <button className="px-3 py-1 rounded-md app-text-label !text-[#8a94a6] hover:text-white transition-colors">Jan 1, 2025 - Nov 7, 2025</button>
+                      <button
+                        onClick={cycleCashflowPeriod}
+                        className="px-3 py-1 rounded-md bg-[#1e293b] app-text-label"
+                      >
+                        {cashflowPeriodLabel}
+                      </button>
+                      <button
+                        onClick={cycleCashflowPeriod}
+                        className="px-3 py-1 rounded-md app-text-label !text-[#8a94a6] hover:text-white transition-colors"
+                      >
+                        {cashflowRangeLabel}
+                      </button>
                     </div>
                     <span className="app-text-label !text-[#4e617d]">compared to</span>
-                    <div className="bg-[#1e293b]/30 rounded-lg px-3 py-1 app-text-label cursor-pointer hover:bg-[#1e293b]/50 transition-colors">
-                      Previous period
-                    </div>
+                    <button
+                      onClick={cycleCashflowCompare}
+                      className="bg-[#1e293b]/30 rounded-lg px-3 py-1 app-text-label cursor-pointer hover:bg-[#1e293b]/50 transition-colors"
+                    >
+                      {cashflowCompareLabel}
+                    </button>
                   </div>
                 }
                 showBorder={false}

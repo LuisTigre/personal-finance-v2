@@ -99,15 +99,15 @@ export default function NetWorthCard({ data }: NetWorthCardProps) {
 function StatGroup({ stat, fmt }: { stat: any; fmt: (n: number) => string }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="flex items-center gap-2 app-text-data text-white/90">
+      <div className="flex items-center gap-2 text-[12px] font-semibold text-white/85">
         <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: stat.color }} />
         {stat.label}
       </div>
-      <div className="app-text-title !text-[24px]">
+      <div className="app-text-title !text-[20px]">
         {fmt(stat.value)}
       </div>
-      <div className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full app-text-label ${stat.trend === 'up' ? 'bg-[#22c55e]/12 text-[#4ade80]' : 'bg-[#ef4444]/12 text-[#f87171]'}`}>
-        <span className="material-symbols-outlined text-[13px]">{stat.trend === 'up' ? 'north_east' : 'south_east'}</span>
+      <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${stat.trend === 'up' ? 'bg-[#22c55e]/12 text-[#4ade80]' : 'bg-[#ef4444]/12 text-[#f87171]'}`}>
+        <span className="material-symbols-outlined text-[12px]">{stat.trend === 'up' ? 'north_east' : 'south_east'}</span>
         {stat.changePercent.toFixed(2)}%
       </div>
     </div>

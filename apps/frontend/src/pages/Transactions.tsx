@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import TransactionFeed from '../components/Transactions/TransactionFeed';
 import TransactionDetail from '../components/Transactions/TransactionDetail';
 import type { TransactionRowItem } from '../components/Transactions/TransactionRow';
@@ -26,6 +27,8 @@ type ToastState = {
 };
 
 export default function Transactions() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { currentEnvironmentId, currentEnvironment } = useEnvironment();
   const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
   const { groups, loading, error, reloadTransactions, updateTransaction, bulkUpdateTransactions, toggleReview, removeTransaction } = useTransactions();
@@ -89,6 +92,22 @@ export default function Transactions() {
     setTransactionsViewMode,
     setSortConfig,
   } = useHeaderSetters();
+
+  // Apply preset filter state when coming from Dashboard "Transactions to review".
+  useEffect(() => {
+    const preset = (location.state as { preset?: string } | null)?.preset;
+    if (preset !== 'review-item-view') {
+      return;
+    }
+
+    setViewMode('item');
+    setSearchQuery('');
+    setSortConfig(null);
+    setActiveFilters([{ id: 'to-review', label: 'To review', type: 'review' }]);
+
+    // Consume navigation state so it doesn't reapply on subsequent renders.
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, navigate, setSortConfig]);
 
   // 1. Move Memos Up (to avoid ReferenceErrors in hooks defined below)
   const filteredGroups = useMemo(() => {
@@ -821,6 +840,15 @@ export default function Transactions() {
     pushToast({ message: 'Recurring enabled for selection', action: () => { void reloadTransactions(); } });
   }, [selectedBaseTransactions, bulkRecurringMode, removeRecurringSetup, pushToast, reloadTransactions, applyRecurringSetup]);
 
+  const handleBulkSetReviewed = useCallback(() => {
+    const selected = Array.from(selectedIds);
+    if (selected.length === 0) return;
+
+    const parentIds = Array.from(new Set(selected.map((id) => id.split('::')[0])));
+    bulkUpdateTransactions(parentIds, { isReviewed: true });
+    pushToast({ message: 'Marked selection as reviewed', action: () => { void reloadTransactions(); } });
+  }, [bulkUpdateTransactions, selectedIds, pushToast, reloadTransactions]);
+
   const handleRemoveFilter = useCallback((filterId: string) => {
     setActiveFilters(prev => prev.filter(f => f.id !== filterId));
   }, []);
@@ -1033,6 +1061,7 @@ export default function Transactions() {
           onBulkTagToggle={handleBulkTagToggle}
           onBulkClearTags={handleBulkClearTags}
           onBulkGoalChange={handleBulkGoalChange}
+          onBulkSetReviewed={handleBulkSetReviewed}
           onBulkRecurringToggle={handleBulkRecurringToggle}
           bulkRecurringMode={bulkRecurringMode}
           activeFilters={activeFilters}

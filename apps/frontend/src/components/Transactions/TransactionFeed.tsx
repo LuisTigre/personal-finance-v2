@@ -29,6 +29,7 @@ interface Props {
   onBulkTagToggle: (tagId: string) => void;
   onBulkClearTags: () => void;
   onBulkGoalChange: (goalId: string | undefined) => void;
+  onBulkSetReviewed: () => void;
   onBulkRecurringToggle: () => void;
   bulkRecurringMode: 'set' | 'unset';
   activeFilters?: Filter[];
@@ -56,6 +57,7 @@ export default function TransactionFeed({
   onBulkTagToggle,
   onBulkClearTags,
   onBulkGoalChange,
+  onBulkSetReviewed,
   onBulkRecurringToggle,
   bulkRecurringMode,
   activeFilters = [], 
@@ -266,7 +268,7 @@ export default function TransactionFeed({
                 <div className="w-4 h-4 rounded bg-[#5b96f1] flex items-center justify-center">
                   <span className="material-symbols-outlined text-[12px] text-white font-bold">check</span>
                 </div>
-                <span className="text-[11px] font-bold text-white whitespace-nowrap">{selectedIds.size} selected</span>
+                <span className="text-[10px] font-bold text-white whitespace-nowrap">{selectedIds.size} selected</span>
               </div>
               <div className="flex items-center gap-1.5 relative">
                 <div className="relative" ref={bulkCategoryRef}>
@@ -333,6 +335,11 @@ export default function TransactionFeed({
                   })()}
                 </div>
                 <BulkAction
+                  icon="check_circle"
+                  label="Set Reviewed"
+                  onClick={onBulkSetReviewed}
+                />
+                <BulkAction
                   icon="cached"
                   label={bulkRecurringMode === 'unset' ? 'Unset Recurring' : 'Set Recurring'}
                   onClick={onBulkRecurringToggle}
@@ -373,9 +380,9 @@ function BulkAction({ icon, label, onClick }: { icon: string; label: string; onC
   return (
     <button 
       onClick={onClick}
-      className={`flex items-center gap-2 px-3 h-8 rounded-lg border border-white/5 text-[11px] font-bold text-white transition-all ${onClick ? 'bg-white/[0.05] hover:bg-white/[0.1] hover:-translate-y-0.5' : 'bg-white/[0.03] opacity-60'}`}
+      className={`flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-white/5 text-[10px] font-bold text-white transition-all ${onClick ? 'bg-white/[0.05] hover:bg-white/[0.1] hover:-translate-y-0.5' : 'bg-white/[0.03] opacity-60'}`}
     >
-      <span className="material-symbols-outlined text-[16px] text-[#486e9e]">{icon}</span>
+      <span className="material-symbols-outlined text-[15px] text-[#486e9e]">{icon}</span>
       {label}
     </button>
   );
@@ -543,11 +550,17 @@ function ItemViewRow({
           )}
         </div>
 
-        {/* Col 3: amount */}
-        <div className="shrink-0 w-24 text-right">
-          <p className={`text-[13px] font-extrabold tabular-nums ${tx.income ? 'text-[#22c55e]' : 'text-white'}`}>
+        {/* Col 3: amount + review indicator */}
+        <div className="shrink-0 w-24 flex items-center justify-end gap-2">
+          <p className={`text-[13px] font-extrabold tabular-nums text-right ${tx.income ? 'text-[#22c55e]' : 'text-white'}`}>
             {tx.income ? '+' : ''}{tx.amount}
           </p>
+          {!tx.isReviewed && (
+            <div
+              className="w-1.5 h-1.5 rounded-full bg-[#007aff] shadow-[0_0_8px_rgba(0,122,255,0.6)] animate-pulse"
+              title="Unreviewed"
+            />
+          )}
         </div>
       </div>
     </div>

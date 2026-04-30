@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { listTransactions, type ApiTransactionResponse } from '../api/transactionService';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { formatMoney, getCurrencySymbol } from '../lib/currency';
@@ -214,6 +215,7 @@ function NowIndicator({ monthIdx, nowMonth }: { monthIdx: number; nowMonth: numb
 }
 
 export default function CashFlow() {
+  const location = useLocation();
   const { currentEnvironmentId } = useEnvironment();
   const { currencyCode } = useCurrency();
   const [transactions, setTransactions] = useState<ApiTransactionResponse[]>([]);
@@ -224,6 +226,10 @@ export default function CashFlow() {
   const now = new Date();
   const currentYear = now.getFullYear();
   const nowMonth = now.getMonth();
+
+  const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const period = params.get('period') || 'ytd';
+  const compareMode = params.get('compare') || 'previous-period';
 
   useEffect(() => {
     if (!currentEnvironmentId) {
@@ -253,18 +259,81 @@ export default function CashFlow() {
 
   const data = useMemo(() => buildMonthlyData(transactions, currentYear), [transactions, currentYear]);
 
+  const netFromTx = (tx: ApiTransactionResponse): number => {
+    const amount = Math.abs(Number(tx.amount) || 0);
+    if (tx.type === 'INCOME') return amount;
+    if (tx.type === 'EXPENSE') return -amount;
+    return 0;
+  };
+
+  const spendFromTx = (tx: ApiTransactionResponse): number => (tx.type === 'EXPENSE' ? Math.abs(Number(tx.amount) || 0) : 0);
+  const incomeFromTx = (tx: ApiTransactionResponse): number => (tx.type === 'INCOME' ? Math.abs(Number(tx.amount) || 0) : 0);
+
+  const range = useMemo(() => {
+    const end = new Date(now);
+    const start = new Date(now);
+
+    if (period === 'ytd') {
+      start.setMonth(0, 1);
+    } else if (period === '1m') {
+      start.setMonth(now.getMonth() - 1);
+    } else if (period === '3m') {
+      start.setMonth(now.getMonth() - 3);
+    } else if (period === '1y') {
+      start.setFullYear(now.getFullYear() - 1);
+    } else {
+      const minTs = transactions.length > 0
+        ? Math.min(...transactions.map((tx) => new Date(tx.transactionDate).getTime()))
+        : now.getTime();
+      start.setTime(minTs);
+    }
+
+    const durationMs = Math.max(1, end.getTime() - start.getTime());
+    const previousEnd = new Date(start.getTime() - 86400000);
+
+    let compareStart: Date;
+    let compareEnd: Date;
+    if (compareMode === 'previous-year') {
+      compareStart = new Date(start);
+      compareStart.setFullYear(compareStart.getFullYear() - 1);
+      compareEnd = new Date(end);
+      compareEnd.setFullYear(compareEnd.getFullYear() - 1);
+    } else {
+      compareEnd = previousEnd;
+      compareStart = new Date(previousEnd.getTime() - durationMs);
+    }
+
+    return { start, end, compareStart, compareEnd };
+  }, [period, compareMode, transactions, now]);
+
+  const inRange = (date: Date, from: Date, to: Date) => date >= from && date <= to;
+
+  const currentRangeTx = useMemo(() => {
+    return transactions.filter((tx) => {
+      const date = safeDate(tx.transactionDate);
+      return date ? inRange(date, range.start, range.end) : false;
+    });
+  }, [transactions, range]);
+
+  const compareRangeTx = useMemo(() => {
+    return transactions.filter((tx) => {
+      const date = safeDate(tx.transactionDate);
+      return date ? inRange(date, range.compareStart, range.compareEnd) : false;
+    });
+  }, [transactions, range]);
+
   const activeIdxForData = globalHoverIdx !== null ? globalHoverIdx : nowMonth;
   const activeData = data[activeIdxForData] ?? data[nowMonth] ?? initMonths(currentYear)[nowMonth];
 
-  const periodData = data.slice(0, nowMonth + 1);
-  const currPeriodNet = periodData.reduce((sum, month) => sum + month.netIncome, 0);
-  const prevPeriodNet = periodData.reduce((sum, month) => sum + month.prevYearNet, 0);
-  const currPeriodSpend = periodData.reduce((sum, month) => sum + month.spend, 0);
-  const prevPeriodSpend = periodData.reduce((sum, month) => sum + month.prevYearSpend, 0);
-  const currPeriodIncome = periodData.reduce((sum, month) => sum + month.income, 0);
-  const prevPeriodIncome = periodData.reduce((sum, month) => sum + month.prevYearIncome, 0);
+  const currPeriodNet = currentRangeTx.reduce((sum, tx) => sum + netFromTx(tx), 0);
+  const prevPeriodNet = compareRangeTx.reduce((sum, tx) => sum + netFromTx(tx), 0);
+  const currPeriodSpend = currentRangeTx.reduce((sum, tx) => sum + spendFromTx(tx), 0);
+  const prevPeriodSpend = compareRangeTx.reduce((sum, tx) => sum + spendFromTx(tx), 0);
+  const currPeriodIncome = currentRangeTx.reduce((sum, tx) => sum + incomeFromTx(tx), 0);
+  const prevPeriodIncome = compareRangeTx.reduce((sum, tx) => sum + incomeFromTx(tx), 0);
 
-  const periodLabel = `Jan 1 - ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(now)} ${currentYear}`;
+  const periodLabel = `${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(range.start)} - ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(range.end)} ${range.end.getFullYear()}`;
+  const compareLabel = `${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(range.compareStart)} - ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(range.compareEnd)} ${range.compareEnd.getFullYear()}`;
 
   const axisLabel = (value: number) => {
     const abs = Math.abs(value);
@@ -295,9 +364,9 @@ export default function CashFlow() {
         <ChartFrame
           title="Net income"
           value={globalHoverIdx !== null ? activeData.netIncome : currPeriodNet}
-          pct={getPct(activeData.netIncome, activeData.prevYearNet)}
-          vsValue={activeData.prevYearNet}
-          vsLabel={`${activeData.month} ${activeData.year - 1}`}
+          pct={globalHoverIdx !== null ? getPct(activeData.netIncome, activeData.prevYearNet) : getPct(currPeriodNet, prevPeriodNet)}
+          vsValue={globalHoverIdx !== null ? activeData.prevYearNet : prevPeriodNet}
+          vsLabel={globalHoverIdx !== null ? `${activeData.month} ${activeData.year - 1}` : compareLabel}
           yAxisLabels={netYAxisLabels}
           periodLabel={periodLabel}
           valueColor="text-[#22c55e]"
@@ -345,9 +414,9 @@ export default function CashFlow() {
           <ChartFrame
             title="Spend"
             value={globalHoverIdx !== null ? activeData.spend : currPeriodSpend}
-            pct={getPct(activeData.spend, activeData.prevYearSpend)}
-            vsValue={activeData.prevYearSpend}
-            vsLabel={`${activeData.month} ${activeData.year - 1}`}
+            pct={globalHoverIdx !== null ? getPct(activeData.spend, activeData.prevYearSpend) : getPct(currPeriodSpend, prevPeriodSpend)}
+            vsValue={globalHoverIdx !== null ? activeData.prevYearSpend : prevPeriodSpend}
+            vsLabel={globalHoverIdx !== null ? `${activeData.month} ${activeData.year - 1}` : compareLabel}
             yAxisLabels={spendYAxisLabels}
             periodLabel={periodLabel}
             formatValue={formatValue}
@@ -429,9 +498,9 @@ export default function CashFlow() {
           <ChartFrame
             title="Income"
             value={globalHoverIdx !== null ? activeData.income : currPeriodIncome}
-            pct={getPct(activeData.income, activeData.prevYearIncome)}
-            vsValue={activeData.prevYearIncome}
-            vsLabel={`${activeData.month} ${activeData.year - 1}`}
+            pct={globalHoverIdx !== null ? getPct(activeData.income, activeData.prevYearIncome) : getPct(currPeriodIncome, prevPeriodIncome)}
+            vsValue={globalHoverIdx !== null ? activeData.prevYearIncome : prevPeriodIncome}
+            vsLabel={globalHoverIdx !== null ? `${activeData.month} ${activeData.year - 1}` : compareLabel}
             yAxisLabels={incomeYAxisLabels}
             periodLabel={periodLabel}
             valueColor="text-[#22c55e]"

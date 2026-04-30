@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import TopCategoriesCard from '../components/Dashboard/TopCategoriesCard';
 import NetCashFlowCard from '../components/Dashboard/NetCashFlowCard';
 import NetWorthCard from '../components/Dashboard/NetWorthCard';
@@ -8,6 +9,11 @@ import PanelDivider from '../components/PanelDivider';
 import TransactionsReviewWidget from '../components/Transactions/TransactionsReviewWidget';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import categoryService from '../api/categoryService';
+import { useTransactions } from '../contexts/TransactionsContext';
+import { getTransactionDetails, listTransactions, type ApiTransactionResponse } from '../api/transactionService';
+import { resolveCategoryClass, resolveCategoryEmoji } from '../lib/transactions';
+import { formatMoney } from '../lib/currency';
+import { fetchAccounts } from '../api/accountService';
 
 // ─── Constants & Types ────────────────────────────────────────────────────────
 const MAX_TOP_CATEGORIES = 6;
@@ -21,18 +27,18 @@ const CASH_FLOW_DATA: CashFlowData = {
   spend: 523.05,
 };
 
-const NET_WORTH_DATA: NetWorthData = {
+const DEFAULT_NET_WORTH_DATA: NetWorthData = {
   assets: {
     label: 'Assets',
-    value: 123123,
-    changePercent: 906.53,
+    value: 0,
+    changePercent: 0,
     trend: 'up',
     color: '#3b82f6',
   },
   debt: {
     label: 'Debt',
-    value: 957.13,
-    changePercent: 61.63,
+    value: 0,
+    changePercent: 0,
     trend: 'down',
     color: '#ff7e33',
   },
@@ -80,12 +86,153 @@ function SpendingChart() {
 }
 
 export default function Dashboard() {
-  const { currentEnvironmentId } = useEnvironment();
+  const { currentEnvironmentId, currentEnvironment } = useEnvironment();
+  const { groups, loading: transactionsLoading, bulkUpdateTransactions } = useTransactions();
   const [topCategories, setTopCategories] = useState<CategoryBudget[]>([]);
+  const [netWorthData, setNetWorthData] = useState<NetWorthData>(DEFAULT_NET_WORTH_DATA);
+  const [reviewItems, setReviewItems] = useState<Array<{
+    id: string;
+    parentId: string;
+    merchant: string;
+    category: string;
+    categoryEmoji: string;
+    categoryClass: string;
+    amount: string;
+    transactionDate: string;
+    dateLabel: string;
+  }>>([]);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
+
+  const percentChange = (current: number, previous: number): number => {
+    if (previous === 0) {
+      if (current === 0) return 0;
+      return 100;
+    }
+    return ((current - previous) / Math.abs(previous)) * 100;
+  };
+
+  const accountEffect = (tx: ApiTransactionResponse, accountId: string): number => {
+    const amount = Math.abs(Number(tx.amount) || 0);
+    if (tx.type === 'TRANSFER') {
+      if (tx.fromAccountId === accountId) return -amount;
+      if (tx.toAccountId === accountId) return amount;
+      return 0;
+    }
+
+    if (tx.accountId !== accountId) return 0;
+    return tx.type === 'INCOME' ? amount : -amount;
+  };
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadReviewItems = async () => {
+      if (!currentEnvironmentId) {
+        setReviewItems([]);
+        return;
+      }
+
+      const unreviewedExpenseParents = groups
+        .flatMap((group) => group.items.map((item) => ({ item, dateLabel: group.dateLabel })))
+        .filter(({ item }) => !item.isReviewed && item.type === 'EXPENSE' && !item.income)
+        .sort((left, right) => {
+          const leftTime = new Date(left.item.transactionDate || left.item.date).getTime();
+          const rightTime = new Date(right.item.transactionDate || right.item.date).getTime();
+          return rightTime - leftTime;
+        });
+
+      if (unreviewedExpenseParents.length === 0) {
+        setReviewItems([]);
+        return;
+      }
+
+      setReviewLoading(true);
+      try {
+        const expanded = await Promise.all(
+          unreviewedExpenseParents.map(async ({ item, dateLabel }) => {
+            const transactionDate = item.transactionDate || item.date;
+
+            if (item.isItemized && (item.itemCount ?? 0) > 0) {
+              try {
+                const details = await getTransactionDetails(currentEnvironmentId, item.id);
+                if ((details.items || []).length > 0) {
+                  return details.items.map((child, index) => {
+                    const category = ((child.categoryName || item.category || '').toUpperCase() || 'UNCATEGORIZED');
+                    const currency = item.currency || baseCurrency;
+                    return {
+                      id: `${item.id}::${child.id || index}`,
+                      parentId: item.id,
+                      merchant: (child.name || item.merchant).trim(),
+                      category,
+                      categoryEmoji: child.categoryEmoji || item.categoryEmoji || resolveCategoryEmoji(category),
+                      categoryClass: resolveCategoryClass(category) || item.categoryClass || 'bg-white/5 text-[#486e9e]',
+                      amount: formatMoney(Math.abs(Number(child.amount) || 0), currency, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }),
+                      transactionDate,
+                      dateLabel,
+                    };
+                  });
+                }
+              } catch (detailsError) {
+                console.error(`Failed to load itemized transaction details for ${item.id}:`, detailsError);
+              }
+            }
+
+            return [{
+              id: item.id,
+              parentId: item.id,
+              merchant: item.merchant,
+              category: item.category,
+              categoryEmoji: item.categoryEmoji || resolveCategoryEmoji(item.category || ''),
+              categoryClass: item.categoryClass || resolveCategoryClass(item.category || ''),
+              amount: item.amount,
+              transactionDate,
+              dateLabel,
+            }];
+          }),
+        );
+
+        if (isCancelled) return;
+
+        const flat = expanded
+          .flat()
+          .sort((left, right) => new Date(right.transactionDate).getTime() - new Date(left.transactionDate).getTime())
+          .slice(0, 6);
+
+        setReviewItems(flat);
+      } finally {
+        if (!isCancelled) {
+          setReviewLoading(false);
+        }
+      }
+    };
+
+    void loadReviewItems();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [groups, currentEnvironmentId, baseCurrency]);
+
+  const reviewDateLabel = reviewItems[0]?.dateLabel;
+  const reviewCount = reviewItems.length;
+
+  const handleMarkReview = () => {
+    if (reviewCount === 0) return;
+    const parentIds = Array.from(new Set(reviewItems.map((item) => item.parentId)));
+    bulkUpdateTransactions(
+      parentIds,
+      { isReviewed: true },
+    );
+  };
 
   useEffect(() => {
     if (!currentEnvironmentId) {
       setTopCategories([]);
+      setNetWorthData(DEFAULT_NET_WORTH_DATA);
       return;
     }
 
@@ -93,7 +240,12 @@ export default function Dashboard() {
 
     const loadTopCategories = async () => {
       try {
-        const categories = await categoryService.listCategorySummaries(currentEnvironmentId);
+        const [categories, accounts, transactionResponse] = await Promise.all([
+          categoryService.listCategorySummaries(currentEnvironmentId),
+          fetchAccounts(currentEnvironmentId),
+          listTransactions(currentEnvironmentId, { status: 'POSTED' }),
+        ]);
+
         const mapped: CategoryBudget[] = categories
           .filter((category) => category.type === 'EXPENSE' && category.active)
           .map((category) => ({
@@ -108,11 +260,63 @@ export default function Dashboard() {
 
         if (!isCancelled) {
           setTopCategories(mapped);
+
+          const assetAccounts = accounts.filter((account) => account.accountCategory !== 'CREDIT_CARDS');
+          const debtAccounts = accounts.filter((account) => account.accountCategory === 'CREDIT_CARDS');
+
+          const rangeStart = new Date();
+          rangeStart.setMonth(rangeStart.getMonth() - 3);
+          const rangeStartTs = rangeStart.getTime();
+
+          const filteredTransactions = (transactionResponse.items || []).filter(
+            (tx) => new Date(tx.transactionDate).getTime() >= rangeStartTs,
+          );
+
+          const accountDeltaById = new Map<string, number>();
+          accounts.forEach((account) => accountDeltaById.set(account.id, 0));
+
+          filteredTransactions.forEach((tx) => {
+            accounts.forEach((account) => {
+              const effect = accountEffect(tx, account.id);
+              if (effect !== 0) {
+                accountDeltaById.set(account.id, (accountDeltaById.get(account.id) || 0) + effect);
+              }
+            });
+          });
+
+          const currentAssets = assetAccounts.reduce((sum, account) => sum + account.balance, 0);
+          const currentDebt = debtAccounts.reduce((sum, account) => sum + account.balance, 0);
+
+          const assetDelta = assetAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
+          const debtDelta = debtAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
+
+          const startAssets = currentAssets - assetDelta;
+          const startDebt = currentDebt - debtDelta;
+
+          setNetWorthData({
+            assets: {
+              label: 'Assets',
+              value: currentAssets,
+              changePercent: percentChange(currentAssets, startAssets),
+              trend: currentAssets >= startAssets ? 'up' : 'down',
+              color: '#3b82f6',
+            },
+            debt: {
+              label: 'Debt',
+              value: currentDebt,
+              changePercent: percentChange(currentDebt, startDebt),
+              trend: currentDebt <= startDebt ? 'down' : 'up',
+              color: '#ff7e33',
+            },
+            assetPath: 'M0,80 L400,80 L420,40 L500,40',
+            debtPath: 'M0,85 L500,85',
+          });
         }
       } catch (error) {
         console.error('Failed to load dashboard top categories:', error);
         if (!isCancelled) {
           setTopCategories([]);
+          setNetWorthData(DEFAULT_NET_WORTH_DATA);
         }
       }
     };
@@ -138,7 +342,7 @@ export default function Dashboard() {
 
           {/* Net Worth */}
           <div className="col-span-12 lg:col-span-5 h-[360px]">
-            <NetWorthCard data={NET_WORTH_DATA} />
+            <NetWorthCard data={netWorthData} />
           </div>
         </div>
 
@@ -147,15 +351,27 @@ export default function Dashboard() {
           <div className="col-span-12 lg:col-span-7 bg-[#080b14] border border-[#1e293b] rounded-2xl p-8">
             <div className="flex justify-between items-center mb-10">
               <h3 className="app-text-title">Transactions to review</h3>
-              <button className="flex items-center gap-1.5 app-text-data !text-[#8a94a6] hover:text-white transition-colors">
+              <Link
+                to="/transactions"
+                state={{ preset: 'review-item-view' }}
+                className="flex items-center gap-1.5 app-text-data !text-[#8a94a6] hover:text-white transition-colors"
+              >
                 View all
                 <span className="material-symbols-outlined text-[18px]">chevron_right</span>
-              </button>
+              </Link>
             </div>
-            <TransactionsReviewWidget />
+            <TransactionsReviewWidget
+              items={reviewItems}
+              dateLabel={reviewDateLabel}
+              loading={transactionsLoading || reviewLoading}
+            />
             <div className="mt-10 pt-6 border-t border-white/[0.03] flex justify-end">
-              <button className="h-11 px-8 rounded-xl bg-white/[0.06] hover:bg-white/10 app-text-title transition-all">
-                Mark 6 as reviewed
+              <button
+                onClick={handleMarkReview}
+                disabled={reviewCount === 0}
+                className="h-11 px-8 rounded-xl bg-white/[0.06] hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed app-text-title transition-all"
+              >
+                Mark {reviewCount} as reviewed
               </button>
             </div>
           </div>
