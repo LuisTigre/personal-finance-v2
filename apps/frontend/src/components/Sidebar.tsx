@@ -4,6 +4,7 @@ import AccountCenter from './Sidebar/AccountCenter';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
+import { useHeaderActions } from '../contexts/HeaderActionsContext';
 import { fetchAccounts } from '../api/accountService';
 import type { AccountRecord } from '../types/accounts';
 import { formatMoney } from '../lib/currency';
@@ -127,6 +128,8 @@ function SectionHeader({ label, isOpen, onToggle }: { label: string; isOpen: boo
 export default function Sidebar() {
   const { isCollapsed } = useSidebar();
   const { currentEnvironmentId } = useEnvironment();
+  const { onSearch } = useHeaderActions();
+  const [searchQuery, setSearchQuery] = useState('');
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     credit: true,
     depository: true,
@@ -161,6 +164,11 @@ export default function Sidebar() {
   const depository   = accounts.filter(a => a.category === 'Depository');
   const investments  = accounts.filter(a => a.category === 'Investments');
 
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    onSearch?.(value);
+  };
+
   const toggleSection = (id: string) => {
     setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));
   };
@@ -179,6 +187,8 @@ export default function Sidebar() {
             <input
               type="text"
               placeholder="Search"
+              value={searchQuery}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full bg-white/[0.03] border border-white/10 rounded-lg py-[9px] pl-9 pr-3 app-text-data text-white placeholder-[#8a94a6] focus:outline-none focus:ring-1 focus:ring-[#5b96f1]/40 transition-all font-medium"
             />
           </div>

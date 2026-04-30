@@ -35,13 +35,18 @@ export default function TopCategoriesCard({ categories }: TopCategoriesCardProps
 }
 
 function CategoryRow({ cat, fmt }: { cat: CategoryBudget; fmt: (n: number) => string }) {
-  const isOver = cat.spent > cat.budget;
-  const isExact = cat.spent === cat.budget;
-  const pct = (cat.spent / cat.budget) * 100;
+  const hasBudget = cat.budget > 0;
+  const isOver = hasBudget && cat.spent > cat.budget;
+  const isExact = hasBudget && cat.spent === cat.budget;
+  const pct = hasBudget ? (cat.spent / cat.budget) * 100 : 0;
   
   // Progress bar logic from benchmark
   let barContent;
-  if (isOver) {
+  if (!hasBudget) {
+    barContent = (
+      <div className="w-full h-2 rounded-full bg-[#151d29]" />
+    );
+  } else if (isOver) {
     // State 1: Over Budget (Hollow Outline Style + partial fill)
     barContent = (
       <div className="relative w-full h-2 rounded-full border-[1.5px] border-[#ff2d55] bg-transparent overflow-hidden">
@@ -63,7 +68,7 @@ function CategoryRow({ cat, fmt }: { cat: CategoryBudget; fmt: (n: number) => st
       <div className="relative w-full h-2 bg-[#151d29] rounded-full overflow-hidden">
         <div 
           className="h-full rounded-full transition-all duration-700" 
-          style={{ width: `${pct}%`, backgroundColor: barColor }} 
+          style={{ width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: barColor }} 
         />
       </div>
     );

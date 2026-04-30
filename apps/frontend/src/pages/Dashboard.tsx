@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import TopCategoriesCard from '../components/Dashboard/TopCategoriesCard';
 import NetCashFlowCard from '../components/Dashboard/NetCashFlowCard';
 import NetWorthCard from '../components/Dashboard/NetWorthCard';
@@ -5,16 +6,11 @@ import FollowTheLineCard from '../components/Dashboard/FollowTheLineCard';
 import type { CategoryBudget, CashFlowData, NetWorthData, FollowTheLineData } from '../types/dashboard';
 import PanelDivider from '../components/PanelDivider';
 import TransactionsReviewWidget from '../components/Transactions/TransactionsReviewWidget';
+import { useEnvironment } from '../contexts/EnvironmentContext';
+import categoryService from '../api/categoryService';
 
 // ─── Constants & Types ────────────────────────────────────────────────────────
-const TOP_CATEGORIES: CategoryBudget[] = [
-  { label: 'Donations', spent: 404, budget: 400, emoji: '🤝', color: '#ff2d55' },
-  { label: 'Food', spent: 156, budget: 600, emoji: '🍔', color: '#af52de' },
-  { label: 'Gym', spent: 152, budget: 152, emoji: '👟', color: '#007aff' },
-  { label: 'Dates', spent: 85, budget: 200, emoji: '👨‍❤️‍👨', color: '#ff2d55' },
-  { label: 'Gas & Tolls', spent: 56, budget: 300, emoji: '🚗', color: '#5ac8fa' },
-  { label: 'Subscriptions', spent: 27, budget: 27, emoji: '💳', color: '#ff2d55' },
-];
+const MAX_TOP_CATEGORIES = 6;
 
 const CASH_FLOW_DATA: CashFlowData = {
   netValue: -496.05,
@@ -84,6 +80,50 @@ function SpendingChart() {
 }
 
 export default function Dashboard() {
+  const { currentEnvironmentId } = useEnvironment();
+  const [topCategories, setTopCategories] = useState<CategoryBudget[]>([]);
+
+  useEffect(() => {
+    if (!currentEnvironmentId) {
+      setTopCategories([]);
+      return;
+    }
+
+    let isCancelled = false;
+
+    const loadTopCategories = async () => {
+      try {
+        const categories = await categoryService.listCategorySummaries(currentEnvironmentId);
+        const mapped: CategoryBudget[] = categories
+          .filter((category) => category.type === 'EXPENSE' && category.active)
+          .map((category) => ({
+            label: category.name,
+            spent: category.spent,
+            budget: category.budget,
+            emoji: category.emoji || '❓',
+            color: category.color || '#4e617d',
+          }))
+          .sort((a, b) => b.spent - a.spent)
+          .slice(0, MAX_TOP_CATEGORIES);
+
+        if (!isCancelled) {
+          setTopCategories(mapped);
+        }
+      } catch (error) {
+        console.error('Failed to load dashboard top categories:', error);
+        if (!isCancelled) {
+          setTopCategories([]);
+        }
+      }
+    };
+
+    void loadTopCategories();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [currentEnvironmentId]);
+
   return (
     <div className="flex-1 overflow-y-auto px-10 py-10 bg-[#010810] font-manrope">
       <div className="max-w-[1400px] mx-auto space-y-8">
@@ -122,7 +162,7 @@ export default function Dashboard() {
 
           <div className="col-span-12 lg:col-span-5 flex flex-col gap-8">
             {/* Top Categories Card */}
-            <TopCategoriesCard categories={TOP_CATEGORIES} />
+            <TopCategoriesCard categories={topCategories} />
 
             {/* Net Cash Flow Card (High-Fidelity Build) */}
             <div className="h-[480px]">

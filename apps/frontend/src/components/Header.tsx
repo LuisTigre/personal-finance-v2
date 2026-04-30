@@ -27,6 +27,19 @@ function VDivider() {
 
 export default function Header() {
   const location = useLocation();
+
+  const handleRefresh = () => {
+    window.location.reload();
+  };
+
+  const handleBack = () => {
+    window.history.back();
+  };
+
+  const handleForward = () => {
+    window.history.forward();
+  };
+
   const { 
     onAddGoal, 
     onAddAccount,
@@ -129,14 +142,14 @@ export default function Header() {
             {!isCollapsed && (
               <>
                 <VDivider />
-                <IconBtn icon="refresh" />
+                <IconBtn icon="refresh" onClick={handleRefresh} />
               </>
             )}
           </div>
           {!isCollapsed && (
             <div className="flex items-center gap-0.5">
-              <IconBtn icon="arrow_back"    />
-              <IconBtn icon="arrow_forward" />
+              <IconBtn icon="arrow_back" onClick={handleBack} />
+              <IconBtn icon="arrow_forward" onClick={handleForward} />
             </div>
           )}
         </div>
