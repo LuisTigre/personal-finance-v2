@@ -72,7 +72,8 @@ export default function TransactionRow({
   variant = 'default'
 }: RowProps) {
   const { getTagById } = useTags();
-  const { currentEnvironmentId } = useEnvironment();
+  const { currentEnvironmentId, currentEnvironment } = useEnvironment();
+  const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
   const { reloadTransactions } = useTransactions();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
@@ -341,7 +342,7 @@ export default function TransactionRow({
         <div className={`table-text-amount ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums flex items-baseline gap-[0.2em]`}>
           {(() => {
             const amountValue = tx.amountValue ?? parseFloat(tx.amount.replace(/[^0-9.-]/g, ''));
-            const currency = tx.currency || 'USD';
+            const currency = tx.currency || baseCurrency;
             const { symbol, number } = splitCurrencyParts(amountValue, currency);
             return <>
               <span className="text-[0.7em] font-extrabold opacity-60">{tx.income ? '+' : ''}{symbol}</span>
@@ -384,7 +385,7 @@ export default function TransactionRow({
               key={item.id}
               item={item}
               isLast={isLast}
-              currency={tx.currency || 'USD'}
+              currency={tx.currency || baseCurrency}
               saving={savingItemId === item.id}
               isActive={activeItemId === item.id}
               onCategoryChange={(label, emoji, cls) => handleItemCategoryChange(item.id, label, emoji, cls)}

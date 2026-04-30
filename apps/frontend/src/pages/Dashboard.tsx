@@ -52,9 +52,7 @@ const FOLLOW_THE_LINE_DATA: FollowTheLineData = {
   actualPath: "M0,108 L30,95 L50,105 L80,100 L115,75 L140,110 L170,115 L210,95 L250,100 L300,75 L340,45 L370,45 400,40",
 };
 
-function fmt(num: number) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
-}
+
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 

@@ -1,6 +1,9 @@
 import React from 'react';
+import { useCurrency } from '../../hooks/useCurrency';
 
 export default function NetCashFlowCard() {
+  const { currencyCode } = useCurrency();
+  const zeroLabel = new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode, maximumFractionDigits: 0 }).format(0);
   return (
     <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-8 text-white flex flex-col h-full relative overflow-hidden">
       <div className="flex items-center justify-between mb-8">
@@ -33,7 +36,7 @@ export default function NetCashFlowCard() {
           <div className="border-t border-white/[0.03] w-full" />
           <div className="border-t border-white/[0.03] w-full" />
           <div className="border-t border-white/[0.1] w-full relative">
-            <span className="absolute -left-1 text-[9px] font-bold text-[#4e617d] -translate-y-1/2">$0</span>
+            <span className="absolute -left-1 text-[9px] font-bold text-[#4e617d] -translate-y-1/2">{zeroLabel}</span>
           </div>
           <div className="border-t border-white/[0.03] w-full" />
         </div>

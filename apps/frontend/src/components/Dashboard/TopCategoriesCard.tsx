@@ -1,14 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { CategoryBudget } from '../../types/dashboard';
+import { useCurrency } from '../../hooks/useCurrency';
 
 interface TopCategoriesCardProps {
   categories: CategoryBudget[];
 }
 
 export default function TopCategoriesCard({ categories }: TopCategoriesCardProps) {
-  const fmt = (num: number) => 
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
+  const { fmt } = useCurrency();
 
   return (
     <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-8 text-white h-full flex flex-col">

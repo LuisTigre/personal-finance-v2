@@ -25,7 +25,8 @@ interface TransactionFormProps {
 }
 
 export default function TransactionForm({ onSave, onCancel }: TransactionFormProps) {
-  const { currentEnvironmentId } = useEnvironment();
+  const { currentEnvironmentId, currentEnvironment } = useEnvironment();
+  const baseCurrencyCode = currentEnvironment?.baseCurrency || 'PLN';
   const { isAuthenticated, loading: authLoading } = useAuth();
 
   const [merchant, setMerchant] = useState('');
@@ -58,11 +59,10 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
   const activeCurrency = isTransfer
     ? accounts.find((a) => a.id === fromAccountId)?.currency
     : accounts.find((a) => a.id === accountId)?.currency;
-  const currencySymbol = activeCurrency
-    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: activeCurrency, minimumFractionDigits: 0 })
-        .formatToParts(0)
-        .find((p) => p.type === 'currency')?.value ?? activeCurrency
-    : '$';
+  const resolvedCurrency = activeCurrency || baseCurrencyCode;
+  const currencySymbol = new Intl.NumberFormat('en-US', { style: 'currency', currency: resolvedCurrency, minimumFractionDigits: 0 })
+    .formatToParts(0)
+    .find((p) => p.type === 'currency')?.value ?? resolvedCurrency;
 
   useEffect(() => {
     let isMounted = true;

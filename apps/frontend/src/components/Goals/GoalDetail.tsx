@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useGoals } from '../../contexts/GoalsContext';
 import { useTransactions } from '../../contexts/TransactionsContext';
+import { useEnvironment } from '../../contexts/EnvironmentContext';
 import type { SavedGoal } from '../../contexts/GoalsContext';
 import RecurringLineChart from '../Recurring/RecurringLineChart';
 import type { HistoryEntry } from '../../data/recurrings';
@@ -13,6 +14,8 @@ interface Props {
 export default function GoalDetail({ goal, onDeleted }: Props) {
   const { calculateGoalProgress, updateGoal, deleteGoal } = useGoals();
   const { groups } = useTransactions();
+  const { currentEnvironment } = useEnvironment();
+  const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState('');
   const [editEmoji, setEditEmoji] = useState('');
@@ -97,7 +100,7 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
     return { year, savedPerYear, avgTransaction };
   });
 
-  const currencyCode = (goalTxs[0] as any)?.currency || 'USD';
+  const currencyCode = (goalTxs[0] as any)?.currency || baseCurrency;
   const fmt = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(n);
 
   return (

@@ -25,7 +25,8 @@ type ToastState = {
 };
 
 export default function Transactions() {
-  const { currentEnvironmentId } = useEnvironment();
+  const { currentEnvironmentId, currentEnvironment } = useEnvironment();
+  const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
   const { groups, loading, error, reloadTransactions, updateTransaction, bulkUpdateTransactions, toggleReview, removeTransaction } = useTransactions();
   const { rules, addRule, removeRule } = useRules();
   const { events, addEvent, removeEvent, unmarkOccurrence } = useRecurringEvents();
@@ -199,7 +200,7 @@ export default function Transactions() {
     const parent = allUnfilteredTransactions.find(t => t.id === selectedItem.parentId);
     if (!parent) return baseSelectedTransaction;
     const item = selectedItem.item;
-    const currency = parent.currency || 'USD';
+    const currency = parent.currency || baseCurrency;
     const amountFormatted = new Intl.NumberFormat('en-US', {
       style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2,
     }).format(Math.abs(item.amount));
@@ -450,7 +451,7 @@ export default function Transactions() {
 
       sourceItems.forEach((item, idx) => {
         const amountValue = Math.abs(Number(item.amount || 0));
-        const currency = tx.currency || 'USD';
+        const currency = tx.currency || baseCurrency;
         const amount = new Intl.NumberFormat('en-US', {
           style: 'currency',
           currency,

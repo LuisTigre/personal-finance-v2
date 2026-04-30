@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { NetWorthData } from '../../types/dashboard';
+import { useCurrency } from '../../hooks/useCurrency';
 
 interface NetWorthCardProps {
   data: NetWorthData;
@@ -8,9 +9,7 @@ interface NetWorthCardProps {
 
 export default function NetWorthCard({ data }: NetWorthCardProps) {
   const [activeRange, setActiveRange] = useState('1M');
-
-  const fmt = (num: number) => 
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
+  const { fmt } = useCurrency();
 
   const ranges = ['1W', '1M', '3M', 'YTD', '1Y', 'ALL'];
 

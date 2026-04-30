@@ -9,6 +9,7 @@ import { useRules, type Frequency, type AutoReviewType } from '../../contexts/Ru
 import { useRecurringEvents } from '../../contexts/RecurringEventsContext';
 import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { useTransactions } from '../../contexts/TransactionsContext';
+import { useEnvironment } from '../../contexts/EnvironmentContext';
 
 interface Props {
   transaction: Transaction | null;
@@ -60,6 +61,8 @@ export default function TransactionDetail({
 }: Props) {
   const { getTagById } = useTags();
   const { groups: allGroups, updateTransaction } = useTransactions();
+  const { currentEnvironment } = useEnvironment();
+  const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
 
   // Live "Merchant History": same-merchant transactions from the user's data,
   // grouped by month (newest first), excluding the current transaction itself
@@ -102,7 +105,7 @@ export default function TransactionDetail({
     };
     const sumTotal = (items: Transaction[]) => {
       const sum = items.reduce((acc, t) => acc + (t.amountValue ?? 0), 0);
-      const currency = items[0]?.currency || 'USD';
+      const currency = items[0]?.currency || baseCurrency;
       return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(sum);
     };
 
@@ -181,7 +184,7 @@ export default function TransactionDetail({
 
     if (countAll === 0) return null;
     const max = buckets.reduce((m, b) => Math.max(m, b.total), 0) || 1;
-    return { buckets, max, currency: currency || 'USD', totalAll, countAll };
+      return { buckets, max, currency: currency || baseCurrency, totalAll, countAll };
   }, [itemContext, transaction, itemChildrenByParent, allGroups]);
 
   const [hoveredItemBar, setHoveredItemBar] = useState<number | null>(null);
@@ -431,7 +434,7 @@ export default function TransactionDetail({
             </div>
               <div className="text-right flex items-baseline">
                 <h2 className={`text-[22px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
-                {transaction.income ? '+' : ''}{transaction.amount.replace('$', '')}
+                {transaction.income ? '+' : ''}{transaction.amount}
               </h2>
             </div>
           </div>
