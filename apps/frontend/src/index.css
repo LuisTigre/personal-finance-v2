@@ -22,9 +22,9 @@
   --color-cat-gas: var(--c-gas);
 
   /* Typography Standardizing */
-  --font-size-app-title: 14px;
-  --font-size-app-body: 10px;
-  --font-size-app-label: 11px;
+  --font-size-app-title: clamp(0.8125rem, 0.78rem + 0.18vw, 0.9375rem);
+  --font-size-app-body: clamp(0.625rem, 0.59rem + 0.16vw, 0.75rem);
+  --font-size-app-label: clamp(0.6875rem, 0.66rem + 0.14vw, 0.75rem);
   --font-weight-app-bold: 800;
   /* Extrabold */
   --font-weight-app-medium: 600;
@@ -58,8 +58,13 @@
 }
 
 @layer base {
+  html {
+    font-size: 100%;
+  }
+
   body {
     font-family: 'Inter', sans-serif;
+    font-size: 1rem;
     color: var(--text-main);
     background-color: var(--bg-main);
     -webkit-font-smoothing: antialiased;
@@ -75,7 +80,7 @@
 
 @utility app-text-label {
   font-family: 'Inter', sans-serif;
-  font-size: 11px;
+  font-size: var(--font-size-app-label);
   font-weight: 800; /* Extrabold */
   text-transform: uppercase;
   letter-spacing: 1.5px;
@@ -84,7 +89,7 @@
 
 @utility app-text-title {
   font-family: 'Manrope', sans-serif;
-  font-size: 14px;
+  font-size: var(--font-size-app-title);
   font-weight: 800; /* Extrabold */
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -93,7 +98,7 @@
 
 @utility app-text-data {
   font-family: 'Manrope', sans-serif;
-  font-size: 10px;
+  font-size: var(--font-size-app-body);
   font-weight: 600; /* Semibold */
   line-height: 1.5;
   color: white;

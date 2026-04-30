@@ -35,7 +35,15 @@ export default function Transactions() {
   const [pendingRetryFile, setPendingRetryFile] = useState<File | null>(null);
   const [splitMode, setSplitMode] = useState<'even' | 'custom'>('custom');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'transaction' | 'item'>('transaction');
+  const [viewMode, setViewMode] = useState<'transaction' | 'item'>(() => {
+    if (typeof window === 'undefined') return 'transaction';
+    const stored = window.localStorage.getItem('transactions:viewMode');
+    return stored === 'item' || stored === 'transaction' ? stored : 'transaction';
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem('transactions:viewMode', viewMode);
+  }, [viewMode]);
   const [itemModeGroups, setItemModeGroups] = useState<TransactionGroup[]>([]);
   const [itemModeLoading, setItemModeLoading] = useState(false);
   const [itemModeError, setItemModeError] = useState<string | null>(null);

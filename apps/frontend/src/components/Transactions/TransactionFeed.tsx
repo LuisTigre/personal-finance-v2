@@ -377,11 +377,11 @@ function BulkAction({ icon, label, onClick }: { icon: string; label: string; onC
 
 function Stat({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <div className="flex flex-col items-center gap-1.5">
-      <div className={`text-[24px] font-extrabold tabular-nums tracking-tighter ${color}`}>
+    <div className="flex flex-col items-center gap-1">
+      <div className={`text-[clamp(1rem,2.1vw,1.375rem)] font-extrabold tabular-nums tracking-tight ${color}`}>
         {value}
       </div>
-      <div className="text-[9px] font-extrabold text-[#486e9e] uppercase tracking-[2px]">
+      <div className="text-[clamp(0.5rem,0.9vw,0.5625rem)] font-extrabold text-[#486e9e] uppercase tracking-[0.11em]">
         {label}
       </div>
     </div>
