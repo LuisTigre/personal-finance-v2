@@ -1,5 +1,6 @@
 import { useTransactions } from '../../contexts/TransactionsContext';
 import { useGoals } from '../../contexts/GoalsContext';
+import { useCurrency } from '../../hooks/useCurrency';
 import type { SavedGoal } from '../../contexts/GoalsContext';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 export default function GoalFeed({ goals, selectedId, onSelect, totalSaved: _totalSaved, totalTarget }: Props) {
   const { groups } = useTransactions();
   const { calculateGoalProgress } = useGoals();
+  const { fmt } = useCurrency();
   
   const allTxs = groups.flatMap(g => g.items);
   
@@ -40,7 +42,7 @@ export default function GoalFeed({ goals, selectedId, onSelect, totalSaved: _tot
             {/* Saved */}
             <div>
               <p className="text-xl font-bold text-white">
-                ${liveTotalSaved.toLocaleString('en-US', { minimumFractionDigits: 0 })}
+                {fmt(liveTotalSaved)}
               </p>
               <p className="app-text-label !text-[#4e617d] mt-0.5 uppercase tracking-widest text-[10px]">saved in total</p>
             </div>
@@ -66,7 +68,7 @@ export default function GoalFeed({ goals, selectedId, onSelect, totalSaved: _tot
             {/* To go */}
             <div className="text-right">
               <p className="text-xl font-bold text-white">
-                ${toGo.toLocaleString('en-US', { minimumFractionDigits: 0 })}
+                {fmt(toGo)}
               </p>
               <p className="app-text-label !text-[#4e617d] mt-0.5 uppercase tracking-widest text-[10px]">remaining goal</p>
             </div>
@@ -101,6 +103,7 @@ export default function GoalFeed({ goals, selectedId, onSelect, totalSaved: _tot
 
 // ─── Goal row (clickable list item) ──────────────────────────────────────────
 function GoalRow({ goal, currentSaved, isSelected, onSelect }: { goal: SavedGoal; currentSaved: number; isSelected: boolean; onSelect: () => void }) {
+  const { fmt } = useCurrency();
   const target = goal.targetAmount;
   const pct = target > 0 ? Math.min(100, (currentSaved / target) * 100) : 0;
 
@@ -129,10 +132,10 @@ function GoalRow({ goal, currentSaved, isSelected, onSelect }: { goal: SavedGoal
       {/* Amount */}
       <div className="text-right flex-shrink-0">
         <p className={`table-text-amount !w-auto text-[15px] ${pct >= 100 ? 'text-emerald-400' : ''}`}>
-          ${currentSaved.toLocaleString()}
+          {fmt(currentSaved)}
         </p>
         {target > 0 && (
-          <p className="app-text-label !text-[#4e617d] text-[10px] font-bold uppercase tracking-tight">of ${target.toLocaleString()}</p>
+          <p className="app-text-label !text-[#4e617d] text-[10px] font-bold uppercase tracking-tight">of {fmt(target)}</p>
         )}
       </div>
     </div>

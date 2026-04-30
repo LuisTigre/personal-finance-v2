@@ -114,7 +114,7 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
             <div>
               <h2 className="app-text-title !text-[22px]">{goal.name}</h2>
               {target > 0 && (
-                <p className="app-text-data text-[#4e617d] mt-0.5">Goal: ${target.toLocaleString()}</p>
+                <p className="app-text-data text-[#4e617d] mt-0.5">Goal: {fmt(target)}</p>
               )}
             </div>
           </div>
@@ -159,10 +159,10 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
 
           {/* Stats */}
           <div className="flex-1 space-y-3">
-            <StatRow label="Saved" value={`$${currentSaved.toLocaleString()}`} color="text-[#4e96f1]" />
-            <StatRow label="To go"   value={`$${toGo.toLocaleString()}`}           color="text-white" />
+            <StatRow label="Saved" value={fmt(currentSaved)} color="text-[#4e96f1]" />
+            <StatRow label="To go"   value={fmt(toGo)}           color="text-white" />
             {target > 0 && (
-              <StatRow label="Target" value={`$${target.toLocaleString()}`}         color="text-[#4e617d]" />
+              <StatRow label="Target" value={fmt(target)}         color="text-[#4e617d]" />
             )}
           </div>
         </div>
@@ -232,7 +232,7 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
             <div>
               <label className="text-xs text-[#4e617d] mb-1 block">Target Amount</label>
               <div className="flex items-center gap-1 bg-[#0f1724] border border-[#1e293b] rounded-xl px-3 py-2">
-                <span className="text-sm text-[#4e617d]">$</span>
+                <span className="text-sm text-[#4e617d]">{currencyCode}</span>
                 <input
                   type="number"
                   min="0"
