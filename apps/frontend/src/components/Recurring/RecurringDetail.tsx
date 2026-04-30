@@ -5,7 +5,9 @@ import type { HistoryEntry } from '../../data/recurrings';
 
 interface RecurringDetailProps {
   event: RecurringEvent | null;
+  currencyCode: string;
   onMarkOccurred: (id: string, amount?: number) => void;
+  onUnmarkOccurrence: (eventId: string, occurrenceId: string) => void;
   onRemove: (id: string) => void;
 }
 
@@ -22,7 +24,7 @@ function formatDate(isoDate: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-export default function RecurringDetail({ event, onMarkOccurred, onRemove }: RecurringDetailProps) {
+export default function RecurringDetail({ event, currencyCode, onMarkOccurred, onUnmarkOccurrence, onRemove }: RecurringDetailProps) {
   const [markAmount, setMarkAmount] = useState('');
   const [confirming, setConfirming] = useState(false);
 
@@ -32,19 +34,55 @@ export default function RecurringDetail({ event, onMarkOccurred, onRemove }: Rec
     </div>
   );
 
-  const fmt = (num: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+  const fmt = (num: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(num);
+  const currencySymbol = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: currencyCode,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).formatToParts(0).find((part) => part.type === 'currency')?.value ?? currencyCode;
 
-  // Build chart data from occurrences (last 12)
-  const chartData: HistoryEntry[] = event.occurrences
-    .slice(0, 12)
-    .reverse()
-    .map(o => ({ month: o.date.slice(0, 7), amount: o.amount }));
+  const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const currentYear = new Date().getFullYear();
+
+  // Build chart data for the full current year so the chart is always visible.
+  const monthlyTotals = Array.from({ length: 12 }, () => 0);
+  event.occurrences.forEach((occ) => {
+    const d = new Date(`${occ.date}T12:00:00`);
+    if (d.getFullYear() === currentYear) {
+      monthlyTotals[d.getMonth()] += occ.amount;
+    }
+  });
+
+  // If there are no recorded occurrences, show a projection at the next occurrence month.
+  if (event.occurrences.length === 0) {
+    const projectedDate = new Date(`${event.nextDate}T12:00:00`);
+    if (projectedDate.getFullYear() === currentYear) {
+      monthlyTotals[projectedDate.getMonth()] = event.amount;
+    }
+  }
+
+  const chartData: HistoryEntry[] = monthLabels.map((month, index) => ({
+    month,
+    amount: monthlyTotals[index],
+  }));
 
   // Key stats
   const totalSpent = event.occurrences.reduce((s, o) => s + o.amount, 0);
   const avgAmount = event.occurrences.length
     ? totalSpent / event.occurrences.length
     : event.amount;
+
+  const metricYears = [currentYear, currentYear - 1, currentYear - 2, currentYear - 3];
+  const yearlyMetrics = metricYears.map((year) => {
+    const yearlyOccurrences = event.occurrences.filter((occ) => {
+      const d = new Date(`${occ.date}T12:00:00`);
+      return d.getFullYear() === year;
+    });
+    const spentPerYear = yearlyOccurrences.reduce((sum, occ) => sum + occ.amount, 0);
+    const avgTransaction = yearlyOccurrences.length > 0 ? spentPerYear / yearlyOccurrences.length : 0;
+    return { year, spentPerYear, avgTransaction };
+  });
 
   const handleConfirmOccurred = () => {
     const amt = parseFloat(markAmount) || event.amount;
@@ -109,7 +147,7 @@ export default function RecurringDetail({ event, onMarkOccurred, onRemove }: Rec
           ) : (
             <div className="flex items-center gap-3 p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
               <div className="relative flex-1">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-[#4e617d] font-bold">$</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-[#4e617d] font-bold">{currencySymbol}</span>
                 <input
                   type="number"
                   value={markAmount}
@@ -134,23 +172,34 @@ export default function RecurringDetail({ event, onMarkOccurred, onRemove }: Rec
           )}
         </div>
 
-        {/* Chart - only when there are occurrences */}
-        {chartData.length >= 2 && (
-          <div className="pt-6 relative">
-            <h5 className="app-text-label mb-4">History</h5>
-            <RecurringLineChart data={chartData} />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-1/2 bg-[#5b96f1]/5 blur-[80px] -z-10" />
-          </div>
-        )}
+        {/* History + key metrics */}
+        <div className="pt-2 space-y-4">
+          <RecurringLineChart data={chartData} />
 
-        {/* Key stats */}
-        {event.occurrences.length > 0 && (
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
+            <div className="grid grid-cols-3 px-5 py-3 border-b border-white/[0.06]">
+              <p className="text-[12px] font-extrabold text-white">Key metrics</p>
+              <p className="text-[12px] font-semibold text-[#8a94a6] text-right">Spent per year</p>
+              <p className="text-[12px] font-semibold text-[#8a94a6] text-right">Avg transaction</p>
+            </div>
+
+            <div className="divide-y divide-white/[0.05]">
+              {yearlyMetrics.map((row) => (
+                <div key={row.year} className="grid grid-cols-3 px-5 py-2.5">
+                  <p className="text-[12px] text-[#8a94a6]">{row.year}</p>
+                  <p className="text-[12px] text-white tabular-nums text-right">{fmt(row.spentPerYear)}</p>
+                  <p className="text-[12px] text-white tabular-nums text-right">{fmt(row.avgTransaction)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="grid grid-cols-3 gap-4">
             <StatCard label="Total spent" value={fmt(totalSpent)} />
             <StatCard label="Avg occurrence" value={fmt(avgAmount)} />
             <StatCard label="Occurrences" value={String(event.occurrences.length)} />
           </div>
-        )}
+        </div>
 
         {/* Occurrences list */}
         <div className="space-y-6 pb-12">
@@ -166,7 +215,16 @@ export default function RecurringDetail({ event, onMarkOccurred, onRemove }: Rec
                     <span className="material-symbols-outlined text-[14px] text-[#22c55e]">check_circle</span>
                     <span className="text-[13px] font-semibold text-[#8a94a6]">Occurred</span>
                   </div>
-                  <span className="text-[14px] font-bold text-white tabular-nums">{fmt(occ.amount)}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[14px] font-bold text-white tabular-nums">{fmt(occ.amount)}</span>
+                    <button
+                      onClick={() => onUnmarkOccurrence(event.id, occ.id)}
+                      title="Remove this occurrence"
+                      className="opacity-0 group-hover:opacity-100 w-6 h-6 flex items-center justify-center rounded-lg text-[#4e617d] hover:text-red-400 hover:bg-red-400/10 transition-all"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">close</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { AccountRecord } from '../../types/accounts';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export type GoalTemplate = {
@@ -34,12 +35,6 @@ const TEMPLATES: GoalTemplate[] = [
   { id: 'moving',  name: 'Moving Expenses',   emoji: '📦', desc: '', section: 'special' },
 ];
 
-const ACCOUNTS = [
-  { id: 'sofi',    name: 'SoFi Savings',           emoji: '🏦', available: '$10,740.53 available' },
-  { id: 'school1', name: "School's First Savings",  emoji: '📘', available: '$82.50 available' },
-  { id: 'school2', name: "School's First Checking", emoji: '📘', available: '$218.05 available' },
-];
-
 // ─── Step type ────────────────────────────────────────────────────────────────
 type Step = 'pick' | 'target' | 'started' | 'accounts';
 
@@ -53,11 +48,12 @@ interface GoalDraft {
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 interface Props {
+  accounts: AccountRecord[];
   onClose: () => void;
   onComplete: (draft: GoalDraft) => void;
 }
 
-export default function AddGoalModal({ onClose, onComplete }: Props) {
+export default function AddGoalModal({ accounts, onClose, onComplete }: Props) {
   const [step, setStep] = useState<Step>('pick');
   const [draft, setDraft] = useState<GoalDraft>({
     template: null,
@@ -132,7 +128,7 @@ export default function AddGoalModal({ onClose, onComplete }: Props) {
           {step === 'pick'     && <StepPick    onPick={pickTemplate} />}
           {step === 'target'   && <StepTarget  draft={draft} setDraft={setDraft} onNext={setTarget} />}
           {step === 'started'  && <StepStarted onSelect={setStarted} />}
-          {step === 'accounts' && <StepAccounts draft={draft} setDraft={setDraft} onFinish={finish} />}
+          {step === 'accounts' && <StepAccounts accounts={accounts} draft={draft} setDraft={setDraft} onFinish={finish} />}
         </div>
       </div>
     </div>
@@ -143,6 +139,19 @@ export default function AddGoalModal({ onClose, onComplete }: Props) {
 function StepPick({ onPick }: { onPick: (t: GoalTemplate) => void }) {
   const recommended = TEMPLATES.filter((t) => t.section === 'recommended');
   const special     = TEMPLATES.filter((t) => t.section === 'special');
+  const [customName, setCustomName] = useState('');
+
+  function pickCustom() {
+    const name = customName.trim();
+    if (!name) return;
+    onPick({
+      id: `custom-${Date.now()}`,
+      name,
+      emoji: '🛠️',
+      desc: 'Custom plan',
+      section: 'special',
+    });
+  }
 
   return (
     <div>
@@ -155,6 +164,27 @@ function StepPick({ onPick }: { onPick: (t: GoalTemplate) => void }) {
         {recommended.map((t) => (
           <TemplateRow key={t.id} t={t} onPick={onPick} />
         ))}
+
+        <div className="bg-[#0f1724] border border-dashed border-[#4e96f1]/45 rounded-xl p-4">
+          <p className="text-sm font-semibold text-white mb-1">Custom plan</p>
+          <p className="text-xs text-[#4e617d] mb-3">Type your own goal name (for example: Emergency car repair)</p>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={customName}
+              onChange={(e) => setCustomName(e.target.value)}
+              placeholder="Enter custom goal name"
+              className="flex-1 h-9 rounded-lg bg-[#0a101d] border border-[#1e293b] px-3 text-sm text-white placeholder-[#4e617d] outline-none focus:border-[#4e96f1]/60"
+            />
+            <button
+              onClick={pickCustom}
+              disabled={!customName.trim()}
+              className="h-9 px-3 rounded-lg bg-[#4e96f1] hover:bg-[#3a80e0] text-white text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Create
+            </button>
+          </div>
+        </div>
       </div>
 
       <p className="text-[11px] font-semibold text-[#4e617d] uppercase tracking-wider mb-3">
@@ -269,15 +299,24 @@ function StepStarted({ onSelect }: { onSelect: (v: boolean) => void }) {
 }
 
 // ─── Step 4: Set account amounts ─────────────────────────────────────────────
-function StepAccounts({ draft, setDraft, onFinish }: {
+function StepAccounts({ accounts, draft, setDraft, onFinish }: {
+  accounts: AccountRecord[];
   draft: GoalDraft;
   setDraft: React.Dispatch<React.SetStateAction<GoalDraft>>;
   onFinish: () => void;
 }) {
-  const total = ACCOUNTS.reduce((sum, acc) => {
+  const total = accounts.reduce((sum, acc) => {
     const raw = draft.accountAmounts[acc.id] ?? '';
     return sum + (parseFloat(raw.replace(/[^0-9.]/g, '')) || 0);
   }, 0);
+
+  // Use material icon name based on account type
+  function getEmoji(acc: AccountRecord) {
+    if (acc.icon === 'savings') return '💰';
+    if (acc.icon === 'credit_card') return '💳';
+    if (acc.icon === 'trending_up') return '📈';
+    return '🏦';
+  }
 
   return (
     <div>
@@ -285,16 +324,18 @@ function StepAccounts({ draft, setDraft, onFinish }: {
       <p className="text-sm text-[#4e617d] text-center mb-6">Tap or slide to set a contribution.</p>
 
       <div className="space-y-3 mb-6">
-        {ACCOUNTS.map((acc) => (
+        {accounts.length === 0 ? (
+          <p className="text-sm text-[#4e617d] text-center py-4">No accounts found. You can skip this step.</p>
+        ) : accounts.map((acc) => (
           <div key={acc.id} className="bg-[#0f1724] border border-[#1e293b] rounded-xl p-4">
             {/* Account header */}
             <div className="flex items-center gap-3 mb-3">
               <div className="w-9 h-9 rounded-full bg-[#1e293b] flex items-center justify-center text-lg">
-                {acc.emoji}
+                {getEmoji(acc)}
               </div>
               <div>
                 <p className="text-sm font-semibold text-white">{acc.name}</p>
-                <p className="text-xs text-[#4e617d]">{acc.available}</p>
+                <p className="text-xs text-[#4e617d]">${acc.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} available</p>
               </div>
             </div>
 

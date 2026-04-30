@@ -24,6 +24,10 @@ interface HeaderValues {
   onTransactionsViewModeChange?: (mode: 'transaction' | 'item') => void;
   transactionsViewMode?: 'transaction' | 'item';
   handleRecurringClick?: (anchorRect?: DOMRect | null) => void;
+  onAddRecurring?: () => void;
+  onEditRecurring?: () => void;
+  onRemoveRecurring?: () => void;
+  recurringHeaderTitle?: string;
   isReviewed?: boolean;
   handleReviewClick?: () => void;
   sortConfig: SortConfig | null;
@@ -53,6 +57,10 @@ interface HeaderSetters {
   setOnTransactionsViewModeChange: (fn: ((mode: 'transaction' | 'item') => void) | undefined) => void;
   setTransactionsViewMode: (mode: 'transaction' | 'item' | undefined) => void;
   setOnRecurringClick: (fn: ((anchorRect?: DOMRect | null) => void) | undefined) => void;
+  setOnAddRecurring: (fn: (() => void) | undefined) => void;
+  setOnEditRecurring: (fn: (() => void) | undefined) => void;
+  setOnRemoveRecurring: (fn: (() => void) | undefined) => void;
+  setRecurringHeaderTitle: (title: string | undefined) => void;
   setIsReviewed: (v: boolean | undefined) => void;
   setOnReviewClick: (fn: (() => void) | undefined) => void;
   setSortConfig: (config: SortConfig | null) => void;
@@ -86,6 +94,10 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   const [onTransactionsViewModeChange, setOnTransactionsViewModeChangeRaw] = useState<((mode: 'transaction' | 'item') => void) | undefined>(undefined);
   const [transactionsViewMode, setTransactionsViewMode] = useState<'transaction' | 'item' | undefined>(undefined);
   const [onRecurringClick, setOnRecurringClickRaw] = useState<((anchorRect?: DOMRect | null) => void) | undefined>(undefined);
+  const [onAddRecurring, setOnAddRecurringRaw] = useState<(() => void) | undefined>(undefined);
+  const [onEditRecurring, setOnEditRecurringRaw] = useState<(() => void) | undefined>(undefined);
+  const [onRemoveRecurring, setOnRemoveRecurringRaw] = useState<(() => void) | undefined>(undefined);
+  const [recurringHeaderTitle, setRecurringHeaderTitle] = useState<string | undefined>(undefined);
   const [isReviewed, setIsReviewed] = useState<boolean | undefined>(undefined);
   const [onReviewClick, setOnReviewClickRaw] = useState<(() => void) | undefined>(undefined);
   const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
@@ -157,6 +169,22 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnRecurringClickRaw(() => fn);
   }, []);
 
+  const setOnAddRecurring = useCallback((fn: (() => void) | undefined) => {
+    setOnAddRecurringRaw(() => fn);
+  }, []);
+
+  const setOnEditRecurring = useCallback((fn: (() => void) | undefined) => {
+    setOnEditRecurringRaw(() => fn);
+  }, []);
+
+  const setOnRemoveRecurring = useCallback((fn: (() => void) | undefined) => {
+    setOnRemoveRecurringRaw(() => fn);
+  }, []);
+
+  const setRecurringTitle = useCallback((title: string | undefined) => {
+    setRecurringHeaderTitle(title);
+  }, []);
+
   const setOnReviewClick = useCallback((fn: (() => void) | undefined) => {
     setOnReviewClickRaw(() => fn);
   }, []);
@@ -179,6 +207,10 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onTransactionsViewModeChange,
     transactionsViewMode,
     handleRecurringClick: onRecurringClick,
+    onAddRecurring,
+    onEditRecurring,
+    onRemoveRecurring,
+    recurringHeaderTitle,
     isReviewed,
     handleReviewClick: onReviewClick,
     sortConfig,
@@ -203,6 +235,10 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onTransactionsViewModeChange,
     transactionsViewMode,
     onRecurringClick,
+    onAddRecurring,
+    onEditRecurring,
+    onRemoveRecurring,
+    recurringHeaderTitle,
     isReviewed,
     onReviewClick,
     sortConfig,
@@ -232,6 +268,10 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnTransactionsViewModeChange,
     setTransactionsViewMode,
     setOnRecurringClick,
+    setOnAddRecurring,
+    setOnEditRecurring,
+    setOnRemoveRecurring,
+    setRecurringHeaderTitle: setRecurringTitle,
     setIsReviewed,
     setOnReviewClick,
     setSortConfig,

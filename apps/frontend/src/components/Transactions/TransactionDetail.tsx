@@ -59,7 +59,7 @@ export default function TransactionDetail({
   onMerchantClick,
 }: Props) {
   const { getTagById } = useTags();
-  const { groups: allGroups } = useTransactions();
+  const { groups: allGroups, updateTransaction } = useTransactions();
 
   // Live "Merchant History": same-merchant transactions from the user's data,
   // grouped by month (newest first), excluding the current transaction itself
@@ -198,8 +198,8 @@ export default function TransactionDetail({
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isScrolling, setIsScrolling] = useState(false);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
-  const { addRule, rules } = useRules();
-  const { addEvent } = useRecurringEvents();
+  const { addRule, removeRule, rules } = useRules();
+  const { addEvent, events, removeEvent } = useRecurringEvents();
   const [showRulePopup, setShowRulePopup] = useState(false);
   const [recurringAnchorRect, setRecurringAnchorRect] = useState<DOMRect | null>(null);
   const recurringPopupRef = useRef<HTMLDivElement>(null);
@@ -316,7 +316,19 @@ export default function TransactionDetail({
     return date.toISOString().split('T')[0];
   };
 
-  const isAlreadyRecurring = rules.some(r => r.pattern === cleanMerchant(transaction?.merchant || ''));
+  const recurringMerchantKey = cleanMerchant(transaction?.merchant || '');
+  const matchingRules = rules.filter((r) => r.pattern === recurringMerchantKey);
+  const matchingRecurringEvents = events.filter((e) => e.source === 'rule' && cleanMerchant(e.name) === recurringMerchantKey);
+  const isAlreadyRecurring = matchingRules.length > 0 || matchingRecurringEvents.length > 0;
+  const hasRecurringSignal = Boolean(transaction?.isRecurring || transaction?.recurringOccurrenceId || isAlreadyRecurring);
+
+  const unsetRecurring = () => {
+    matchingRules.forEach((rule) => removeRule(rule.id));
+    matchingRecurringEvents.forEach((event) => removeEvent(event.id));
+    if (transaction) {
+      updateTransaction(transaction.id.split('::')[0], { isRecurring: false });
+    }
+  };
 
   // Numeric amount + currency symbol for rule popup (safe — no NaN)
   const ruleBaseAmt = transaction
@@ -412,9 +424,11 @@ export default function TransactionDetail({
 
           {/* Bottom Row: Merchant | Amount */}
           <div className="flex justify-between items-end">
-            <h1 className="text-[17px] font-extrabold text-white tracking-tight leading-[1.1] max-w-[280px]">
-              {transaction.merchant}
-            </h1>
+            <div className="flex flex-col gap-1">
+              <h1 className="text-[17px] font-extrabold text-white tracking-tight leading-[1.1] max-w-[280px]">
+                {transaction.merchant}
+              </h1>
+            </div>
               <div className="text-right flex items-baseline">
                 <h2 className={`text-[22px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
                 {transaction.income ? '+' : ''}{transaction.amount.replace('$', '')}
@@ -429,9 +443,17 @@ export default function TransactionDetail({
           <div className="grid grid-cols-2 gap-6">
             <div className="flex flex-col gap-1.5">
               <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Category</label>
-              <div className={`inline-flex self-start items-center gap-1.5 px-2.5 h-7 rounded-lg text-[9px] font-extrabold uppercase tracking-[0.5px] border border-white/5 shadow-sm ${transaction.categoryClass || 'bg-white/5 text-white'}`}>
-                <span className="text-[12px]">{transaction.categoryEmoji}</span>
-                {transaction.category || 'UNCATEGORIZED'}
+              <div className="inline-flex self-start items-center gap-2">
+                <div className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-[9px] font-extrabold uppercase tracking-[0.5px] border border-white/5 shadow-sm ${transaction.categoryClass || 'bg-white/5 text-white'}`}>
+                  <span className="text-[12px]">{transaction.categoryEmoji}</span>
+                  {transaction.category || 'UNCATEGORIZED'}
+                </div>
+                {hasRecurringSignal && (
+                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-[#22c55e]/20 bg-[#22c55e]/10 text-[9px] font-extrabold uppercase tracking-[0.7px] text-[#22c55e]">
+                    <span className="material-symbols-outlined text-[11px]">cached</span>
+                    Recurring
+                  </div>
+                )}
               </div>
             </div>
 
@@ -462,8 +484,8 @@ export default function TransactionDetail({
                     }}
                     className="flex items-center gap-2 px-3 h-7 rounded-lg bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] hover:bg-[#ef4444]/20 transition-all group self-start"
                   >
-                    <span className="text-[14px]">{goal.template.emoji}</span>
-                    <span className="text-[10px] font-extrabold uppercase tracking-tight">{goal.template.name}</span>
+                    <span className="text-[14px]">{goal.emoji ?? '🎯'}</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-tight">{goal.name}</span>
                   </button>
                 );
               })() : (
@@ -482,6 +504,13 @@ export default function TransactionDetail({
             </div>
           </div>
         </section>
+
+        {transaction.isRecurring && (
+          <div className="mx-6 mb-4 flex items-center gap-2 rounded-xl border border-[#22c55e]/20 bg-[#22c55e]/10 px-3 py-2">
+            <span className="material-symbols-outlined text-[14px] text-[#22c55e]">cached</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-[0.8px] text-[#22c55e]">Recurring enabled</span>
+          </div>
+        )}
 
         <div className="h-px bg-white/[0.03] mx-6" />
 
@@ -726,7 +755,7 @@ export default function TransactionDetail({
             <div className="space-y-2">
               <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Frequency</label>
               <div className="flex flex-wrap gap-1.5">
-                {(['weekly', 'bi-weekly', 'monthly', 'annually'] as Frequency[]).map(f => (
+                {(['weekly', 'bi-weekly', 'monthly', 'annually', 'custom'] as Frequency[]).map(f => (
                   <button
                     key={f}
                     onClick={() => setRuleFreq(f)}
@@ -791,6 +820,12 @@ export default function TransactionDetail({
           <div className="flex gap-2 mt-4">
             <button
               onClick={() => {
+                if (isAlreadyRecurring) {
+                  unsetRecurring();
+                  setShowRulePopup(false);
+                  return;
+                }
+
                 const baseAmt = ruleBaseAmt;
                 addRule({
                   pattern: cleanMerchant(transaction.merchant),
@@ -810,6 +845,7 @@ export default function TransactionDetail({
                 addEvent({
                   name: cleanMerchant(transaction.merchant),
                   icon: transaction.categoryEmoji || '🔄',
+                  categoryId: transaction.categoryId,
                   category: transaction.category || 'Uncategorized',
                   categoryEmoji: transaction.categoryEmoji || '',
                   categoryClass: transaction.categoryClass || '',
@@ -819,11 +855,12 @@ export default function TransactionDetail({
                   source: 'rule',
                   isActive: true,
                 });
+                updateTransaction(transaction.id.split('::')[0], { isRecurring: true });
                 setShowRulePopup(false);
               }}
-              className="flex-1 py-2.5 rounded-xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white text-[11px] font-extrabold uppercase tracking-[0.5px] transition-all"
+              className={`flex-1 py-2.5 rounded-xl text-white text-[11px] font-extrabold uppercase tracking-[0.5px] transition-all ${isAlreadyRecurring ? 'bg-[#ef4444] hover:bg-[#dc2626]' : 'bg-[#5b96f1] hover:bg-[#6da2f3]'}`}
             >
-              Confirm Rule
+              {isAlreadyRecurring ? 'Unset Recurring' : 'Confirm Rule'}
             </button>
             <button
               onClick={() => setShowRulePopup(false)}

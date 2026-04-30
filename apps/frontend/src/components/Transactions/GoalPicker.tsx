@@ -36,7 +36,7 @@ export function GoalPicker({ onSelect, onClose, anchorRect, selectedGoalId }: Go
   if (!anchorRect) return null;
 
   const filtered = goals.filter(g => 
-    g.template.name.toLowerCase().includes(searchTerm.toLowerCase())
+    g.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const showAbove = anchorRect.bottom + 400 > window.innerHeight;
@@ -90,9 +90,9 @@ export function GoalPicker({ onSelect, onClose, anchorRect, selectedGoalId }: Go
             onClick={() => { onSelect(g.id); onClose(); }} 
             className={`flex items-center gap-3 px-2.5 h-9 rounded-lg hover:bg-white/5 transition-all text-left group/item ${selectedGoalId === g.id ? 'bg-[#5b96f1]/10' : ''}`}
           >
-             <span className="text-[16px] shrink-0 transition-all">{g.template.emoji}</span>
+             <span className="text-[16px] shrink-0 transition-all">{g.emoji ?? '🎯'}</span>
              <span className={`text-[13px] font-medium truncate ${selectedGoalId === g.id ? 'text-[#5b96f1]' : 'text-white/70 group-hover/item:text-white'}`}>
-                {g.template.name}
+                {g.name}
              </span>
           </button>
         ))}

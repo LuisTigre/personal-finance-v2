@@ -1,12 +1,16 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { RecurringEvent } from '../../contexts/RecurringEventsContext';
 import RecurringSummaryCard from './RecurringSummaryCard';
 
 interface RecurringFeedProps {
   events: RecurringEvent[];
+  currencyCode: string;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onNewEvent: (anchorRect: DOMRect | null) => void;
+  onEdit: (event: RecurringEvent) => void;
+  onRemove: (id: string) => void;
 }
 
 const FREQ_LABEL: Record<string, string> = {
@@ -22,10 +26,10 @@ function formatDate(isoDate: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-export default function RecurringFeed({ events, selectedId, onSelect, onNewEvent }: RecurringFeedProps) {
+export default function RecurringFeed({ events, currencyCode, selectedId, onSelect, onNewEvent, onEdit, onRemove }: RecurringFeedProps) {
   const newBtnRef = useRef<HTMLButtonElement>(null);
   const fmt = (num: number) =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+    new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(num);
 
   const totalPerMonth = events.reduce((sum, e) => {
     if (!e.isActive) return sum;
@@ -53,6 +57,7 @@ export default function RecurringFeed({ events, selectedId, onSelect, onNewEvent
 
           {/* Summary Card */}
           <RecurringSummaryCard
+            currencyCode={currencyCode}
             leftToPay={upcoming.reduce((s, e) => s + e.amount, 0)}
             paidSoFar={overdue.reduce((s, e) => s + e.amount, 0)}
           />
@@ -73,7 +78,7 @@ export default function RecurringFeed({ events, selectedId, onSelect, onNewEvent
               </div>
               <div className="space-y-0.5">
                 {upcoming.map(event => (
-                  <EventRow key={event.id} event={event} isSelected={selectedId === event.id} onSelect={onSelect} fmt={fmt} />
+                  <EventRow key={event.id} event={event} isSelected={selectedId === event.id} onSelect={onSelect} fmt={fmt} onEdit={onEdit} onRemove={onRemove} />
                 ))}
               </div>
             </div>
@@ -87,7 +92,7 @@ export default function RecurringFeed({ events, selectedId, onSelect, onNewEvent
               </div>
               <div className="space-y-0.5">
                 {overdue.map(event => (
-                  <EventRow key={event.id} event={event} isSelected={selectedId === event.id} onSelect={onSelect} fmt={fmt} overdue />
+                  <EventRow key={event.id} event={event} isSelected={selectedId === event.id} onSelect={onSelect} fmt={fmt} overdue onEdit={onEdit} onRemove={onRemove} />
                 ))}
               </div>
             </div>
@@ -122,18 +127,32 @@ export default function RecurringFeed({ events, selectedId, onSelect, onNewEvent
 }
 
 function EventRow({
-  event, isSelected, onSelect, fmt, overdue = false,
+  event, isSelected, onSelect, fmt, overdue = false, onEdit, onRemove,
 }: {
   event: RecurringEvent;
   isSelected: boolean;
   onSelect: (id: string) => void;
   fmt: (n: number) => string;
   overdue?: boolean;
+  onEdit: (event: RecurringEvent) => void;
+  onRemove: (id: string) => void;
 }) {
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  const handleMenuOpen = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (menuPos) { setMenuPos(null); return; }
+    const rect = btnRef.current?.getBoundingClientRect();
+    if (rect) {
+      setMenuPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+    }
+  };
+
   return (
     <div
       onClick={() => onSelect(event.id)}
-      className={`table-row-condensed border-none cursor-pointer ${isSelected ? 'is-selected' : ''}`}
+      className={`table-row-condensed border-none cursor-pointer group ${isSelected ? 'is-selected' : ''}`}
     >
       <div className="flex items-center gap-4 flex-1 min-w-0">
         <div className={`w-8 text-[10px] font-bold whitespace-nowrap ${overdue ? 'text-orange-400/70' : 'text-[#4e617d]'}`}>
@@ -158,7 +177,47 @@ function EventRow({
         <div className="w-20 text-right">
           <span className="table-text-amount !font-bold !text-[13px]">{fmt(event.amount)}</span>
         </div>
+
+        {/* More menu button */}
+        <button
+          ref={btnRef}
+          onClick={handleMenuOpen}
+          className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors"
+        >
+          <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">more_horiz</span>
+        </button>
       </div>
+
+      {/* Dropdown portalled to body to escape transform stacking context */}
+      {menuPos && createPortal(
+        <>
+          {/* Backdrop — clicking anywhere outside closes the menu */}
+          <div
+            className="fixed inset-0 z-[299]"
+            onMouseDown={() => setMenuPos(null)}
+          />
+          <div
+            style={{ top: menuPos.top, right: menuPos.right }}
+            className="fixed z-[300] w-36 bg-[#0d1b30] border border-white/10 rounded-xl py-1 shadow-xl"
+          >
+            <button
+              onClick={(e) => { e.stopPropagation(); setMenuPos(null); onEdit(event); }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-semibold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
+            >
+              <span className="material-symbols-outlined text-[14px]">edit</span>
+              Edit
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); setMenuPos(null); onRemove(event.id); }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-semibold text-red-400/70 hover:text-red-400 hover:bg-red-400/5 transition-all"
+            >
+              <span className="material-symbols-outlined text-[14px]">delete</span>
+              Remove
+            </button>
+          </div>
+        </>,
+        document.body
+      )}
     </div>
   );
 }

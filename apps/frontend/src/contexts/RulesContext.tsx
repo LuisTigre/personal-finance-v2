@@ -27,6 +27,7 @@ export interface Rule {
 interface RulesContextType {
   rules: Rule[];
   addRule: (rule: Omit<Rule, 'id'>) => void;
+  updateRule: (id: string, updates: Partial<Omit<Rule, 'id'>>) => void;
   removeRule: (id: string) => void;
   applyRules: (tx: Transaction) => (Partial<Rule['updates']> & { isReviewed?: boolean }) | null;
 }
@@ -57,6 +58,10 @@ export function RulesProvider({ children }: { children: React.ReactNode }) {
     setRules(prev => [...prev, { ...newRule, id: Math.random().toString(36).substr(2, 9) }]);
   }, []);
 
+  const updateRule = useCallback((id: string, updates: Partial<Omit<Rule, 'id'>>) => {
+    setRules(prev => prev.map(r => r.id === id ? { ...r, ...updates } : r));
+  }, []);
+
   const removeRule = useCallback((id: string) => {
     setRules(prev => prev.filter(r => r.id !== id));
   }, []);
@@ -79,7 +84,32 @@ export function RulesProvider({ children }: { children: React.ReactNode }) {
 
       if (!isMatch) continue;
 
-      // 2. Amount Range Match
+      // 2. Frequency Match
+      if (rule.frequency && rule.frequency !== 'custom') {
+        const txDate = tx.transactionDate ? new Date(tx.transactionDate) : null;
+        const now = new Date();
+        if (!txDate) continue;
+        let frequencyMatch = false;
+        switch (rule.frequency) {
+          case 'weekly':
+            frequencyMatch = (now.getTime() - txDate.getTime()) <= 7 * 24 * 60 * 60 * 1000;
+            break;
+          case 'bi-weekly':
+            frequencyMatch = (now.getTime() - txDate.getTime()) <= 14 * 24 * 60 * 60 * 1000;
+            break;
+          case 'monthly':
+            frequencyMatch =
+              txDate.getFullYear() === now.getFullYear() &&
+              txDate.getMonth() === now.getMonth();
+            break;
+          case 'annually':
+            frequencyMatch = txDate.getFullYear() === now.getFullYear();
+            break;
+        }
+        if (!frequencyMatch) continue;
+      }
+
+      // 3. Amount Range Match
       if (rule.amountRange) {
         const val = parseFloat(tx.amount.replace(/[^0-9.]/g, '')) || 0;
         if (val < rule.amountRange.min || val > rule.amountRange.max) {
@@ -87,13 +117,13 @@ export function RulesProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // 3. Exact Amount Match (for auto-review logic mostly)
+      // 4. Exact Amount Match (for auto-review logic mostly)
       const currentAmt = parseFloat(tx.amount.replace(/[^0-9.]/g, '')) || 0;
 
-      // 4. Construct Updates
+      // 5. Construct Updates
       const results: Partial<Rule['updates']> & { isReviewed?: boolean } = { ...rule.updates };
 
-      // 5. Hybrid Auto-Review Logic
+      // 6. Hybrid Auto-Review Logic
       if (rule.autoReviewType === 'always') {
         results.isReviewed = true;
       } else if (rule.autoReviewType === 'exact' && rule.exactAmount) {
@@ -112,7 +142,7 @@ export function RulesProvider({ children }: { children: React.ReactNode }) {
   }, [rules]);
 
   return (
-    <RulesContext.Provider value={{ rules, addRule, removeRule, applyRules }}>
+    <RulesContext.Provider value={{ rules, addRule, updateRule, removeRule, applyRules }}>
       {children}
     </RulesContext.Provider>
   );

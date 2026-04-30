@@ -28,6 +28,8 @@ interface Props {
   onBulkTagToggle: (tagId: string) => void;
   onBulkClearTags: () => void;
   onBulkGoalChange: (goalId: string | undefined) => void;
+  onBulkRecurringToggle: () => void;
+  bulkRecurringMode: 'set' | 'unset';
   activeFilters?: Filter[];
   onRemoveFilter?: (id: string) => void;
   onAddFilterClick?: () => void;
@@ -53,6 +55,8 @@ export default function TransactionFeed({
   onBulkTagToggle,
   onBulkClearTags,
   onBulkGoalChange,
+  onBulkRecurringToggle,
+  bulkRecurringMode,
   activeFilters = [], 
   onRemoveFilter = () => {},
   onAddFilterClick = () => {},
@@ -326,6 +330,11 @@ export default function TransactionFeed({
                     );
                   })()}
                 </div>
+                <BulkAction
+                  icon="cached"
+                  label={bulkRecurringMode === 'unset' ? 'Unset Recurring' : 'Set Recurring'}
+                  onClick={onBulkRecurringToggle}
+                />
                 <button 
                   onClick={() => onSelectAll(false)}
                   className="w-8 h-8 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-[#5b96f1] transition-colors"

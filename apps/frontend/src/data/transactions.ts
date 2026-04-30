@@ -3,6 +3,8 @@
 export interface Transaction {
   id: string;
   parentId?: string;
+  recurringEventId?: string;
+  recurringOccurrenceId?: string;
   merchant: string;
   account: string;
   category: string;

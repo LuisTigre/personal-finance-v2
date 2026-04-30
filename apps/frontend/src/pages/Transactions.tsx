@@ -15,6 +15,8 @@ import { useEnvironment } from '../contexts/EnvironmentContext';
 import { createTransaction, getTransactionDetails, type CreateTransactionPayload } from '../api/transactionService';
 import { consumePendingRetryReceipt, clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
+import { useRecurringEvents } from '../contexts/RecurringEventsContext';
+import { useRules } from '../contexts/RulesContext';
 
 type ToastState = {
   message: string;
@@ -25,6 +27,8 @@ type ToastState = {
 export default function Transactions() {
   const { currentEnvironmentId } = useEnvironment();
   const { groups, loading, error, reloadTransactions, updateTransaction, bulkUpdateTransactions, toggleReview, removeTransaction } = useTransactions();
+  const { rules, addRule, removeRule } = useRules();
+  const { events, addEvent, removeEvent, unmarkOccurrence } = useRecurringEvents();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<{ parentId: string; item: TransactionRowItem } | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -216,6 +220,91 @@ export default function Transactions() {
     };
   }, [selectedItem, baseSelectedTransaction, allUnfilteredTransactions]);
 
+  const cleanMerchant = useCallback((merchant: string) => merchant.replace(/\s\d+.*$/, '').replace(/#\d+.*$/, '').trim(), []);
+
+  const computeNextRecurringDate = useCallback((fromDateStr: string): string => {
+    const parsed = new Date(fromDateStr);
+    const date = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+    date.setMonth(date.getMonth() + 1);
+    return date.toISOString().split('T')[0];
+  }, []);
+
+  const hasRecurringSetup = useCallback((merchant: string) => {
+    const key = cleanMerchant(merchant);
+    if (!key) return false;
+    return rules.some((rule) => rule.pattern === key)
+      || events.some((event) => event.source === 'rule' && cleanMerchant(event.name) === key);
+  }, [cleanMerchant, rules, events]);
+
+  const applyRecurringSetup = useCallback((transactions: Transaction[]) => {
+    const merchantKeys = new Set<string>();
+
+    transactions.forEach((tx) => {
+      if (tx.recurringOccurrenceId) return;
+      const merchantKey = cleanMerchant(tx.merchant);
+      if (!merchantKey || merchantKeys.has(merchantKey)) return;
+      merchantKeys.add(merchantKey);
+
+      const amount = tx.amountValue ?? getNumericAmount(tx);
+      const existsRule = rules.some((rule) => rule.pattern === merchantKey);
+      if (!existsRule) {
+        addRule({
+          pattern: merchantKey,
+          isRegex: false,
+          frequency: 'monthly',
+          autoReviewType: 'never',
+          amountRange: { min: amount * 0.9, max: amount * 1.1 },
+          updates: {
+            category: tx.category,
+            categoryEmoji: tx.categoryEmoji,
+            categoryClass: tx.categoryClass,
+            isRecurring: true,
+          },
+        });
+      }
+
+      const existsEvent = events.some((event) => event.source === 'rule' && cleanMerchant(event.name) === merchantKey);
+      if (!existsEvent) {
+        addEvent({
+          name: merchantKey,
+          icon: tx.categoryEmoji || '🔄',
+          categoryId: tx.categoryId,
+          category: tx.category || 'Uncategorized',
+          categoryEmoji: tx.categoryEmoji || '',
+          categoryClass: tx.categoryClass || '',
+          amount,
+          frequency: 'monthly',
+          nextDate: computeNextRecurringDate(tx.transactionDate || tx.date),
+          source: 'rule',
+          isActive: true,
+        });
+      }
+    });
+
+    const uniqueIds = Array.from(new Set(transactions.map((tx) => tx.id.split('::')[0])));
+    uniqueIds.forEach((id) => updateTransaction(id, { isRecurring: true }));
+  }, [cleanMerchant, rules, addRule, events, addEvent, computeNextRecurringDate, updateTransaction]);
+
+  const removeRecurringSetup = useCallback((transactions: Transaction[]) => {
+    const merchantKeys = Array.from(new Set(transactions
+      .filter((tx) => !tx.recurringOccurrenceId)
+      .map((tx) => cleanMerchant(tx.merchant))
+      .filter((key) => !!key)));
+
+    merchantKeys.forEach((merchantKey) => {
+      rules
+        .filter((rule) => rule.pattern === merchantKey)
+        .forEach((rule) => removeRule(rule.id));
+
+      events
+        .filter((event) => event.source === 'rule' && cleanMerchant(event.name) === merchantKey)
+        .forEach((event) => removeEvent(event.id));
+    });
+
+    const uniqueIds = Array.from(new Set(transactions.map((tx) => tx.id.split('::')[0])));
+    uniqueIds.forEach((id) => updateTransaction(id, { isRecurring: false }));
+  }, [cleanMerchant, rules, removeRule, events, removeEvent, updateTransaction]);
+
   // Breadcrumb context shown in the detail panel when viewing a line item.
   const itemContext = useMemo(() => {
     if (!selectedItem) return null;
@@ -228,6 +317,28 @@ export default function Transactions() {
       itemCount: parent.itemCount || 0,
     };
   }, [selectedItem, allUnfilteredTransactions]);
+
+  const selectedBaseTransactions = useMemo(() => {
+    const selected = Array.from(selectedIds);
+    const resolved = selected
+      .map((id) => {
+        const parentId = id.split('::')[0];
+        return allUnfilteredTransactions.find((tx) => tx.id === parentId) || null;
+      })
+      .filter((tx): tx is Transaction => !!tx)
+      .filter((tx) => !tx.recurringOccurrenceId);
+
+    const uniqueById = new Map<string, Transaction>();
+    resolved.forEach((tx) => {
+      uniqueById.set(tx.id, tx);
+    });
+    return Array.from(uniqueById.values());
+  }, [selectedIds, allUnfilteredTransactions]);
+
+  const bulkRecurringMode: 'set' | 'unset' = useMemo(() => {
+    if (selectedBaseTransactions.length === 0) return 'set';
+    return selectedBaseTransactions.every((tx) => hasRecurringSetup(tx.merchant)) ? 'unset' : 'set';
+  }, [selectedBaseTransactions, hasRecurringSetup]);
 
   // Preload child rows for itemized parent transactions so both Transaction and Item views
   // are driven from transaction-backed data, not a separate transaction_item frontend flow.
@@ -696,6 +807,19 @@ export default function Transactions() {
     bulkUpdateTransactions(Array.from(selectedIds), { goalId });
   }, [bulkUpdateTransactions, selectedIds]);
 
+  const handleBulkRecurringToggle = useCallback(() => {
+    if (selectedBaseTransactions.length === 0) return;
+
+    if (bulkRecurringMode === 'unset') {
+      removeRecurringSetup(selectedBaseTransactions);
+      pushToast({ message: 'Recurring disabled for selection', action: () => { void reloadTransactions(); } });
+      return;
+    }
+
+    applyRecurringSetup(selectedBaseTransactions);
+    pushToast({ message: 'Recurring enabled for selection', action: () => { void reloadTransactions(); } });
+  }, [selectedBaseTransactions, bulkRecurringMode, removeRecurringSetup, pushToast, reloadTransactions, applyRecurringSetup]);
+
   const handleRemoveFilter = useCallback((filterId: string) => {
     setActiveFilters(prev => prev.filter(f => f.id !== filterId));
   }, []);
@@ -730,6 +854,21 @@ export default function Transactions() {
   }, [groups, toggleReview, activeFilters, pushToast]);
 
   const handleDeleteTransaction = useCallback(async (id: string) => {
+    const tx = groups.flatMap(g => g.items).find(item => item.id === id);
+    if (tx?.recurringEventId && tx.recurringOccurrenceId) {
+      unmarkOccurrence(tx.recurringEventId, tx.recurringOccurrenceId);
+      setActiveId(prev => (prev === id ? null : prev));
+      setSelectedItem(prev => (prev && prev.parentId === id ? null : prev));
+      setSelectedIds(prev => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      pushToast({ message: 'Recurring occurrence removed', action: () => { void reloadTransactions(); } });
+      return;
+    }
+
     await removeTransaction(id);
     setActiveId(prev => (prev === id ? null : prev));
     setSelectedItem(prev => (prev && prev.parentId === id ? null : prev));
@@ -740,7 +879,7 @@ export default function Transactions() {
       return next;
     });
     pushToast({ message: 'Transaction deleted', action: () => { void reloadTransactions(); } });
-  }, [removeTransaction, reloadTransactions, pushToast]);
+  }, [groups, unmarkOccurrence, removeTransaction, reloadTransactions, pushToast]);
 
   // effects at lower priority
 
@@ -893,6 +1032,8 @@ export default function Transactions() {
           onBulkTagToggle={handleBulkTagToggle}
           onBulkClearTags={handleBulkClearTags}
           onBulkGoalChange={handleBulkGoalChange}
+          onBulkRecurringToggle={handleBulkRecurringToggle}
+          bulkRecurringMode={bulkRecurringMode}
           activeFilters={activeFilters}
           onRemoveFilter={handleRemoveFilter}
           onAddFilterClick={onOpenFilterMenu}

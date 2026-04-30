@@ -3,31 +3,42 @@ import AddGoalModal from '../components/Goals/AddGoalModal';
 import GoalFeed from '../components/Goals/GoalFeed';
 import GoalDetail from '../components/Goals/GoalDetail';
 import PanelDivider from '../components/PanelDivider';
-import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
+import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useGoals } from '../contexts/GoalsContext';
 import { useTransactions } from '../contexts/TransactionsContext';
+import { useEnvironment } from '../contexts/EnvironmentContext';
+import { fetchAccounts } from '../api/accountService';
+import type { AccountRecord } from '../types/accounts';
 import type { GoalTemplate } from '../components/Goals/AddGoalModal';
 
 export default function Goals() {
   const { goals, addGoal, calculateGoalProgress } = useGoals();
   const { groups } = useTransactions();
+  const { currentEnvironmentId } = useEnvironment();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const { setOnAddGoal } = useHeaderSetters();
 
-  // Register the header "Add a goal" button callback
   useEffect(() => {
     setOnAddGoal(() => setShowModal(true));
     return () => setOnAddGoal(undefined);
   }, [setOnAddGoal]);
 
+  useEffect(() => {
+    if (!currentEnvironmentId) return;
+    fetchAccounts(currentEnvironmentId)
+      .then(setAccounts)
+      .catch((err) => console.error('Failed to load accounts for goals:', err));
+  }, [currentEnvironmentId]);
+
   const selectedGoal = goals.find((g) => g.id === selectedId) ?? null;
 
   const allTxs = groups.flatMap(g => g.items);
   const totalSaved  = goals.reduce((s, g) => s + calculateGoalProgress(g.id, allTxs), 0);
-  const totalTarget = goals.reduce((s, g) => s + (parseFloat(g.targetAmount.replace(/[^0-9.]/g, '')) || 0), 0);
+  const totalTarget = goals.reduce((s, g) => s + (g.targetAmount || 0), 0);
 
-  function handleComplete(draft: {
+  async function handleComplete(draft: {
     template: GoalTemplate | null;
     targetAmount: string;
     startedSaving: boolean | null;
@@ -37,14 +48,21 @@ export default function Goals() {
     if (!draft.template) return;
     const saved = Object.values(draft.accountAmounts)
       .reduce((s, v) => s + (parseFloat(v.replace(/[^0-9.]/g, '')) || 0), 0);
-    
-    addGoal({
-      id: crypto.randomUUID(),
-      template: draft.template,
-      targetAmount: draft.targetAmount,
-      initialAmount: saved,
-    });
-    setShowModal(false);
+    const targetNum = parseFloat(draft.targetAmount.replace(/[^0-9.]/g, '')) || 0;
+
+    try {
+      const created = await addGoal({
+        name: draft.template.name,
+        emoji: draft.template.emoji,
+        description: draft.template.desc,
+        targetAmount: targetNum,
+        initialAmount: saved,
+      });
+      setSelectedId(created.id);
+      setShowModal(false);
+    } catch (err) {
+      console.error('Failed to create goal:', err);
+    }
   }
 
   return (
@@ -63,14 +81,18 @@ export default function Goals() {
 
       <PanelDivider />
 
-      {/* Right panel — Goal detail (empty) */}
+      {/* Right panel — Goal detail */}
       <div className="w-1/2 flex flex-col overflow-hidden">
-        <GoalDetail goal={selectedGoal} />
+        <GoalDetail
+          goal={selectedGoal}
+          onDeleted={() => setSelectedId(null)}
+        />
       </div>
 
       {/* Add Goal Modal */}
       {showModal && (
         <AddGoalModal
+          accounts={accounts}
           onClose={() => setShowModal(false)}
           onComplete={handleComplete}
         />

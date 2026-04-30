@@ -240,6 +240,12 @@ export default function TransactionRow({
           {tx.merchant}
         </p>
         <div className="flex items-center gap-2 overflow-hidden">
+          {tx.isRecurring && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-[#22c55e]/20 bg-[#22c55e]/10 text-[8px] font-extrabold uppercase tracking-[0.5px] text-[#22c55e] shrink-0">
+              <span className="material-symbols-outlined text-[10px]">cached</span>
+              Recurring
+            </span>
+          )}
            {tx.account && (
              <>
                <div className="w-[1px] h-2.5 bg-white/10 shrink-0" />

@@ -46,8 +46,8 @@ export default function RecurringLineChart({ data }: RecurringLineChartProps) {
         {/* The Area under the line (Gradient) */}
         <defs>
           <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ef4444" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="#ef4444" stopOpacity="0" />
+            <stop offset="0%" stopColor="#5b96f1" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#5b96f1" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path
@@ -59,11 +59,11 @@ export default function RecurringLineChart({ data }: RecurringLineChartProps) {
         <path
           d={pathD}
           fill="none"
-          stroke="#ef4444"
+          stroke="#5b96f1"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="drop-shadow-[0_0_8px_rgba(239,68,68,0.4)]"
+          className="drop-shadow-[0_0_8px_rgba(91,150,241,0.35)]"
         />
 
         {/* Nodes and Hover zones */}
@@ -83,8 +83,8 @@ export default function RecurringLineChart({ data }: RecurringLineChartProps) {
               cx={getX(i)}
               cy={getY(d.amount)}
               r={hoveredIndex === i ? 5 : 3.5}
-              fill={hoveredIndex === i ? "#ef4444" : "#010810"}
-              stroke="#ef4444"
+              fill={hoveredIndex === i ? "#5b96f1" : "#010810"}
+              stroke="#5b96f1"
               strokeWidth="2"
               className="transition-all duration-200"
             />

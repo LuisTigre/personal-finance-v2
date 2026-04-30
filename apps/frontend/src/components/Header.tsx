@@ -45,6 +45,10 @@ export default function Header() {
     handleRecurringClick,
     handleReviewClick,
     isReviewed,
+    onEditRecurring,
+    onRemoveRecurring,
+    onAddRecurring,
+    recurringHeaderTitle,
     isSplitMenuOpen,
     isRecurringMenuOpen,
     isMoreMenuOpen,
@@ -64,6 +68,7 @@ export default function Header() {
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
+  const [isRecurringMoreMenuOpen, setIsRecurringMoreMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const filterBtnRef = useRef<HTMLDivElement>(null);
   const addBtnRef = useRef<HTMLDivElement>(null);
@@ -200,7 +205,7 @@ export default function Header() {
                 title="Recurrings"
                 actions={
                   <button
-                    onClick={onAddAccount}
+                    onClick={() => onAddRecurring?.()}
                     className="w-5 h-5 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
                     <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">add</span>
                   </button>
@@ -435,11 +440,39 @@ export default function Header() {
               {/* Recurring Header (Right Side) */}
               {isRecurring && (
                 <SectionHeader 
-                  title="Bi-Weekly recurring"
+                  title={recurringHeaderTitle || 'Recurring event'}
                   actions={
-                    <button className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
-                      <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">more_horiz</span>
-                    </button>
+                    <div className="relative">
+                      <button
+                        onClick={() => setIsRecurringMoreMenuOpen(p => !p)}
+                        className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">more_horiz</span>
+                      </button>
+                      {isRecurringMoreMenuOpen && (
+                        <>
+                          <div className="fixed inset-0 z-[199]" onClick={() => setIsRecurringMoreMenuOpen(false)} />
+                          <div className="absolute right-0 top-9 z-[200] w-36 bg-[#0d1b30] border border-white/10 rounded-xl py-1 shadow-xl">
+                            <button
+                              onClick={() => { setIsRecurringMoreMenuOpen(false); onEditRecurring?.(); }}
+                              disabled={!onEditRecurring}
+                              className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-semibold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">edit</span>
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => { setIsRecurringMoreMenuOpen(false); onRemoveRecurring?.(); }}
+                              disabled={!onRemoveRecurring}
+                              className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-semibold text-red-400/70 hover:text-red-400 hover:bg-red-400/5 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">delete</span>
+                              Remove
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   }
                   showBorder={false}
                 />

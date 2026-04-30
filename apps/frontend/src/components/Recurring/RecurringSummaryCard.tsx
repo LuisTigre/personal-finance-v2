@@ -1,9 +1,10 @@
 interface RecurringSummaryCardProps {
+  currencyCode: string;
   leftToPay: number;
   paidSoFar: number;
 }
 
-export default function RecurringSummaryCard({ leftToPay, paidSoFar }: RecurringSummaryCardProps) {
+export default function RecurringSummaryCard({ currencyCode, leftToPay, paidSoFar }: RecurringSummaryCardProps) {
   const total = leftToPay + paidSoFar;
   const paidPct = total === 0 ? 0 : (paidSoFar / total) * 100;
   
@@ -15,7 +16,7 @@ export default function RecurringSummaryCard({ leftToPay, paidSoFar }: Recurring
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (paidPct / 100) * circumference;
 
-  const fmt = (num: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num).replace('.00', '');
+  const fmt = (num: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(num).replace('.00', '');
 
   return (
     <div className="bg-[#080b14]/50 border border-white/5 rounded-2xl p-8 flex items-center justify-between shadow-2xl relative overflow-hidden group">

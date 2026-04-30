@@ -1,13 +1,6 @@
-import type { GoalTemplate } from './AddGoalModal';
 import { useTransactions } from '../../contexts/TransactionsContext';
 import { useGoals } from '../../contexts/GoalsContext';
-
-export interface SavedGoal {
-  id: string;
-  template: GoalTemplate;
-  targetAmount: string;
-  initialAmount: number;
-}
+import type { SavedGoal } from '../../contexts/GoalsContext';
 
 interface Props {
   goals: SavedGoal[];
@@ -108,7 +101,7 @@ export default function GoalFeed({ goals, selectedId, onSelect, totalSaved: _tot
 
 // ─── Goal row (clickable list item) ──────────────────────────────────────────
 function GoalRow({ goal, currentSaved, isSelected, onSelect }: { goal: SavedGoal; currentSaved: number; isSelected: boolean; onSelect: () => void }) {
-  const target = parseFloat(goal.targetAmount.replace(/[^0-9.]/g, '')) || 0;
+  const target = goal.targetAmount;
   const pct = target > 0 ? Math.min(100, (currentSaved / target) * 100) : 0;
 
   return (
@@ -117,11 +110,11 @@ function GoalRow({ goal, currentSaved, isSelected, onSelect }: { goal: SavedGoal
       className={`table-row-condensed !h-[60px] ${isSelected ? 'is-selected-indicator' : ''}`}
     >
       {/* Emoji */}
-      <span className="text-xl flex-shrink-0 ml-1">{goal.template.emoji}</span>
+      <span className="text-xl flex-shrink-0 ml-1">{goal.emoji ?? '🎯'}</span>
 
       {/* Name + progress */}
       <div className="flex-1 min-w-0">
-        <p className="table-text-primary text-[14px]">{goal.template.name}</p>
+        <p className="table-text-primary text-[14px]">{goal.name}</p>
         <div className="flex items-center gap-2 mt-1.5">
           <div className="flex-1 h-1 rounded-full bg-[#1e293b] overflow-hidden">
             <div
