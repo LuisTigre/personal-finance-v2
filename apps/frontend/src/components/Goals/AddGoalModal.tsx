@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AccountRecord } from '../../types/accounts';
+import { useCurrency } from '../../hooks/useCurrency';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export type GoalTemplate = {
@@ -305,6 +306,7 @@ function StepAccounts({ accounts, draft, setDraft, onFinish }: {
   setDraft: React.Dispatch<React.SetStateAction<GoalDraft>>;
   onFinish: () => void;
 }) {
+  const { fmt, currencyCode } = useCurrency();
   const total = accounts.reduce((sum, acc) => {
     const raw = draft.accountAmounts[acc.id] ?? '';
     return sum + (parseFloat(raw.replace(/[^0-9.]/g, '')) || 0);
@@ -335,13 +337,13 @@ function StepAccounts({ accounts, draft, setDraft, onFinish }: {
               </div>
               <div>
                 <p className="text-sm font-semibold text-white">{acc.name}</p>
-                <p className="text-xs text-[#4e617d]">${acc.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} available</p>
+                <p className="text-xs text-[#4e617d]">{fmt(acc.balance)} available</p>
               </div>
             </div>
 
             {/* Amount input */}
             <div className="flex items-center gap-1 mb-2">
-              <span className="text-sm font-bold text-[#4e617d]">$</span>
+              <span className="text-sm font-bold text-[#4e617d]">{currencyCode}</span>
               <input
                 type="text"
                 inputMode="decimal"

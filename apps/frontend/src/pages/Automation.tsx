@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useRules } from '../contexts/RulesContext';
 import { useTransactions } from '../contexts/TransactionsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
+import { useCurrency } from '../hooks/useCurrency';
 import { fetchReceiptHistoryFileBlobUrl, fetchReceiptHistoryFileBlob, listReceiptHistory, deleteReceiptHistory, type ReceiptHistoryItem } from '../api/receiptHistoryService';
 import { setPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import { useNavigate } from 'react-router-dom';
@@ -24,6 +25,7 @@ export default function Automation() {
   const { rules, removeRule } = useRules();
   const { reapplyRules } = useTransactions();
   const { currentEnvironmentId } = useEnvironment();
+  const { fmt } = useCurrency();
   const [activeTab, setActiveTab] = useState<'Rules' | 'Receipts'>('Rules');
   const [activeReceiptsTab, setActiveReceiptsTab] = useState<'Pending' | 'History' | 'Retention'>('Pending');
   const [receipts, setReceipts] = useState<ReceiptHistoryItem[]>([]);
@@ -207,7 +209,7 @@ export default function Automation() {
                           {(rule.amountRange || rule.exactAmount) && (
                             <div className="px-2 py-0.5 rounded bg-orange-500/10 text-[9px] font-extrabold text-orange-500 border border-orange-500/20 uppercase tracking-[0.5px] flex items-center gap-1">
                               <span className="material-symbols-outlined text-[12px]">payments</span>
-                              {rule.exactAmount ? `$${rule.exactAmount}` : `$${rule.amountRange?.min.toFixed(0)}-$${rule.amountRange?.max.toFixed(0)}`}
+                              {rule.exactAmount ? fmt(rule.exactAmount) : `${fmt(rule.amountRange?.min ?? 0)}-${fmt(rule.amountRange?.max ?? 0)}`}
                             </div>
                           )}
                           <div className={`px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-[0.5px] border flex items-center gap-1 ${

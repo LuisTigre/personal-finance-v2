@@ -8,6 +8,7 @@ import {
 import categoryService from '../../api/categoryService';
 import { flattenCategoryOptions, getCategoryDisplayLabel, type CategoryOption } from '../../lib/categoryOptions';
 import { getNumericAmount } from '../../lib/transactions';
+import { useCurrency } from '../../hooks/useCurrency';
 
 interface SplitItem {
   id: string;
@@ -32,6 +33,7 @@ export default function TransactionSplitForm({
   onSaved,
   onCancel,
 }: TransactionSplitFormProps) {
+  const { fmt } = useCurrency();
   const total = useMemo(() => getNumericAmount(transaction), [transaction]);
 
   const [items, setItems] = useState<SplitItem[]>([]);
@@ -217,11 +219,11 @@ export default function TransactionSplitForm({
         </div>
         <div className="mt-2 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-[1px] text-[#486e9e]">
           <span>Allocated</span>
-          <span className="text-white">${allocated.toFixed(2)}</span>
+          <span className="text-white">{fmt(allocated)}</span>
         </div>
         <div className="mt-2 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-[1px] text-[#486e9e]">
           <span>Remaining</span>
-          <span className={isBalanced ? 'text-[#22c55e]' : 'text-[#ef4444]'}>${remaining.toFixed(2)}</span>
+          <span className={isBalanced ? 'text-[#22c55e]' : 'text-[#ef4444]'}>{fmt(remaining)}</span>
         </div>
       </div>
 
