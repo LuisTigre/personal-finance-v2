@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useGoals } from '../../contexts/GoalsContext';
 import { useTransactions } from '../../contexts/TransactionsContext';
 import type { SavedGoal } from '../../contexts/GoalsContext';
+import RecurringLineChart from '../Recurring/RecurringLineChart';
+import type { HistoryEntry } from '../../data/recurrings';
 
 interface Props {
   goal: SavedGoal | null;
@@ -68,10 +70,35 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
 
   /* ── Detail view ── */
   const allTxs = groups.flatMap(g => g.items);
+  const goalTxs = allTxs.filter((tx: any) => tx.goalId === goal.id);
   const currentSaved = calculateGoalProgress(goal.id, allTxs);
   const target = goal.targetAmount;
   const pct = target > 0 ? Math.min(100, (currentSaved / target) * 100) : 0;
   const toGo = Math.max(0, target - currentSaved);
+
+  // Chart: monthly contributions for current year
+  const currentYear = new Date().getFullYear();
+  const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthlyTotals = Array.from({ length: 12 }, () => 0);
+  goalTxs.forEach((tx: any) => {
+    const d = new Date(tx.date + 'T12:00:00');
+    if (d.getFullYear() === currentYear) {
+      monthlyTotals[d.getMonth()] += Math.abs(tx.amount);
+    }
+  });
+  const chartData: HistoryEntry[] = monthLabels.map((month, i) => ({ month, amount: monthlyTotals[i] }));
+
+  // Key metrics: last 4 years
+  const metricYears = [currentYear, currentYear - 1, currentYear - 2, currentYear - 3];
+  const yearlyMetrics = metricYears.map((year) => {
+    const yearTxs = goalTxs.filter((tx: any) => new Date(tx.date + 'T12:00:00').getFullYear() === year);
+    const savedPerYear = yearTxs.reduce((sum: number, tx: any) => sum + Math.abs(tx.amount), 0);
+    const avgTransaction = yearTxs.length > 0 ? savedPerYear / yearTxs.length : 0;
+    return { year, savedPerYear, avgTransaction };
+  });
+
+  const currencyCode = (goalTxs[0] as any)?.currency || 'USD';
+  const fmt = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(n);
 
   return (
     <div className="w-full h-full flex flex-col overflow-hidden font-manrope">
@@ -151,6 +178,28 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
           </div>
         </div>
 
+        {/* Chart + Key metrics */}
+        <div className="mb-6 space-y-4">
+          <RecurringLineChart data={chartData} />
+
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
+            <div className="grid grid-cols-3 px-5 py-3 border-b border-white/[0.06]">
+              <p className="text-[12px] font-extrabold text-white">Key metrics</p>
+              <p className="text-[12px] font-semibold text-[#8a94a6] text-right">Saved per year</p>
+              <p className="text-[12px] font-semibold text-[#8a94a6] text-right">Avg transaction</p>
+            </div>
+            <div className="divide-y divide-white/[0.05]">
+              {yearlyMetrics.map((row) => (
+                <div key={row.year} className="grid grid-cols-3 px-5 py-2.5">
+                  <p className="text-[12px] text-[#8a94a6]">{row.year}</p>
+                  <p className="text-[12px] text-white tabular-nums text-right">{fmt(row.savedPerYear)}</p>
+                  <p className="text-[12px] text-white tabular-nums text-right">{fmt(row.avgTransaction)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
         {/* Edit form */}
         {isEditing && (
           <div className="bg-[#0a101d] border border-[#4e96f1]/30 rounded-2xl p-6 mb-6 space-y-4">
@@ -208,6 +257,27 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
             </div>
           </div>
         )}
+
+        {/* Transaction history */}
+        <div className="space-y-4 pb-4">
+          <h5 className="app-text-label">Occurrence history</h5>
+          {goalTxs.length === 0 ? (
+            <p className="text-[13px] text-[#2e3f54]">No transactions linked to this goal yet.</p>
+          ) : (
+            <div className="space-y-0.5">
+              {[...goalTxs].sort((a: any, b: any) => new Date(b.transactionDate ?? b.date).getTime() - new Date(a.transactionDate ?? a.date).getTime()).map((tx: any) => (
+                <div key={tx.id} className="flex items-center justify-between p-4 rounded-xl hover:bg-white/[0.02] transition-all">
+                  <div className="flex items-center gap-4">
+                    <div className="w-28 text-[12px] font-bold text-[#4e617d]">{tx.date}</div>
+                    <span className="material-symbols-outlined text-[14px] text-[#22c55e]">check_circle</span>
+                    <span className="text-[13px] font-semibold text-[#8a94a6]">{tx.merchant}</span>
+                  </div>
+                  <span className="text-[14px] font-bold text-white tabular-nums">{tx.amount}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
       </div>
     </div>

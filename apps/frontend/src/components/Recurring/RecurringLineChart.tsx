@@ -104,7 +104,7 @@ export default function RecurringLineChart({ data }: RecurringLineChartProps) {
               x={getX(i)}
               y={height - 10}
               textAnchor="middle"
-              className="text-[9px] font-extrabold fill-[#486e9e] uppercase tracking-wider"
+              className="text-[9px] font-black fill-[#486e9e] uppercase tracking-wider"
             >
               {d.month}
             </text>
