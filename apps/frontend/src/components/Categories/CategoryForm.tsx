@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { normalizeCurrency } from '../../lib/currency';
+import EmojiPicker from '../Shared/EmojiPicker';
 
-const EMOJIS = ['🏆', '🍔', '🏋️', '🎆', '🚗', '💳', '🎋', '🎁', '🎮', '🕹️', '✂️', '💼', '☂️', '🏖️', '✈️', '🎨', '🎸', '👟', '🍕', '☕', '🏠', '🛒', '🚲'];
 const COLORS = ['#f97316', '#eab308', '#22c55e', '#f043ca', '#2dd4bf', '#6366f1', '#ec4899', '#3b82f6', '#4e617d'];
 
 interface CategoryFormProps {
@@ -13,7 +13,7 @@ interface CategoryFormProps {
 
 export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE', currencyCode = 'PLN' }: CategoryFormProps) {
   const [label, setLabel] = useState('');
-  const [emoji, setEmoji] = useState(EMOJIS[0]);
+  const [emoji, setEmoji] = useState('🏆');
   const [budget, setBudget] = useState('');
   const [color, setColor] = useState(COLORS[0]);
   const [isRecurring, setIsRecurring] = useState(false);
@@ -96,18 +96,7 @@ export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE'
         {/* Emoji Selector */}
         <div className="space-y-1.5">
           <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Icon</label>
-          <div className="grid grid-cols-6 gap-2 bg-white/[0.03] border border-white/10 rounded-xl p-3 max-h-32 overflow-y-auto no-scrollbar">
-            {EMOJIS.map(e => (
-              <button
-                key={e}
-                type="button"
-                onClick={() => setEmoji(e)}
-                className={`w-10 h-10 flex items-center justify-center text-[18px] rounded-lg transition-all ${emoji === e ? 'bg-[#5b96f1]/20 border border-[#5b96f1]/40' : 'hover:bg-white/5 border border-transparent'}`}
-              >
-                {e}
-              </button>
-            ))}
-          </div>
+          <EmojiPicker value={emoji} onSelect={setEmoji} className="w-full max-w-[320px]" />
         </div>
 
         {/* Color Selector */}

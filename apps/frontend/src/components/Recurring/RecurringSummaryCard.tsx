@@ -1,3 +1,5 @@
+import { formatMoney } from '../../lib/currency';
+
 interface RecurringSummaryCardProps {
   currencyCode: string;
   leftToPay: number;
@@ -16,7 +18,7 @@ export default function RecurringSummaryCard({ currencyCode, leftToPay, paidSoFa
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (paidPct / 100) * circumference;
 
-  const fmt = (num: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(num).replace('.00', '');
+  const fmt = (num: number) => formatMoney(num, currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
   return (
     <div className="bg-[#080b14]/50 border border-white/5 rounded-2xl p-8 flex items-center justify-between shadow-2xl relative overflow-hidden group">

@@ -4,6 +4,7 @@ import type { Transaction as SharedTransaction, TransactionGroup } from '../../d
 import CategoryHistoryRow from './CategoryHistoryRow';
 import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { formatMoney, normalizeCurrency } from '../../lib/currency';
+import EmojiPicker from '../Shared/EmojiPicker';
 
 interface LegacyTransaction {
   id: string;
@@ -68,12 +69,37 @@ const CATEGORY_TRANSACTIONS: TransactionGroup[] = [
   },
 ];
 
-const EMOJIS = ['🏆', '🍔', '🏋️', '🎆', '🚗', '💳', '🎋', '🎁', '🎮', '🕹️', '✂️', '💼', '☂️', '🏖️', '✈️', '🎨', '🎸', '👟', '🍕', '☕', '🏠', '🛒', '🚲'];
+const CATEGORY_COLORS = ['#f97316', '#eab308', '#22c55e', '#f043ca', '#2dd4bf', '#6366f1', '#ec4899', '#3b82f6', '#4e617d'];
 
 function fmt(num: number, currencyCode: string) {
   return formatMoney(num, currencyCode, {
     maximumFractionDigits: num % 1 === 0 ? 0 : 2,
   });
+}
+
+function toRgba(color: string, alpha: number): string {
+  const hex = color?.trim();
+  if (!hex || !hex.startsWith('#')) {
+    return `rgba(34,197,94,${alpha})`;
+  }
+
+  let raw = hex.slice(1);
+  if (raw.length === 3) {
+    raw = raw.split('').map((c) => c + c).join('');
+  }
+
+  if (raw.length !== 6) {
+    return `rgba(34,197,94,${alpha})`;
+  }
+
+  const r = parseInt(raw.slice(0, 2), 16);
+  const g = parseInt(raw.slice(2, 4), 16);
+  const b = parseInt(raw.slice(4, 6), 16);
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+    return `rgba(34,197,94,${alpha})`;
+  }
+
+  return `rgba(${r},${g},${b},${alpha})`;
 }
 
 type YearlyMetricRow = {
@@ -133,6 +159,7 @@ export default function CategorySheet({
 }: CategorySheetProps) {
   const [edited, setEdited] = useState<Category | null>(null);
   const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
+  const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
   const [budgetMode, setBudgetMode] = useState('Same budget for all months');
   const [isBudgetModeOpen, setIsBudgetModeOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -144,6 +171,7 @@ export default function CategorySheet({
   const [isDraggingThreshold, setIsDraggingThreshold] = useState(false);
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
   const thresholdChartRef = useRef<HTMLDivElement | null>(null);
+  const customColorInputRef = useRef<HTMLInputElement>(null);
 
   const isIncomeCategory = category?.categoryType === 'INCOME';
   const isIncomeContext = isIncomeCategory || (!category && overviewType === 'income');
@@ -160,6 +188,7 @@ export default function CategorySheet({
   }).format(new Date()), []);
   const summaryAmount = category ? (isEditing ? (edited?.spent || 0) : category.spent) : totalSpent;
   const summaryTarget = category ? (isEditing ? (edited?.budget || 0) : category.budget) : overviewTarget;
+  const activeCategoryColor = (edited?.color || category?.color || '#22c55e').trim();
   const remainingToTarget = Math.max(0, summaryTarget - summaryAmount);
   const overTarget = Math.max(0, summaryAmount - summaryTarget);
   const yearlyMetricRows = useMemo(
@@ -273,6 +302,7 @@ export default function CategorySheet({
   useEffect(() => {
     if (!isEditing) {
       setIsEmojiPickerOpen(false);
+      setIsColorPickerOpen(false);
       setIsBudgetModeOpen(false);
       setIsThresholdEditing(false);
       setIsDraggingThreshold(false);
@@ -301,32 +331,86 @@ export default function CategorySheet({
                    {category ? (
                       <div className="flex-1 flex items-center gap-4">
                         <div className="flex items-center gap-3">
-                           {/* Small green dot indicator from benchmark */}
-                           <div className="w-1.5 h-1.5 rounded-full bg-[#22c55e] shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
+                           <div className="relative">
+                             <button
+                               type="button"
+                               disabled={!isEditing}
+                               onClick={() => {
+                                 setIsColorPickerOpen((prev) => !prev);
+                                 setIsEmojiPickerOpen(false);
+                               }}
+                               className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${isEditing ? 'hover:scale-110 cursor-pointer' : 'cursor-default'}`}
+                               aria-label="Change category color"
+                             >
+                               <span
+                                 className="w-1.5 h-1.5 rounded-full"
+                                 style={{
+                                   backgroundColor: activeCategoryColor,
+                                   boxShadow: `0 0 8px ${toRgba(activeCategoryColor, 0.4)}`,
+                                 }}
+                               />
+                             </button>
+
+                             {isEditing && isColorPickerOpen && (
+                               <div className="absolute left-0 top-full mt-2 z-[70] w-[220px] rounded-xl border border-white/10 bg-[#0d1b32] p-3 shadow-2xl animate-in fade-in zoom-in-95">
+                                 <p className="text-[9px] font-extrabold text-[#486e9e] uppercase tracking-[1px] mb-2">Category color</p>
+                                 <div className="flex items-center gap-2 flex-wrap">
+                                   {CATEGORY_COLORS.map((c) => (
+                                     <button
+                                       key={c}
+                                       type="button"
+                                       onClick={() => {
+                                         setEdited((prev) => (prev ? { ...prev, color: c } : null));
+                                         setIsColorPickerOpen(false);
+                                       }}
+                                       className={`w-5 h-5 rounded-full border-2 transition-all ${activeCategoryColor === c ? 'border-white scale-110' : 'border-transparent'}`}
+                                       style={{ backgroundColor: c }}
+                                       aria-label={`Set color ${c}`}
+                                     />
+                                   ))}
+                                   <button
+                                     type="button"
+                                     onClick={() => customColorInputRef.current?.click()}
+                                     className="w-5 h-5 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all"
+                                     title="Custom color"
+                                   >
+                                     <span className="material-symbols-outlined text-[10px] text-white/50">palette</span>
+                                   </button>
+                                   <input
+                                     ref={customColorInputRef}
+                                     type="color"
+                                     value={activeCategoryColor}
+                                     onChange={(e) => {
+                                       setEdited((prev) => (prev ? { ...prev, color: e.target.value } : null));
+                                       setIsColorPickerOpen(false);
+                                     }}
+                                     className="sr-only"
+                                     aria-label="Pick custom category color"
+                                   />
+                                 </div>
+                               </div>
+                             )}
+                           </div>
                            
                            <div className="relative group">
                               <button 
                                 disabled={!isEditing}
                                 className={`w-10 h-10 rounded-xl flex items-center justify-center text-[22px] transition-all ${isEditing ? 'bg-[#5b96f1]/10 border border-[#5b96f1]/30 hover:bg-[#5b96f1]/20 scale-105' : 'bg-transparent'}`}
-                                onClick={() => setIsEmojiPickerOpen(!isEmojiPickerOpen)}
+                                onClick={() => {
+                                  setIsEmojiPickerOpen(!isEmojiPickerOpen);
+                                  setIsColorPickerOpen(false);
+                                }}
                               >
                                 {edited?.emoji || category.emoji}
                               </button>
                               
                               {isEditing && isEmojiPickerOpen && (
-                                <div className="absolute left-0 top-full mt-4 z-[60] w-[320px] bg-[#0d1b32] border border-white/10 rounded-2xl shadow-3xl p-6 grid grid-cols-6 gap-2 animate-in fade-in zoom-in-95">
-                                  {EMOJIS.map(e => (
-                                    <button 
-                                      key={e} 
-                                      className={`w-10 h-10 flex items-center justify-center text-[22px] rounded-lg hover:bg-white/10 transition-all ${edited?.emoji === e ? 'bg-white/10' : ''}`} 
-                                      onClick={() => {
-                                        setEdited(prev => prev ? { ...prev, emoji: e } : null);
-                                        setIsEmojiPickerOpen(false);
-                                      }}
-                                    >
-                                      {e}
-                                    </button>
-                                  ))}
+                                <div className="absolute left-0 top-full mt-4 z-[60] animate-in fade-in zoom-in-95">
+                                  <EmojiPicker
+                                    value={edited?.emoji || category.emoji}
+                                    onSelect={(picked) => setEdited(prev => prev ? { ...prev, emoji: picked } : null)}
+                                    onClose={() => setIsEmojiPickerOpen(false)}
+                                  />
                                 </div>
                               )}
                            </div>
@@ -334,13 +418,15 @@ export default function CategorySheet({
  
                         <div className="flex-1 min-w-0">
                            {isEditing ? (
-                              <input 
-                                type="text"
-                                value={edited?.label || ''}
-                                onChange={(e) => setEdited(prev => prev ? { ...prev, label: e.target.value } : null)}
-                                className="bg-transparent border-none p-0 text-[24px] font-extrabold text-white focus:ring-0 focus:outline-none w-full tracking-tighter"
-                                autoFocus
-                              />
+                              <div>
+                                <input 
+                                  type="text"
+                                  value={edited?.label || ''}
+                                  onChange={(e) => setEdited(prev => prev ? { ...prev, label: e.target.value } : null)}
+                                  className="bg-transparent border-none p-0 text-[24px] font-extrabold text-white focus:ring-0 focus:outline-none w-full tracking-tighter"
+                                  autoFocus
+                                />
+                              </div>
                            ) : (
                               <h3 className="text-[28px] font-extrabold text-white tracking-tighter truncate leading-tight">
                                 {category.label}

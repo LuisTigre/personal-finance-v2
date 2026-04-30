@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { RecurringEvent } from '../../contexts/RecurringEventsContext';
 import RecurringLineChart from './RecurringLineChart';
 import type { HistoryEntry } from '../../data/recurrings';
+import { formatMoney, getCurrencySymbol } from '../../lib/currency';
 
 interface RecurringDetailProps {
   event: RecurringEvent | null;
@@ -34,13 +35,8 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
     </div>
   );
 
-  const fmt = (num: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(num);
-  const currencySymbol = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: currencyCode,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).formatToParts(0).find((part) => part.type === 'currency')?.value ?? currencyCode;
+  const fmt = (num: number) => formatMoney(num, currencyCode);
+  const currencySymbol = getCurrencySymbol(currencyCode);
 
   const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const currentYear = new Date().getFullYear();

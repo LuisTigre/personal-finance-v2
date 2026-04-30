@@ -35,3 +35,26 @@ export function formatMoney(
     ...options,
   }).format(amount);
 }
+
+export function formatMoneyParts(
+  amount: number,
+  currency: string,
+  options?: Intl.NumberFormatOptions,
+): Intl.NumberFormatPart[] {
+  const normalizedCurrency = normalizeCurrency(currency);
+  const locale = LOCALE_BY_CURRENCY[normalizedCurrency];
+
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: normalizedCurrency,
+    ...options,
+  }).formatToParts(amount);
+}
+
+export function getCurrencySymbol(currency: string): string {
+  const parts = formatMoneyParts(0, currency, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  });
+  return parts.find((part) => part.type === 'currency')?.value ?? normalizeCurrency(currency);
+}

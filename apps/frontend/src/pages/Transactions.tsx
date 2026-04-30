@@ -17,6 +17,7 @@ import { consumePendingRetryReceipt, clearPendingRetryReceipt } from '../lib/pen
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 import { useRecurringEvents } from '../contexts/RecurringEventsContext';
 import { useRules } from '../contexts/RulesContext';
+import { formatMoney } from '../lib/currency';
 
 type ToastState = {
   message: string;
@@ -201,9 +202,10 @@ export default function Transactions() {
     if (!parent) return baseSelectedTransaction;
     const item = selectedItem.item;
     const currency = parent.currency || baseCurrency;
-    const amountFormatted = new Intl.NumberFormat('en-US', {
-      style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2,
-    }).format(Math.abs(item.amount));
+    const amountFormatted = formatMoney(Math.abs(item.amount), currency, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
     return {
       ...parent,
       id: `${parent.id}::${item.id}`,
@@ -452,12 +454,10 @@ export default function Transactions() {
       sourceItems.forEach((item, idx) => {
         const amountValue = Math.abs(Number(item.amount || 0));
         const currency = tx.currency || baseCurrency;
-        const amount = new Intl.NumberFormat('en-US', {
-          style: 'currency',
-          currency,
+        const amount = formatMoney(amountValue, currency, {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
-        }).format(amountValue);
+        });
         const syntheticId = `${tx.id}::${item.id || idx}`;
 
         itemRows.push({

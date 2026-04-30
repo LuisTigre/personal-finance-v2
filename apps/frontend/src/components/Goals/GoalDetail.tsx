@@ -5,6 +5,7 @@ import { useEnvironment } from '../../contexts/EnvironmentContext';
 import type { SavedGoal } from '../../contexts/GoalsContext';
 import RecurringLineChart from '../Recurring/RecurringLineChart';
 import type { HistoryEntry } from '../../data/recurrings';
+import { formatMoney } from '../../lib/currency';
 
 interface Props {
   goal: SavedGoal | null;
@@ -101,7 +102,7 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
   });
 
   const currencyCode = (goalTxs[0] as any)?.currency || baseCurrency;
-  const fmt = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(n);
+  const fmt = (n: number) => formatMoney(n, currencyCode);
 
   return (
     <div className="w-full h-full flex flex-col overflow-hidden font-manrope">

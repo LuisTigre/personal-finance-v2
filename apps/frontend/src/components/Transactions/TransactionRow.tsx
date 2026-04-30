@@ -13,6 +13,7 @@ import {
 import categoryService from '../../api/categoryService';
 import { flattenCategoryOptions, type CategoryOption } from '../../lib/categoryOptions';
 import { splitCurrencyParts } from '../../lib/transactions';
+import { formatMoney } from '../../lib/currency';
 
 export { CATEGORIES };
 
@@ -422,12 +423,10 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
     setPickerOpen(true);
   };
 
-  const formatted = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
+  const formatted = formatMoney(Math.abs(item.amount), currency, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(Math.abs(item.amount));
+  });
 
   return (
     <div

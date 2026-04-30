@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { Frequency, AutoReviewType } from '../../contexts/RulesContext';
 import { CategoryPicker } from '../Transactions/CategoryPicker';
 import type { RecurringEvent } from '../../contexts/RecurringEventsContext';
+import { getCurrencySymbol } from '../../lib/currency';
 
 type AmountMode = 'range' | 'exact' | 'any';
 type NewEventDraft = Omit<RecurringEvent, 'id' | 'occurrences' | 'source' | 'isActive'>;
@@ -65,12 +66,7 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
   const [amountStr, setAmountStr] = useState(initialEvent ? String(initialEvent.amount) : '');
   const [amountMode, setAmountMode] = useState<AmountMode>(initialEvent?.amountMode ?? 'exact');
   const [autoReviewType, setAutoReviewType] = useState<AutoReviewType>(initialEvent?.autoReviewType ?? 'never');
-  const currencySymbol = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: currencyCode,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).formatToParts(0).find((part) => part.type === 'currency')?.value ?? currencyCode;
+  const currencySymbol = getCurrencySymbol(currencyCode);
 
   // Close on outside click
   useEffect(() => {

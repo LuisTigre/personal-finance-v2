@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { RecurringEvent } from '../../contexts/RecurringEventsContext';
 import RecurringSummaryCard from './RecurringSummaryCard';
+import { formatMoney } from '../../lib/currency';
 
 interface RecurringFeedProps {
   events: RecurringEvent[];
@@ -28,8 +29,7 @@ function formatDate(isoDate: string): string {
 
 export default function RecurringFeed({ events, currencyCode, selectedId, onSelect, onNewEvent, onEdit, onRemove }: RecurringFeedProps) {
   const newBtnRef = useRef<HTMLButtonElement>(null);
-  const fmt = (num: number) =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(num);
+  const fmt = (num: number) => formatMoney(num, currencyCode);
 
   const totalPerMonth = events.reduce((sum, e) => {
     if (!e.isActive) return sum;

@@ -10,6 +10,7 @@ import { useRecurringEvents } from '../../contexts/RecurringEventsContext';
 import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { useTransactions } from '../../contexts/TransactionsContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
+import { formatMoney, getCurrencySymbol } from '../../lib/currency';
 
 interface Props {
   transaction: Transaction | null;
@@ -106,7 +107,7 @@ export default function TransactionDetail({
     const sumTotal = (items: Transaction[]) => {
       const sum = items.reduce((acc, t) => acc + (t.amountValue ?? 0), 0);
       const currency = items[0]?.currency || baseCurrency;
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(sum);
+      return formatMoney(sum, currency);
     };
 
     return Array.from(byMonth.entries())
@@ -338,9 +339,8 @@ export default function TransactionDetail({
     ? (transaction.amountValue ?? (parseFloat(transaction.amount.replace(/[^0-9.-]/g, '')) || 0))
     : 0;
   const ruleCurrSymbol = transaction?.currency
-    ? (new Intl.NumberFormat('en-US', { style: 'currency', currency: transaction.currency, minimumFractionDigits: 0 })
-        .formatToParts(0).find(p => p.type === 'currency')?.value ?? transaction.currency)
-    : 'PLN';
+    ? getCurrencySymbol(transaction.currency)
+    : getCurrencySymbol(baseCurrency);
 
   // Sync scroll indicator
   useEffect(() => {
@@ -650,7 +650,7 @@ export default function TransactionDetail({
               <div className="text-right">
                 <p className="text-[10px] font-bold text-[#486e9e] uppercase tracking-wide">{itemHistory.countAll}× total</p>
                 <p className="text-[15px] font-extrabold text-white tabular-nums">
-                  {new Intl.NumberFormat('en-US', { style: 'currency', currency: itemHistory.currency }).format(itemHistory.totalAll)}
+                  {formatMoney(itemHistory.totalAll, itemHistory.currency)}
                 </p>
               </div>
             </div>
@@ -685,7 +685,7 @@ export default function TransactionDetail({
                             })()}
                           </p>
                           <p className="text-[13px] font-extrabold text-white tabular-nums whitespace-nowrap">
-                            {new Intl.NumberFormat('en-US', { style: 'currency', currency: itemHistory.currency }).format(b.total)}
+                            {formatMoney(b.total, itemHistory.currency)}
                           </p>
                           <p className="text-[10px] font-bold text-[#486e9e] tabular-nums whitespace-nowrap mt-0.5">
                             {b.count}× purchase{b.count === 1 ? '' : 's'}

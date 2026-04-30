@@ -4,6 +4,7 @@ import type {
   TransactionTotalsResponse,
 } from '../api/transactionService';
 import type { Transaction, TransactionGroup } from '../data/transactions';
+import { formatMoney, formatMoneyParts } from './currency';
 
 const CATEGORY_CLASS_BY_KEY: Array<{ match: RegExp; className: string }> = [
   { match: /food|restaurant|dining|grocer|bakery|snack|beverage|drink/i, className: 'bg-cat-food/15 text-cat-food' },
@@ -130,12 +131,10 @@ export function groupTransactions(items: Transaction[]): TransactionGroup[] {
 }
 
 export function formatCurrency(amount: number, currency: string): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
+  return formatMoney(amount, currency, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount);
+  });
 }
 
 /** Splits a formatted currency value into its symbol/code and numeric parts. */
@@ -144,12 +143,10 @@ export function splitCurrencyParts(
   currency: string,
   options?: { minimumFractionDigits?: number; maximumFractionDigits?: number },
 ): { symbol: string; number: string } {
-  const parts = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
+  const parts = formatMoneyParts(amount, currency, {
     minimumFractionDigits: options?.minimumFractionDigits ?? 2,
     maximumFractionDigits: options?.maximumFractionDigits ?? 2,
-  }).formatToParts(amount);
+  });
 
   const symbol = parts.filter((p) => p.type === 'currency' || p.type === 'literal').map((p) => p.value).join('').trim();
   const number = parts.filter((p) => p.type !== 'currency').map((p) => p.value).join('').trim();

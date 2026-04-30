@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { listTransactions, type ApiTransactionResponse } from '../api/transactionService';
 import { useEnvironment } from '../contexts/EnvironmentContext';
-import { formatMoney, normalizeCurrency } from '../lib/currency';
+import { formatMoney, getCurrencySymbol } from '../lib/currency';
+import { useCurrency } from '../hooks/useCurrency';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const BREAKDOWN_COLORS = ['#3b82f6', '#fbbf24', '#ff2d55', '#22c55e', '#a855f7', '#ec4899', '#14b8a6', '#f97316'];
@@ -213,7 +214,8 @@ function NowIndicator({ monthIdx, nowMonth }: { monthIdx: number; nowMonth: numb
 }
 
 export default function CashFlow() {
-  const { currentEnvironmentId, currentEnvironment } = useEnvironment();
+  const { currentEnvironmentId } = useEnvironment();
+  const { currencyCode } = useCurrency();
   const [transactions, setTransactions] = useState<ApiTransactionResponse[]>([]);
   const [loading, setLoading] = useState(false);
   const [globalHoverIdx, setGlobalHoverIdx] = useState<number | null>(null);
@@ -245,20 +247,9 @@ export default function CashFlow() {
     void load();
   }, [currentEnvironmentId]);
 
-  const currencyCode = useMemo(() => {
-    const fallbackTxCurrency = transactions.find((tx) => tx.currency)?.currency;
-    return normalizeCurrency(currentEnvironment?.baseCurrency ?? fallbackTxCurrency ?? 'PLN');
-  }, [currentEnvironment?.baseCurrency, transactions]);
-
   const formatValue = (amount: number) => formatMoney(amount, currencyCode);
 
-  const currencySymbol = useMemo(() => {
-    return (
-      new Intl.NumberFormat('en', { style: 'currency', currency: currencyCode })
-        .formatToParts(0)
-        .find((part) => part.type === 'currency')?.value ?? currencyCode
-    );
-  }, [currencyCode]);
+  const currencySymbol = useMemo(() => getCurrencySymbol(currencyCode), [currencyCode]);
 
   const data = useMemo(() => buildMonthlyData(transactions, currentYear), [transactions, currentYear]);
 

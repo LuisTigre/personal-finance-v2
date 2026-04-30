@@ -11,6 +11,7 @@ import categoryService from '../../api/categoryService';
 import type { Category } from '../../api/categoryService';
 import type { AccountRecord } from '../../types/accounts';
 import type { CreateTransactionPayload } from '../../api/transactionService';
+import { getCurrencySymbol } from '../../lib/currency';
 
 interface TransactionFormValue extends CreateTransactionPayload {
   accountName: string;
@@ -60,9 +61,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
     ? accounts.find((a) => a.id === fromAccountId)?.currency
     : accounts.find((a) => a.id === accountId)?.currency;
   const resolvedCurrency = activeCurrency || baseCurrencyCode;
-  const currencySymbol = new Intl.NumberFormat('en-US', { style: 'currency', currency: resolvedCurrency, minimumFractionDigits: 0 })
-    .formatToParts(0)
-    .find((p) => p.type === 'currency')?.value ?? resolvedCurrency;
+  const currencySymbol = getCurrencySymbol(resolvedCurrency);
 
   useEffect(() => {
     let isMounted = true;

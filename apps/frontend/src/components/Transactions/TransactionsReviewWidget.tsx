@@ -1,19 +1,20 @@
 import { useState, useEffect } from 'react';
+import { useCurrency } from '../../hooks/useCurrency';
 
 const PAGES = [
   [
-      { id: '1-1', m: "Peloton", c: "HEALTH", i: "💪", a: "$39.99", t: "health" },
-      { id: '1-2', m: "Walmart+", c: "GROCERIES", i: "🥑", a: "$12.95", t: "groceries" },
-      { id: '1-3', m: "Notion", c: "SUBSCRIPTIONS", i: "💳", a: "$5.00", t: "subs" },
-      { id: '1-4', m: "Target", c: "SHOPS", i: "🛍️", a: "$73.12", t: "shops" },
-      { id: '1-5', m: "Car repair", c: "CAR", i: "🚗", a: "$254.75", t: "car" }
+      { id: '1-1', m: "Peloton", c: "HEALTH", i: "💪", a: 39.99, t: "health" },
+      { id: '1-2', m: "Walmart+", c: "GROCERIES", i: "🥑", a: 12.95, t: "groceries" },
+      { id: '1-3', m: "Notion", c: "SUBSCRIPTIONS", i: "💳", a: 5.0, t: "subs" },
+      { id: '1-4', m: "Target", c: "SHOPS", i: "🛍️", a: 73.12, t: "shops" },
+      { id: '1-5', m: "Car repair", c: "CAR", i: "🚗", a: 254.75, t: "car" }
   ],
   [
-      { id: '2-1', m: "Starbucks", c: "COFFEE", i: "☕", a: "$19.99", t: "coffee" },
-      { id: '2-2', m: "Jacobin", c: "SUBSCRIPTIONS", i: "💳", a: "$29.95", t: "subs" },
-      { id: '2-3', m: "Apple TV", c: "ENTERTAINMENT", i: "🍿", a: "$12.99", t: "subs" },
-      { id: '2-4', m: "Lemonade", c: "INSURANCE", i: "☂️", a: "$73.12", t: "health" },
-      { id: '2-5', m: "Lyft", c: "TRAVEL", i: "🚙", a: "$21.35", t: "car" }
+      { id: '2-1', m: "Starbucks", c: "COFFEE", i: "☕", a: 19.99, t: "coffee" },
+      { id: '2-2', m: "Jacobin", c: "SUBSCRIPTIONS", i: "💳", a: 29.95, t: "subs" },
+      { id: '2-3', m: "Apple TV", c: "ENTERTAINMENT", i: "🍿", a: 12.99, t: "subs" },
+      { id: '2-4', m: "Lemonade", c: "INSURANCE", i: "☂️", a: 73.12, t: "health" },
+      { id: '2-5', m: "Lyft", c: "TRAVEL", i: "🚙", a: 21.35, t: "car" }
   ]
 ];
 
@@ -29,6 +30,7 @@ const txTagStyles: Record<string, string> = {
 
 export default function TransactionsReviewWidget() {
   const [currentPage, setCurrentPage] = useState(0);
+  const { fmt } = useCurrency();
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -69,7 +71,7 @@ export default function TransactionsReviewWidget() {
                   <span className="truncate">{item.c}</span>
                 </div>
               </div>
-              <span className="text-[16px] font-extrabold text-white tabular-nums w-20 text-right">{item.a}</span>
+              <span className="text-[16px] font-extrabold text-white tabular-nums w-24 text-right">{fmt(item.a)}</span>
             </div>
           </div>
         ))}

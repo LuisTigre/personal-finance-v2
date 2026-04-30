@@ -1,16 +1,17 @@
 import React from 'react';
 import { useCurrency } from '../../hooks/useCurrency';
+import { formatMoney } from '../../lib/currency';
 
 export default function NetCashFlowCard() {
-  const { currencyCode } = useCurrency();
-  const zeroLabel = new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode, maximumFractionDigits: 0 }).format(0);
+  const { currencyCode, fmt } = useCurrency();
+  const zeroLabel = formatMoney(0, currencyCode, { maximumFractionDigits: 0 });
   return (
     <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-8 text-white flex flex-col h-full relative overflow-hidden">
       <div className="flex items-center justify-between mb-8">
         <div>
           <p className="app-text-label mb-4 opacity-70">Net income</p>
           <p className="app-text-data !text-[#8a94a6] mb-1 !text-[12px]">Jan 1 - Nov 7 2025</p>
-          <h3 className="app-text-title !text-[36px] text-[#22c55e] font-black">$20,133.56</h3>
+          <h3 className="app-text-title !text-[36px] text-[#22c55e] font-black">{fmt(20133.56)}</h3>
           
           <div className="flex items-center gap-2 mt-3">
             <div className="flex items-center gap-1 h-6 px-2.5 rounded-md app-text-data bg-[#ef4444]/15 text-[#f87171] !text-[11px] font-bold">
@@ -18,7 +19,7 @@ export default function NetCashFlowCard() {
               14.97%
             </div>
             <span className="app-text-data !text-[#4e617d] !text-[11px]">
-              vs <span className="text-[#22c55e] font-semibold">$23,679.21</span> in Jan 1 - Nov 7 2024
+              vs <span className="text-[#22c55e] font-semibold">{fmt(23679.21)}</span> in Jan 1 - Nov 7 2024
             </span>
           </div>
         </div>
