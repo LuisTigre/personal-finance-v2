@@ -138,7 +138,7 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
 
     try {
       const response = await listTransactions(currentEnvironmentId);
-      const view = buildTransactionsView(response);
+      const view = buildTransactionsView(response, recurringCurrency);
       const withRules = view.groups.map((group) => ({
         ...group,
         items: group.items.map((item) => {

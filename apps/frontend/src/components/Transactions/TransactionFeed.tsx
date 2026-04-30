@@ -7,6 +7,7 @@ import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
 import FilterBar from './FilterBar';
 import { getNumericAmount, splitCurrencyParts } from '../../lib/transactions';
+import { useEnvironment } from '../../contexts/EnvironmentContext';
 
 interface Filter {
   id: string;
@@ -71,6 +72,8 @@ export default function TransactionFeed({
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isScrolling, setIsScrolling] = useState(false);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
+  const { currentEnvironment } = useEnvironment();
+  const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
   
   const [bulkPickerOpen, setBulkPickerOpen] = useState(false);
   const [bulkTagPickerOpen, setBulkTagPickerOpen] = useState(false);
@@ -131,7 +134,7 @@ export default function TransactionFeed({
 
   // Calculate dynamic stats; transfers are neutral and should not inflate spent.
   const allTxs = groups.flatMap(g => g.items);
-  const statsCurrency = allTxs.find((tx) => tx.currency)?.currency || 'USD';
+  const statsCurrency = allTxs.find((tx) => tx.currency)?.currency || baseCurrency;
   const totalIncome = allTxs.reduce((sum, tx) => sum + (tx.type === 'INCOME' ? getNumericAmount(tx) : 0), 0);
   const totalSpent = allTxs.reduce((sum, tx) => sum + (tx.type === 'EXPENSE' ? getNumericAmount(tx) : 0), 0);
   const balance = totalIncome - totalSpent;
@@ -421,6 +424,8 @@ function ItemViewRow({
   onTagsChange?: (id: string, tagIds: string[]) => void;
 }) {
   const { getTagById } = useTags();
+  const { currentEnvironment } = useEnvironment();
+  const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
   const [pickerOpen, setPickerOpen] = useState(false);
   const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
   const catRef = useRef<HTMLButtonElement>(null);

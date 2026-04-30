@@ -55,8 +55,8 @@ export interface TransactionsViewData {
   totals: TransactionTotalsResponse;
 }
 
-export function buildTransactionsView(response: ListTransactionsResponse): TransactionsViewData {
-  const items = response.items.map(mapApiTransactionToTransaction);
+export function buildTransactionsView(response: ListTransactionsResponse, fallbackCurrency = 'PLN'): TransactionsViewData {
+  const items = response.items.map(tx => mapApiTransactionToTransaction(tx, fallbackCurrency));
 
   return {
     groups: groupTransactions(items),
@@ -64,7 +64,7 @@ export function buildTransactionsView(response: ListTransactionsResponse): Trans
   };
 }
 
-export function mapApiTransactionToTransaction(tx: ApiTransactionResponse): Transaction {
+export function mapApiTransactionToTransaction(tx: ApiTransactionResponse, fallbackCurrency = 'PLN'): Transaction {
   const amountValue = Math.abs(Number(tx.amount) || 0);
   const transactionDate = tx.transactionDate;
   const merchant = buildMerchantLabel(tx);
@@ -80,9 +80,9 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse): Tran
     category,
     categoryEmoji,
     categoryClass: resolveCategoryClass(category),
-    amount: formatCurrency(amountValue, tx.currency || 'USD'),
+    amount: formatCurrency(amountValue, tx.currency || fallbackCurrency),
     amountValue,
-    currency: tx.currency || 'USD',
+    currency: tx.currency || fallbackCurrency,
     date: formatTransactionDate(transactionDate),
     dateKey: getDateKey(transactionDate),
     dateLabel: formatDateGroupLabel(transactionDate),
