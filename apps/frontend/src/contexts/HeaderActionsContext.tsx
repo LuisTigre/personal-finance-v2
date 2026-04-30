@@ -23,7 +23,7 @@ interface HeaderValues {
   onDeleteTransaction?: () => void;
   onTransactionsViewModeChange?: (mode: 'transaction' | 'item') => void;
   transactionsViewMode?: 'transaction' | 'item';
-  handleRecurringClick?: () => void;
+  handleRecurringClick?: (anchorRect?: DOMRect | null) => void;
   isReviewed?: boolean;
   handleReviewClick?: () => void;
   sortConfig: SortConfig | null;
@@ -52,7 +52,7 @@ interface HeaderSetters {
   setOnDeleteTransaction: (fn: (() => void) | undefined) => void;
   setOnTransactionsViewModeChange: (fn: ((mode: 'transaction' | 'item') => void) | undefined) => void;
   setTransactionsViewMode: (mode: 'transaction' | 'item' | undefined) => void;
-  setOnRecurringClick: (fn: (() => void) | undefined) => void;
+  setOnRecurringClick: (fn: ((anchorRect?: DOMRect | null) => void) | undefined) => void;
   setIsReviewed: (v: boolean | undefined) => void;
   setOnReviewClick: (fn: (() => void) | undefined) => void;
   setSortConfig: (config: SortConfig | null) => void;
@@ -85,7 +85,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   const [onDeleteTransaction, setOnDeleteTransactionRaw] = useState<(() => void) | undefined>(undefined);
   const [onTransactionsViewModeChange, setOnTransactionsViewModeChangeRaw] = useState<((mode: 'transaction' | 'item') => void) | undefined>(undefined);
   const [transactionsViewMode, setTransactionsViewMode] = useState<'transaction' | 'item' | undefined>(undefined);
-  const [onRecurringClick, setOnRecurringClickRaw] = useState<(() => void) | undefined>(undefined);
+  const [onRecurringClick, setOnRecurringClickRaw] = useState<((anchorRect?: DOMRect | null) => void) | undefined>(undefined);
   const [isReviewed, setIsReviewed] = useState<boolean | undefined>(undefined);
   const [onReviewClick, setOnReviewClickRaw] = useState<(() => void) | undefined>(undefined);
   const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
@@ -153,7 +153,7 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnTransactionsViewModeChangeRaw(() => fn);
   }, []);
 
-  const setOnRecurringClick = useCallback((fn: (() => void) | undefined) => {
+  const setOnRecurringClick = useCallback((fn: ((anchorRect?: DOMRect | null) => void) | undefined) => {
     setOnRecurringClickRaw(() => fn);
   }, []);
 

@@ -138,6 +138,24 @@ export function formatCurrency(amount: number, currency: string): string {
   }).format(amount);
 }
 
+/** Splits a formatted currency value into its symbol/code and numeric parts. */
+export function splitCurrencyParts(
+  amount: number,
+  currency: string,
+  options?: { minimumFractionDigits?: number; maximumFractionDigits?: number },
+): { symbol: string; number: string } {
+  const parts = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: options?.minimumFractionDigits ?? 2,
+    maximumFractionDigits: options?.maximumFractionDigits ?? 2,
+  }).formatToParts(amount);
+
+  const symbol = parts.filter((p) => p.type === 'currency' || p.type === 'literal').map((p) => p.value).join('').trim();
+  const number = parts.filter((p) => p.type !== 'currency').map((p) => p.value).join('').trim();
+  return { symbol, number };
+}
+
 export function getNumericAmount(tx: Transaction): number {
   if (typeof tx.amountValue === 'number') {
     return tx.amountValue;

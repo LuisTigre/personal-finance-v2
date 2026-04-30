@@ -29,4 +29,6 @@ public interface TransactionService {
     TransactionResponse clearTransactionItems(UUID environmentId, UUID transactionId);
 
     TransactionResponse updateTransactionTags(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.web.dto.UpdateTransactionTagsRequest request);
+
+    TransactionResponse updateTransactionCategory(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.web.dto.UpdateTransactionCategoryRequest request);
 }

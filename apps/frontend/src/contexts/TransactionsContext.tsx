@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import type { Transaction, TransactionGroup } from '../data/transactions';
 import type { TransactionTotalsResponse } from '../api/transactionService';
-import { deleteTransaction, listTransactions, replaceTransactionTags } from '../api/transactionService';
+import { deleteTransaction, listTransactions, replaceTransactionTags, updateTransactionCategory } from '../api/transactionService';
 import { buildTransactionsView } from '../lib/transactions';
 import { useRules } from './RulesContext';
 import { useEnvironment } from './EnvironmentContext';
@@ -61,6 +61,9 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
       const withRules = view.groups.map((group) => ({
         ...group,
         items: group.items.map((item) => {
+          if (item.categoryId || item.isReviewed) {
+            return item;
+          }
           const updates = applyRules(item);
           return updates ? { ...item, ...updates } : item;
         }),
@@ -113,6 +116,12 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
           console.error('Failed to persist transaction tags:', saveError);
         });
     }
+    if (currentEnvironmentId && Object.prototype.hasOwnProperty.call(updates, 'categoryId') && updates.categoryId !== undefined) {
+      void updateTransactionCategory(currentEnvironmentId, id, updates.categoryId || null)
+        .catch((saveError) => {
+          console.error('Failed to persist transaction category:', saveError);
+        });
+    }
   }, [currentEnvironmentId]);
 
   const bulkUpdateTransactions = useCallback((ids: string[], updates: Partial<Transaction>) => {
@@ -126,6 +135,14 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
         void replaceTransactionTags(currentEnvironmentId, id, updates.tagIds || [])
           .catch((saveError) => {
             console.error('Failed to persist transaction tags:', saveError);
+          });
+      });
+    }
+    if (currentEnvironmentId && Object.prototype.hasOwnProperty.call(updates, 'categoryId') && updates.categoryId !== undefined) {
+      ids.forEach((id) => {
+        void updateTransactionCategory(currentEnvironmentId, id, updates.categoryId || null)
+          .catch((saveError) => {
+            console.error('Failed to persist transaction category:', saveError);
           });
       });
     }

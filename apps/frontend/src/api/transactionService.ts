@@ -175,3 +175,16 @@ export async function replaceTransactionTags(
 
   return response.data;
 }
+
+export async function updateTransactionCategory(
+  environmentId: string,
+  transactionId: string,
+  categoryId: string | null,
+): Promise<ApiTransactionResponse> {
+  const response = await api.put<ApiTransactionResponse>(
+    `/api/v1/environments/${environmentId}/transactions/${transactionId}/category`,
+    { categoryId },
+  );
+
+  return response.data;
+}

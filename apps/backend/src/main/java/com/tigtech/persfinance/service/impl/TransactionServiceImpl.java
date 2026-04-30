@@ -235,6 +235,29 @@ public class TransactionServiceImpl implements TransactionService {
         return toResponse(tx);
     }
 
+    @Override
+    public TransactionResponse updateTransactionCategory(UUID environmentId, UUID transactionId, User user, UpdateTransactionCategoryRequest request) {
+        requireWriteAccess(environmentId, user.getId());
+
+        Transaction tx = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+
+        if (!tx.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
+        }
+
+        if (request.getCategoryId() == null) {
+            tx.setCategory(null);
+        } else {
+            Category cat = categoryRepository.findById(request.getCategoryId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+            tx.setCategory(cat);
+        }
+
+        tx = transactionRepository.save(tx);
+        return toResponse(tx);
+    }
+
     private TransactionResponse createExpense(Environment env, User user, Category category, CreateTransactionRequest request) {
         Account account = accountRepository.findByIdAndActiveTrue(request.getAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));

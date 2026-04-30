@@ -2,28 +2,40 @@ import { useState } from 'react';
 import PanelDivider from '../components/PanelDivider';
 import RecurringFeed from '../components/Recurring/RecurringFeed';
 import RecurringDetail from '../components/Recurring/RecurringDetail';
-import { MOCK_RECURRING_DETAIL, RECURRING_ITEMS } from '../data/recurrings';
+import NewRecurringEventPopup from '../components/Recurring/NewRecurringEventPopup';
+import { useRecurringEvents } from '../contexts/RecurringEventsContext';
+import type { RecurringEvent } from '../contexts/RecurringEventsContext';
 
 export default function Recurring() {
-  const [selectedId, setSelectedId] = useState<string | null>('r1');
+  const { events, addEvent, removeEvent, markOccurred } = useRecurringEvents();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [newEventAnchor, setNewEventAnchor] = useState<DOMRect | null | undefined>(undefined);
 
-  // For simulation, we just use the mock detail for the first one, or a derivation
-  const activeDetail = selectedId === 'r1' ? MOCK_RECURRING_DETAIL : {
-    ...(RECURRING_ITEMS.find(i => i.id === selectedId) || RECURRING_ITEMS[0]),
-    rules: { minAmount: 0, maxAmount: 0, frequencyWeeks: 4 },
-    metrics: [],
-    history: [],
-    lastTransactionAmount: 0,
-    recentTransactions: []
-  } as any;
+  const selectedEvent: RecurringEvent | null = events.find(e => e.id === selectedId) ?? null;
+
+  const handleNewEvent = (rect: DOMRect | null) => {
+    setNewEventAnchor(rect);
+  };
+
+  const handleSaveNewEvent = (event: Omit<RecurringEvent, 'id' | 'occurrences'>) => {
+    addEvent(event);
+    setNewEventAnchor(undefined);
+  };
+
+  const handleRemove = (id: string) => {
+    removeEvent(id);
+    if (selectedId === id) setSelectedId(null);
+  };
 
   return (
-    <div className="flex-1 flex overflow-hidden font-manrope bg-[#010810] text-white">
+    <div className="flex-1 flex overflow-hidden font-manrope bg-[#010810] text-white relative">
       {/* ── LEFT PANEL: Feed (50%) ── */}
       <div className="w-1/2 flex flex-col overflow-hidden border-r border-white/[0.05]">
-        <RecurringFeed 
-          selectedId={selectedId} 
-          onSelect={setSelectedId} 
+        <RecurringFeed
+          events={events}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          onNewEvent={handleNewEvent}
         />
       </div>
 
@@ -31,8 +43,21 @@ export default function Recurring() {
 
       {/* ── RIGHT PANEL: Detail (flex-1) ── */}
       <div className="flex-1 flex flex-col overflow-hidden bg-[#020914]/30">
-        <RecurringDetail data={activeDetail} />
+        <RecurringDetail
+          event={selectedEvent}
+          onMarkOccurred={markOccurred}
+          onRemove={handleRemove}
+        />
       </div>
+
+      {/* New Event Popup */}
+      {newEventAnchor !== undefined && (
+        <NewRecurringEventPopup
+          anchorRect={newEventAnchor}
+          onSave={handleSaveNewEvent}
+          onClose={() => setNewEventAnchor(undefined)}
+        />
+      )}
     </div>
   );
 }

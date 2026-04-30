@@ -102,4 +102,14 @@ public class TransactionController {
         User user = userService.getOrCreateUser(jwt);
         return transactionService.updateTransactionTags(environmentId, transactionId, user, request);
     }
+    @PutMapping("/{transactionId}/category")
+    @Operation(summary = "Update transaction category")
+    public TransactionResponse updateCategory(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID transactionId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody UpdateTransactionCategoryRequest request) {
+        User user = userService.getOrCreateUser(jwt);
+        return transactionService.updateTransactionCategory(environmentId, transactionId, user, request);
+    }
 }

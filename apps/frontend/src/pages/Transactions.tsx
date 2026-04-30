@@ -266,7 +266,7 @@ export default function Transactions() {
                 categoryClass: resolveCategoryClass(itemCategory) || tx.categoryClass,
                 amount: Math.abs(Number(item.amount || 0)),
                 note: item.note || tx.description || '',
-                tagIds: item.tagIds || [],
+                tagIds: (item.tagIds && item.tagIds.length > 0) ? item.tagIds : (tx.tagIds || []),
               };
             });
             return { parentId: tx.id, rows };
@@ -363,7 +363,7 @@ export default function Transactions() {
           isItemized: false,
           itemCount: 0,
           isReviewed: tx.isReviewed,
-          tagIds: item.tagIds || [],
+          tagIds: (item.tagIds && item.tagIds.length > 0) ? item.tagIds : (tx.tagIds || []),
           dateLabel,
         });
       });
@@ -521,7 +521,9 @@ export default function Transactions() {
     }
   }, [filteredGroups, itemModeGroups, viewMode]);
 
-  const handleCategoryChange = useCallback((id: string, category: string, categoryEmoji: string, categoryClass: string) => {
+  const handleCategoryChange = useCallback((id: string, category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => {
+    const targetTransactionId = id.includes('::') ? id.split('::')[0] : id;
+
     if (id.includes('::')) {
       setItemModeGroups((prev) => prev.map((group) => ({
         ...group,
@@ -529,9 +531,14 @@ export default function Transactions() {
           ? { ...item, category, categoryEmoji, categoryClass, isReviewed: true }
           : item),
       })));
-      return;
     }
-    updateTransaction(id, { category, categoryEmoji, categoryClass });
+
+    updateTransaction(targetTransactionId, {
+      category,
+      categoryEmoji,
+      categoryClass,
+      ...(categoryId !== undefined ? { categoryId } : {}),
+    });
   }, [updateTransaction]);
 
   const handleBulkCategoryChange = useCallback((category: string, categoryEmoji: string, categoryClass: string) => {

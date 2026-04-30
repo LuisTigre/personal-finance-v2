@@ -6,7 +6,7 @@ import { CATEGORIES, CategoryPicker } from './CategoryPicker';
 import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
 import FilterBar from './FilterBar';
-import { getNumericAmount } from '../../lib/transactions';
+import { getNumericAmount, splitCurrencyParts } from '../../lib/transactions';
 
 interface Filter {
   id: string;
@@ -31,7 +31,7 @@ interface Props {
   activeFilters?: Filter[];
   onRemoveFilter?: (id: string) => void;
   onAddFilterClick?: () => void;
-  onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string) => void;
+  onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => void;
   onTagsChange?: (id: string, tagIds: string[]) => void;
   onItemSelect?: (parentTx: Transaction, item: TransactionRowItem) => void;
   activeItemId?: string | null;
@@ -128,12 +128,6 @@ export default function TransactionFeed({
   // Calculate dynamic stats; transfers are neutral and should not inflate spent.
   const allTxs = groups.flatMap(g => g.items);
   const statsCurrency = allTxs.find((tx) => tx.currency)?.currency || 'USD';
-  const formatStatAmount = (value: number) => new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: statsCurrency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(value);
   const totalIncome = allTxs.reduce((sum, tx) => sum + (tx.type === 'INCOME' ? getNumericAmount(tx) : 0), 0);
   const totalSpent = allTxs.reduce((sum, tx) => sum + (tx.type === 'EXPENSE' ? getNumericAmount(tx) : 0), 0);
   const balance = totalIncome - totalSpent;
@@ -346,13 +340,14 @@ export default function TransactionFeed({
 
         {/* Stats Summary Area */}
         <div className="flex items-center justify-around px-8 py-4 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
-          <Stat label="Total Income" value={formatStatAmount(totalIncome)} color="text-[#22c55e]" />
+          <Stat label="Total Income" amount={totalIncome} currency={statsCurrency} color="text-[#22c55e]" />
           <div className="w-px h-6 bg-white/[0.03]" />
-          <Stat label="Total Spent" value={formatStatAmount(totalSpent)} color="text-[#ef4444]" />
+          <Stat label="Total Spent" amount={totalSpent} currency={statsCurrency} color="text-[#ef4444]" />
           <div className="w-px h-6 bg-white/[0.03]" />
           <Stat 
             label={balance >= 0 ? "Net Gain" : "Over Budget"} 
-            value={formatStatAmount(Math.abs(balance))} 
+            amount={Math.abs(balance)}
+            currency={statsCurrency}
             color={balance >= 0 ? "text-[#5b96f1]" : "text-[#ef4444]"} 
           />
         </div>
@@ -375,11 +370,13 @@ function BulkAction({ icon, label, onClick }: { icon: string; label: string; onC
   );
 }
 
-function Stat({ label, value, color }: { label: string; value: string; color: string }) {
+function Stat({ label, amount, currency, color }: { label: string; amount: number; currency: string; color: string }) {
+  const { symbol, number } = splitCurrencyParts(amount, currency, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   return (
     <div className="flex flex-col items-center gap-1">
-      <div className={`text-[clamp(1rem,2.1vw,1.375rem)] font-extrabold tabular-nums tracking-tight ${color}`}>
-        {value}
+      <div className={`text-[clamp(1rem,2.1vw,1.375rem)] font-extrabold tabular-nums tracking-tight flex items-baseline gap-[0.2em] ${color}`}>
+        <span className="text-[0.7em] opacity-60">{symbol}</span>
+        <span>{number}</span>
       </div>
       <div className="text-[clamp(0.5rem,0.9vw,0.5625rem)] font-extrabold text-[#486e9e] uppercase tracking-[0.11em]">
         {label}
@@ -411,7 +408,7 @@ function ItemViewRow({
   isSelected: boolean;
   onSelect: (id: string) => void;
   onToggleSelect: (id: string) => void;
-  onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string) => void;
+  onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => void;
   onTagsChange?: (id: string, tagIds: string[]) => void;
 }) {
   const { getTagById } = useTags();
@@ -479,7 +476,7 @@ function ItemViewRow({
           ) : (
             <button
               onClick={handleOpenTagPicker}
-              className="w-5 h-5 rounded-full flex items-center justify-center text-[#486e9e] opacity-0 group-hover:opacity-100 hover:bg-white/[0.05] hover:text-white transition-all"
+              className="w-5 h-5 rounded-full flex items-center justify-center text-[#486e9e]/70 opacity-60 hover:opacity-100 hover:bg-white/[0.05] hover:text-white transition-all"
             >
               <span className="material-symbols-outlined text-[14px]">sell</span>
             </button>
@@ -526,8 +523,8 @@ function ItemViewRow({
           {pickerOpen && (
             <CategoryPicker
               anchorRect={anchorRect}
-              onSelect={(label, emoji, cls) => {
-                onCategoryChange?.(tx.id, label, emoji, cls);
+              onSelect={(label, emoji, cls, catId) => {
+                onCategoryChange?.(tx.id, label, emoji, cls, catId);
                 setPickerOpen(false);
               }}
               onClose={() => setPickerOpen(false)}

@@ -29,6 +29,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
   const { isAuthenticated, loading: authLoading } = useAuth();
 
   const [merchant, setMerchant] = useState('');
+  const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [transactionType, setTransactionType] = useState<'EXPENSE' | 'INCOME' | 'TRANSFER'>('EXPENSE');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
@@ -53,6 +54,15 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
 
   const isIncome = transactionType === 'INCOME';
   const isTransfer = transactionType === 'TRANSFER';
+
+  const activeCurrency = isTransfer
+    ? accounts.find((a) => a.id === fromAccountId)?.currency
+    : accounts.find((a) => a.id === accountId)?.currency;
+  const currencySymbol = activeCurrency
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: activeCurrency, minimumFractionDigits: 0 })
+        .formatToParts(0)
+        .find((p) => p.type === 'currency')?.value ?? activeCurrency
+    : '$';
 
   useEffect(() => {
     let isMounted = true;
@@ -256,7 +266,8 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
           categoryEmoji: category.emoji,
           categoryClass: category.cls,
           currency: selectedAccount.currency,
-          merchant,
+          merchant: merchant || undefined,
+          description: description || undefined,
           transactionDate: new Date(`${date}T12:00:00`).toISOString(),
           type: isIncome ? 'INCOME' : 'EXPENSE',
         });
@@ -272,15 +283,16 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-4">
-        {!isIncome && !isTransfer && (
+        {!isTransfer && (
           <div className="space-y-1.5">
-            <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Merchant</label>
+            <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">
+              {isIncome ? 'Source' : 'Merchant or Payee'}
+            </label>
             <input
               type="text"
-              required
               value={merchant}
               onChange={(e) => setMerchant(e.target.value)}
-              placeholder="e.g. Apple Store"
+              placeholder={isIncome ? 'e.g. Salary · Freelance · Robinhood' : 'e.g. Apple Store · Rent · Amazon'}
               className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
             />
           </div>
@@ -290,7 +302,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
           <div className="space-y-1.5">
             <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Amount</label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 font-bold">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 font-bold">{currencySymbol}</span>
               <input
                 type="number"
                 step="0.01"
@@ -404,6 +416,19 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
                 ))}
               </select>
             </div>
+          </div>
+        )}
+
+        {!isTransfer && (
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Notes <span className="normal-case font-semibold opacity-50">(optional)</span></label>
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={isIncome ? 'e.g. Q1 bonus, invoice #42' : 'e.g. Monthly rent, work trip'}
+              className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
+            />
           </div>
         )}
 

@@ -19,6 +19,7 @@ import { TransactionsProvider } from './contexts/TransactionsContext'
 import { RulesProvider } from './contexts/RulesContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { BackgroundReceiptScanProvider } from './contexts/BackgroundReceiptScanContext'
+import { RecurringEventsProvider } from './contexts/RecurringEventsContext'
 import BackgroundScanToast from './components/BackgroundScanToast'
 import ProtectedRoute from './components/Auth/ProtectedRoute'
 
@@ -28,34 +29,36 @@ function App() {
       <EnvironmentProvider>
         <BackgroundReceiptScanProvider>
           <RulesProvider>
-            <TagsProvider>
-              <TransactionsProvider>
-                <GoalsProvider>
-                  <SidebarProvider>
-                    <HeaderActionsProvider>
-                      <BrowserRouter>
-                        <ProtectedRoute>
-                          <Layout>
-                            <Routes>
-                              <Route path="/" element={<Dashboard />} />
-                              <Route path="/transactions" element={<Transactions />} />
-                              <Route path="/goals" element={<Goals />} />
-                              <Route path="/cashflow" element={<CashFlow />} />
-                              <Route path="/accounts" element={<Accounts />} />
-                              <Route path="/categories" element={<Categories />} />
-                              <Route path="/recurrings" element={<Recurring />} />
-                              <Route path="/automation" element={<Automation />} />
-                              <Route path="/settings" element={<Settings />} />
-                            </Routes>
-                            <BackgroundScanToast />
-                          </Layout>
-                        </ProtectedRoute>
-                      </BrowserRouter>
-                    </HeaderActionsProvider>
-                  </SidebarProvider>
-                </GoalsProvider>
-              </TransactionsProvider>
-            </TagsProvider>
+            <RecurringEventsProvider>
+              <TagsProvider>
+                <TransactionsProvider>
+                  <GoalsProvider>
+                    <SidebarProvider>
+                      <HeaderActionsProvider>
+                        <BrowserRouter>
+                          <ProtectedRoute>
+                            <Layout>
+                              <Routes>
+                                <Route path="/" element={<Dashboard />} />
+                                <Route path="/transactions" element={<Transactions />} />
+                                <Route path="/goals" element={<Goals />} />
+                                <Route path="/cashflow" element={<CashFlow />} />
+                                <Route path="/accounts" element={<Accounts />} />
+                                <Route path="/categories" element={<Categories />} />
+                                <Route path="/recurrings" element={<Recurring />} />
+                                <Route path="/automation" element={<Automation />} />
+                                <Route path="/settings" element={<Settings />} />
+                              </Routes>
+                              <BackgroundScanToast />
+                            </Layout>
+                          </ProtectedRoute>
+                        </BrowserRouter>
+                      </HeaderActionsProvider>
+                    </SidebarProvider>
+                  </GoalsProvider>
+                </TransactionsProvider>
+              </TagsProvider>
+            </RecurringEventsProvider>
           </RulesProvider>
         </BackgroundReceiptScanProvider>
       </EnvironmentProvider>

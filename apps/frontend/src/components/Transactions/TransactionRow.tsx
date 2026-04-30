@@ -12,6 +12,7 @@ import {
 } from '../../api/transactionService';
 import categoryService from '../../api/categoryService';
 import { flattenCategoryOptions, type CategoryOption } from '../../lib/categoryOptions';
+import { splitCurrencyParts } from '../../lib/transactions';
 
 export { CATEGORIES };
 
@@ -49,7 +50,7 @@ interface RowProps {
   isSelected: boolean;
   onSelect: (id: string) => void;
   onToggleSelect?: (id: string) => void;
-  onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string) => void;
+  onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => void;
   onTagsChange?: (id: string, tagIds: string[]) => void;
   onItemSelect?: (parentTx: Transaction, item: TransactionRowItem) => void;
   activeItemId?: string | null;
@@ -266,7 +267,7 @@ export default function TransactionRow({
           ) : (
             <button 
               onClick={handleOpenTagPicker}
-              className="w-5 h-5 rounded-full flex items-center justify-center text-[#486e9e] opacity-0 group-hover:opacity-100 hover:bg-white/[0.05] hover:text-white transition-all"
+              className="w-5 h-5 rounded-full flex items-center justify-center text-[#486e9e]/70 opacity-60 hover:opacity-100 hover:bg-white/[0.05] hover:text-white transition-all"
             >
               <span className="material-symbols-outlined text-[14px]">sell</span>
             </button>
@@ -320,7 +321,10 @@ export default function TransactionRow({
         {pickerOpen && (
           <CategoryPicker
             anchorRect={anchorRect}
-            onSelect={(label, emoji, cls) => { onCategoryChange?.(tx.id, label, emoji, cls); setPickerOpen(false); }}
+            onSelect={(label, emoji, cls, catId) => {
+              onCategoryChange?.(tx.id, label, emoji, cls, catId);
+              setPickerOpen(false);
+            }}
             onClose={() => setPickerOpen(false)}
           />
         )}
@@ -328,8 +332,16 @@ export default function TransactionRow({
 
       {/* --- Amount Area --- */}
       <div className="flex items-center gap-2 ml-4">
-        <div className={`table-text-amount ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums`}>
-          {tx.income ? '+' : ''}{tx.amount}
+        <div className={`table-text-amount ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums flex items-baseline gap-[0.2em]`}>
+          {(() => {
+            const amountValue = tx.amountValue ?? parseFloat(tx.amount.replace(/[^0-9.-]/g, ''));
+            const currency = tx.currency || 'USD';
+            const { symbol, number } = splitCurrencyParts(amountValue, currency);
+            return <>
+              <span className="text-[0.7em] font-extrabold opacity-60">{tx.income ? '+' : ''}{symbol}</span>
+              <span>{number}</span>
+            </>;
+          })()}
         </div>
         
         {/* Review Indicator (Blue Dot) */}

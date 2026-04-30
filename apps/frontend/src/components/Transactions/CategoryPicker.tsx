@@ -3,19 +3,22 @@ import { createPortal } from 'react-dom';
 import categoryService from '../../api/categoryService';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import { flattenCategoryOptions, getCategoryDisplayLabel, type CategoryOption } from '../../lib/categoryOptions';
+import TransactionModal from './TransactionModal';
+import CategoryForm from '../Categories/CategoryForm';
 
 export const CATEGORIES: CategoryOption[] = [];
 
 interface CategoryPickerProps {
-  onSelect: (label: string, emoji: string, cls: string) => void;
+  onSelect: (label: string, emoji: string, cls: string, categoryId?: string) => void;
   onClose: () => void;
   anchorRect?: DOMRect | null;
 }
 
 export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPickerProps) {
-  const { currentEnvironmentId } = useEnvironment();
+  const { currentEnvironmentId, currentEnvironment } = useEnvironment();
   const [searchTerm, setSearchTerm] = useState('');
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -24,31 +27,41 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
 
     async function loadCategories() {
       if (!currentEnvironmentId) {
-        if (isMounted) {
-          setCategories([]);
-        }
+        if (isMounted) setCategories([]);
         return;
       }
-
       try {
         const items = await categoryService.listCategories(currentEnvironmentId);
-        if (isMounted) {
-          setCategories(flattenCategoryOptions(items));
-        }
+        if (isMounted) setCategories(flattenCategoryOptions(items));
       } catch (error) {
         console.error('Failed to load category picker options:', error);
-        if (isMounted) {
-          setCategories([]);
-        }
+        if (isMounted) setCategories([]);
       }
     }
 
     void loadCategories();
-
-    return () => {
-      isMounted = false;
-    };
+    return () => { isMounted = false; };
   }, [currentEnvironmentId]);
+
+  const handleSaveNewCategory = async (data: any) => {
+    if (!currentEnvironmentId) return;
+    try {
+      const created = await categoryService.createCategory(currentEnvironmentId, {
+        name: data.label,
+        type: data.categoryType,
+        emoji: data.emoji,
+        colorClass: data.color,
+        recurring: data.recurring === true,
+        budget: typeof data.budget === 'number' ? data.budget : 0,
+      });
+      const items = await categoryService.listCategories(currentEnvironmentId);
+      setCategories(flattenCategoryOptions(items));
+      setShowCreateModal(false);
+      onSelect(created.name, created.emoji || '', '');
+    } catch (err) {
+      console.error('Failed to create category:', err);
+    }
+  };
 
   useEffect(() => {
     function handle(e: MouseEvent) { 
@@ -88,7 +101,7 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
     ? anchorRect.top - 8 
     : anchorRect.bottom + 8;
 
-  return createPortal(
+  const picker = createPortal(
     <div 
       ref={ref} 
       onMouseDown={(e) => e.stopPropagation()}
@@ -121,7 +134,7 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
         {filtered.map(c => (
           <button 
             key={c.id} 
-            onClick={() => onSelect(getCategoryDisplayLabel(c), c.emoji, c.cls)} 
+            onClick={() => onSelect(getCategoryDisplayLabel(c), c.emoji, c.cls, c.id)} 
             className="flex items-center gap-3 px-2.5 h-9 rounded-lg hover:bg-white/5 transition-all text-left group/item"
           >
              <span className="text-[16px] shrink-0 transition-all">{c.emoji}</span>
@@ -143,7 +156,10 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
 
       {/* ── Footer Actions ── */}
       <div className="p-1 border-t border-white/5 bg-white/[0.01]">
-        <button className="flex items-center gap-3 px-3 h-9 w-full rounded-lg hover:bg-white/5 transition-all group/footer text-left">
+        <button
+          onClick={() => setShowCreateModal(true)}
+          className="flex items-center gap-3 px-3 h-9 w-full rounded-lg hover:bg-white/5 transition-all group/footer text-left"
+        >
           <span className="material-symbols-outlined text-[18px] text-[#486e9e] group-hover/footer:text-[#5b96f1] transition-colors">add</span>
           <span className="text-[12px] font-semibold text-white/40 group-hover/footer:text-white transition-colors">New category</span>
         </button>
@@ -154,5 +170,25 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
       </div>
     </div>,
     document.body
+  );
+
+  return (
+    <>
+      {!showCreateModal && picker}
+      {showCreateModal && createPortal(
+        <TransactionModal
+          isOpen={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          title="New Category"
+        >
+          <CategoryForm
+            onSave={handleSaveNewCategory}
+            onCancel={() => setShowCreateModal(false)}
+            currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
+          />
+        </TransactionModal>,
+        document.body
+      )}
+    </>
   );
 }

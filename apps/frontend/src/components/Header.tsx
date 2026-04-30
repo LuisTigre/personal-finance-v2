@@ -5,7 +5,6 @@ import { useSidebar } from '../contexts/SidebarContext';
 import PanelDivider from './PanelDivider';
 import FilterMenu from './Transactions/FilterMenu';
 import SectionHeader from './SectionHeader';
-import RecurringListMenu from './Transactions/RecurringListMenu';
 import TransactionMoreMenu from './Transactions/TransactionMoreMenu';
 
 // ── Reusable icon button ──────────────────────────────────────────────────────
@@ -489,20 +488,19 @@ export default function Header() {
                         <div className="relative">
                           <button 
                             ref={recurringBtnRef}
+                            data-recurring-trigger="true"
                             onClick={() => {
-                              setIsRecurringMenuOpen(!isRecurringMenuOpen);
                               setIsSplitMenuOpen(false);
                               setIsMoreMenuOpen(false);
-                              handleRecurringClick?.();
+                              const anchorRect = recurringBtnRef.current?.getBoundingClientRect() ?? null;
+                              handleRecurringClick?.(anchorRect);
+                              window.dispatchEvent(new CustomEvent('pf:open-recurring', { detail: { anchorRect } }));
                             }}
-                            className={`flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm ${isRecurringMenuOpen ? 'text-white border-[#5b96f1]/30 bg-[#5b96f1]/5' : ''}`}
+                            className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm"
                           >
                             <span className="material-symbols-outlined text-[16px]">cached</span>
                             <span>Recurring</span>
                           </button>
-                          {isRecurringMenuOpen && (
-                            <RecurringListMenu anchorRect={recurringBtnRef.current?.getBoundingClientRect() ?? null} />
-                          )}
                         </div>
 
                         <div className="relative">
