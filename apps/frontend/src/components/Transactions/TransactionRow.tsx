@@ -12,6 +12,7 @@ import {
 } from '../../api/transactionService';
 import categoryService from '../../api/categoryService';
 import { flattenCategoryOptions, type CategoryOption } from '../../lib/categoryOptions';
+import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { splitCurrencyParts } from '../../lib/transactions';
 import { formatMoney } from '../../lib/currency';
 
@@ -90,6 +91,7 @@ export default function TransactionRow({
   const [itemsError, setItemsError] = useState<string | null>(null);
   const [categoryOptions, setCategoryOptions] = useState<CategoryOption[]>([]);
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
+  const txCategoryVisual = resolveCategoryVisual(tx.categoryClass);
 
   const ensureItemsLoaded = useCallback(async () => {
     if (!currentEnvironmentId || items !== null) return;
@@ -310,8 +312,13 @@ export default function TransactionRow({
           <button
             ref={catRef}
             onClick={handleOpenCatPicker}
-            className={`table-tag-condensed ${tx.categoryClass} shadow-sm max-w-full`}
+            className={`table-tag-condensed ${txCategoryVisual.chipClassName} shadow-sm max-w-full`}
+            style={txCategoryVisual.chipStyle}
           >
+            <div
+              className={`w-2 h-2 rounded-sm shrink-0 ${txCategoryVisual.swatchClassName}`}
+              style={txCategoryVisual.swatchStyle}
+            />
             <span className="text-[12px] shrink-0">{tx.categoryEmoji}</span>
             <span className="truncate leading-none uppercase tracking-wider">{tx.category}</span>
           </button>
@@ -414,6 +421,7 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
   const [pickerOpen, setPickerOpen] = useState(false);
   const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
   const catRef = useRef<HTMLButtonElement>(null);
+  const categoryVisual = resolveCategoryVisual(item.categoryClass);
 
   const handleOpenPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -452,8 +460,13 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
           <button
             ref={catRef}
             onClick={handleOpenPicker}
-            className={`table-tag-condensed ${item.categoryClass} shadow-sm max-w-full ${saving ? 'opacity-60' : ''}`}
+            className={`table-tag-condensed ${categoryVisual.chipClassName} shadow-sm max-w-full ${saving ? 'opacity-60' : ''}`}
+            style={categoryVisual.chipStyle}
           >
+            <div
+              className={`w-2 h-2 rounded-sm shrink-0 ${categoryVisual.swatchClassName}`}
+              style={categoryVisual.swatchStyle}
+            />
             {item.categoryEmoji && <span className="text-[12px] shrink-0">{item.categoryEmoji}</span>}
             <span className="truncate leading-none uppercase tracking-wider">{item.categoryLabel}</span>
           </button>

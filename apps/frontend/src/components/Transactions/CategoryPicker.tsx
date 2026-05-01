@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import categoryService from '../../api/categoryService';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import { flattenCategoryOptions, getCategoryDisplayLabel, type CategoryOption } from '../../lib/categoryOptions';
+import { resolveCategoryVisual } from '../../lib/categoryColor';
 import TransactionModal from './TransactionModal';
 import CategoryForm from '../Categories/CategoryForm';
 
@@ -131,12 +132,18 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
 
       {/* ── Category List ── */}
       <div className="flex flex-col gap-0.5 max-h-72 overflow-y-auto no-scrollbar p-1.5">
-        {filtered.map(c => (
+        {filtered.map(c => {
+          const visual = resolveCategoryVisual(c.cls);
+          return (
           <button 
             key={c.id} 
             onClick={() => onSelect(getCategoryDisplayLabel(c), c.emoji, c.cls, c.id)} 
             className="flex items-center gap-3 px-2.5 h-9 rounded-lg hover:bg-white/5 transition-all text-left group/item"
           >
+             <div
+               className={`w-2.5 h-2.5 rounded-sm shrink-0 ${visual.swatchClassName}`}
+               style={visual.swatchStyle}
+             />
              <span className="text-[16px] shrink-0 transition-all">{c.emoji}</span>
              <div className="flex items-center gap-1.5 min-w-0">
                {c.parentLabel && (
@@ -146,7 +153,7 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
                <span className="text-[13px] font-medium text-white/70 group-hover/item:text-white truncate">{c.label}</span>
              </div>
           </button>
-        ))}
+        );})}
         {filtered.length === 0 && (
           <div className="px-3 py-4 text-center text-[12px] text-[#486e9e]">
             No live categories found

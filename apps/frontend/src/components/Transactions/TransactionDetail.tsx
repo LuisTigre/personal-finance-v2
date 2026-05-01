@@ -10,6 +10,7 @@ import { useRecurringEvents } from '../../contexts/RecurringEventsContext';
 import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { useTransactions } from '../../contexts/TransactionsContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
+import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { formatMoney, getCurrencySymbol } from '../../lib/currency';
 
 interface Props {
@@ -64,6 +65,7 @@ export default function TransactionDetail({
   const { groups: allGroups, updateTransaction } = useTransactions();
   const { currentEnvironment } = useEnvironment();
   const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
+  const categoryVisual = resolveCategoryVisual(transaction?.categoryClass);
 
   // Live "Merchant History": same-merchant transactions from the user's data,
   // grouped by month (newest first), excluding the current transaction itself
@@ -447,7 +449,14 @@ export default function TransactionDetail({
             <div className="flex flex-col gap-1.5">
               <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Category</label>
               <div className="inline-flex self-start items-center gap-2">
-                <div className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-[9px] font-extrabold uppercase tracking-[0.5px] border border-white/5 shadow-sm ${transaction.categoryClass || 'bg-white/5 text-white'}`}>
+                <div
+                  className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-[9px] font-extrabold uppercase tracking-[0.5px] border border-white/5 shadow-sm ${categoryVisual.chipClassName || 'bg-white/5 text-white'}`}
+                  style={categoryVisual.chipStyle}
+                >
+                  <div
+                    className={`w-2 h-2 rounded-sm shrink-0 ${categoryVisual.swatchClassName}`}
+                    style={categoryVisual.swatchStyle}
+                  />
                   <span className="text-[12px]">{transaction.categoryEmoji}</span>
                   {transaction.category || 'UNCATEGORIZED'}
                 </div>

@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { listTransactions, type ApiTransactionResponse } from '../api/transactionService';
+import {
+  getTransactionDetails,
+  listTransactions,
+  type ApiTransactionItemResponse,
+  type ApiTransactionResponse,
+} from '../api/transactionService';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { formatMoney, getCurrencySymbol } from '../lib/currency';
 import { useCurrency } from '../hooks/useCurrency';
@@ -26,6 +31,8 @@ interface MonthData {
   income: number;
   prevYearIncome: number;
 }
+
+type ItemDetailsMap = Map<string, ApiTransactionItemResponse[]>;
 
 function safeDate(value: string): Date | null {
   const parsed = new Date(value);
@@ -54,7 +61,11 @@ function initMonths(year: number): MonthData[] {
   }));
 }
 
-function buildMonthlyData(transactions: ApiTransactionResponse[], currentYear: number): MonthData[] {
+function buildMonthlyData(
+  transactions: ApiTransactionResponse[],
+  currentYear: number,
+  itemDetailsByTransaction: ItemDetailsMap,
+): MonthData[] {
   const months = initMonths(currentYear);
   const currentBreakdowns: Array<Map<string, { amount: number; emoji?: string }>> = Array.from(
     { length: 12 },
@@ -78,15 +89,34 @@ function buildMonthlyData(transactions: ApiTransactionResponse[], currentYear: n
       if (isExpense) {
         months[txMonth].spend += amount;
 
-        const label = tx.categoryName?.trim() || tx.merchant?.trim() || 'Uncategorized';
-        const existing = currentBreakdowns[txMonth].get(label);
-        if (existing) {
-          existing.amount += amount;
-        } else {
-          currentBreakdowns[txMonth].set(label, {
-            amount,
-            emoji: tx.categoryEmoji || undefined,
+        const addBreakdown = (label: string, value: number, emoji?: string) => {
+          const existing = currentBreakdowns[txMonth].get(label);
+          if (existing) {
+            existing.amount += value;
+          } else {
+            currentBreakdowns[txMonth].set(label, {
+              amount: value,
+              emoji,
+            });
+          }
+        };
+
+        const itemDetails = itemDetailsByTransaction.get(tx.id) ?? [];
+        if (tx.itemized && itemDetails.length > 0) {
+          itemDetails.forEach((item) => {
+            const itemAmount = Math.abs(Number(item.amount) || 0);
+            if (itemAmount <= 0) return;
+            const label =
+              item.categoryName?.trim()
+              || tx.categoryName?.trim()
+              || item.name?.trim()
+              || tx.merchant?.trim()
+              || 'Uncategorized';
+            addBreakdown(label, itemAmount, item.categoryEmoji || tx.categoryEmoji || undefined);
           });
+        } else {
+          const label = tx.categoryName?.trim() || tx.merchant?.trim() || 'Uncategorized';
+          addBreakdown(label, amount, tx.categoryEmoji || undefined);
         }
       }
     }
@@ -219,6 +249,7 @@ export default function CashFlow() {
   const { currentEnvironmentId } = useEnvironment();
   const { currencyCode } = useCurrency();
   const [transactions, setTransactions] = useState<ApiTransactionResponse[]>([]);
+  const [itemDetailsByTransaction, setItemDetailsByTransaction] = useState<ItemDetailsMap>(new Map());
   const [loading, setLoading] = useState(false);
   const [globalHoverIdx, setGlobalHoverIdx] = useState<number | null>(null);
   const [localHoverIdx, setLocalHoverIdx] = useState<number | null>(null);
@@ -234,6 +265,7 @@ export default function CashFlow() {
   useEffect(() => {
     if (!currentEnvironmentId) {
       setTransactions([]);
+      setItemDetailsByTransaction(new Map());
       return;
     }
 
@@ -253,11 +285,55 @@ export default function CashFlow() {
     void load();
   }, [currentEnvironmentId]);
 
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadItemDetails = async () => {
+      if (!currentEnvironmentId) {
+        setItemDetailsByTransaction(new Map());
+        return;
+      }
+
+      const itemizedExpenseTransactions = transactions.filter(
+        (tx) => tx.type === 'EXPENSE' && tx.itemized && tx.itemCount > 0,
+      );
+
+      if (itemizedExpenseTransactions.length === 0) {
+        setItemDetailsByTransaction(new Map());
+        return;
+      }
+
+      const entries = await Promise.all(
+        itemizedExpenseTransactions.map(async (tx) => {
+          try {
+            const details = await getTransactionDetails(currentEnvironmentId, tx.id);
+            return [tx.id, details.items || []] as const;
+          } catch (error) {
+            console.error(`Failed to load item details for cashflow tx ${tx.id}:`, error);
+            return [tx.id, []] as const;
+          }
+        }),
+      );
+
+      if (isCancelled) return;
+      setItemDetailsByTransaction(new Map(entries));
+    };
+
+    void loadItemDetails();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [currentEnvironmentId, transactions]);
+
   const formatValue = (amount: number) => formatMoney(amount, currencyCode);
 
   const currencySymbol = useMemo(() => getCurrencySymbol(currencyCode), [currencyCode]);
 
-  const data = useMemo(() => buildMonthlyData(transactions, currentYear), [transactions, currentYear]);
+  const data = useMemo(
+    () => buildMonthlyData(transactions, currentYear, itemDetailsByTransaction),
+    [transactions, currentYear, itemDetailsByTransaction],
+  );
 
   const netFromTx = (tx: ApiTransactionResponse): number => {
     const amount = Math.abs(Number(tx.amount) || 0);

@@ -3,6 +3,7 @@ import type { TransactionGroup, Transaction } from '../../data/transactions';
 import TransactionRow, { type TransactionRowItem } from './TransactionRow';
 import { useTags } from '../../contexts/TagsContext';
 import { CATEGORIES, CategoryPicker } from './CategoryPicker';
+import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
 import FilterBar from './FilterBar';
@@ -436,6 +437,7 @@ function ItemViewRow({
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [tagAnchorRect, setTagAnchorRect] = useState<DOMRect | null>(null);
   const tagRef = useRef<HTMLDivElement>(null);
+  const categoryVisual = resolveCategoryVisual(tx.categoryClass);
 
   const handleOpenCatPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -520,8 +522,13 @@ function ItemViewRow({
             <button
               ref={catRef}
               onClick={handleOpenCatPicker}
-              className={`table-tag-condensed inline-flex w-fit ${tx.categoryClass || ''} shadow-sm max-w-full`}
+              className={`table-tag-condensed inline-flex w-fit ${categoryVisual.chipClassName} shadow-sm max-w-full`}
+              style={categoryVisual.chipStyle}
             >
+              <div
+                className={`w-2 h-2 rounded-sm shrink-0 ${categoryVisual.swatchClassName}`}
+                style={categoryVisual.swatchStyle}
+              />
               <span className="text-[12px] shrink-0">{tx.categoryEmoji}</span>
               <span className="truncate leading-none uppercase tracking-wider">{tx.category}</span>
             </button>
