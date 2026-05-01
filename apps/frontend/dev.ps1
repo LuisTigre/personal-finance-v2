@@ -1,14 +1,14 @@
-$port = 5173
+$port = 5174
 Write-Host "Checking port $port..." -ForegroundColor Cyan
 
 $connections = Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue
 if ($connections) {
-    $pids = $connections | Select-Object -ExpandProperty OwningProcess -Unique
-    foreach ($pid in $pids) {
-        $proc = Get-Process -Id $pid -ErrorAction SilentlyContinue
+    $processIds = $connections | Select-Object -ExpandProperty OwningProcess -Unique
+    foreach ($processId in $processIds) {
+        $proc = Get-Process -Id $processId -ErrorAction SilentlyContinue
         if ($proc) {
-            Write-Host "Killing process '$($proc.Name)' (PID: $pid) using port $port..." -ForegroundColor Yellow
-            Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue
+            Write-Host "Killing process '$($proc.Name)' (PID: $processId) using port $port..." -ForegroundColor Yellow
+            Stop-Process -Id $processId -Force -ErrorAction SilentlyContinue
         }
     }
     Start-Sleep -Seconds 1
