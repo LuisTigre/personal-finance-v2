@@ -13,9 +13,17 @@ interface CategoryPickerProps {
   onSelect: (label: string, emoji: string, cls: string, categoryId?: string) => void;
   onClose: () => void;
   anchorRect?: DOMRect | null;
+  selectedCategoryId?: string;
+  selectedCategoryLabel?: string;
 }
 
-export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPickerProps) {
+export function CategoryPicker({
+  onSelect,
+  onClose,
+  anchorRect,
+  selectedCategoryId,
+  selectedCategoryLabel,
+}: CategoryPickerProps) {
   const { currentEnvironmentId, currentEnvironment } = useEnvironment();
   const [searchTerm, setSearchTerm] = useState('');
   const [categories, setCategories] = useState<CategoryOption[]>([]);
@@ -96,6 +104,17 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
     );
   });
 
+  const selectedCategory = categories.find((option) => {
+    if (selectedCategoryId && option.id === selectedCategoryId) return true;
+    if (!selectedCategoryLabel) return false;
+    const full = getCategoryDisplayLabel(option);
+    return option.label === selectedCategoryLabel || full === selectedCategoryLabel;
+  });
+
+  const ordered = selectedCategory
+    ? [selectedCategory, ...filtered.filter((option) => option.id !== selectedCategory.id)]
+    : filtered;
+
   // Determine if there's enough space below, otherwise show above
   const showAbove = anchorRect.bottom + 400 > window.innerHeight;
   const top = showAbove 
@@ -132,29 +151,43 @@ export function CategoryPicker({ onSelect, onClose, anchorRect }: CategoryPicker
 
       {/* ── Category List ── */}
       <div className="flex flex-col gap-0.5 max-h-72 overflow-y-auto no-scrollbar p-1.5">
-        {filtered.map(c => {
+        {ordered.map((c, idx) => {
+          const isSelected = !!selectedCategory && c.id === selectedCategory.id;
           const visual = resolveCategoryVisual(c.cls);
           return (
           <button 
             key={c.id} 
             onClick={() => onSelect(getCategoryDisplayLabel(c), c.emoji, c.cls, c.id)} 
-            className="flex items-center gap-3 px-2.5 h-9 rounded-lg hover:bg-white/5 transition-all text-left group/item"
+            className={`flex items-center gap-3 px-2.5 rounded-lg transition-all text-left group/item ${
+              isSelected ? 'min-h-9 py-2 bg-[#5b96f1]/14 border border-[#5b96f1]/30' : 'h-9 hover:bg-white/5'
+            } ${isSelected && idx === 0 && ordered.length > 1 ? 'mb-1' : ''}`}
           >
              <div
                className={`w-2.5 h-2.5 rounded-sm shrink-0 ${visual.swatchClassName}`}
                style={visual.swatchStyle}
              />
              <span className="text-[16px] shrink-0 transition-all">{c.emoji}</span>
-             <div className="flex items-center gap-1.5 min-w-0">
-               {c.parentLabel && (
-                 <span className="text-[11px] text-white/35 uppercase tracking-wider truncate">{c.parentLabel}</span>
+             <div className="flex items-center gap-1.5 min-w-0 flex-1">
+               {isSelected ? (
+                 <div className="min-w-0 flex-1">
+                   <span className="text-[13px] font-semibold text-white leading-tight whitespace-normal break-words">
+                     {getCategoryDisplayLabel(c)}
+                   </span>
+                 </div>
+               ) : (
+                 <>
+                   {c.parentLabel && (
+                     <span className="text-[11px] text-white/35 uppercase tracking-wider truncate">{c.parentLabel}</span>
+                   )}
+                   {c.parentLabel && <span className="text-[11px] text-white/20">&gt;</span>}
+                   <span className="text-[13px] font-medium text-white/70 group-hover/item:text-white truncate">{c.label}</span>
+                 </>
                )}
-               {c.parentLabel && <span className="text-[11px] text-white/20">&gt;</span>}
-               <span className="text-[13px] font-medium text-white/70 group-hover/item:text-white truncate">{c.label}</span>
              </div>
+             {isSelected && <span className="material-symbols-outlined text-[15px] text-[#7fb2ff]">check_circle</span>}
           </button>
         );})}
-        {filtered.length === 0 && (
+        {ordered.length === 0 && (
           <div className="px-3 py-4 text-center text-[12px] text-[#486e9e]">
             No live categories found
           </div>

@@ -85,5 +85,22 @@ export const TRANSACTIONS: TransactionGroup[] = [
       { id: '17', merchant: 'Zelle® Payment To',                account: '',                         category: 'DATES',       categoryEmoji: '📅', categoryClass: 'bg-cat-travel/15 text-cat-travel',       amount: '$85.00',   date: 'Saturday, Nov 1, 2025',  income: false, tagIds: ['t2'], isReviewed: true },
     ],
   },
+  {
+    dateLabel: 'FRI, OCTOBER 31',
+    items: [
+      { id: '18', merchant: 'Whole Foods Market',               account: 'Freedom Unlimited®',       category: 'GROCERIES',   categoryEmoji: '🛒', categoryClass: 'bg-cat-food/15 text-cat-food',           amount: '$62.40',   date: 'Friday, Oct 31, 2025',   income: false, isReviewed: true },
+      { id: '19', merchant: 'Spotify Premium',                  account: 'SoFi Checking',            category: 'SUBSCRIPTIONS', categoryEmoji: '🎵', categoryClass: 'bg-cat-entertainment/15 text-cat-entertainment', amount: '$11.99', date: 'Friday, Oct 31, 2025', income: false, isReviewed: true },
+      { id: '20', merchant: 'BP Gas Station',                   account: 'Freedom Unlimited®',       category: 'GAS & TOLLS', categoryEmoji: '⛽', categoryClass: 'bg-cat-gas/15 text-cat-gas',             amount: '$48.15',   date: 'Friday, Oct 31, 2025',   income: false, isReviewed: false },
+      { id: '21', merchant: 'Salary — October',                 account: 'SoFi Checking',            category: '',            categoryEmoji: '',   categoryClass: '',                                       amount: '$3,240.00', date: 'Friday, Oct 31, 2025',  income: true,  isReviewed: true },
+    ],
+  },
+  {
+    dateLabel: 'THU, OCTOBER 30',
+    items: [
+      { id: '22', merchant: 'Netflix',                          account: 'AMEX Gold Card',           category: 'SUBSCRIPTIONS', categoryEmoji: '🎬', categoryClass: 'bg-cat-entertainment/15 text-cat-entertainment', amount: '$15.49', date: 'Thursday, Oct 30, 2025', income: false, isReviewed: true },
+      { id: '23', merchant: 'CVS Pharmacy',                     account: 'Freedom Unlimited®',       category: 'HEALTH',      categoryEmoji: '💊', categoryClass: 'bg-cat-health/15 text-cat-health',       amount: '$18.76',   date: 'Thursday, Oct 30, 2025', income: false, isReviewed: false },
+      { id: '24', merchant: 'Costa Coffee',                     account: 'Freedom Unlimited®',       category: 'FOOD',        categoryEmoji: '☕', categoryClass: 'bg-cat-food/15 text-cat-food',           amount: '$8.20',    date: 'Thursday, Oct 30, 2025', income: false, tagIds: ['t1'], isReviewed: true },
+    ],
+  },
 ];
 

@@ -108,13 +108,17 @@
 
 @utility table-row-condensed {
   @apply flex items-center px-2 md:px-6 py-1.5 rounded-lg mb-[1px] cursor-pointer transition-all duration-300 relative border-l-2 border-transparent gap-1.5 md:gap-3;
+  outline: 1px solid rgba(255,255,255,0.05);
+  outline-offset: -1px;
 
   &:hover {
     @apply bg-white/[0.025] translate-x-0.5;
+    outline-color: rgba(255,255,255,0.09);
   }
 
   &.is-selected {
     @apply bg-[#162442] border-[#5b96f1] translate-x-1;
+    outline-color: rgba(91,150,241,0.2);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   }
 }

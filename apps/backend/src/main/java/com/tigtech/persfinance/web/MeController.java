@@ -45,28 +45,18 @@ public class MeController {
                     .map(GrantedAuthority::getAuthority)
                     .toList();
             
-            // 1. JIT User Provisioning
-            User user = userRepository.findByKeycloakSub(sub)
-                .map(existing -> {
-                    existing.setLastSeenAt(LocalDateTime.now());
-                    if (email != null) existing.setEmail(email);
-                    if (name != null) existing.setDisplayName(name);
-                    if (picture != null) existing.setProfilePictureUrl(picture);
-                    return userRepository.save(existing);
-                })
-                .orElseGet(() -> {
-                    User newUser = User.builder()
-                            .keycloakSub(sub)
-                            .email(email)
-                            .displayName(name != null ? name : username)
-                            .profilePictureUrl(picture)
-                            .status(UserStatus.ACTIVE)
-                            .lastSeenAt(LocalDateTime.now())
-                            .build();
-                    return userRepository.save(newUser);
-                });
+            // 1. JIT User Provisioning + workspace creation via UserService
+            User user = userService.getOrCreateUser(authentication.getToken());
 
-            // 2. Load memberships (Personal Board is created atomically in UserService on first login)
+            // Sync fields that UserService doesn't set (picture, display name from given/family)
+            boolean dirty = false;
+            if (picture != null && !picture.equals(user.getProfilePictureUrl())) {
+                user.setProfilePictureUrl(picture);
+                dirty = true;
+            }
+            if (dirty) {
+                user = userRepository.save(user);
+            }
             List<EnvironmentMember> memberships = environmentMemberRepository.findAllByUserId(user.getId());
 
             UserResponse response = new UserResponse();

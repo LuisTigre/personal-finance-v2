@@ -96,6 +96,14 @@ public class UserServiceImpl implements UserService {
                             TransactionTemplate tx = new TransactionTemplate(transactionManager);
                             tx.setPropagationBehavior(TransactionTemplate.PROPAGATION_REQUIRES_NEW);
                             tx.executeWithoutResult(status -> {
+                                User managedUser = userRepository.findById(user.getId()).orElse(null);
+                                // On very first login, user creation may still be in the outer transaction,
+                                // so REQUIRES_NEW cannot see it yet. Skip here and let the next request
+                                // create the personal workspace once the user row is committed.
+                                if (managedUser == null) {
+                                    return;
+                                }
+
                                 if (hasPersonalEnvironment(user.getId())) {
                                     return;
                                 }
@@ -104,12 +112,12 @@ public class UserServiceImpl implements UserService {
                                     .name("Personal Board")
                                     .type(EnvironmentType.PERSONAL)
                                     .baseCurrency("PLN")
-                                    .owner(user)
+                                    .owner(managedUser)
                                     .build();
                                 personalEnv = environmentRepository.save(personalEnv);
 
                                 environmentMemberRepository.save(EnvironmentMember.builder()
-                                    .user(user)
+                                    .user(managedUser)
                                     .environment(personalEnv)
                                     .role(EnvironmentRole.ADMIN)
                                     .build());

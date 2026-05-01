@@ -206,6 +206,7 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
             {showCategoryPicker && (
               <CategoryPicker
                 anchorRect={categoryBtnRect}
+                selectedCategoryLabel={draft.category}
                 onSelect={handleCategorySelect}
                 onClose={() => setShowCategoryPicker(false)}
               />
