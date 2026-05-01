@@ -20,7 +20,7 @@ const GOOGLE_LOGIN_ENABLED =
   (import.meta.env.VITE_ENABLE_GOOGLE_LOGIN ?? 'false') === 'true';
 
 const keycloakConfig = {
-  url: 'http://localhost:8080',
+  url: import.meta.env.VITE_KEYCLOAK_URL || `${window.location.origin}`,
   realm: 'PersonalFinance',
   clientId: 'persfin-frontend'
 };

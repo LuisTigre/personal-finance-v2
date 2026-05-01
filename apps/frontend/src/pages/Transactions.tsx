@@ -910,6 +910,16 @@ export default function Transactions() {
     pushToast({ message: 'Transaction deleted', action: () => { void reloadTransactions(); } });
   }, [groups, unmarkOccurrence, removeTransaction, reloadTransactions, pushToast]);
 
+  const handleBulkDelete = useCallback(async () => {
+    const selected = Array.from(selectedIds);
+    if (selected.length === 0) return;
+
+    const parentIds = Array.from(new Set(selected.map((id) => id.split('::')[0])));
+    await Promise.all(parentIds.map((id) => handleDeleteTransaction(id)));
+    setSelectedIds(new Set());
+    pushToast({ message: `Deleted ${parentIds.length} transaction${parentIds.length === 1 ? '' : 's'}`, action: () => { void reloadTransactions(); } });
+  }, [selectedIds, handleDeleteTransaction, pushToast, reloadTransactions]);
+
   // effects at lower priority
 
   const handleSaveNewTransaction = useCallback(async (data: CreateTransactionPayload) => {
@@ -1062,6 +1072,7 @@ export default function Transactions() {
           onBulkClearTags={handleBulkClearTags}
           onBulkGoalChange={handleBulkGoalChange}
           onBulkSetReviewed={handleBulkSetReviewed}
+          onBulkDelete={() => { void handleBulkDelete(); }}
           onBulkRecurringToggle={handleBulkRecurringToggle}
           bulkRecurringMode={bulkRecurringMode}
           activeFilters={activeFilters}

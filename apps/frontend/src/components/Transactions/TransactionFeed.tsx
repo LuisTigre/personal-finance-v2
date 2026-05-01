@@ -7,8 +7,10 @@ import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
 import FilterBar from './FilterBar';
+import FilterMenu from './FilterMenu';
 import { getNumericAmount, splitCurrencyParts } from '../../lib/transactions';
 import { useCurrency } from '../../hooks/useCurrency';
+import { useHeaderActions } from '../../contexts/HeaderActionsContext';
 
 interface Filter {
   id: string;
@@ -31,6 +33,7 @@ interface Props {
   onBulkClearTags: () => void;
   onBulkGoalChange: (goalId: string | undefined) => void;
   onBulkSetReviewed: () => void;
+  onBulkDelete: () => void;
   onBulkRecurringToggle: () => void;
   bulkRecurringMode: 'set' | 'unset';
   activeFilters?: Filter[];
@@ -59,6 +62,7 @@ export default function TransactionFeed({
   onBulkClearTags,
   onBulkGoalChange,
   onBulkSetReviewed,
+  onBulkDelete,
   onBulkRecurringToggle,
   bulkRecurringMode,
   activeFilters = [], 
@@ -81,6 +85,7 @@ export default function TransactionFeed({
   const [bulkTagPickerOpen, setBulkTagPickerOpen] = useState(false);
   const [bulkGoalPickerOpen, setBulkGoalPickerOpen] = useState(false);
   const [bulkAnchorRect, setBulkAnchorRect] = useState<DOMRect | null>(null);
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const bulkCategoryRef = useRef<HTMLDivElement>(null);
   const bulkTagRef = useRef<HTMLDivElement>(null);
   const bulkGoalRef = useRef<HTMLDivElement>(null);
@@ -143,10 +148,22 @@ export default function TransactionFeed({
 
   return (
     <div className="flex flex-col w-full h-full overflow-hidden bg-[#010810]/50 relative">
+      <MobileSearchBar
+        onAddFilterClick={onAddFilterClick}
+        isOpen={isMobileFilterOpen}
+        setIsOpen={setIsMobileFilterOpen}
+      />
       <FilterBar 
         activeFilters={activeFilters} 
         onRemove={onRemoveFilter}
-        onAddClick={onAddFilterClick}
+        onAddClick={() => {
+          // Open mobile menu when on small screens, fall back to desktop opener otherwise
+          if (typeof window !== 'undefined' && window.innerWidth < 768) {
+            setIsMobileFilterOpen(true);
+          } else {
+            onAddFilterClick();
+          }
+        }}
         sortConfig={sortConfig}
         onRemoveSort={onRemoveSort}
       />
@@ -171,7 +188,7 @@ export default function TransactionFeed({
         {/* ── Master Select Header ── */}
         <div 
           onClick={() => onSelectAll(!isAllSelected)}
-          className="flex items-center px-6 h-10 border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors cursor-pointer group"
+          className="hidden md:flex items-center px-6 h-10 border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors cursor-pointer group"
         >
           <div className={`
             w-4 h-4 rounded flex-shrink-0 flex items-center justify-center transition-all mr-4
@@ -180,10 +197,10 @@ export default function TransactionFeed({
               : 'border border-[#1e293b] text-transparent group-hover:border-[#5b96f1]/50'
             }
           `}>
-            <span className="material-symbols-outlined text-[12px] font-bold">check</span>
+            <span className="material-symbols-outlined text-[9px] md:text-[12px] font-bold">check</span>
           </div>
           <span className="flex-1 text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Master selection</span>
-          {!isItemMode && <span className="w-48 shrink-0 px-4 text-right text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Category</span>}
+          {!isItemMode && <span className="hidden md:block w-48 shrink-0 px-4 text-right text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Category</span>}
           <span className="w-24 shrink-0 text-right text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Amount</span>
         </div>
 
@@ -263,19 +280,19 @@ export default function TransactionFeed({
       <div className="flex-shrink-0 relative">
         {/* Floating Toolbar */}
         {selectedIds.size > 0 && (
-          <div className="absolute left-1/2 -translate-x-1/2 -top-14 z-50">
-            <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#0a1425] border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500">
-              <div className="flex items-center gap-2 pr-2.5 border-r border-white/5">
-                <div className="w-4 h-4 rounded bg-[#5b96f1] flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[12px] text-white font-bold">check</span>
+          <div className="absolute left-3 right-3 -top-10 z-50 flex justify-center pointer-events-none">
+            <div className="pointer-events-auto flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#0a1425] border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500 max-w-full overflow-x-auto">
+              <div className="flex items-center gap-1 pr-1.5 border-r border-white/5">
+                <div className="w-2.5 h-2.5 rounded-[3px] bg-[#5b96f1] flex items-center justify-center">
+                  <span className="material-symbols-outlined leading-none text-white font-bold" style={{ fontSize: '8px' }}>check</span>
                 </div>
-                <span className="text-[10px] font-bold text-white whitespace-nowrap">{selectedIds.size} selected</span>
+                <span className="text-[9px] font-bold text-white whitespace-nowrap">{selectedIds.size}</span>
               </div>
-              <div className="flex items-center gap-1.5 relative">
+              <div className="flex items-center gap-0.5 relative">
                 <div className="relative" ref={bulkCategoryRef}>
                   <BulkAction 
                     icon="pie_chart" 
-                    label="Category" 
+                    label="Cat" 
                     onClick={handleToggleBulkPicker} 
                   />
                   {bulkPickerOpen && (
@@ -337,20 +354,26 @@ export default function TransactionFeed({
                 </div>
                 <BulkAction
                   icon="check_circle"
-                  label="Set Reviewed"
+                  label="Mark"
                   onClick={onBulkSetReviewed}
                 />
                 <BulkAction
                   icon="cached"
-                  label={bulkRecurringMode === 'unset' ? 'Unset Recurring' : 'Set Recurring'}
+                  label={bulkRecurringMode === 'unset' ? 'Unrec' : 'Recur'}
                   onClick={onBulkRecurringToggle}
+                />
+                <BulkAction
+                  icon="delete"
+                  label="Delete"
+                  onClick={onBulkDelete}
+                  variant="danger"
                 />
                 <button 
                   onClick={() => onSelectAll(false)}
-                  className="w-8 h-8 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-[#5b96f1] transition-colors"
+                  className="w-[22px] h-[22px] rounded-md bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-[#5b96f1] transition-colors"
                   title="Clear selection"
                 >
-                  <span className="material-symbols-outlined text-[16px]">close</span>
+                  <span className="material-symbols-outlined leading-none" style={{ fontSize: '11px' }}>close</span>
                 </button>
               </div>
             </div>
@@ -358,7 +381,7 @@ export default function TransactionFeed({
         )}
 
         {/* Stats Summary Area */}
-        <div className="flex items-center justify-around px-8 py-4 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
+        <div className="flex items-center justify-around px-8 pt-2 pb-1 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
           <Stat label="Total Income" amount={totalIncome} currency={statsCurrency} color="text-[#22c55e]" />
           <div className="w-px h-6 bg-white/[0.03]" />
           <Stat label="Total Spent" amount={totalSpent} currency={statsCurrency} color="text-[#ef4444]" />
@@ -377,13 +400,80 @@ export default function TransactionFeed({
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function BulkAction({ icon, label, onClick }: { icon: string; label: string; onClick?: () => void }) {
+function MobileSearchBar({
+  onAddFilterClick,
+  isOpen,
+  setIsOpen,
+}: {
+  onAddFilterClick: () => void;
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
+}) {
+  const { onSearch, onAddFilter } = useHeaderActions();
+  const [value, setValue] = useState('');
+
+  const handleFilterClick = () => {
+    // Prefer local menu so it anchors next to the mobile bar.
+    if (onAddFilter) {
+      setIsOpen(!isOpen);
+    } else {
+      onAddFilterClick();
+    }
+  };
+
+  return (
+    <div className="md:hidden relative z-30 flex items-center gap-2 px-3 h-12 border-b border-white/[0.04] bg-[#0a1425]/80 backdrop-blur">
+      <span className="material-symbols-outlined text-[20px] text-[#486e9e] shrink-0">search</span>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => {
+          const v = e.target.value;
+          setValue(v);
+          onSearch?.(v);
+        }}
+        placeholder="Search"
+        className="flex-1 bg-transparent border-none outline-none text-[14px] text-white placeholder:text-[#486e9e] text-center"
+      />
+      <div className="relative shrink-0">
+        <button
+          onClick={handleFilterClick}
+          className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${isOpen ? 'text-[#5b96f1] bg-white/[0.06]' : 'text-[#486e9e] hover:text-white hover:bg-white/[0.04]'}`}
+          title="Filters"
+        >
+          <span className="material-symbols-outlined text-[20px]">tune</span>
+        </button>
+        {isOpen && onAddFilter && (
+          <div className="absolute top-full right-0 mt-1 z-[1000] w-[min(15rem,calc(100vw-1.5rem))]">
+            <FilterMenu
+              onClose={() => setIsOpen(false)}
+              onSelect={(f) => {
+                onAddFilter(f);
+                setIsOpen(false);
+              }}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BulkAction({ icon, label, onClick, variant = 'default' }: { icon: string; label: string; onClick?: () => void; variant?: 'default' | 'danger' }) {
+  const isDanger = variant === 'danger';
+  const baseClasses = isDanger
+    ? (onClick
+        ? 'bg-[#ef4444]/10 hover:bg-[#ef4444]/20 hover:-translate-y-0.5 text-[#ef4444] border-[#ef4444]/30'
+        : 'bg-[#ef4444]/5 opacity-60 text-[#ef4444] border-[#ef4444]/20')
+    : (onClick
+        ? 'bg-white/[0.05] hover:bg-white/[0.1] hover:-translate-y-0.5 text-white border-white/5'
+        : 'bg-white/[0.03] opacity-60 text-white border-white/5');
   return (
     <button 
       onClick={onClick}
-      className={`flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-white/5 text-[10px] font-bold text-white transition-all ${onClick ? 'bg-white/[0.05] hover:bg-white/[0.1] hover:-translate-y-0.5' : 'bg-white/[0.03] opacity-60'}`}
+      className={`flex items-center gap-1 px-1.5 h-[22px] rounded-md border text-[9px] font-bold whitespace-nowrap transition-all ${baseClasses}`}
     >
-      <span className="material-symbols-outlined text-[15px] text-[#486e9e]">{icon}</span>
+      <span className={`material-symbols-outlined leading-none ${isDanger ? 'text-[#ef4444]' : 'text-[#486e9e]'}`} style={{ fontSize: '11px' }}>{icon}</span>
       {label}
     </button>
   );
@@ -392,12 +482,12 @@ function BulkAction({ icon, label, onClick }: { icon: string; label: string; onC
 function Stat({ label, amount, currency, color }: { label: string; amount: number; currency: string; color: string }) {
   const { symbol, number } = splitCurrencyParts(amount, currency, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   return (
-    <div className="flex flex-col items-center gap-1">
-      <div className={`text-[clamp(1rem,2.1vw,1.375rem)] font-extrabold tabular-nums tracking-tight flex items-baseline gap-[0.2em] ${color}`}>
+    <div className="flex flex-col items-center gap-0.5">
+      <div className={`text-[clamp(0.75rem,1.6vw,1rem)] font-extrabold tabular-nums tracking-tight flex items-baseline gap-[0.2em] ${color}`}>
         <span className="text-[0.7em] opacity-60">{symbol}</span>
         <span>{number}</span>
       </div>
-      <div className="text-[clamp(0.5rem,0.9vw,0.5625rem)] font-extrabold text-[#486e9e] uppercase tracking-[0.11em]">
+      <div className="text-[clamp(0.4375rem,0.75vw,0.5rem)] font-extrabold text-[#486e9e] uppercase tracking-[0.11em]">
         {label}
       </div>
     </div>
@@ -459,28 +549,28 @@ function ItemViewRow({
         ${isActive ? 'bg-[#5b96f1]/10' : isSelected ? 'is-selected-indicator' : 'hover:bg-white/[0.03]'}
       `}
     >
-      <div className="px-4 py-4 flex items-center gap-3">
+      <div className="px-2 md:px-4 py-3 flex items-center gap-1.5 md:gap-3">
         {/* Checkbox */}
         <div
           onClick={(e) => { e.stopPropagation(); onToggleSelect(tx.id); }}
           className={`
-            w-4 h-4 rounded flex-shrink-0 flex items-center justify-center transition-all group
+            w-3 h-3 rounded-[3px] flex-shrink-0 flex items-center justify-center transition-all group
             ${isSelected
               ? 'bg-[#5b96f1] border-[#5b96f1] text-white'
               : 'border border-[#1e293b] text-transparent hover:border-[#5b96f1]/50'
             }
           `}
         >
-          <span className="material-symbols-outlined text-[12px] font-bold">check</span>
+          <span className="material-symbols-outlined text-[9px] font-bold">check</span>
         </div>
 
-        {/* Col 1: item name (truncate) + account */}
+        {/* Col 1: item name (truncate) + store/account */}
         <div className="min-w-0 flex-1 overflow-hidden">
-          <p className="text-[13px] font-bold text-white leading-snug truncate">{tx.merchant}</p>
-          <p className="text-[11px] text-[#5b96f1] mt-0.5 leading-none truncate">{tx.account}</p>
+          <p className="text-[0.6875em] font-bold text-white leading-snug truncate">{tx.merchant}</p>
+          <p className="text-[0.5625em] text-[#5b96f1] mt-0.5 leading-none truncate">{tx.itemStoreName || tx.account}</p>
         </div>
 
-        {/* Tag indicator */}
+        {/* Tag indicator — only renders when tags exist, sits in the gap */}
         <div className="relative shrink-0" ref={tagRef}>
           {tx.tagIds && tx.tagIds.length > 0 ? (
             <button
@@ -496,7 +586,7 @@ function ItemViewRow({
           ) : (
             <button
               onClick={handleOpenTagPicker}
-              className="w-5 h-5 rounded-full flex items-center justify-center text-[#486e9e]/70 opacity-60 hover:opacity-100 hover:bg-white/[0.05] hover:text-white transition-all"
+              className="hidden md:flex w-5 h-5 rounded-full items-center justify-center text-[#486e9e]/70 opacity-0 group-hover:opacity-100 hover:bg-white/[0.05] hover:text-white transition-all"
             >
               <span className="material-symbols-outlined text-[14px]">sell</span>
             </button>
@@ -516,20 +606,20 @@ function ItemViewRow({
           )}
         </div>
 
-        {/* Col 2: category + store */}
-        <div className="shrink-0 w-44">
+        {/* Col 2: category chip — fixed column for alignment */}
+        <div className="shrink-0 w-[7.5rem] md:w-[9rem] overflow-hidden flex items-center pl-3 md:pl-4">
           {tx.category ? (
             <button
               ref={catRef}
               onClick={handleOpenCatPicker}
-              className={`table-tag-condensed inline-flex w-fit ${categoryVisual.chipClassName} shadow-sm max-w-full`}
+              className={`table-tag-condensed inline-flex w-fit ${categoryVisual.chipClassName} shadow-sm max-w-full !text-[0.375em] !gap-1 !px-1.5`}
               style={categoryVisual.chipStyle}
             >
               <div
-                className={`w-2 h-2 rounded-sm shrink-0 ${categoryVisual.swatchClassName}`}
+                className={`w-1.5 h-1.5 rounded-sm shrink-0 ${categoryVisual.swatchClassName}`}
                 style={categoryVisual.swatchStyle}
               />
-              <span className="text-[12px] shrink-0">{tx.categoryEmoji}</span>
+              <span className="text-[7px] shrink-0">{tx.categoryEmoji}</span>
               <span className="truncate leading-none uppercase tracking-wider">{tx.category}</span>
             </button>
           ) : (
@@ -541,9 +631,6 @@ function ItemViewRow({
               <span className="material-symbols-outlined text-[13px]">add</span>
               CAT
             </button>
-          )}
-          {tx.itemStoreName && (
-            <p className="text-[11px] text-[#486e9e] mt-0.5 leading-none truncate">{tx.itemStoreName}</p>
           )}
           {pickerOpen && (
             <CategoryPicker
@@ -557,14 +644,14 @@ function ItemViewRow({
           )}
         </div>
 
-        {/* Col 3: amount + review indicator */}
-        <div className="shrink-0 w-24 flex items-center justify-end gap-2">
-          <p className={`text-[13px] font-extrabold tabular-nums text-right ${tx.income ? 'text-[#22c55e]' : 'text-white'}`}>
+        {/* Col 3: amount + review indicator — fixed column for right alignment */}
+        <div className="shrink-0 w-[5rem] md:w-[6rem] flex items-center justify-end relative pr-3">
+          <p className={`text-[0.6875em] font-extrabold tabular-nums text-right truncate ${tx.income ? 'text-[#22c55e]' : 'text-white'}`}>
             {tx.income ? '+' : ''}{tx.amount}
           </p>
           {!tx.isReviewed && (
             <div
-              className="w-1.5 h-1.5 rounded-full bg-[#007aff] shadow-[0_0_8px_rgba(0,122,255,0.6)] animate-pulse"
+              className="absolute right-0 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#007aff] shadow-[0_0_8px_rgba(0,122,255,0.6)] animate-pulse"
               title="Unreviewed"
             />
           )}

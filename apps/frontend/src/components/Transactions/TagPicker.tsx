@@ -84,6 +84,12 @@ export function TagPicker({
   const showAbove = anchorRect.bottom + (isAdvanced ? 520 : 400) > window.innerHeight;
   const top = showAbove ? anchorRect.top - 8 : anchorRect.bottom + 8;
 
+  // Responsive width: shrink on small viewports and clamp horizontally
+  const margin = 8;
+  const width = Math.min(256, window.innerWidth - margin * 2);
+  const desiredLeft = anchorRect.right - width;
+  const left = Math.max(margin, Math.min(desiredLeft, window.innerWidth - width - margin));
+
   const showClearAll = !!onClearAll && (selectedTagIds.length > 0 || partialTagIds.length > 0);
 
   return createPortal(
@@ -94,8 +100,8 @@ export function TagPicker({
       style={{
         position: 'fixed',
         top: top,
-        left: anchorRect.right - 256,
-        width: 256,
+        left: left,
+        width: width,
         transform: showAbove ? 'translateY(-100%)' : 'none',
         zIndex: 10000
       }}

@@ -78,26 +78,28 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
   }) => (
     <div
       className={`flex items-center justify-between px-3 py-2 cursor-pointer transition-colors group ${isActive ? 'bg-white/10' : 'hover:bg-white/[0.04]'}`}
-      onMouseEnter={onHover}
-      onClick={(e) => { e.stopPropagation(); }}
+      onClick={(e) => { e.stopPropagation(); onHover?.(); }}
     >
       <div className="flex items-center gap-3">
         <span className="material-symbols-outlined text-[18px] text-[#486e9e] group-hover:text-[#5b96f1] transition-colors">{icon}</span>
         <span className="text-[13px] font-semibold text-white/80 group-hover:text-white">{label}</span>
       </div>
       {hasSubmenu && (
-        <span className="material-symbols-outlined text-[16px] text-[#486e9e]">chevron_right</span>
+        <span
+          className="material-symbols-outlined text-[16px] text-[#486e9e] hover:text-[#5b96f1] p-1 -m-1"
+          onMouseEnter={onHover}
+        >chevron_right</span>
       )}
     </div>
   );
 
   return (
     <div
-      className="absolute top-full left-0 mt-2 z-[1000] flex animate-in fade-in zoom-in-95 duration-200"
+      className="absolute top-full left-0 mt-2 z-[1000] flex flex-col md:flex-row animate-in fade-in zoom-in-95 duration-200 max-h-[80vh] overflow-y-auto md:overflow-visible no-scrollbar"
       onMouseLeave={() => setActiveSubMenu(null)}
     >
       {/* Primary Menu */}
-      <div className="w-56 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl">
+      <div className={`w-full md:w-56 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden ${activeSubMenu ? 'hidden md:block' : ''}`}>
         <div className="px-3 py-2 text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px] border-b border-white/[0.03]">Filter by</div>
         <MenuItem 
           icon="credit_card" 
@@ -177,9 +179,20 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
         </div>
       </div>
 
+      {/* Mobile back button (shown when submenu is open on small screens) */}
+      {activeSubMenu && (
+        <button
+          onClick={(e) => { e.stopPropagation(); setActiveSubMenu(null); }}
+          className="md:hidden flex items-center justify-center gap-1 px-3 py-2.5 bg-[#152238] border border-white/15 rounded-t-xl text-[12px] font-bold text-[#5b96f1] hover:bg-white/[0.06] w-full -mb-px"
+        >
+          <span className="material-symbols-outlined text-[16px]">chevron_left</span>
+          Back to filters
+        </button>
+      )}
+
       {/* Account Sub-menu */}
       {activeSubMenu === 'account' && (
-        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-full md:w-56 md:ml-1 bg-[#152238] border border-white/15 md:rounded-xl rounded-b-xl rounded-t-none md:rounded-t-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {accounts.map((acc) => (
               <div
@@ -199,7 +212,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
 
       {/* Category Sub-menu */}
       {activeSubMenu === 'category' && (
-        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-full md:w-56 md:ml-1 bg-[#152238] border border-white/15 md:rounded-xl rounded-b-xl rounded-t-none md:rounded-t-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2 max-h-80 overflow-y-auto no-scrollbar">
             {categoryOptions.map((c) => (
               <div
@@ -220,7 +233,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
 
       {/* Type Sub-menu */}
       {activeSubMenu === 'type' && (
-        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-full md:w-56 md:ml-1 bg-[#152238] border border-white/15 md:rounded-xl rounded-b-xl rounded-t-none md:rounded-t-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {[
               { id: 'income', label: 'Income', icon: 'trending_up' },
@@ -244,7 +257,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
 
       {/* Sort Date Sub-menu */}
       {activeSubMenu === 'sort-date' && (
-        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-full md:w-56 md:ml-1 bg-[#152238] border border-white/15 md:rounded-xl rounded-b-xl rounded-t-none md:rounded-t-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {[
               { id: 'newest', label: 'Newest first', dir: 'desc' },
@@ -267,7 +280,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
 
       {/* Sort Amount Sub-menu */}
       {activeSubMenu === 'sort-amount' && (
-        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-full md:w-56 md:ml-1 bg-[#152238] border border-white/15 md:rounded-xl rounded-b-xl rounded-t-none md:rounded-t-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {[
               { id: 'high', label: 'Highest amount', dir: 'desc' },
@@ -290,7 +303,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
 
       {/* Tag Sub-menu */}
       {activeSubMenu === 'tag' && (
-        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-full md:w-56 md:ml-1 bg-[#152238] border border-white/15 md:rounded-xl rounded-b-xl rounded-t-none md:rounded-t-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {tags.map((t) => (
               <div
@@ -311,7 +324,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
 
       {/* Review Sub-menu */}
       {activeSubMenu === 'review' && (
-        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-full md:w-56 md:ml-1 bg-[#152238] border border-white/15 md:rounded-xl rounded-b-xl rounded-t-none md:rounded-t-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {[
               { id: 'to-review', label: 'To Review', icon: 'pending' },
@@ -335,7 +348,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
 
       {/* Recurring Sub-menu */}
       {activeSubMenu === 'recurring' && (
-        <div className="w-56 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-full md:w-56 md:ml-1 bg-[#152238] border border-white/15 md:rounded-xl rounded-b-xl rounded-t-none md:rounded-t-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {[
               { id: 'is-recurring', label: 'Recurring', icon: 'cached' },
@@ -359,7 +372,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
 
       {/* Date Sub-menu */}
       {activeSubMenu === 'date' && (
-        <div className="w-64 ml-1 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-full md:w-64 md:ml-1 bg-[#152238] border border-white/15 md:rounded-xl rounded-b-xl rounded-t-none md:rounded-t-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {DATE_PRESETS.map((p) => (
               <div

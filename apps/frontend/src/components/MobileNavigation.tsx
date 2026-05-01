@@ -32,11 +32,25 @@ export default function MobileNavigation() {
               }
             >
               <span className="leading-none [&_svg]:w-[15px] [&_svg]:h-[15px] [&_.material-symbols-outlined]:text-[15px]">{item.icon}</span>
-              <span className="text-[8px] font-medium tracking-[0.02em] leading-none">{item.label}</span>
+              <span className="text-[8px] font-medium tracking-[0.02em] leading-none">{shortLabel(item.label)}</span>
             </NavLink>
           ))}
         </div>
       </nav>
     </div>
   );
+}
+
+const SHORT_LABELS: Record<string, string> = {
+  Dashboard: 'Home',
+  Transactions: 'Activity',
+  'Cash flow': 'Cashflow',
+  Categories: 'Categs',
+  Recurrings: 'Recur',
+  Automation: 'Auto',
+};
+
+function shortLabel(label: string): string {
+  if (SHORT_LABELS[label]) return SHORT_LABELS[label];
+  return label.length > 8 ? label.slice(0, 8) : label;
 }

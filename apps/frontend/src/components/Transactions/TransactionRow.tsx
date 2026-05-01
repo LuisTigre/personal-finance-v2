@@ -82,6 +82,7 @@ export default function TransactionRow({
   const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
   const [tagAnchorRect, setTagAnchorRect] = useState<DOMRect | null>(null);
   const catRef = useRef<HTMLButtonElement>(null);
+
   const tagRef = useRef<HTMLDivElement>(null);
 
   const hasItems = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 1);
@@ -209,19 +210,18 @@ export default function TransactionRow({
       <div 
         onClick={(e) => { e.stopPropagation(); onToggleSelect(tx.id); }}
         className={`
-          w-4 h-4 rounded flex-shrink-0 flex items-center justify-center transition-all mr-4
+          w-3 h-3 md:w-4 md:h-4 rounded flex-shrink-0 flex items-center justify-center transition-all
           ${isSelected 
             ? 'bg-[#5b96f1] border-[#5b96f1] text-white' 
             : 'border border-[#1e293b] text-transparent group-hover:border-[#5b96f1]/50'
           }
         `}
       >
-        <span className="material-symbols-outlined text-[12px] font-bold">check</span>
+        <span className="material-symbols-outlined text-[0.5625em] md:text-[0.75em] font-bold">check</span>
       </div>
 
-      {/* --- Expand toggle (only for itemized transactions with > 1 items) --- */}
-      <div className="w-4 h-4 flex items-center justify-center shrink-0 mr-2">
-        {hasItems ? (
+      {hasItems ? (
+        <div className="w-4 h-4 flex items-center justify-center shrink-0">
           <button
             type="button"
             className="w-4 h-4 flex items-center justify-center text-white/30 hover:text-white/70 transition-colors"
@@ -229,38 +229,25 @@ export default function TransactionRow({
             title={expanded ? 'Collapse items' : 'Expand items'}
           >
             <span
-              className="material-symbols-outlined text-[16px] transition-transform duration-200"
+              className="material-symbols-outlined text-[1em] transition-transform duration-200"
               style={{ transform: expanded ? 'rotate(0deg)' : 'rotate(-90deg)' }}
             >
               expand_more
             </span>
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {/* --- Merchant & Account Info --- */}
-      <div className="flex-1 min-w-0 flex items-center gap-2 group/text">
-        <p className="table-text-primary max-w-[70%] shrink-0">
-          {tx.merchant}
-        </p>
-        <div className="flex items-center gap-2 overflow-hidden">
-          {tx.isRecurring && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-[#22c55e]/20 bg-[#22c55e]/10 text-[8px] font-extrabold uppercase tracking-[0.5px] text-[#22c55e] shrink-0">
-              <span className="material-symbols-outlined text-[10px]">cached</span>
-              Recurring
-            </span>
-          )}
-           {tx.account && (
-             <>
-               <div className="w-[1px] h-2.5 bg-white/10 shrink-0" />
-               <span className="table-text-secondary truncate">{tx.account}</span>
-             </>
-           )}
-        </div>
+      <div className="flex-1 min-w-0 overflow-hidden flex flex-col justify-center gap-0.5">
+        <p className="table-text-primary truncate font-bold">{tx.merchant}</p>
+        {tx.account && (
+          <p className="table-text-secondary truncate">{tx.account}</p>
+        )}
       </div>
 
       {/* --- Category Area --- */}
-      <div className="relative w-48 shrink-0 px-4 flex justify-end items-center gap-2">
+      <div className="relative flex flex-1 min-w-0 items-center gap-1 overflow-hidden">
         {/* Tag Indicator (Dot + Count) */}
         <div className="relative group/tag" ref={tagRef}>
           {tx.tagIds && tx.tagIds.length > 0 ? (
@@ -272,14 +259,14 @@ export default function TransactionRow({
                 className={`w-1.5 h-1.5 rounded-full ${getTagById(tx.tagIds[0])?.hex ? '' : getTagById(tx.tagIds[0])?.dotColor || 'bg-white'}`} 
                 style={getTagById(tx.tagIds[0])?.hex ? { backgroundColor: getTagById(tx.tagIds[0])?.hex } : {}}
               />
-              <span className="text-[10px] font-extrabold text-[#486e9e] leading-none mb-0.5 group-hover/tag:text-white">{tx.tagIds.length}</span>
+              <span className="text-[0.625em] font-extrabold text-[#486e9e] leading-none mb-0.5 group-hover/tag:text-white">{tx.tagIds.length}</span>
             </button>
           ) : (
             <button 
               onClick={handleOpenTagPicker}
-              className="w-5 h-5 rounded-full flex items-center justify-center text-[#486e9e]/70 opacity-60 hover:opacity-100 hover:bg-white/[0.05] hover:text-white transition-all"
+              className="flex w-4 h-4 rounded-full items-center justify-center text-[#486e9e]/70 opacity-60 hover:opacity-100 hover:bg-white/[0.05] hover:text-white transition-all"
             >
-              <span className="material-symbols-outlined text-[14px]">sell</span>
+              <span className="material-symbols-outlined text-[0.6875em]">sell</span>
             </button>
           )}
 
@@ -302,11 +289,11 @@ export default function TransactionRow({
             type="button"
             onClick={handleToggleExpand}
             title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
-            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-[9px] font-extrabold text-white/60 hover:bg-white/[0.08] hover:text-white transition-all"
+            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-[0.5625em] font-extrabold text-white/60 hover:bg-white/[0.08] hover:text-white transition-all"
           >
-            <span className="material-symbols-outlined text-[12px]">dynamic_feed</span>
+            <span className="material-symbols-outlined text-[0.75em]">dynamic_feed</span>
             <span className="uppercase tracking-wider">Mixed</span>
-            <span className="text-[10px] font-mono tabular-nums text-white/35">{tx.itemCount}</span>
+            <span className="text-[0.625em] font-mono tabular-nums text-white/35">{tx.itemCount}</span>
           </button>
         ) : tx.category ? (
           <button
@@ -319,16 +306,16 @@ export default function TransactionRow({
               className={`w-2 h-2 rounded-sm shrink-0 ${txCategoryVisual.swatchClassName}`}
               style={txCategoryVisual.swatchStyle}
             />
-            <span className="text-[12px] shrink-0">{tx.categoryEmoji}</span>
+            <span className="text-[0.75em] shrink-0">{tx.categoryEmoji}</span>
             <span className="truncate leading-none uppercase tracking-wider">{tx.category}</span>
           </button>
         ) : (
           <button
             ref={catRef}
             onClick={handleOpenCatPicker}
-            className="flex items-center gap-1.5 px-3 py-0.5 rounded-full border border-dashed border-white/10 text-[9px] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all"
+            className="flex items-center gap-1.5 px-3 py-0.5 rounded-full border border-dashed border-white/10 text-[0.5625em] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all"
           >
-            <span className="material-symbols-outlined text-[13px]">add</span>
+            <span className="material-symbols-outlined text-[0.8125em]">add</span>
             CAT
           </button>
         )}
@@ -346,7 +333,7 @@ export default function TransactionRow({
       </div>
 
       {/* --- Amount Area --- */}
-      <div className="flex items-center gap-2 ml-4">
+      <div className="flex flex-1 min-w-0 items-center justify-end gap-1.5">
         <div className={`table-text-amount ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums flex items-baseline gap-[0.2em]`}>
           {(() => {
             const amountValue = tx.amountValue ?? parseFloat(tx.amount.replace(/[^0-9.-]/g, ''));
@@ -372,17 +359,17 @@ export default function TransactionRow({
     {expanded && hasItems && (
       <div className="bg-white/[0.01]">
         {itemsLoading && (
-          <div className="px-12 py-3 text-[11px] text-white/35 uppercase tracking-wider">
+          <div className="px-12 py-3 text-[var(--font-size-app-body)] text-white/35 uppercase tracking-wider">
             Loading items…
           </div>
         )}
         {itemsError && !itemsLoading && (
-          <div className="px-12 py-3 text-[11px] text-red-400/80 uppercase tracking-wider">
+          <div className="px-12 py-3 text-[var(--font-size-app-body)] text-red-400/80 uppercase tracking-wider">
             {itemsError}
           </div>
         )}
         {!itemsLoading && !itemsError && items && items.length === 0 && (
-          <div className="px-12 py-3 text-[11px] text-white/35 uppercase tracking-wider">
+          <div className="px-12 py-3 text-[var(--font-size-app-body)] text-white/35 uppercase tracking-wider">
             No items recorded.
           </div>
         )}
@@ -451,7 +438,7 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
 
       <div className="flex-1 min-w-0 flex items-center gap-2">
         <div className="w-3 h-px bg-white/[0.07] shrink-0" />
-        <span className="text-[12px] text-white/70 truncate">{item.name || 'Unnamed item'}</span>
+        <span className="text-[0.75em] text-white/70 truncate">{item.name || 'Unnamed item'}</span>
       </div>
 
       {/* Category */}
@@ -467,16 +454,16 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
               className={`w-2 h-2 rounded-sm shrink-0 ${categoryVisual.swatchClassName}`}
               style={categoryVisual.swatchStyle}
             />
-            {item.categoryEmoji && <span className="text-[12px] shrink-0">{item.categoryEmoji}</span>}
+            {item.categoryEmoji && <span className="text-[0.75em] shrink-0">{item.categoryEmoji}</span>}
             <span className="truncate leading-none uppercase tracking-wider">{item.categoryLabel}</span>
           </button>
         ) : (
           <button
             ref={catRef}
             onClick={handleOpenPicker}
-            className={`flex items-center gap-1.5 px-3 py-0.5 rounded-full border border-dashed border-white/10 text-[9px] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all ${saving ? 'opacity-60' : ''}`}
+            className={`flex items-center gap-1.5 px-3 py-0.5 rounded-full border border-dashed border-white/10 text-[0.5625em] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all ${saving ? 'opacity-60' : ''}`}
           >
-            <span className="material-symbols-outlined text-[13px]">add</span>
+            <span className="material-symbols-outlined text-[0.8125em]">add</span>
             CAT
           </button>
         )}

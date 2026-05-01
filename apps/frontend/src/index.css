@@ -22,9 +22,9 @@
   --color-cat-gas: var(--c-gas);
 
   /* Typography Standardizing */
-  --font-size-app-title: clamp(0.8125rem, 0.78rem + 0.18vw, 0.9375rem);
-  --font-size-app-body: clamp(0.625rem, 0.59rem + 0.16vw, 0.75rem);
-  --font-size-app-label: clamp(0.6875rem, 0.66rem + 0.14vw, 0.75rem);
+  --font-size-app-title: clamp(0.75rem, 0.72rem + 0.16vw, 0.875rem);
+  --font-size-app-body: clamp(0.5625rem, 0.53rem + 0.16vw, 0.6875rem);
+  --font-size-app-label: clamp(0.5625rem, 0.54rem + 0.12vw, 0.6875rem);
   --font-weight-app-bold: 800;
   /* Extrabold */
   --font-weight-app-medium: 600;
@@ -107,7 +107,7 @@
 /* ── High-Density Table System ── */
 
 @utility table-row-condensed {
-  @apply flex items-center px-6 py-1.5 rounded-lg mb-[1px] cursor-pointer transition-all duration-300 relative border-l-2 border-transparent;
+  @apply flex items-center px-2 md:px-6 py-1.5 rounded-lg mb-[1px] cursor-pointer transition-all duration-300 relative border-l-2 border-transparent gap-1.5 md:gap-3;
 
   &:hover {
     @apply bg-white/[0.025] translate-x-0.5;
@@ -136,12 +136,12 @@
 }
 
 @utility table-text-amount {
-  @apply app-text-data tabular-nums w-24 shrink-0 text-right transition-all;
+  @apply app-text-data tabular-nums text-right transition-all;
   font-weight: 800;
 }
 
 @utility table-tag-condensed {
-  @apply flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-[0.3px] border border-white/5 transition-all;
+  @apply flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[0.5625em] font-extrabold uppercase tracking-[0.3px] border border-white/5 transition-all;
 
   &:hover {
     @apply scale-105;
