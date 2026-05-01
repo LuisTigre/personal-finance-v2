@@ -412,27 +412,27 @@ export default function Dashboard() {
   }, [currentEnvironmentId, baseCurrency]);
 
   return (
-    <div className="flex-1 overflow-y-auto px-10 py-10 bg-[#010810] font-manrope">
-      <div className="max-w-[1400px] mx-auto space-y-8">
+    <div className="flex-1 overflow-y-auto bg-[#010810] px-3 py-3 pb-24 font-manrope md:px-6 md:py-6 md:pb-6 lg:px-10 lg:py-10">
+      <div className="mx-auto max-w-[1400px] space-y-4 md:space-y-6 lg:space-y-8">
 
         {/* TOP ROW: Spending & Net Worth */}
-        <div className="grid grid-cols-12 gap-8">
+        <div className="grid grid-cols-12 gap-4 md:gap-6 lg:gap-8">
 
           {/* Monthly Spending (Follow the Line) */}
-          <div className="col-span-12 lg:col-span-7 h-[360px]">
+          <div className="col-span-12 lg:col-span-7 min-h-[280px] lg:h-[360px]">
             <FollowTheLineCard data={followTheLineData} />
           </div>
 
           {/* Net Worth */}
-          <div className="col-span-12 lg:col-span-5 h-[360px]">
+          <div className="col-span-12 lg:col-span-5 min-h-[280px] lg:h-[360px]">
             <NetWorthCard data={netWorthData} />
           </div>
         </div>
 
         {/* MIDDLE ROW: Reviews & Categories */}
-        <div className="grid grid-cols-12 gap-8">
-          <div className="col-span-12 lg:col-span-7 bg-[#080b14] border border-[#1e293b] rounded-2xl p-8">
-            <div className="flex justify-between items-center mb-10">
+        <div className="grid grid-cols-12 gap-4 md:gap-6 lg:gap-8">
+          <div className="col-span-12 lg:col-span-7 rounded-2xl border border-[#1e293b] bg-[#080b14] p-4 md:p-6 lg:p-8">
+            <div className="mb-6 flex items-center justify-between md:mb-10">
               <h3 className="app-text-title">Transactions to review</h3>
               <Link
                 to="/transactions"
@@ -448,23 +448,23 @@ export default function Dashboard() {
               dateLabel={reviewDateLabel}
               loading={transactionsLoading || reviewLoading}
             />
-            <div className="mt-10 pt-6 border-t border-white/[0.03] flex justify-end">
+            <div className="mt-6 flex justify-end border-t border-white/[0.03] pt-4 md:mt-10 md:pt-6">
               <button
                 onClick={handleMarkReview}
                 disabled={reviewCount === 0}
-                className="h-11 px-8 rounded-xl bg-white/[0.06] hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed app-text-title transition-all"
+                className="h-11 min-h-[44px] rounded-xl bg-white/[0.06] px-6 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 app-text-title transition-all md:px-8"
               >
                 Mark {reviewCount} as reviewed
               </button>
             </div>
           </div>
 
-          <div className="col-span-12 lg:col-span-5 flex flex-col gap-8">
+          <div className="col-span-12 flex flex-col gap-4 lg:col-span-5 lg:gap-8">
             {/* Top Categories Card */}
             <TopCategoriesCard categories={topCategories} />
 
             {/* Net Cash Flow Card (High-Fidelity Build) */}
-            <div className="h-[480px]">
+            <div className="min-h-[320px] lg:h-[480px]">
               <NetCashFlowCard />
             </div>
           </div>

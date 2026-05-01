@@ -1045,8 +1045,8 @@ export default function Transactions() {
   }, [activeId, filteredGroups, itemModeGroups, viewMode, handleToggleReview, handleRowClick]);
 
   return (
-    <div className="flex flex-1 overflow-hidden font-manrope bg-[#010810]">
-      <div className="w-1/2 flex flex-col overflow-hidden border-r border-white/5">
+    <div className="flex flex-1 overflow-hidden font-manrope bg-[#010810] pb-20 md:pb-0">
+      <div className={`w-full md:w-1/2 flex flex-col overflow-hidden border-r border-white/5 ${selectedTransaction ? 'hidden md:flex' : 'flex'}`}>
         <TransactionFeed
           groups={viewMode === 'item' ? itemModeGroups : filteredGroups}
           viewMode={viewMode}
@@ -1076,9 +1076,24 @@ export default function Transactions() {
         />
       </div>
 
-      <PanelDivider />
+      <div className="hidden md:block">
+        <PanelDivider />
+      </div>
 
-      <div className="flex-1 flex flex-col overflow-hidden bg-[#020914]/30">
+      <div className={`w-full md:flex-1 flex-col overflow-hidden bg-[#020914]/30 ${selectedTransaction ? 'flex' : 'hidden md:flex'}`}>
+        <div className="md:hidden flex items-center gap-2 px-3 py-2 border-b border-white/5 bg-[#050b14]">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveId(null);
+              setSelectedItem(null);
+            }}
+            className="h-10 min-h-[44px] px-3 rounded-lg border border-white/10 text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
+          >
+            <span className="material-symbols-outlined text-[18px] leading-none">arrow_back</span>
+          </button>
+          <span className="text-[12px] font-bold tracking-wide text-white truncate">Transaction detail</span>
+        </div>
         <TransactionDetail
           transaction={selectedTransaction}
           itemContext={itemContext}

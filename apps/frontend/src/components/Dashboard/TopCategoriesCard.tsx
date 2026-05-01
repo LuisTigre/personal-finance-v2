@@ -11,9 +11,9 @@ export default function TopCategoriesCard({ categories }: TopCategoriesCardProps
   const { fmt } = useCurrency();
 
   return (
-    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-8 text-white h-full flex flex-col">
+    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-4 md:p-8 text-white h-full flex flex-col">
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center mb-4 md:mb-6 gap-2">
         <h3 className="app-text-title">Top categories</h3>
         <Link 
           to="/categories" 
@@ -25,7 +25,7 @@ export default function TopCategoriesCard({ categories }: TopCategoriesCardProps
       </div>
 
       {/* Categories List */}
-      <div className="flex-1 flex flex-col gap-5">
+      <div className="flex-1 flex flex-col gap-4 md:gap-5">
         {categories.map((cat, idx) => (
           <CategoryRow key={idx} cat={cat} fmt={fmt} />
         ))}
@@ -75,31 +75,31 @@ function CategoryRow({ cat, fmt }: { cat: CategoryBudget; fmt: (n: number) => st
   }
 
   return (
-    <div className="grid grid-cols-[24px_120px_60px_1fr_60px] items-center gap-3">
+    <div className="grid grid-cols-[10px_minmax(0,1fr)_minmax(76px,auto)_minmax(76px,auto)] md:grid-cols-[14px_minmax(0,1fr)_minmax(92px,auto)_minmax(0,1fr)_minmax(92px,auto)] items-center gap-x-2 md:gap-x-3 gap-y-1.5">
       {/* Dot */}
       <div 
-        className="w-1.5 h-1.5 rounded-full" 
+        className="w-1.5 h-1.5 rounded-full col-start-1 row-start-1" 
         style={{ backgroundColor: cat.color }} 
       />
       
       {/* Name */}
-      <div className="flex items-center gap-1.5 min-w-0">
-        <span className="text-[15px]">{cat.emoji}</span>
+      <div className="flex items-center gap-1.5 min-w-0 col-start-2 row-start-1">
+        <span className="text-[14px] md:text-[15px]">{cat.emoji}</span>
         <span className="app-text-data text-white truncate">{cat.label}</span>
       </div>
 
       {/* Current Spend */}
-      <div className="text-right app-text-data text-white tabular-nums">
+      <div className="text-right app-text-data text-white tabular-nums col-start-3 row-start-1">
         {fmt(cat.spent)}
       </div>
 
       {/* Progress Bar */}
-      <div className="px-2">
+      <div className="col-start-2 col-end-5 md:col-start-4 md:col-end-5 row-start-2 md:row-start-1 md:px-2">
         {barContent}
       </div>
 
       {/* Budget Total */}
-      <div className="text-right app-text-data text-white tabular-nums">
+      <div className="text-right app-text-data text-white tabular-nums col-start-4 md:col-start-5 row-start-1">
         {fmt(cat.budget)}
       </div>
     </div>

@@ -24,7 +24,7 @@ const DOT: Record<string, string> = {
   purple: 'bg-[#a78bfa]',
 };
 
-const NAV_ITEMS = [
+export const NAV_ITEMS = [
   {
     to: '/', label: 'Dashboard', end: true,
     icon: (
