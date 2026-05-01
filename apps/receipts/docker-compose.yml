@@ -9,6 +9,7 @@ services:
     command: python run_pipeline.py
     environment:
       - OLLAMA_API_KEY=${OLLAMA_API_KEY}
+      - OLLAMA_MODEL=${OLLAMA_MODEL}
       - RECEIPTS_DB_PATH=/data/receipts.db
 
   api:
@@ -23,6 +24,7 @@ services:
     command: uvicorn api:app --host 0.0.0.0 --port 8000
     environment:
       - OLLAMA_API_KEY=${OLLAMA_API_KEY}
+      - OLLAMA_MODEL=${OLLAMA_MODEL}
       - RECEIPTS_DB_PATH=/data/receipts.db
 
   worker:
@@ -35,5 +37,6 @@ services:
     command: python worker.py
     environment:
       - OLLAMA_API_KEY=${OLLAMA_API_KEY}
+      - OLLAMA_MODEL=${OLLAMA_MODEL}
       - RECEIPTS_DB_PATH=/data/receipts.db
       - WORKER_POLL_INTERVAL=5

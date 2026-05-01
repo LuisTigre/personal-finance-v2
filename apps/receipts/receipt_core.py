@@ -9,7 +9,7 @@ from ollama import Client
 
 from db import list_categories, list_subcategories
 
-MODEL_NAME = "gemini-3-flash-preview"
+MODEL_NAME = os.environ.get("OLLAMA_MODEL", "gemini-3-flash-preview")
 
 EXTRACTION_PROMPT = """You are a precise receipt data extractor.
 

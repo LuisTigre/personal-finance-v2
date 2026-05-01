@@ -59,8 +59,21 @@ public class ReceiptController {
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error processing file", e);
         } catch (Exception e) {
-            log.warn("AI receipt scan failed: {}", e.getMessage());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI receipt scan failed. Please retry.", e);
+            String rootCauseMessage = e.getMessage();
+            Throwable cause = e.getCause();
+            while (cause != null) {
+                if (cause.getMessage() != null && !cause.getMessage().isBlank()) {
+                    rootCauseMessage = cause.getMessage();
+                }
+                cause = cause.getCause();
+            }
+
+            log.warn("AI receipt scan failed: {}", rootCauseMessage);
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "AI receipt scan failed: " + rootCauseMessage,
+                    e
+            );
         }
     }
 
