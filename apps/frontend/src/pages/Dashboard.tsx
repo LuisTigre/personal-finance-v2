@@ -46,13 +46,91 @@ const DEFAULT_NET_WORTH_DATA: NetWorthData = {
   debtPath: "M0,85 L500,85",
 };
 
-const FOLLOW_THE_LINE_DATA: FollowTheLineData = {
+const DEFAULT_FOLLOW_THE_LINE_DATA: FollowTheLineData = {
   title: "Follow the line",
   description: "Start your day with a quick look at your spending line, pending refunds, and upcoming bills.",
   statusText: "$125 under",
   benchmarkPath: "M0,105 L400,35",
   actualPath: "M0,108 L30,95 L50,105 L80,100 L115,75 L140,110 L170,115 L210,95 L250,100 L300,75 L340,45 L370,45 400,40",
 };
+
+function buildLinePath(series: number[]): string {
+  const max = Math.max(1, ...series);
+  return series
+    .map((value, index) => {
+      const x = (index / (series.length - 1)) * 400;
+      const y = 108 - (value / max) * 68;
+      return `${index === 0 ? 'M' : 'L'} ${Number(x.toFixed(1))},${Number(y.toFixed(1))}`;
+    })
+    .join(' ');
+}
+
+function buildFollowTheLineData(
+  transactions: ApiTransactionResponse[],
+  currencyCode: string,
+): FollowTheLineData {
+  const now = new Date();
+  const thisYear = now.getFullYear();
+  const thisMonth = now.getMonth();
+  const today = now.getDate();
+
+  const prevMonthDate = new Date(thisYear, thisMonth - 1, 1);
+  const prevYear = prevMonthDate.getFullYear();
+  const prevMonth = prevMonthDate.getMonth();
+
+  const thisMonthDays = new Date(thisYear, thisMonth + 1, 0).getDate();
+  const prevMonthDays = new Date(prevYear, prevMonth + 1, 0).getDate();
+
+  const checkpoints = Array.from({ length: 12 }, (_, index) => {
+    return Math.min(thisMonthDays, Math.max(1, Math.round(((index + 1) / 12) * thisMonthDays)));
+  });
+
+  const currentSpendByDay = new Array(thisMonthDays + 1).fill(0);
+  const prevSpendByDay = new Array(prevMonthDays + 1).fill(0);
+
+  transactions.forEach((tx) => {
+    if (tx.type !== 'EXPENSE') return;
+    const date = new Date(tx.transactionDate);
+    if (Number.isNaN(date.getTime())) return;
+    const amount = Math.abs(Number(tx.amount) || 0);
+
+    if (date.getFullYear() === thisYear && date.getMonth() === thisMonth) {
+      currentSpendByDay[date.getDate()] += amount;
+    }
+
+    if (date.getFullYear() === prevYear && date.getMonth() === prevMonth) {
+      prevSpendByDay[date.getDate()] += amount;
+    }
+  });
+
+  for (let day = 1; day <= thisMonthDays; day += 1) {
+    currentSpendByDay[day] += currentSpendByDay[day - 1];
+  }
+
+  for (let day = 1; day <= prevMonthDays; day += 1) {
+    prevSpendByDay[day] += prevSpendByDay[day - 1];
+  }
+
+  const currentSeries = checkpoints.map((day) => currentSpendByDay[day] || 0);
+  const benchmarkSeries = checkpoints.map((day) => {
+    const mappedPrevDay = Math.min(prevMonthDays, Math.max(1, Math.round((day / thisMonthDays) * prevMonthDays)));
+    return prevSpendByDay[mappedPrevDay] || 0;
+  });
+
+  const currentToDate = currentSpendByDay[Math.min(today, thisMonthDays)] || 0;
+  const mappedPrevToday = Math.min(prevMonthDays, Math.max(1, Math.round((Math.min(today, thisMonthDays) / thisMonthDays) * prevMonthDays)));
+  const benchmarkToDate = prevSpendByDay[mappedPrevToday] || 0;
+  const delta = benchmarkToDate - currentToDate;
+
+  const statusText = `${formatMoney(Math.abs(delta), currencyCode, { maximumFractionDigits: 0 })} ${delta >= 0 ? 'under' : 'over'}`;
+
+  return {
+    ...DEFAULT_FOLLOW_THE_LINE_DATA,
+    statusText,
+    benchmarkPath: buildLinePath(benchmarkSeries),
+    actualPath: buildLinePath(currentSeries),
+  };
+}
 
 
 
@@ -90,6 +168,7 @@ export default function Dashboard() {
   const { groups, loading: transactionsLoading, bulkUpdateTransactions } = useTransactions();
   const [topCategories, setTopCategories] = useState<CategoryBudget[]>([]);
   const [netWorthData, setNetWorthData] = useState<NetWorthData>(DEFAULT_NET_WORTH_DATA);
+  const [followTheLineData, setFollowTheLineData] = useState<FollowTheLineData>(DEFAULT_FOLLOW_THE_LINE_DATA);
   const [reviewItems, setReviewItems] = useState<Array<{
     id: string;
     parentId: string;
@@ -233,6 +312,7 @@ export default function Dashboard() {
     if (!currentEnvironmentId) {
       setTopCategories([]);
       setNetWorthData(DEFAULT_NET_WORTH_DATA);
+      setFollowTheLineData(DEFAULT_FOLLOW_THE_LINE_DATA);
       return;
     }
 
@@ -311,12 +391,15 @@ export default function Dashboard() {
             assetPath: 'M0,80 L400,80 L420,40 L500,40',
             debtPath: 'M0,85 L500,85',
           });
+
+          setFollowTheLineData(buildFollowTheLineData(transactionResponse.items || [], baseCurrency));
         }
       } catch (error) {
         console.error('Failed to load dashboard top categories:', error);
         if (!isCancelled) {
           setTopCategories([]);
           setNetWorthData(DEFAULT_NET_WORTH_DATA);
+          setFollowTheLineData(DEFAULT_FOLLOW_THE_LINE_DATA);
         }
       }
     };
@@ -326,7 +409,7 @@ export default function Dashboard() {
     return () => {
       isCancelled = true;
     };
-  }, [currentEnvironmentId]);
+  }, [currentEnvironmentId, baseCurrency]);
 
   return (
     <div className="flex-1 overflow-y-auto px-10 py-10 bg-[#010810] font-manrope">
@@ -337,7 +420,7 @@ export default function Dashboard() {
 
           {/* Monthly Spending (Follow the Line) */}
           <div className="col-span-12 lg:col-span-7 h-[360px]">
-            <FollowTheLineCard data={FOLLOW_THE_LINE_DATA} />
+            <FollowTheLineCard data={followTheLineData} />
           </div>
 
           {/* Net Worth */}
