@@ -7,6 +7,11 @@ Thumbs.db
 *.iml
 *.iws
 
+# Screenshots / scratch images
+*.png
+*.jpg
+*.jpeg
+
 # Logs
 logs/
 *.log
