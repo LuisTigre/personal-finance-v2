@@ -58,7 +58,7 @@ export function TransactionRowLayout({
       </div>
 
       {/* ── Col 2: Tags ── */}
-      <div className="hidden md:flex items-center justify-center shrink-0" style={{ width: '46px', boxShadow: 'inset 1px 0 0 rgba(255,255,255,0.05)' }}>
+      <div className="flex items-center justify-center shrink-0 w-9 md:w-[46px]" style={{ boxShadow: 'inset 1px 0 0 rgba(255,255,255,0.05)' }}>
         {tags}
       </div>
 

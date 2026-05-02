@@ -48,6 +48,11 @@ interface Props {
   activeItemId?: string | null;
   sortConfig?: { key: 'date' | 'amount'; direction: 'asc' | 'desc'; label: string } | null;
   onRemoveSort?: () => void;
+  onScrollActivity?: () => void;
+  hideMobileSummary?: boolean;
+  suppressFeedStates?: boolean;
+  onAddTransactionClick?: () => void;
+  onEmptyAreaTap?: () => void;
 }
 
 export default function TransactionFeed({ 
@@ -76,11 +81,17 @@ export default function TransactionFeed({
   onItemSelect,
   activeItemId = null,
   sortConfig,
-  onRemoveSort
+  onRemoveSort,
+  onScrollActivity,
+  hideMobileSummary = false,
+  suppressFeedStates = false,
+  onAddTransactionClick,
+  onEmptyAreaTap
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isScrolling, setIsScrolling] = useState(false);
+  const [canScroll, setCanScroll] = useState(false);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
   const { currencyCode } = useCurrency();
   
@@ -115,6 +126,11 @@ export default function TransactionFeed({
   };
 
   const isItemMode = viewMode === 'item';
+  const hasNoRows = groups.length === 0;
+  const showCenteredAddButton = hasNoRows && !isItemMode && (!!suppressFeedStates || (!loading && !error));
+  const totalRows = groups.reduce((count, group) => count + group.items.length, 0);
+  const hasDataButNoScroll = totalRows > 0 && !canScroll;
+  const showTapHintInEmptyArea = !isItemMode && hasDataButNoScroll;
   const allVisibleIds = groups.flatMap(g => g.items.map(i => i.id));
   const isAllSelected = allVisibleIds.length > 0 && allVisibleIds.every(id => selectedIds.has(id));
 
@@ -123,7 +139,13 @@ export default function TransactionFeed({
     const el = scrollRef.current;
     if (!el) return;
 
+    const refreshCanScroll = () => {
+      setCanScroll(el.scrollHeight > el.clientHeight + 1);
+    };
+
     const handleScroll = () => {
+      onScrollActivity?.();
+      refreshCanScroll();
       const scrollRange = el.scrollHeight - el.clientHeight;
       if (scrollRange > 0) {
         setScrollProgress(el.scrollTop / scrollRange);
@@ -135,12 +157,15 @@ export default function TransactionFeed({
       }, 1000);
     };
 
+    refreshCanScroll();
     el.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', refreshCanScroll);
     return () => {
       el.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', refreshCanScroll);
       if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
     };
-  }, [groups]);
+  }, [groups, onScrollActivity]);
 
   // Calculate dynamic stats; transfers are neutral and should not inflate spent.
   const allTxs = groups.flatMap(g => g.items);
@@ -186,7 +211,7 @@ export default function TransactionFeed({
       {/* ── Scrollable List ── */}
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto no-scrollbar relative"
+        className="flex-1 overflow-y-auto no-scrollbar relative flex flex-col"
       >
         {/* ── Master Select Header ── */}
         <TransactionRowLayout
@@ -211,25 +236,38 @@ export default function TransactionFeed({
           }
         />
 
-        {!loading && !error && groups.length === 0 && (
+        {!suppressFeedStates && !loading && !error && hasNoRows && (
           <FeedState
             title="No transactions found"
             body="This workspace has no transactions to display yet."
           />
         )}
 
-        {loading && (
+        {!suppressFeedStates && loading && (
           <FeedState
             title="Loading transactions"
             body="Fetching live transactions for the current workspace."
           />
         )}
 
-        {!loading && error && (
+        {!suppressFeedStates && !loading && error && (
           <FeedState
             title="Transactions unavailable"
             body={error}
           />
+        )}
+
+        {showCenteredAddButton && (
+          <div className="md:hidden absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+            <button
+              type="button"
+              onClick={onAddTransactionClick}
+              aria-label="Add transaction"
+              className="pointer-events-auto h-12 w-12 rounded-full border border-[#8fb8ff66] bg-[linear-gradient(180deg,#2e5ea7_0%,#244d8a_100%)] text-white shadow-[0_12px_28px_rgba(23,66,130,0.42)] active:scale-95 transition-transform"
+            >
+              <span className="material-symbols-outlined text-[22px] leading-none">add</span>
+            </button>
+          </div>
         )}
 
         {!loading && !error && !isItemMode && groups.map((group) => (
@@ -280,22 +318,34 @@ export default function TransactionFeed({
             ))}
           </div>
         )}
-        <div className="h-32" />
+        <button
+          type="button"
+          onClick={onEmptyAreaTap}
+          aria-label="Show table controls"
+          className={`md:hidden mt-auto flex-1 min-h-32 w-full ${showTapHintInEmptyArea ? 'flex items-center justify-center' : ''}`}
+        >
+          {showTapHintInEmptyArea && (
+            <div className="flex items-center justify-center gap-2 text-white/35">
+              <span className="w-8 h-1 rounded-full bg-white/15" />
+              <span className="text-[10px] font-semibold tracking-wide uppercase">Tap to add</span>
+            </div>
+          )}
+        </button>
       </div>
 
       {/* ── Bottom Section: Floating Toolbar & Summary ── */}
       <div className="flex-shrink-0 relative">
         {/* Floating Toolbar */}
         {selectedIds.size > 0 && (
-          <div className="absolute left-3 right-3 -top-10 z-50 flex justify-center pointer-events-none">
-            <div className="pointer-events-auto flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#0a1425] border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500 max-w-full overflow-x-auto">
-              <div className="flex items-center gap-1 pr-1.5 border-r border-white/5">
+          <div className="absolute left-3 right-3 -top-16 md:-top-10 z-50 flex justify-center pointer-events-none">
+            <div className="pointer-events-auto flex flex-col md:flex-row items-stretch md:items-center gap-1.5 px-2 pt-1 md:pt-1 pb-2 md:pb-1 rounded-lg bg-[#0a1425] border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500 max-w-full">
+              <div className="flex items-center gap-1 pr-0 md:pr-1.5 pb-1 md:pb-0 border-b md:border-b-0 md:border-r border-white/5">
                 <div className="w-2.5 h-2.5 rounded-[3px] bg-[#5b96f1] flex items-center justify-center">
                   <span className="material-symbols-outlined leading-none text-white font-bold" style={{ fontSize: '8px' }}>check</span>
                 </div>
                 <span className="text-[9px] font-bold text-white whitespace-nowrap">{selectedIds.size}</span>
               </div>
-              <div className="flex items-center gap-0.5 relative">
+              <div className="grid grid-cols-4 md:flex md:items-center gap-1 md:gap-0.5 relative w-full md:w-auto">
                 <div className="relative" ref={bulkCategoryRef}>
                   <BulkAction 
                     icon="pie_chart" 
@@ -388,7 +438,7 @@ export default function TransactionFeed({
         )}
 
         {/* Stats Summary Area */}
-        <div className="flex items-center justify-around px-8 pt-2 pb-1 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
+        <div className={`${hideMobileSummary ? 'hidden md:flex' : 'flex'} items-center justify-around px-8 pt-2 pb-1 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]`}>
           <Stat label="Total Income" amount={totalIncome} currency={statsCurrency} color="text-[#22c55e]" />
           <div className="w-px h-6 bg-white/[0.03]" />
           <Stat label="Total Spent" amount={totalSpent} currency={statsCurrency} color="text-[#ef4444]" />
