@@ -28,8 +28,27 @@ export function CategoryPicker({
   const [searchTerm, setSearchTerm] = useState('');
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Track virtual keyboard height via visualViewport API so the bottom sheet
+  // slides up and keeps the search input + list visible above the keyboard.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const offset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      setKeyboardOffset(offset);
+    };
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    update();
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -72,7 +91,10 @@ export function CategoryPicker({
     }
   };
 
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
   useEffect(() => {
+    if (isMobile) return; // bottom sheet handles its own dismiss via backdrop
     function handle(e: MouseEvent) { 
       if (ref.current && !ref.current.contains(e.target as Node)) onClose(); 
     }
@@ -89,9 +111,9 @@ export function CategoryPicker({
       document.removeEventListener('mousedown', handle);
       window.removeEventListener('scroll', handleScroll, true);
     };
-  }, [onClose]);
+  }, [onClose, isMobile]);
 
-  if (!anchorRect) return null;
+  if (!anchorRect && !isMobile) return null;
 
   const query = searchTerm.trim().toLowerCase();
   const filtered = categories.filter((option) => {
@@ -115,78 +137,61 @@ export function CategoryPicker({
     ? [selectedCategory, ...filtered.filter((option) => option.id !== selectedCategory.id)]
     : filtered;
 
-  // Determine if there's enough space below, otherwise show above
-  const showAbove = anchorRect.bottom + 400 > window.innerHeight;
-  const top = showAbove 
-    ? anchorRect.top - 8 
-    : anchorRect.bottom + 8;
-
-  const picker = createPortal(
-    <div 
-      ref={ref} 
-      onMouseDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      style={{
-        position: 'fixed',
-        top: top,
-        left: anchorRect.right - 256,
-        width: 256,
-        transform: showAbove ? 'translateY(-100%)' : 'none',
-        zIndex: 9999
-      }}
-      className="bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-200"
-    >
-      {/* ── Search Header ── */}
+  // ── Shared category list content ──
+  const categoryListContent = (
+    <>
+      {/* Search */}
       <div className="flex items-center gap-2 px-3.5 h-11 border-b border-white/5">
         <span className="material-symbols-outlined text-[18px] text-[#486e9e]">search</span>
         <input
           ref={inputRef}
           type="text"
-          placeholder="Search..."
+          placeholder="Search categories..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="bg-transparent border-none outline-none text-[13px] text-white w-full placeholder:text-[#486e9e]"
         />
       </div>
 
-      {/* ── Category List ── */}
-      <div className="flex flex-col gap-0.5 max-h-72 overflow-y-auto no-scrollbar p-1.5">
+      {/* List */}
+      <div className="flex flex-col gap-0.5 overflow-y-auto no-scrollbar p-1.5" style={{ maxHeight: isMobile ? `${Math.max(80, window.innerHeight - keyboardOffset - 220)}px` : '18rem' }}>
         {ordered.map((c, idx) => {
           const isSelected = !!selectedCategory && c.id === selectedCategory.id;
           const visual = resolveCategoryVisual(c.cls);
           return (
-          <button 
-            key={c.id} 
-            onClick={() => onSelect(getCategoryDisplayLabel(c), c.emoji, c.cls, c.id)} 
-            className={`flex items-center gap-3 px-2.5 rounded-lg transition-all text-left group/item ${
-              isSelected ? 'min-h-9 py-2 bg-[#5b96f1]/14 border border-[#5b96f1]/30' : 'h-9 hover:bg-white/5'
-            } ${isSelected && idx === 0 && ordered.length > 1 ? 'mb-1' : ''}`}
-          >
-             <div
-               className={`w-2.5 h-2.5 rounded-sm shrink-0 ${visual.swatchClassName}`}
-               style={visual.swatchStyle}
-             />
-             <span className="text-[16px] shrink-0 transition-all">{c.emoji}</span>
-             <div className="flex items-center gap-1.5 min-w-0 flex-1">
-               {isSelected ? (
-                 <div className="min-w-0 flex-1">
-                   <span className="text-[13px] font-semibold text-white leading-tight whitespace-normal break-words">
-                     {getCategoryDisplayLabel(c)}
-                   </span>
-                 </div>
-               ) : (
-                 <>
-                   {c.parentLabel && (
-                     <span className="text-[11px] text-white/35 uppercase tracking-wider truncate">{c.parentLabel}</span>
-                   )}
-                   {c.parentLabel && <span className="text-[11px] text-white/20">&gt;</span>}
-                   <span className="text-[13px] font-medium text-white/70 group-hover/item:text-white truncate">{c.label}</span>
-                 </>
-               )}
-             </div>
-             {isSelected && <span className="material-symbols-outlined text-[15px] text-[#7fb2ff]">check_circle</span>}
-          </button>
-        );})}
+            <button
+              key={c.id}
+              onClick={() => onSelect(getCategoryDisplayLabel(c), c.emoji, c.cls, c.id)}
+              className={`flex items-center gap-3 px-2.5 rounded-lg transition-all text-left group/item ${
+                isSelected ? 'min-h-9 py-2 bg-[#5b96f1]/14 border border-[#5b96f1]/30' : 'h-9 hover:bg-white/5'
+              } ${isSelected && idx === 0 && ordered.length > 1 ? 'mb-1' : ''}`}
+            >
+              <div
+                className={`w-2.5 h-2.5 rounded-sm shrink-0 ${visual.swatchClassName}`}
+                style={visual.swatchStyle}
+              />
+              <span className="text-[16px] shrink-0 transition-all">{c.emoji}</span>
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                {isSelected ? (
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[13px] font-semibold text-white leading-tight whitespace-normal break-words">
+                      {getCategoryDisplayLabel(c)}
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    {c.parentLabel && (
+                      <span className="text-[11px] text-white/35 uppercase tracking-wider truncate">{c.parentLabel}</span>
+                    )}
+                    {c.parentLabel && <span className="text-[11px] text-white/20">&gt;</span>}
+                    <span className="text-[13px] font-medium text-white/70 group-hover/item:text-white truncate">{c.label}</span>
+                  </>
+                )}
+              </div>
+              {isSelected && <span className="material-symbols-outlined text-[15px] text-[#7fb2ff]">check_circle</span>}
+            </button>
+          );
+        })}
         {ordered.length === 0 && (
           <div className="px-3 py-4 text-center text-[12px] text-[#486e9e]">
             No live categories found
@@ -194,7 +199,7 @@ export function CategoryPicker({
         )}
       </div>
 
-      {/* ── Footer Actions ── */}
+      {/* Footer */}
       <div className="p-1 border-t border-white/5 bg-white/[0.01]">
         <button
           onClick={() => setShowCreateModal(true)}
@@ -208,13 +213,91 @@ export function CategoryPicker({
           <span className="text-[12px] font-semibold text-white/40 group-hover/footer:text-white transition-colors">Exclude</span>
         </button>
       </div>
+    </>
+  );
+
+  // ── Mobile: bottom sheet ──
+  if (isMobile) {
+    const mobileSheet = createPortal(
+      <div className="fixed inset-0 z-[9999]" onClick={onClose}>
+        <div
+          ref={ref}
+          className="absolute left-0 right-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col transition-[bottom] duration-100"
+          style={{ bottom: keyboardOffset }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Handle + header */}
+          <div className="flex justify-center pt-3 pb-1">
+            <div className="w-9 h-1 rounded-full bg-white/20" />
+          </div>
+          <div className="flex items-center justify-between h-12 px-4 border-b border-white/5">
+            <span className="text-[13px] font-bold text-white">Select category</span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-10 h-10 rounded-full border border-white/10 bg-white/[0.03] text-white/60 flex items-center justify-center"
+            >
+              <span className="material-symbols-outlined text-[16px] leading-none">close</span>
+            </button>
+          </div>
+          <div className="pb-6">
+            {categoryListContent}
+          </div>
+        </div>
+      </div>,
+      document.body
+    );
+
+    return (
+      <>
+        {!showCreateModal && mobileSheet}
+        {showCreateModal && createPortal(
+        <TransactionModal
+          isOpen={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          title="New Category"
+        >
+          <CategoryForm
+            onSave={handleSaveNewCategory}
+            onCancel={() => setShowCreateModal(false)}
+            currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
+          />
+        </TransactionModal>,
+        document.body
+      )}
+    </>
+  );
+  }
+
+  // ── Desktop: floating popover ──
+  if (!anchorRect) return null;
+
+  const showAbove = anchorRect.bottom + 400 > window.innerHeight;
+  const top = showAbove ? anchorRect.top - 8 : anchorRect.bottom + 8;
+
+  const desktopPicker = createPortal(
+    <div
+      ref={ref}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        position: 'fixed',
+        top,
+        left: anchorRect.right - 256,
+        width: 256,
+        transform: showAbove ? 'translateY(-100%)' : 'none',
+        zIndex: 9999,
+      }}
+      className="bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-200"
+    >
+      {categoryListContent}
     </div>,
     document.body
   );
 
   return (
     <>
-      {!showCreateModal && picker}
+      {!showCreateModal && desktopPicker}
       {showCreateModal && createPortal(
         <TransactionModal
           isOpen={showCreateModal}
