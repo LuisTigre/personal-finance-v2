@@ -1281,6 +1281,9 @@ export default function Transactions() {
           onClick={() => {
             setActiveId(null);
             setSelectedItem(null);
+            const next = new Set<string>();
+            selectedIdsRef.current = next;
+            setSelectedIds(next);
           }}
           aria-label="Back to transactions"
           className="md:hidden fixed left-0 right-0 bottom-0 z-20 h-14 min-h-[44px] border-t border-white/5 bg-[#050b14]/95 backdrop-blur-sm pb-[calc(max(env(safe-area-inset-bottom),6px)+8px)] px-4"
