@@ -450,7 +450,7 @@ export default function TransactionFeed({
         )}
 
         {/* Stats Summary Area */}
-        <div className={`${hideMobileSummary || selectedIds.size > 0 ? 'hidden md:flex' : 'flex'} items-center justify-around px-8 pt-2 pb-1 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]`}>
+        <div className="flex items-center justify-around px-8 pt-2 pb-1 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]">
           <Stat label="Total Income" amount={totalIncome} currency={statsCurrency} color="text-[#22c55e]" />
           <div className="w-px h-6 bg-white/[0.03]" />
           <Stat label="Total Spent" amount={totalSpent} currency={statsCurrency} color="text-[#ef4444]" />

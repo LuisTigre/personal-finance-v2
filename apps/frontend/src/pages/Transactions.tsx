@@ -1238,38 +1238,29 @@ export default function Transactions() {
               >
                 <span className="material-symbols-outlined text-[18px] leading-none">add</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setIsMobileSwitcherVisible(false)}
-                aria-label="Hide quick controls"
-                className="h-9 w-9 shrink-0 rounded-full border border-white/10 bg-white/[0.04] text-[#8a94a6] active:scale-95 transition-transform"
-              >
-                <span className="material-symbols-outlined text-[18px] leading-none">keyboard_arrow_down</span>
-              </button>
             </div>
           </div>
-        ) : (
-          <div className="fixed bottom-0 left-0 right-0 z-[95] pointer-events-none">
-            <div className="flex justify-end px-1.5 pt-1.5 pb-[max(env(safe-area-inset-bottom),6px)]">
-              <div className="relative pointer-events-auto">
-                <div className="absolute -inset-2 rounded-2xl bg-[#050b14]/85 backdrop-blur-2xl shadow-[0_14px_30px_rgba(0,0,0,0.62)]" />
-                <div className="relative rounded-xl bg-[#050b14]/92 backdrop-blur-xl p-1 shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_12px_28px_rgba(0,0,0,0.62)]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMobileSwitcherVisible(true);
-                      scheduleHideMobileSwitcher();
-                    }}
-                    aria-label="Show quick controls"
-                    className="flex min-h-[44px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[#8a94a6] hover:text-white hover:bg-white/[0.05] active:scale-95 transition-transform"
-                  >
-                    <span className="material-symbols-outlined text-[15px] leading-none">menu</span>
-                    <span className="text-[8px] font-medium tracking-[0.02em] leading-none">Menu</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+        ) : null}
+
+        {!selectedTransaction && (
+          <div className="fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none bottom-[calc(max(env(safe-area-inset-bottom),6px)+48px)]">
+            <button
+              type="button"
+              onClick={() => {
+                if (isMobileSwitcherVisible) {
+                  setIsMobileSwitcherVisible(false);
+                } else {
+                  setIsMobileSwitcherVisible(true);
+                  scheduleHideMobileSwitcher();
+                }
+              }}
+              aria-label={isMobileSwitcherVisible ? 'Hide quick controls' : 'Show quick controls'}
+              className="pointer-events-auto relative h-2 w-12 rounded-[4px] border border-white/[0.08] bg-[#070f1d]/38 backdrop-blur-[3px] shadow-[0_0_0_1px_rgba(159,200,255,0.12),0_0_8px_rgba(80,150,255,0.18)] active:scale-95 transition-transform"
+            >
+              <span
+                className={`absolute left-1/2 -translate-x-1/2 bottom-[-2px] h-[1px] w-4 rounded-full bg-[#8fb6ee] transition-opacity ${isMobileSwitcherVisible ? 'opacity-0' : 'opacity-90'}`}
+              />
+            </button>
           </div>
         )}
       </div>
