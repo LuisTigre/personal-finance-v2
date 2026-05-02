@@ -6,6 +6,7 @@ interface TransactionModalProps {
   onClose: () => void;
   title: string;
   size?: 'default' | 'wide';
+  mobileMode?: 'center' | 'sheet';
   children: ReactNode;
 }
 
@@ -14,17 +15,28 @@ export default function TransactionModal({
   onClose,
   title,
   size = 'default',
+  mobileMode = 'center',
   children,
 }: TransactionModalProps) {
   if (!isOpen) return null;
 
+  const isSheet = mobileMode === 'sheet';
+
   const containerClassName =
     size === 'wide'
-      ? 'w-full max-w-[980px] bg-[#0d1b32] border border-white/10 rounded-[24px] md:rounded-[28px] p-4 sm:p-6 md:p-8 shadow-3xl relative overflow-hidden group max-h-[92vh] overflow-y-auto no-scrollbar'
-      : 'w-full max-w-[480px] bg-[#0d1b32] border border-white/10 rounded-[24px] md:rounded-[32px] p-4 sm:p-6 md:p-8 shadow-3xl relative overflow-hidden group max-h-[92vh] overflow-y-auto no-scrollbar';
+      ? isSheet
+        ? 'w-full max-w-none md:max-w-[980px] bg-[#0d1b32] border-t border-white/10 md:border md:border-white/10 rounded-t-2xl md:rounded-[28px] p-4 sm:p-6 md:p-8 shadow-3xl relative overflow-hidden group max-h-[72vh] md:max-h-[92vh] overflow-y-auto no-scrollbar'
+        : 'w-full max-w-[980px] bg-[#0d1b32] border border-white/10 rounded-[24px] md:rounded-[28px] p-4 sm:p-6 md:p-8 shadow-3xl relative overflow-hidden group max-h-[75vh] md:max-h-[92vh] overflow-y-auto no-scrollbar'
+      : isSheet
+        ? 'w-full max-w-none md:max-w-[480px] bg-[#0d1b32] border-t border-white/10 md:border md:border-white/10 rounded-t-2xl md:rounded-[32px] p-4 sm:p-6 md:p-8 shadow-3xl relative overflow-hidden group max-h-[72vh] md:max-h-[92vh] overflow-y-auto no-scrollbar'
+        : 'w-full max-w-[480px] bg-[#0d1b32] border border-white/10 rounded-[24px] md:rounded-[32px] p-4 sm:p-6 md:p-8 shadow-3xl relative overflow-hidden group max-h-[72vh] md:max-h-[92vh] overflow-y-auto no-scrollbar';
+
+  const overlayClassName = isSheet
+    ? 'fixed inset-0 z-[100] bg-[#010810]/80 backdrop-blur-xl flex items-end md:items-center justify-center p-0 md:p-8 animate-in fade-in zoom-in-95 duration-300'
+    : 'fixed inset-0 z-[100] bg-[#010810]/80 backdrop-blur-xl flex items-center justify-center p-2 sm:p-4 md:p-8 animate-in fade-in zoom-in-95 duration-300';
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#010810]/80 backdrop-blur-xl flex items-end md:items-center justify-center p-2 sm:p-4 md:p-8 animate-in fade-in zoom-in-95 duration-300">
+    <div className={overlayClassName}>
       <div className={containerClassName}>
         {/* Decorative Background Gradient */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#5b96f1]/10 blur-[80px] rounded-full pointer-events-none" />

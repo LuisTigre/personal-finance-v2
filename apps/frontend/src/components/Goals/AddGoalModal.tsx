@@ -96,10 +96,14 @@ export default function AddGoalModal({ accounts, onClose, onComplete }: Props) {
   return (
     /* Backdrop */
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="relative w-[460px] max-h-[90vh] overflow-y-auto bg-[#0a101d] border border-[#1e293b] rounded-2xl shadow-2xl font-manrope flex flex-col">
+      <div className="relative w-full md:w-[460px] max-h-[72vh] md:max-h-[90vh] overflow-y-auto bg-[#0a101d] border-t md:border border-[#1e293b] rounded-t-2xl md:rounded-2xl shadow-2xl font-manrope flex flex-col">
+
+        <div className="flex justify-center pt-3 pb-1 md:hidden">
+          <div className="w-9 h-1 rounded-full bg-white/20" />
+        </div>
 
         {/* ── Header row ── */}
         <div className="flex items-center justify-between px-6 pt-5 pb-4">

@@ -154,7 +154,7 @@ export function CategoryPicker({
       </div>
 
       {/* List */}
-      <div className="flex flex-col gap-0.5 overflow-y-auto no-scrollbar p-1.5" style={{ maxHeight: isMobile ? `${Math.max(80, window.innerHeight - keyboardOffset - 220)}px` : '18rem' }}>
+      <div className="flex flex-col gap-0.5 overflow-y-auto no-scrollbar p-1.5" style={{ maxHeight: isMobile ? `${Math.max(80, Math.round(window.innerHeight * 0.52) - keyboardOffset - 120)}px` : '18rem' }}>
         {ordered.map((c, idx) => {
           const isSelected = !!selectedCategory && c.id === selectedCategory.id;
           const visual = resolveCategoryVisual(c.cls);
@@ -223,8 +223,9 @@ export function CategoryPicker({
         <div
           ref={ref}
           className="absolute left-0 right-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col transition-[bottom] duration-100"
-          style={{ bottom: keyboardOffset }}
+          style={{ bottom: keyboardOffset, maxHeight: `${Math.round(window.innerHeight * 0.52)}px` }}
           onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
         >
           {/* Handle + header */}
           <div className="flex justify-center pt-3 pb-1">
@@ -240,8 +241,69 @@ export function CategoryPicker({
               <span className="material-symbols-outlined text-[16px] leading-none">close</span>
             </button>
           </div>
-          <div className="pb-6">
-            {categoryListContent}
+          {/* Search */}
+          <div className="flex items-center gap-2 px-3.5 h-11 border-b border-white/5 shrink-0">
+            <span className="material-symbols-outlined text-[18px] text-[#486e9e]">search</span>
+            <input
+              ref={inputRef}
+              type="text"
+              placeholder="Search categories..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="bg-transparent border-none outline-none text-[13px] text-white w-full placeholder:text-[#486e9e]"
+            />
+          </div>
+          {/* List — scrollable */}
+          <div className="flex-1 overflow-y-auto no-scrollbar">
+            <div className="flex flex-col gap-0.5 p-1.5">
+              {ordered.map((c, idx) => {
+                const isSelected = !!selectedCategory && c.id === selectedCategory.id;
+                const visual = resolveCategoryVisual(c.cls);
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => onSelect(getCategoryDisplayLabel(c), c.emoji, c.cls, c.id)}
+                    className={`flex items-center gap-3 px-2.5 rounded-lg transition-all text-left group/item ${
+                      isSelected ? 'min-h-9 py-2 bg-[#5b96f1]/14 border border-[#5b96f1]/30' : 'h-9 hover:bg-white/5'
+                    } ${isSelected && idx === 0 && ordered.length > 1 ? 'mb-1' : ''}`}
+                  >
+                    <div className={`w-2.5 h-2.5 rounded-sm shrink-0 ${visual.swatchClassName}`} style={visual.swatchStyle} />
+                    <span className="text-[16px] shrink-0 transition-all">{c.emoji}</span>
+                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                      {isSelected ? (
+                        <div className="min-w-0 flex-1">
+                          <span className="text-[13px] font-semibold text-white leading-tight whitespace-normal break-words">{getCategoryDisplayLabel(c)}</span>
+                        </div>
+                      ) : (
+                        <>
+                          {c.parentLabel && <span className="text-[11px] text-white/35 uppercase tracking-wider truncate">{c.parentLabel}</span>}
+                          {c.parentLabel && <span className="text-[11px] text-white/20">&gt;</span>}
+                          <span className="text-[13px] font-medium text-white/70 group-hover/item:text-white truncate">{c.label}</span>
+                        </>
+                      )}
+                    </div>
+                    {isSelected && <span className="material-symbols-outlined text-[15px] text-[#7fb2ff]">check_circle</span>}
+                  </button>
+                );
+              })}
+              {ordered.length === 0 && (
+                <div className="px-3 py-4 text-center text-[12px] text-[#486e9e]">No live categories found</div>
+              )}
+            </div>
+          </div>
+          {/* Footer — always visible */}
+          <div className="p-1 border-t border-white/5 bg-white/[0.01] shrink-0 pb-6">
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="flex items-center gap-3 px-3 h-9 w-full rounded-lg hover:bg-white/5 transition-all group/footer text-left"
+            >
+              <span className="material-symbols-outlined text-[18px] text-[#486e9e] group-hover/footer:text-[#5b96f1] transition-colors">add</span>
+              <span className="text-[12px] font-semibold text-white/40 group-hover/footer:text-white transition-colors">New category</span>
+            </button>
+            <button className="flex items-center gap-3 px-3 h-9 w-full rounded-lg hover:bg-white/5 transition-all group/footer text-left">
+              <span className="material-symbols-outlined text-[18px] text-[#486e9e] group-hover/footer:text-[#ef4444] transition-colors">do_not_disturb_on</span>
+              <span className="text-[12px] font-semibold text-white/40 group-hover/footer:text-white transition-colors">Exclude</span>
+            </button>
           </div>
         </div>
       </div>,
@@ -252,19 +314,59 @@ export function CategoryPicker({
       <>
         {!showCreateModal && mobileSheet}
         {showCreateModal && createPortal(
-        <TransactionModal
-          isOpen={showCreateModal}
-          onClose={() => setShowCreateModal(false)}
-          title="New Category"
-        >
-          <CategoryForm
-            onSave={handleSaveNewCategory}
-            onCancel={() => setShowCreateModal(false)}
-            currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
-          />
-        </TransactionModal>,
-        document.body
-      )}
+          <div className="fixed inset-0 z-[10000] bg-[#010810]/70 backdrop-blur-sm" onClick={() => setShowCreateModal(false)}>
+            <div
+              className="absolute left-0 right-0 bottom-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col"
+              style={{ maxHeight: `${Math.round(window.innerHeight * 0.72)}px` }}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {/* Handle */}
+              <div className="flex justify-center pt-3 pb-1 shrink-0">
+                <div className="w-9 h-1 rounded-full bg-white/20" />
+              </div>
+              {/* Header */}
+              <div className="flex items-center justify-between h-12 px-4 border-b border-white/5 shrink-0">
+                <span className="text-[13px] font-bold text-white">New Category</span>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="w-10 h-10 rounded-full border border-white/10 bg-white/[0.03] text-white/60 flex items-center justify-center"
+                >
+                  <span className="material-symbols-outlined text-[16px] leading-none">close</span>
+                </button>
+              </div>
+              {/* Scrollable form */}
+              <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-4">
+                <CategoryForm
+                  formId="new-category-form-mobile"
+                  onSave={handleSaveNewCategory}
+                  onCancel={() => setShowCreateModal(false)}
+                  currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
+                  hideButtons
+                />
+              </div>
+              {/* Pinned footer */}
+              <div className="shrink-0 px-4 pb-8 pt-3 border-t border-white/5 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="flex-1 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all text-[13px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="new-category-form-mobile"
+                  className="flex-[2] py-3.5 px-8 rounded-2xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)] transition-all text-[13px]"
+                >
+                  Create Category
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
   }

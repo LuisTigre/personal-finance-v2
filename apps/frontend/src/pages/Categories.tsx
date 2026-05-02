@@ -558,6 +558,7 @@ export default function Categories() {
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)}
         title="New Category"
+        mobileMode="sheet"
       >
         <CategoryForm 
           onSave={handleSaveNewCategory} 

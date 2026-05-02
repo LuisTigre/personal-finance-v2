@@ -59,7 +59,7 @@ export default function AccountListItem({ account, isSelected, onClick, onEdit }
         </span>
         <button
           onClick={onEdit}
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-[#4e617d] hover:text-[#5b96f1] p-1 rounded"
+          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity text-[#4e617d] hover:text-[#5b96f1] p-1 rounded"
           title="Edit account"
         >
           <span className="material-symbols-outlined text-[16px]">edit</span>

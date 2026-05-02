@@ -110,7 +110,7 @@ function GoalRow({ goal, currentSaved, isSelected, onSelect }: { goal: SavedGoal
   return (
     <div
       onClick={onSelect}
-      className={`table-row-condensed !h-[60px] ${isSelected ? 'is-selected-indicator' : ''}`}
+      className={`table-row-condensed !h-[60px] ${isSelected ? 'is-selected' : ''}`}
     >
       {/* Emoji */}
       <span className="text-xl flex-shrink-0 ml-1">{goal.emoji ?? '🎯'}</span>

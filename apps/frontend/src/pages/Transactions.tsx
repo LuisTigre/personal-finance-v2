@@ -37,6 +37,7 @@ export default function Transactions() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<{ parentId: string; item: TransactionRowItem } | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const selectedIdsRef = useRef<Set<string>>(new Set());
   const [activeFilters, setActiveFilters] = useState<Array<{ id: string; label: string; type: string }>>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMobileAddMenuOpen, setIsMobileAddMenuOpen] = useState(false);
@@ -80,6 +81,10 @@ export default function Transactions() {
     if (toastTimeout.current) clearTimeout(toastTimeout.current);
     toastTimeout.current = setTimeout(() => setToast(null), 5000);
   }, []);
+
+  useEffect(() => {
+    selectedIdsRef.current = selectedIds;
+  }, [selectedIds]);
 
   const { onOpenFilterMenu, sortConfig } = useHeaderActions();
   const {
@@ -619,23 +624,36 @@ export default function Transactions() {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
+      selectedIdsRef.current = next;
       return next;
     });
   }, []);
 
   const handleRowClick = useCallback((id: string) => {
+    // Single click only selects the row.
+    const next = new Set([id]);
+    selectedIdsRef.current = next;
+    setSelectedIds(next);
+  }, []);
+
+  const handleRowOpen = useCallback((id: string) => {
+    // Double click opens the details panel.
     if (id.includes('::')) {
       const selected = itemSelectionMap.get(id);
       if (selected) {
         setActiveId(selected.parentId);
         setSelectedItem(selected);
-        setSelectedIds(new Set([id]));
+        const next = new Set([id]);
+        selectedIdsRef.current = next;
+        setSelectedIds(next);
         return;
       }
     }
     setActiveId(id);
     setSelectedItem(null);
-    setSelectedIds(new Set([id]));
+    const next = new Set([id]);
+    selectedIdsRef.current = next;
+    setSelectedIds(next);
   }, [itemSelectionMap]);
 
   const handleItemSelect = useCallback((parentTx: Transaction, item: TransactionRowItem) => {
@@ -647,9 +665,13 @@ export default function Transactions() {
     if (isSelect) {
       const sourceGroups = viewMode === 'item' ? itemModeGroups : filteredGroups;
       const ids = sourceGroups.flatMap(g => g.items.map(i => i.id));
-      setSelectedIds(new Set(ids));
+      const next = new Set(ids);
+      selectedIdsRef.current = next;
+      setSelectedIds(next);
     } else {
-      setSelectedIds(new Set());
+      const next = new Set<string>();
+      selectedIdsRef.current = next;
+      setSelectedIds(next);
     }
   }, [filteredGroups, itemModeGroups, viewMode]);
 
@@ -674,7 +696,7 @@ export default function Transactions() {
   }, [updateTransaction]);
 
   const handleBulkCategoryChange = useCallback((category: string, categoryEmoji: string, categoryClass: string) => {
-    const selected = Array.from(selectedIds);
+    const selected = Array.from(selectedIdsRef.current);
     const syntheticIds = selected.filter((id) => id.includes('::'));
     const normalIds = selected.filter((id) => !id.includes('::'));
 
@@ -691,7 +713,7 @@ export default function Transactions() {
     if (normalIds.length > 0) {
       bulkUpdateTransactions(normalIds, { category, categoryEmoji, categoryClass });
     }
-  }, [bulkUpdateTransactions, selectedIds]);
+  }, [bulkUpdateTransactions]);
 
   const syncParentTagsFromItemGroups = useCallback((
     nextGroups: TransactionGroup[],
@@ -755,15 +777,16 @@ export default function Transactions() {
   }, [updateTransaction]);
 
   const handleBulkTagsChange = useCallback((tagIds: string[]) => {
-    bulkUpdateTransactions(Array.from(selectedIds), { tagIds });
-  }, [bulkUpdateTransactions, selectedIds]);
+    bulkUpdateTransactions(Array.from(selectedIdsRef.current), { tagIds });
+  }, [bulkUpdateTransactions]);
 
   const handleBulkTagToggle = useCallback((tagId: string) => {
+    const selectedIdsNow = selectedIdsRef.current;
     const sourceGroups = viewMode === 'item' ? itemModeGroups : groups;
-    const selectedTxs = sourceGroups.flatMap(g => g.items).filter(t => selectedIds.has(t.id));
+    const selectedTxs = sourceGroups.flatMap(g => g.items).filter(t => selectedIdsNow.has(t.id));
     const allHaveIt = selectedTxs.length > 0 && selectedTxs.every(t => (t.tagIds || []).includes(tagId));
 
-    const selected = Array.from(selectedIds);
+    const selected = Array.from(selectedIdsNow);
     const syntheticIds = selected.filter((id) => id.includes('::'));
     const normalIds = selected.filter((id) => !id.includes('::'));
 
@@ -806,10 +829,10 @@ export default function Transactions() {
         updateTransaction(id, { tagIds: next });
       });
     }
-  }, [groups, itemModeGroups, selectedIds, syncParentTagsFromItemGroups, updateTransaction, viewMode]);
+  }, [groups, itemModeGroups, syncParentTagsFromItemGroups, updateTransaction, viewMode]);
 
   const handleBulkClearTags = useCallback(() => {
-    const selected = Array.from(selectedIds);
+    const selected = Array.from(selectedIdsRef.current);
     const syntheticIds = selected.filter((id) => id.includes('::'));
     const normalIds = selected.filter((id) => !id.includes('::'));
 
@@ -840,11 +863,11 @@ export default function Transactions() {
     if (normalIds.length > 0) {
       bulkUpdateTransactions(normalIds, { tagIds: [] });
     }
-  }, [bulkUpdateTransactions, selectedIds, syncParentTagsFromItemGroups]);
+  }, [bulkUpdateTransactions, syncParentTagsFromItemGroups]);
 
   const handleBulkGoalChange = useCallback((goalId: string | undefined) => {
-    bulkUpdateTransactions(Array.from(selectedIds), { goalId });
-  }, [bulkUpdateTransactions, selectedIds]);
+    bulkUpdateTransactions(Array.from(selectedIdsRef.current), { goalId });
+  }, [bulkUpdateTransactions]);
 
   const handleBulkRecurringToggle = useCallback(() => {
     if (selectedBaseTransactions.length === 0) return;
@@ -860,13 +883,13 @@ export default function Transactions() {
   }, [selectedBaseTransactions, bulkRecurringMode, removeRecurringSetup, pushToast, reloadTransactions, applyRecurringSetup]);
 
   const handleBulkSetReviewed = useCallback(() => {
-    const selected = Array.from(selectedIds);
+    const selected = Array.from(selectedIdsRef.current);
     if (selected.length === 0) return;
 
     const parentIds = Array.from(new Set(selected.map((id) => id.split('::')[0])));
     bulkUpdateTransactions(parentIds, { isReviewed: true });
     pushToast({ message: 'Marked selection as reviewed', action: () => { void reloadTransactions(); } });
-  }, [bulkUpdateTransactions, selectedIds, pushToast, reloadTransactions]);
+  }, [bulkUpdateTransactions, pushToast, reloadTransactions]);
 
   const handleRemoveFilter = useCallback((filterId: string) => {
     setActiveFilters(prev => prev.filter(f => f.id !== filterId));
@@ -911,6 +934,7 @@ export default function Transactions() {
         if (!prev.has(id)) return prev;
         const next = new Set(prev);
         next.delete(id);
+        selectedIdsRef.current = next;
         return next;
       });
       pushToast({ message: 'Recurring occurrence removed', action: () => { void reloadTransactions(); } });
@@ -924,20 +948,23 @@ export default function Transactions() {
       if (!prev.has(id)) return prev;
       const next = new Set(prev);
       next.delete(id);
+      selectedIdsRef.current = next;
       return next;
     });
     pushToast({ message: 'Transaction deleted', action: () => { void reloadTransactions(); } });
   }, [groups, unmarkOccurrence, removeTransaction, reloadTransactions, pushToast]);
 
   const handleBulkDelete = useCallback(async () => {
-    const selected = Array.from(selectedIds);
+    const selected = Array.from(selectedIdsRef.current);
     if (selected.length === 0) return;
 
     const parentIds = Array.from(new Set(selected.map((id) => id.split('::')[0])));
     await Promise.all(parentIds.map((id) => handleDeleteTransaction(id)));
-    setSelectedIds(new Set());
+    const next = new Set<string>();
+    selectedIdsRef.current = next;
+    setSelectedIds(next);
     pushToast({ message: `Deleted ${parentIds.length} transaction${parentIds.length === 1 ? '' : 's'}`, action: () => { void reloadTransactions(); } });
-  }, [selectedIds, handleDeleteTransaction, pushToast, reloadTransactions]);
+  }, [handleDeleteTransaction, pushToast, reloadTransactions]);
 
   // effects at lower priority
 
@@ -988,7 +1015,9 @@ export default function Transactions() {
 
     if (!selectedTransaction) {
       setActiveId(target.id);
-      setSelectedIds(new Set([target.id]));
+      const next = new Set([target.id]);
+      selectedIdsRef.current = next;
+      setSelectedIds(next);
     }
 
     setSplitMode(mode);
@@ -1132,6 +1161,7 @@ export default function Transactions() {
           activeId={activeId}
           selectedIds={selectedIds}
           onSelect={handleRowClick}
+          onOpen={handleRowOpen}
           onToggleSelect={handleToggleSelect}
           onSelectAll={handleSelectAll}
           onBulkCategoryChange={handleBulkCategoryChange}
@@ -1203,20 +1233,19 @@ export default function Transactions() {
         <PanelDivider />
       </div>
 
-      <div className={`w-full md:flex-1 flex-col overflow-hidden bg-[#020914]/30 ${selectedTransaction ? 'flex' : 'hidden md:flex'}`}>
-        <div className="md:hidden flex items-center gap-2 px-3 py-2 border-b border-white/5 bg-[#050b14]">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveId(null);
-              setSelectedItem(null);
-            }}
-            className="h-10 min-h-[44px] px-3 rounded-lg border border-white/10 text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
-          >
-            <span className="material-symbols-outlined text-[18px] leading-none">arrow_back</span>
-          </button>
-          <span className="text-[12px] font-bold tracking-wide text-white truncate">Transaction detail</span>
-        </div>
+      <div className={`w-full md:flex-1 flex-col overflow-hidden bg-[#020914]/30 ${selectedTransaction ? 'fixed inset-0 z-[120] flex md:static md:z-auto pb-[calc(max(env(safe-area-inset-bottom),6px)+72px)] md:pb-0' : 'hidden md:flex'}`}>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveId(null);
+            setSelectedItem(null);
+          }}
+          aria-label="Back to transactions"
+          className="md:hidden fixed left-0 right-0 bottom-0 z-20 h-14 min-h-[44px] border-t border-white/5 bg-[#050b14]/95 backdrop-blur-sm pb-[calc(max(env(safe-area-inset-bottom),6px)+8px)] px-4"
+        >
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 material-symbols-outlined text-[18px] leading-none text-[#8a94a6]">arrow_back</span>
+          <span className="block text-center text-[13px] font-bold tracking-wide text-white">Transaction detail</span>
+        </button>
         <TransactionDetail
           transaction={selectedTransaction}
           itemContext={itemContext}
@@ -1291,6 +1320,7 @@ export default function Transactions() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="New Transaction"
+        mobileMode="sheet"
       >
         <TransactionForm
           onSave={handleSaveNewTransaction}
@@ -1323,6 +1353,7 @@ export default function Transactions() {
           onClose={() => setIsReceiptModalOpen(false)}
           title="Scan Receipt"
           size="wide"
+          mobileMode="sheet"
         >
           <ReceiptScanForm
             environmentId={currentEnvironmentId}

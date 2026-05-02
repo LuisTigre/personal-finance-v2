@@ -24,6 +24,11 @@ interface TransactionRowLayoutProps {
   amount: React.ReactNode;
   className?: string;
   onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
+  onDoubleClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
+  onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerUp?: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerLeave?: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerCancel?: (e: React.PointerEvent<HTMLDivElement>) => void;
   'data-id'?: string;
 }
 
@@ -36,24 +41,38 @@ export function TransactionRowLayout({
   amount,
   className = '',
   onClick,
+  onDoubleClick,
+  onPointerDown,
+  onPointerUp,
+  onPointerLeave,
+  onPointerCancel,
   'data-id': dataId,
 }: TransactionRowLayoutProps) {
   const isHeader = variant === 'header';
 
   const outerClass = isHeader
-    ? `hidden md:flex items-center px-6 h-10 gap-3 border-b border-white/[0.08] hover:bg-white/[0.02] transition-colors cursor-pointer group ${className}`
-    : `table-row-condensed group transaction-row ${className}`;
+    ? `hidden md:flex items-center px-6 h-10 gap-3 border-b border-white/[0.08] hover:bg-white/[0.02] transition-colors cursor-pointer group select-none ${className}`
+    : `table-row-condensed group transaction-row select-none ${className}`;
 
   return (
-    <div onClick={onClick} data-id={dataId} className={outerClass.trim()}>
+    <div
+      onClick={onClick}
+      onDoubleClick={onDoubleClick}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerLeave={onPointerLeave}
+      onPointerCancel={onPointerCancel}
+      data-id={dataId}
+      className={outerClass.trim()}
+    >
 
       {/* ── Leading: checkbox [+ expand] ── */}
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className={`${isHeader ? 'flex' : 'hidden md:flex'} items-center gap-1.5 shrink-0`}>
         {leading}
       </div>
 
       {/* ── Col 1: Merchant / Master-selection ── */}
-      <div className="flex-1 min-w-0 overflow-hidden border-l border-white/[0.05] pl-3 md:max-w-[280px]">
+      <div className={`flex-1 min-w-0 overflow-hidden ${isHeader ? 'border-l pl-3' : 'border-l-0 pl-0 md:border-l md:pl-3'} border-white/[0.05] md:max-w-[280px]`}>
         {merchant}
       </div>
 

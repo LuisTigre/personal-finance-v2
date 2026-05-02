@@ -5,6 +5,7 @@ import { useTags } from '../../contexts/TagsContext';
 import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
 import { CategoryPicker } from './CategoryPicker';
+import { AccountPicker } from './AccountPicker';
 import { useGoals } from '../../contexts/GoalsContext';
 import { useRules, type Frequency, type AutoReviewType } from '../../contexts/RulesContext';
 import { useRecurringEvents } from '../../contexts/RecurringEventsContext';
@@ -457,10 +458,13 @@ export default function TransactionDetail({
   const [note, setNote] = useState('');
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [isAddingTag, setIsAddingTag] = useState(false);
+  const [isChangingAccount, setIsChangingAccount] = useState(false);
   const categoryButtonRef = useRef<HTMLButtonElement>(null);
   const tagButtonRef = useRef<HTMLButtonElement>(null);
   const goalButtonRef = useRef<HTMLButtonElement>(null);
+  const accountButtonRef = useRef<HTMLButtonElement>(null);
   const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
+  const [accountAnchorRect, setAccountAnchorRect] = useState<DOMRect | null>(null);
   const [isAddingGoal, setIsAddingGoal] = useState(false);
   const { getGoalById } = useGoals();
 
@@ -676,7 +680,9 @@ export default function TransactionDetail({
               <span className="material-symbols-outlined text-[14px]">calendar_today</span>
               <span className="text-[12px] font-bold tracking-tight">{transaction.date}</span>
             </div>
-            <span className="px-2.5 md:px-0 h-6 md:h-auto inline-flex items-center rounded-full md:rounded-none border border-white/10 md:border-0 bg-white/[0.03] md:bg-transparent text-[10px] md:text-[11px] font-extrabold text-[#7e97ba] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[1px]">Pending</span>
+            {transaction.status === 'PENDING' && (
+              <span className="px-2.5 md:px-0 h-6 md:h-auto inline-flex items-center rounded-full md:rounded-none border border-white/10 md:border-0 bg-white/[0.03] md:bg-transparent text-[10px] md:text-[11px] font-extrabold text-[#7e97ba] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[1px]">Pending</span>
+            )}
           </div>
 
           {/* Bottom Row: Merchant | Amount */}
@@ -730,6 +736,11 @@ export default function TransactionDetail({
             <div className="flex flex-col gap-1.5">
               <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Account</label>
               <button
+                ref={accountButtonRef}
+                onClick={() => {
+                  setAccountAnchorRect(accountButtonRef.current?.getBoundingClientRect() ?? null);
+                  setIsChangingAccount(true);
+                }}
                 className="flex items-center gap-2.5 px-3 h-9 rounded-xl border text-white hover:brightness-110 hover:-translate-y-0.5 transition-all whitespace-nowrap self-start group"
                 style={accountChipStyle}
               >
@@ -883,6 +894,23 @@ export default function TransactionDetail({
             selectedGoalId={transaction?.goalId}
             onSelect={(goalId) => onGoalChange?.(goalId)}
             onClose={() => setIsAddingGoal(false)}
+          />
+        )}
+
+        {isChangingAccount && (
+          <AccountPicker
+            anchorRect={accountAnchorRect}
+            selectedAccountId={transaction?.accountId}
+            note={itemContext ? `Applies to all ${itemContext.itemCount} items — paid as one transaction` : undefined}
+            onSelect={({ id, name, provider }) => {
+              updateTransaction(transaction.id.split('::')[0], {
+                accountId: id,
+                account: name,
+                accountProvider: provider,
+              });
+              setIsChangingAccount(false);
+            }}
+            onClose={() => setIsChangingAccount(false)}
           />
         )}
 

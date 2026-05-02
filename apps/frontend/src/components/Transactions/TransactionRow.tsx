@@ -53,6 +53,7 @@ interface RowProps {
   isActive?: boolean;
   isSelected: boolean;
   onSelect: (id: string) => void;
+  onOpen?: (id: string) => void;
   onToggleSelect?: (id: string) => void;
   onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => void;
   onTagsChange?: (id: string, tagIds: string[]) => void;
@@ -68,6 +69,7 @@ export default function TransactionRow({
   isActive = false, 
   isSelected, 
   onSelect, 
+  onOpen,
   onToggleSelect = () => {}, 
   onCategoryChange, 
   onTagsChange, 
@@ -88,6 +90,12 @@ export default function TransactionRow({
   const catRef = useRef<HTMLButtonElement>(null);
 
   const tagRef = useRef<HTMLDivElement>(null);
+  const lastTagTapRef = useRef<number>(0);
+  const lastCategoryTapRef = useRef<number>(0);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggeredRef = useRef(false);
+  const lastTapRef = useRef<number>(0);
+  const isTouchRef = useRef(false);
 
   const hasItems = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 1);
   const [expanded, setExpanded] = useState(false);
@@ -189,6 +197,15 @@ export default function TransactionRow({
 
   const handleOpenCatPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    if (isMobile) {
+      const now = Date.now();
+      if (now - lastCategoryTapRef.current >= 300) {
+        lastCategoryTapRef.current = now;
+        return;
+      }
+      lastCategoryTapRef.current = 0;
+    }
     if (catRef.current) {
       setAnchorRect(catRef.current.getBoundingClientRect());
     }
@@ -197,10 +214,76 @@ export default function TransactionRow({
 
   const handleOpenTagPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    if (isMobile) {
+      const now = Date.now();
+      if (now - lastTagTapRef.current >= 300) {
+        lastTagTapRef.current = now;
+        return;
+      }
+      lastTagTapRef.current = 0;
+    }
     if (tagRef.current) {
       setTagAnchorRect(tagRef.current.getBoundingClientRect());
     }
     setTagPickerOpen(true);
+  };
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    isTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (!isTouchRef.current) {
+      clearLongPress();
+      longPressTriggeredRef.current = false;
+      return;
+    }
+
+    longPressTriggeredRef.current = false;
+    clearLongPress();
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      if (!isSelected) onToggleSelect(tx.id);
+    }, 420);
+  };
+
+  const handlePointerUp = () => {
+    clearLongPress();
+  };
+
+  const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isTouchRef.current) {
+      // Desktop: single click opens details, double-click toggles selection
+      if (e.detail === 2) {
+        onToggleSelect(tx.id);
+      } else {
+        onOpen?.(tx.id);
+      }
+      return;
+    }
+    // Touch: long-press selects, single tap deselects when selected,
+    // double-tap opens details, single tap on unselected row does nothing.
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+    if (isSelected) {
+      onToggleSelect(tx.id);
+      lastTapRef.current = 0;
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTapRef.current < 300) {
+      lastTapRef.current = 0;
+      onOpen?.(tx.id);
+      return;
+    }
+    lastTapRef.current = now;
   };
 
   return (
@@ -208,8 +291,12 @@ export default function TransactionRow({
     <TransactionRowLayout
       variant="row"
       data-id={tx.id}
-      onClick={() => onSelect(tx.id)}
-      className={`${isActive ? 'bg-[#5b96f1]/10' : ''} ${isSelected ? 'is-selected-indicator' : ''}`}
+      onClick={handleRowClick}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      className={`${isActive ? 'bg-[#5b96f1]/10' : ''} ${isSelected ? 'is-selected' : ''}`}
       leading={
         <div className="relative">
           {/* Expand button: floats left of checkbox, does not affect its position */}
@@ -230,7 +317,11 @@ export default function TransactionRow({
           )}
           {/* Checkbox */}
           <div
-            onClick={(e) => { e.stopPropagation(); onToggleSelect(tx.id); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (typeof window !== 'undefined' && window.innerWidth < 768) return;
+              onToggleSelect(tx.id);
+            }}
             className={`w-3 h-3 md:w-4 md:h-4 rounded flex-shrink-0 flex items-center justify-center transition-all ${isSelected ? 'bg-[#5b96f1] border-[#5b96f1] text-white' : 'border border-[#1e293b] text-transparent group-hover:border-[#5b96f1]/50'}`}
           >
             <span className="material-symbols-outlined text-[0.5625em] md:text-[0.75em] font-bold">check</span>
@@ -238,11 +329,13 @@ export default function TransactionRow({
         </div>
       }
       merchant={
-        <div className="flex flex-col justify-center gap-[2px]">
-          <p className="table-text-primary truncate font-bold text-[0.6875em]">{tx.merchant}</p>
-          {tx.account && (
-            <p className="table-text-secondary truncate text-[0.5em] tracking-wide opacity-70">{tx.account}</p>
-          )}
+        <div className="w-full">
+          <div className="flex flex-col justify-center gap-[2px]">
+            <p className="table-text-primary truncate font-bold text-[0.6875em]">{tx.merchant}</p>
+            {tx.account && (
+              <p className="table-text-secondary truncate text-[0.5em] tracking-wide opacity-70">{tx.account}</p>
+            )}
+          </div>
         </div>
       }
       tags={

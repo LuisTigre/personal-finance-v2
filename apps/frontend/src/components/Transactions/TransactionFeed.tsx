@@ -29,6 +29,7 @@ interface Props {
   activeId: string | null;
   selectedIds: Set<string>;
   onSelect: (id: string) => void;
+  onOpen?: (id: string) => void;
   onToggleSelect: (id: string) => void;
   onSelectAll: (toggle: boolean) => void;
   onBulkCategoryChange: (category: string, emoji: string, cls: string) => void;
@@ -63,6 +64,7 @@ export default function TransactionFeed({
   activeId, 
   selectedIds,
   onSelect, 
+  onOpen,
   onToggleSelect,
   onSelectAll,
   onBulkCategoryChange,
@@ -284,6 +286,7 @@ export default function TransactionFeed({
                   isActive={tx.id === activeId}
                   isSelected={selectedIds.has(tx.id)}
                   onSelect={onSelect}
+                  onOpen={onOpen}
                   onToggleSelect={onToggleSelect}
                   onCategoryChange={onCategoryChange}
                   onTagsChange={(id, tags) => onTagsChange?.(id, tags)}
@@ -310,6 +313,7 @@ export default function TransactionFeed({
                     isActive={tx.id === activeId}
                     isSelected={selectedIds.has(tx.id)}
                     onSelect={onSelect}
+                    onOpen={onOpen}
                     onToggleSelect={onToggleSelect}
                     onCategoryChange={onCategoryChange}
                     onTagsChange={onTagsChange}
@@ -338,19 +342,31 @@ export default function TransactionFeed({
       <div className="flex-shrink-0 relative">
         {/* Floating Toolbar */}
         {selectedIds.size > 0 && (
-          <div className="absolute left-3 right-3 -top-16 md:-top-10 z-50 flex justify-center pointer-events-none">
-            <div className="pointer-events-auto flex flex-col md:flex-row items-stretch md:items-center gap-1.5 px-2 pt-1 md:pt-1 pb-2 md:pb-1 rounded-lg bg-[#0a1425] border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500 max-w-full">
-              <div className="flex items-center gap-1 pr-0 md:pr-1.5 pb-1 md:pb-0 border-b md:border-b-0 md:border-r border-white/5">
-                <div className="w-2.5 h-2.5 rounded-[3px] bg-[#5b96f1] flex items-center justify-center">
-                  <span className="material-symbols-outlined leading-none text-white font-bold" style={{ fontSize: '8px' }}>check</span>
-                </div>
-                <span className="text-[9px] font-bold text-white whitespace-nowrap">{selectedIds.size}</span>
+          <div className="fixed md:absolute inset-x-0 md:inset-x-auto md:left-3 md:right-3 bottom-0 md:bottom-auto md:-top-10 z-[100] flex justify-center pointer-events-none">
+            <div className="pointer-events-auto w-full md:w-auto flex flex-col md:flex-row items-stretch md:items-center gap-1.5 px-3 md:px-2 pt-2 md:pt-1 pb-3 md:pb-1 rounded-t-2xl md:rounded-lg bg-[#0a1425] border-t md:border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500 max-w-full">
+              <div className="md:hidden flex justify-center pb-1">
+                <div className="w-9 h-1 rounded-full bg-white/20" />
               </div>
-              <div className="grid grid-cols-4 md:flex md:items-center gap-1 md:gap-0.5 relative w-full md:w-auto">
+              <div className="flex items-center justify-between gap-2 pr-0 md:pr-1.5 pb-1 md:pb-0 border-b md:border-b-0 md:border-r border-white/5">
+                <div className="flex items-center gap-1">
+                  <div className="w-2.5 h-2.5 rounded-[3px] bg-[#5b96f1] flex items-center justify-center">
+                    <span className="material-symbols-outlined leading-none text-white font-bold" style={{ fontSize: '8px' }}>check</span>
+                  </div>
+                  <span className="text-[10px] font-bold text-white whitespace-nowrap">{selectedIds.size} selected</span>
+                </div>
+                <button
+                  onClick={() => onSelectAll(false)}
+                  className="w-8 h-8 rounded-full border border-white/10 bg-white/[0.03] text-white/60 hover:text-white hover:bg-white/[0.08] transition-all flex items-center justify-center"
+                  title="Clear selection"
+                >
+                  <span className="material-symbols-outlined text-[16px] leading-none">close</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-3 md:flex md:items-center gap-2 md:gap-0.5 relative w-full md:w-auto">
                 <div className="relative" ref={bulkCategoryRef}>
                   <BulkAction 
                     icon="pie_chart" 
-                    label="Cat" 
+                    label="Category" 
                     onClick={handleToggleBulkPicker} 
                   />
                   {bulkPickerOpen && (
@@ -365,7 +381,7 @@ export default function TransactionFeed({
                   <div className="relative" ref={bulkTagRef}>
                     <BulkAction 
                       icon="sell" 
-                      label="Tag" 
+                      label="Tags" 
                       onClick={handleToggleBulkTagPicker}
                     />
                     {bulkTagPickerOpen && (() => {
@@ -414,34 +430,27 @@ export default function TransactionFeed({
                 </div>
                 <BulkAction
                   icon="check_circle"
-                  label="Mark"
+                  label="Mark Reviewed"
                   onClick={onBulkSetReviewed}
                 />
                 <BulkAction
                   icon="cached"
-                  label={bulkRecurringMode === 'unset' ? 'Unrec' : 'Recur'}
+                  label={bulkRecurringMode === 'unset' ? 'Unset Recurring' : 'Set Recurring'}
                   onClick={onBulkRecurringToggle}
                 />
                 <BulkAction
                   icon="delete"
-                  label="Delete"
+                  label="Delete Selected"
                   onClick={onBulkDelete}
                   variant="danger"
                 />
-                <button 
-                  onClick={() => onSelectAll(false)}
-                  className="w-[22px] h-[22px] rounded-md bg-white/[0.03] border border-white/5 flex items-center justify-center text-[#486e9e] hover:text-[#5b96f1] transition-colors"
-                  title="Clear selection"
-                >
-                  <span className="material-symbols-outlined leading-none" style={{ fontSize: '11px' }}>close</span>
-                </button>
               </div>
             </div>
           </div>
         )}
 
         {/* Stats Summary Area */}
-        <div className={`${hideMobileSummary ? 'hidden md:flex' : 'flex'} items-center justify-around px-8 pt-2 pb-1 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]`}>
+        <div className={`${hideMobileSummary || selectedIds.size > 0 ? 'hidden md:flex' : 'flex'} items-center justify-around px-8 pt-2 pb-1 bg-[#010810]/80 backdrop-blur-xl border-t border-white/[0.03] shadow-[0_-20px_40px_rgba(0,0,0,0.7)]`}>
           <Stat label="Total Income" amount={totalIncome} currency={statsCurrency} color="text-[#22c55e]" />
           <div className="w-px h-6 bg-white/[0.03]" />
           <Stat label="Total Spent" amount={totalSpent} currency={statsCurrency} color="text-[#ef4444]" />
@@ -531,9 +540,9 @@ function BulkAction({ icon, label, onClick, variant = 'default' }: { icon: strin
   return (
     <button 
       onClick={onClick}
-      className={`flex items-center gap-1 px-1.5 h-[22px] rounded-md border text-[9px] font-bold whitespace-nowrap transition-all ${baseClasses}`}
+      className={`w-full md:w-auto flex items-center justify-center md:justify-start gap-1.5 px-2.5 md:px-1.5 h-9 md:h-[22px] rounded-lg md:rounded-md border text-[11px] md:text-[9px] font-bold whitespace-nowrap transition-all ${baseClasses}`}
     >
-      <span className={`material-symbols-outlined leading-none ${isDanger ? 'text-[#ef4444]' : 'text-[#486e9e]'}`} style={{ fontSize: '11px' }}>{icon}</span>
+      <span className={`material-symbols-outlined leading-none ${isDanger ? 'text-[#ef4444]' : 'text-[#486e9e]'}`} style={{ fontSize: '14px' }}>{icon}</span>
       {label}
     </button>
   );
@@ -570,12 +579,13 @@ function FeedState({ title, body }: { title: string; body: string }) {
 }
 
 function ItemViewRow({
-  tx, isActive, isSelected, onSelect, onToggleSelect, onCategoryChange, onTagsChange
+  tx, isActive, isSelected, onSelect, onOpen, onToggleSelect, onCategoryChange, onTagsChange
 }: {
   tx: Transaction;
   isActive: boolean;
   isSelected: boolean;
   onSelect: (id: string) => void;
+  onOpen?: (id: string) => void;
   onToggleSelect: (id: string) => void;
   onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => void;
   onTagsChange?: (id: string, tagIds: string[]) => void;
@@ -589,39 +599,129 @@ function ItemViewRow({
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [tagAnchorRect, setTagAnchorRect] = useState<DOMRect | null>(null);
   const tagRef = useRef<HTMLDivElement>(null);
+  const lastTagTapRef = useRef<number>(0);
+  const lastCategoryTapRef = useRef<number>(0);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggeredRef = useRef(false);
+  const lastTapRef = useRef<number>(0);
+  const isTouchRef = useRef(false);
   const categoryVisual = resolveCategoryVisual(tx.categoryClass);
 
   const handleOpenCatPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    if (isMobile) {
+      const now = Date.now();
+      if (now - lastCategoryTapRef.current >= 300) {
+        lastCategoryTapRef.current = now;
+        return;
+      }
+      lastCategoryTapRef.current = 0;
+    }
     if (catRef.current) setAnchorRect(catRef.current.getBoundingClientRect());
     setPickerOpen(true);
   };
 
   const handleOpenTagPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    if (isMobile) {
+      const now = Date.now();
+      if (now - lastTagTapRef.current >= 300) {
+        lastTagTapRef.current = now;
+        return;
+      }
+      lastTagTapRef.current = 0;
+    }
     if (tagRef.current) setTagAnchorRect(tagRef.current.getBoundingClientRect());
     setTagPickerOpen(true);
+  };
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    isTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (!isTouchRef.current) {
+      clearLongPress();
+      longPressTriggeredRef.current = false;
+      return;
+    }
+
+    longPressTriggeredRef.current = false;
+    clearLongPress();
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      if (!isSelected) onToggleSelect(tx.id);
+    }, 420);
+  };
+
+  const handlePointerUp = () => {
+    clearLongPress();
+  };
+
+  const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isTouchRef.current) {
+      if (e.detail === 2) {
+        onToggleSelect(tx.id);
+      } else {
+        onOpen?.(tx.id);
+      }
+      return;
+    }
+    // Touch: long-press selects, single tap deselects when selected,
+    // double-tap opens details, single tap on unselected row does nothing.
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+    if (isSelected) {
+      onToggleSelect(tx.id);
+      lastTapRef.current = 0;
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTapRef.current < 300) {
+      lastTapRef.current = 0;
+      onOpen?.(tx.id);
+      return;
+    }
+    lastTapRef.current = now;
   };
 
   return (
     <TransactionRowLayout
       variant="row"
-      onClick={() => onSelect(tx.id)}
-      className={`${isActive ? 'bg-[#5b96f1]/10' : ''} ${isSelected ? 'is-selected-indicator' : ''}`}
+      onClick={handleRowClick}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      className={`${isActive ? 'bg-[#5b96f1]/10' : ''} ${isSelected ? 'is-selected' : ''}`}
       leading={
         <div
-          onClick={(e) => { e.stopPropagation(); onToggleSelect(tx.id); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (typeof window !== 'undefined' && window.innerWidth < 768) return;
+            onToggleSelect(tx.id);
+          }}
           className={`w-3 h-3 md:w-4 md:h-4 rounded flex-shrink-0 flex items-center justify-center transition-all ${isSelected ? 'bg-[#5b96f1] border-[#5b96f1] text-white' : 'border border-[#1e293b] text-transparent group-hover:border-[#5b96f1]/50'}`}
         >
           <span className="material-symbols-outlined text-[0.5625em] md:text-[0.75em] font-bold">check</span>
         </div>
       }
       merchant={
-        <div className="flex flex-col justify-center gap-[2px]">
-          <p className="table-text-primary truncate font-bold text-[0.6875em]">{tx.merchant}</p>
-          {tx.account && (
-            <p className="table-text-secondary truncate text-[0.5em] tracking-wide opacity-70">{tx.account}</p>
-          )}
+        <div className="w-full">
+          <div className="flex flex-col justify-center gap-[2px]">
+            <p className="table-text-primary truncate font-bold text-[0.6875em]">{tx.merchant}</p>
+            {tx.account && (
+              <p className="table-text-secondary truncate text-[0.5em] tracking-wide opacity-70">{tx.account}</p>
+            )}
+          </div>
         </div>
       }
       tags={

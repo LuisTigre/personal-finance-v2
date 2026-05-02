@@ -9,9 +9,11 @@ interface CategoryFormProps {
   onCancel: () => void;
   defaultType?: 'EXPENSE' | 'INCOME';
   currencyCode?: string;
+  hideButtons?: boolean;
+  formId?: string;
 }
 
-export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE', currencyCode = 'PLN' }: CategoryFormProps) {
+export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE', currencyCode = 'PLN', hideButtons = false, formId }: CategoryFormProps) {
   const [label, setLabel] = useState('');
   const [emoji, setEmoji] = useState('🏆');
   const [budget, setBudget] = useState('');
@@ -38,7 +40,7 @@ export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE'
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form id={formId} onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-4">
         {/* Name Input */}
         <div className="space-y-1.5">
@@ -143,19 +145,23 @@ export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE'
       </div>
 
       <div className="pt-4 flex gap-3">
-        <button 
-          type="button"
-          onClick={onCancel}
-          className="flex-1 py-4 rounded-2xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all"
-        >
-          Cancel
-        </button>
-        <button 
-          type="submit"
-          className="flex-2 py-4 px-8 rounded-2xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)] transition-all"
-        >
-          Create Category
-        </button>
+        {!hideButtons && (
+          <>
+            <button 
+              type="button"
+              onClick={onCancel}
+              className="flex-1 py-4 rounded-2xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all"
+            >
+              Cancel
+            </button>
+            <button 
+              type="submit"
+              className="flex-2 py-4 px-8 rounded-2xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)] transition-all"
+            >
+              Create Category
+            </button>
+          </>
+        )}
       </div>
     </form>
   );
