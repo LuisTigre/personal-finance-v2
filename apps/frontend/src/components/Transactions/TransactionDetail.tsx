@@ -669,11 +669,11 @@ export default function TransactionDetail({
 
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto no-scrollbar pt-4 md:pt-3 pb-10 md:pb-8 space-y-5 md:space-y-4"
+        className="flex-1 overflow-y-auto no-scrollbar pt-4 md:pt-3 pb-10 md:pb-8 space-y-5 md:space-y-4 flex flex-col md:flex-col"
       >
 
         {/* Transaction Identity Section */}
-        <section className="mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427]/75 md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5">
+        <section className="mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427]/75 md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5 sticky md:relative top-0 z-10 md:z-auto order-1 md:order-none">
           {/* Top Row: Date | Pending */}
           <div className="flex justify-between items-center mb-1">
             <div className="flex items-center gap-1.5 text-[#4e617d]">
@@ -702,7 +702,7 @@ export default function TransactionDetail({
 
 
         {/* Meta Section: Category, Account then Goal below */}
-        <section className="space-y-4 pt-0 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-1 shadow-[0_10px_22px_rgba(0,0,0,0.22)] md:shadow-none">
+        <section className="space-y-4 pt-0 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-1 shadow-[0_10px_22px_rgba(0,0,0,0.22)] md:shadow-none sticky md:relative top-12 md:top-auto z-10 md:z-auto order-2 md:order-none">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <div className="flex flex-col gap-1.5">
               <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Category</label>
@@ -799,16 +799,16 @@ export default function TransactionDetail({
         </section>
 
         {transaction.isRecurring && (
-          <div className="mx-6 mb-4 flex items-center gap-2 rounded-xl border border-[#22c55e]/20 bg-[#22c55e]/10 px-3 py-2">
+          <div className="mx-6 mb-4 flex items-center gap-2 rounded-xl border border-[#22c55e]/20 bg-[#22c55e]/10 px-3 py-2 order-4 md:order-none">
             <span className="material-symbols-outlined text-[14px] text-[#22c55e]">cached</span>
             <span className="text-[10px] font-extrabold uppercase tracking-[0.8px] text-[#22c55e]">Recurring enabled</span>
           </div>
         )}
 
-        <div className="h-px bg-white/[0.05] md:bg-white/[0.03] mx-4 md:mx-6" />
+        <div className="h-px bg-white/[0.05] md:bg-white/[0.03] mx-4 md:mx-6 order-4 md:order-none" />
 
         {/* ── Notes ── */}
-        <div className="flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none">
+        <div className="flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none order-5 md:order-none">
           <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Notes</label>
           <textarea
             value={note}
@@ -819,7 +819,7 @@ export default function TransactionDetail({
         </div>
 
         {/* ── Tags ── */}
-        <div className="flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none">
+        <div className="flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none sticky md:relative top-32 md:top-auto z-10 md:z-auto order-3 md:order-none">
           <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Tags</label>
           <div className="flex flex-wrap gap-2">
             {(transaction?.tagIds || []).map((tagId: string) => {
@@ -914,10 +914,10 @@ export default function TransactionDetail({
           />
         )}
 
-        <div className="h-px bg-white/[0.05] md:bg-white/[0.03] !my-1 md:!my-2 mx-4 md:mx-6" />
+        <div className="h-px bg-white/[0.05] md:bg-white/[0.03] !my-1 md:!my-2 mx-4 md:mx-6 order-5 md:order-none" />
 
         {/* ── Merchant History ── */}
-        <section className="pb-4 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent pt-4 md:pt-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none">
+        <section className="pb-4 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent pt-4 md:pt-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-6 md:order-none">
           <div className="flex items-center justify-between mb-3 md:mb-4 px-4 md:px-6">
             <h3 className="text-[15px] font-extrabold text-white">Merchant History</h3>
             <button className="text-[11px] font-bold text-[#5b96f1] hover:text-white transition-colors">See all</button>
@@ -965,7 +965,7 @@ export default function TransactionDetail({
 
         {/* ── Per-Item Historical Spending (only when viewing a line item) ── */}
         {itemContext && itemHistory && (
-          <section className="pb-8 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent px-4 md:px-6 py-4 md:py-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none">
+          <section className="pb-8 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent px-4 md:px-6 py-4 md:py-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-7 md:order-none">
             <div className="h-px bg-white/[0.05] !my-1 -mx-4 md:-mx-5" />
             <div className="flex items-center justify-between mt-4 mb-4">
               <div className="flex items-center gap-2">
