@@ -4,6 +4,7 @@ import TransactionRow, { type TransactionRowItem } from './TransactionRow';
 import { useTags } from '../../contexts/TagsContext';
 import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
+import { CategoryPicker } from './CategoryPicker';
 import { useGoals } from '../../contexts/GoalsContext';
 import { useRules, type Frequency, type AutoReviewType } from '../../contexts/RulesContext';
 import { useRecurringEvents } from '../../contexts/RecurringEventsContext';
@@ -44,15 +45,70 @@ interface SimilarGroup {
 
 type RgbColor = { r: number; g: number; b: number };
 
-// Normalize merchant for grouping: lowercase, drop trailing store/order numbers
-// and `#1234` suffixes, collapse whitespace.
+const MERCHANT_STOPWORDS = new Set([
+  'store', 'shop', 'market', 'supermarket', 'online', 'payment', 'purchase',
+  'card', 'debit', 'credit', 'visa', 'mastercard', 'bank', 'ltd', 'llc',
+  'sp', 'sa', 'inc', 'co', 'plc', 'the', 'and', 'for', 'with',
+]);
+
+// Normalize merchant for grouping: lowercase, strip diacritics/punctuation,
+// remove noisy terminal numbers/order fragments, collapse whitespace.
 function normalizeMerchant(m: string | undefined | null): string {
   if (!m) return '';
   return m
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+#?\d[\w-]*$/, '')
+    .replace(/\b(txn|order|ref|id)\s*\d+\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function merchantTokens(m: string | undefined | null): string[] {
+  const normalized = normalizeMerchant(m);
+  if (!normalized) return [];
+  return normalized
+    .split(' ')
+    .map((t) => t.trim())
+    .filter((t) => t.length > 1 && !MERCHANT_STOPWORDS.has(t));
+}
+
+// Expanded merchant similarity model:
+// 1) exact normalized match
+// 2) containment for known brand prefixes
+// 3) weighted token overlap (Jaccard-like)
+function isMerchantRelated(target: string, candidate: string): boolean {
+  if (!target || !candidate) return false;
+  if (target === candidate) return true;
+  if (target.length >= 5 && (candidate.includes(target) || target.includes(candidate))) {
+    return true;
+  }
+
+  const tTokens = merchantTokens(target);
+  const cTokens = merchantTokens(candidate);
+  if (tTokens.length === 0 || cTokens.length === 0) return false;
+
+  const tSet = new Set(tTokens);
+  const cSet = new Set(cTokens);
+  let overlap = 0;
+  tSet.forEach((token) => {
+    if (cSet.has(token)) overlap += 1;
+  });
+
+  const union = new Set([...tSet, ...cSet]).size;
+  const similarity = union > 0 ? overlap / union : 0;
+
+  return similarity >= 0.4 || (overlap >= 2 && Math.min(tSet.size, cSet.size) <= 3);
+}
+
+function transactionMerchantKeys(t: Transaction): string[] {
+  const keys = [
+    normalizeMerchant(t.merchant),
+    normalizeMerchant(t.description),
+  ].filter(Boolean);
+  return Array.from(new Set(keys));
 }
 
 function rgbToCss({ r, g, b }: RgbColor): string {
@@ -277,12 +333,18 @@ export default function TransactionDetail({
     const target = normalizeMerchant(targetMerchant);
     if (!target) return [];
 
+    // In regular transaction view we hide the current transaction from history.
+    // In item view, the "current" is a child line item, so we keep the parent
+    // merchant transaction visible to preserve useful context.
+    const excludeCurrentParent = !itemContext;
+
     const all = allGroups.flatMap(g => g.items);
-    const matches = all.filter(t =>
-      t.id !== realId &&
-      !t.id.includes('::') &&
-      normalizeMerchant(t.merchant) === target
-    );
+    const matches = all.filter((t) => {
+      if (excludeCurrentParent && t.id === realId) return false;
+      if (t.id.includes('::')) return false;
+      const keys = transactionMerchantKeys(t);
+      return keys.some((candidate) => isMerchantRelated(target, candidate));
+    });
     if (matches.length === 0) return [];
 
     const byMonth = new Map<string, Transaction[]>();
@@ -393,7 +455,9 @@ export default function TransactionDetail({
   const [hoveredItemBar, setHoveredItemBar] = useState<number | null>(null);
 
   const [note, setNote] = useState('');
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [isAddingTag, setIsAddingTag] = useState(false);
+  const categoryButtonRef = useRef<HTMLButtonElement>(null);
   const tagButtonRef = useRef<HTMLButtonElement>(null);
   const goalButtonRef = useRef<HTMLButtonElement>(null);
   const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
@@ -585,21 +649,9 @@ export default function TransactionDetail({
   }
 
   return (
-    <div className="w-full h-full flex flex-col bg-[#020914] font-manrope overflow-hidden relative">
+    <div className="w-full h-full flex flex-col bg-[radial-gradient(130%_90%_at_0%_0%,#0a1730_0%,#020914_40%,#020914_100%)] md:bg-[#020914] font-manrope overflow-hidden relative">
 
-      {itemContext && (
-        <div className="flex items-center gap-2.5 px-6 py-2.5 border-b border-white/[0.04] bg-[#5b96f1]/[0.04]">
-          <span className="material-symbols-outlined text-[14px] text-[#5b96f1]">subdirectory_arrow_right</span>
-          <span className="text-[10px] font-extrabold uppercase tracking-[1.5px] text-[#486e9e]">Item from</span>
-          <span className="text-[12px] font-bold text-white truncate">{itemContext.parentMerchant}</span>
-          <span className="w-[1px] h-2.5 bg-white/10 shrink-0" />
-          <span className="text-[10px] font-extrabold uppercase tracking-[1px] text-white/40">{itemContext.parentDateLabel}</span>
-          <span className="w-[1px] h-2.5 bg-white/10 shrink-0" />
-          <span className="text-[10px] font-mono text-white/40 tabular-nums">{itemContext.parentAmount}</span>
-          <span className="ml-auto text-[10px] font-mono text-white/30 tabular-nums">{itemContext.itemCount} items</span>
-        </div>
-      )}
-      
+
       {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}
       <div className="absolute top-[48px] bottom-4 left-0 w-px z-[100] pointer-events-none">
         <div 
@@ -613,29 +665,29 @@ export default function TransactionDetail({
 
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto no-scrollbar pt-3 pb-8 space-y-4"
+        className="flex-1 overflow-y-auto no-scrollbar pt-4 md:pt-3 pb-10 md:pb-8 space-y-5 md:space-y-4"
       >
 
         {/* Transaction Identity Section */}
-        <section className="space-y-0.5 px-6">
+        <section className="mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427]/75 md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5">
           {/* Top Row: Date | Pending */}
-          <div className="flex justify-between items-center mb-0.5">
+          <div className="flex justify-between items-center mb-1">
             <div className="flex items-center gap-1.5 text-[#4e617d]">
               <span className="material-symbols-outlined text-[14px]">calendar_today</span>
               <span className="text-[12px] font-bold tracking-tight">{transaction.date}</span>
             </div>
-            <span className="text-[11px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Pending</span>
+            <span className="px-2.5 md:px-0 h-6 md:h-auto inline-flex items-center rounded-full md:rounded-none border border-white/10 md:border-0 bg-white/[0.03] md:bg-transparent text-[10px] md:text-[11px] font-extrabold text-[#7e97ba] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[1px]">Pending</span>
           </div>
 
           {/* Bottom Row: Merchant | Amount */}
-          <div className="flex justify-between items-end">
-            <div className="flex flex-col gap-1">
-              <h1 className="text-[17px] font-extrabold text-white tracking-tight leading-[1.1] max-w-[280px]">
+          <div className="flex justify-between items-end gap-3">
+            <div className="flex flex-col gap-1 min-w-0">
+              <h1 className="text-[20px] md:text-[17px] font-extrabold text-white tracking-tight leading-[1.05] md:leading-[1.1] max-w-[300px] md:max-w-[280px]">
                 {transaction.merchant}
               </h1>
             </div>
-              <div className="text-right flex items-baseline">
-                <h2 className={`text-[22px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
+              <div className="text-right flex items-baseline shrink-0">
+                <h2 className={`text-[24px] md:text-[22px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
                 {transaction.income ? '+' : ''}{transaction.amount}
               </h2>
             </div>
@@ -644,22 +696,28 @@ export default function TransactionDetail({
 
 
         {/* Meta Section: Category, Account then Goal below */}
-        <section className="space-y-4 pt-1 px-6">
-          <div className="grid grid-cols-2 gap-6">
+        <section className="space-y-4 pt-0 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-1 shadow-[0_10px_22px_rgba(0,0,0,0.22)] md:shadow-none">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Category</label>
+              <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Category</label>
               <div className="inline-flex self-start items-center gap-2">
-                <div
-                  className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-[9px] font-extrabold uppercase tracking-[0.5px] border border-white/5 shadow-sm ${categoryVisual.chipClassName || 'bg-white/5 text-white'}`}
+                <button
+                  ref={categoryButtonRef}
+                  type="button"
+                  onClick={() => {
+                    setAnchorRect(categoryButtonRef.current?.getBoundingClientRect() || null);
+                    setIsAddingCategory(true);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-xl text-[10px] font-extrabold uppercase tracking-[0.6px] border border-white/10 shadow-sm ${categoryVisual.chipClassName || 'bg-white/5 text-white'}`}
                   style={categoryVisual.chipStyle}
                 >
                   <div
                     className={`w-2 h-2 rounded-sm shrink-0 ${categoryVisual.swatchClassName}`}
                     style={categoryVisual.swatchStyle}
                   />
-                  <span className="text-[12px]">{transaction.categoryEmoji}</span>
+                    <span className="text-[13px]">{transaction.categoryEmoji}</span>
                   {transaction.category || 'UNCATEGORIZED'}
-                </div>
+                </button>
                 {hasRecurringSignal && (
                   <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-[#22c55e]/20 bg-[#22c55e]/10 text-[9px] font-extrabold uppercase tracking-[0.7px] text-[#22c55e]">
                     <span className="material-symbols-outlined text-[11px]">cached</span>
@@ -670,9 +728,9 @@ export default function TransactionDetail({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Account</label>
+              <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Account</label>
               <button
-                className="flex items-center gap-2 px-3 h-7 rounded-lg border text-white hover:brightness-110 hover:-translate-y-0.5 transition-all whitespace-nowrap self-start group"
+                className="flex items-center gap-2.5 px-3 h-9 rounded-xl border text-white hover:brightness-110 hover:-translate-y-0.5 transition-all whitespace-nowrap self-start group"
                 style={accountChipStyle}
               >
                 {institution ? (
@@ -687,14 +745,14 @@ export default function TransactionDetail({
                     </span>
                   </div>
                 )}
-                <span className="text-[9px] font-extrabold truncate max-w-[140px] tracking-tight">{transaction.account}</span>
+                <span className="text-[10px] font-extrabold truncate max-w-[170px] tracking-tight">{transaction.account}</span>
               </button>
             </div>
           </div>
 
           {/* Goal Interaction */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Goal</label>
+            <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Goal</label>
             <div className="flex flex-wrap gap-2">
               {transaction.goalId ? (() => {
                 const goal = getGoalById(transaction.goalId);
@@ -706,10 +764,10 @@ export default function TransactionDetail({
                       setAnchorRect(goalButtonRef.current?.getBoundingClientRect() || null);
                       setIsAddingGoal(true);
                     }}
-                    className="flex items-center gap-2 px-3 h-7 rounded-lg bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] hover:bg-[#ef4444]/20 transition-all group self-start"
+                    className="flex items-center gap-2 px-3 h-9 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] hover:bg-[#ef4444]/20 transition-all group self-start"
                   >
                     <span className="text-[14px]">{goal.emoji ?? '🎯'}</span>
-                    <span className="text-[10px] font-extrabold uppercase tracking-tight">{goal.name}</span>
+                    <span className="text-[11px] font-extrabold uppercase tracking-tight">{goal.name}</span>
                   </button>
                 );
               })() : (
@@ -719,9 +777,9 @@ export default function TransactionDetail({
                     setAnchorRect(goalButtonRef.current?.getBoundingClientRect() || null);
                     setIsAddingGoal(true);
                   }}
-                  className="flex items-center gap-1 px-2.5 h-7 rounded-lg bg-white/[0.03] border border-white/5 text-[10px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
+                  className="flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white/[0.03] border border-white/10 text-[11px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
                 >
-                  <span className="material-symbols-outlined text-[14px]">add</span>
+                  <span className="material-symbols-outlined text-[16px]">add</span>
                   <span>Add Goal</span>
                 </button>
               )}
@@ -736,22 +794,22 @@ export default function TransactionDetail({
           </div>
         )}
 
-        <div className="h-px bg-white/[0.03] mx-6" />
+        <div className="h-px bg-white/[0.05] md:bg-white/[0.03] mx-4 md:mx-6" />
 
         {/* ── Notes ── */}
-        <div className="flex flex-col gap-1.5 px-6">
-          <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Notes</label>
+        <div className="flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none">
+          <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Notes</label>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Add details about this transaction..."
-            className="w-full h-16 bg-white/[0.02] border border-white/5 rounded-xl p-3 text-[12px] font-bold text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.04] transition-all resize-none shadow-inner"
+            className="w-full h-24 bg-white/[0.02] border border-white/10 rounded-xl p-3 text-[13px] font-semibold text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.04] transition-all resize-none shadow-inner"
           />
         </div>
 
         {/* ── Tags ── */}
-        <div className="flex flex-col gap-1.5 px-6">
-          <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Tags</label>
+        <div className="flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none">
+          <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Tags</label>
           <div className="flex flex-wrap gap-2">
             {(transaction?.tagIds || []).map((tagId: string) => {
               const tag = getTagById(tagId);
@@ -759,13 +817,13 @@ export default function TransactionDetail({
               return (
                 <span 
                   key={tagId} 
-                  className={`flex items-center gap-1.5 pl-2 pr-1.5 py-0.5 rounded-md border text-[9px] font-extrabold uppercase transition-all ${tag.hex ? 'text-white' : tag.color}`}
+                  className={`flex items-center gap-1.5 pl-2.5 pr-2 py-1 rounded-lg border text-[10px] font-extrabold uppercase transition-all ${tag.hex ? 'text-white' : tag.color}`}
                   style={tag.hex ? { backgroundColor: `${tag.hex}22`, color: tag.hex, borderColor: `${tag.hex}44` } : {}}
                 >
                   {tag.label}
                   <button 
                     onClick={() => onTagsChange?.(transaction!.tagIds!.filter((id: string) => id !== tagId))}
-                    className="w-3.5 h-3.5 rounded-full hover:bg-black/10 flex items-center justify-center transition-colors"
+                    className="w-5 h-5 rounded-full hover:bg-black/10 flex items-center justify-center transition-colors"
                   >
                     <span className="material-symbols-outlined text-[12px]">close</span>
                   </button>
@@ -778,9 +836,9 @@ export default function TransactionDetail({
                 setAnchorRect(tagButtonRef.current?.getBoundingClientRect() || null);
                 setIsAddingTag(true);
               }}
-              className="flex items-center gap-1.5 px-2.5 h-7 rounded-lg bg-white/[0.03] border border-white/5 text-[10px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
+              className="flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white/[0.03] border border-white/10 text-[11px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
             >
-              <span className="material-symbols-outlined text-[14px]">sell</span>
+              <span className="material-symbols-outlined text-[16px]">sell</span>
               <span>Add tag</span>
             </button>
           </div>
@@ -801,6 +859,24 @@ export default function TransactionDetail({
           />
         )}
 
+        {isAddingCategory && (
+          <CategoryPicker
+            anchorRect={anchorRect}
+            selectedCategoryId={transaction?.categoryId}
+            selectedCategoryLabel={transaction?.category}
+            onSelect={(label, emoji, cls, categoryId) => {
+              updateTransaction(transaction.id.split('::')[0], {
+                category: label,
+                categoryEmoji: emoji,
+                categoryClass: cls,
+                categoryId: categoryId || undefined,
+              });
+              setIsAddingCategory(false);
+            }}
+            onClose={() => setIsAddingCategory(false)}
+          />
+        )}
+
         {isAddingGoal && (
           <GoalPicker
             anchorRect={anchorRect}
@@ -810,11 +886,11 @@ export default function TransactionDetail({
           />
         )}
 
-        <div className="h-px bg-white/[0.03] !my-2 mx-6" />
+        <div className="h-px bg-white/[0.05] md:bg-white/[0.03] !my-1 md:!my-2 mx-4 md:mx-6" />
 
         {/* ── Merchant History ── */}
-        <section className="pb-4">
-          <div className="flex items-center justify-between mb-4 px-6">
+        <section className="pb-4 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent pt-4 md:pt-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none">
+          <div className="flex items-center justify-between mb-3 md:mb-4 px-4 md:px-6">
             <h3 className="text-[15px] font-extrabold text-white">Merchant History</h3>
             <button className="text-[11px] font-bold text-[#5b96f1] hover:text-white transition-colors">See all</button>
           </div>
@@ -822,7 +898,7 @@ export default function TransactionDetail({
           <div className="space-y-8">
             {similar.map(group => (
               <div key={group.month}>
-                <div className="flex items-center justify-between mb-6 border-b border-white/[0.05] pb-3 px-6">
+                <div className="flex items-center justify-between mb-4 md:mb-6 border-b border-white/[0.05] pb-2.5 md:pb-3 px-4 md:px-6">
                   <span className="text-[13px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">{group.month}</span>
                   <span className="text-[18px] font-extrabold text-white tabular-nums">{group.total.replace('(', '').replace(')', '')}</span>
                 </div>
@@ -838,7 +914,7 @@ export default function TransactionDetail({
 
                     return (
                       <div key={i} className="group/row relative">
-                        <span className="table-text-header mb-1 block ml-6">{item.day}</span>
+                        <span className="table-text-header mb-1 block ml-4 md:ml-6">{item.day}</span>
                         <TransactionRow 
                           tx={txItem} 
                           isSelected={false} 
@@ -852,7 +928,7 @@ export default function TransactionDetail({
               </div>
             ))}
             {similar.length === 0 && (
-              <div className="py-12 text-center rounded-3xl border-2 border-dashed border-white/5 opacity-40 mx-6">
+              <div className="py-10 md:py-12 text-center rounded-2xl md:rounded-3xl border-2 border-dashed border-white/5 opacity-40 mx-4 md:mx-6">
                 <p className="text-[13px] font-bold text-[#486e9e]">No other history for this merchant</p>
               </div>
             )}
@@ -861,8 +937,8 @@ export default function TransactionDetail({
 
         {/* ── Per-Item Historical Spending (only when viewing a line item) ── */}
         {itemContext && itemHistory && (
-          <section className="pb-8 px-6">
-            <div className="h-px bg-white/[0.03] !my-2 -mx-6" />
+          <section className="pb-8 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent px-4 md:px-6 py-4 md:py-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none">
+            <div className="h-px bg-white/[0.05] !my-1 -mx-4 md:-mx-5" />
             <div className="flex items-center justify-between mt-4 mb-4">
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444]" />
