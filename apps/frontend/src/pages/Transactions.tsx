@@ -1116,7 +1116,7 @@ export default function Transactions() {
       // Ignore them briefly to avoid a hide/show blink loop near the bottom.
       ignoreScrollUntilRef.current = Date.now() + 450;
       switcherHideTimerRef.current = null;
-    }, 1500);
+    }, 90000);
   }, []);
 
   const handleFeedScrollActivity = useCallback(() => {
@@ -1187,46 +1187,88 @@ export default function Transactions() {
           suppressFeedStates={false}
           onAddTransactionClick={() => setIsMobileAddMenuOpen((open) => !open)}
         />
-        <div className="md:hidden border-t border-white/5 shrink-0">
-          {isMobileSwitcherVisible && (
-            <div className="w-full px-3 py-2">
-              <div className="mx-auto flex w-full max-w-[292px] items-center gap-2">
-                <div className="relative h-9 flex-1 rounded-full border border-white/10 bg-[linear-gradient(180deg,#0d1a2e_0%,#0a1424_100%)] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_14px_rgba(0,0,0,0.42)]">
-                  <span
-                    className="absolute left-0.5 top-0.5 h-8 w-[calc(50%-2px)] rounded-full border border-[#8db8ff44] bg-[linear-gradient(180deg,#2e5ea7_0%,#244d8a_100%)] shadow-[0_5px_12px_rgba(23,66,130,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                    style={{ transform: viewMode === 'item' ? 'translateX(100%)' : 'translateX(0)' }}
-                  />
+      </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('transaction')}
-                    className={`relative z-10 inline-flex h-8 w-1/2 items-center justify-center gap-1 rounded-full text-[11px] font-bold tracking-[0.15px] transition-colors ${viewMode === 'transaction' ? 'text-white' : 'text-[#6d85ad]'}`}
-                  >
-                    <span className="material-symbols-outlined text-[13px] leading-none">receipt_long</span>
-                    Transaction
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('item')}
-                    className={`relative z-10 inline-flex h-8 w-1/2 items-center justify-center gap-1 rounded-full text-[11px] font-bold tracking-[0.15px] transition-colors ${viewMode === 'item' ? 'text-white' : 'text-[#6d85ad]'}`}
-                  >
-                    <span className="material-symbols-outlined text-[13px] leading-none">list_alt</span>
-                    Item
-                  </button>
-                </div>
+      {/* Mobile bottom controls: replace nav area while visible */}
+      <div className="md:hidden">
+        {isMobileSwitcherVisible ? (
+          <div className="fixed bottom-0 left-0 right-0 z-[95] border-t border-white/[0.07] bg-[#050b14] pb-[max(env(safe-area-inset-bottom),6px)] pt-2 px-3">
+            <div className="mx-auto flex w-full max-w-[340px] items-center gap-2">
+              <div className="relative h-9 flex-1 rounded-full border border-white/10 bg-[linear-gradient(180deg,#0d1a2e_0%,#0a1424_100%)] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_14px_rgba(0,0,0,0.42)]">
+                <span
+                  className="absolute left-0.5 top-0.5 h-8 w-[calc(50%-2px)] rounded-full border border-[#8db8ff44] bg-[linear-gradient(180deg,#2e5ea7_0%,#244d8a_100%)] shadow-[0_5px_12px_rgba(23,66,130,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{ transform: viewMode === 'item' ? 'translateX(100%)' : 'translateX(0)' }}
+                />
 
                 <button
                   type="button"
-                  onClick={() => setIsMobileAddMenuOpen((open) => !open)}
-                  aria-label="Add transaction"
-                  className="h-9 w-9 shrink-0 rounded-full border border-[#7faef755] bg-[linear-gradient(180deg,#2e5ea7_0%,#244d8a_100%)] text-white shadow-[0_6px_12px_rgba(23,66,130,0.4)] active:scale-95 transition-transform"
+                  onClick={() => {
+                    setViewMode('transaction');
+                    setIsMobileSwitcherVisible(true);
+                    scheduleHideMobileSwitcher();
+                  }}
+                  className={`relative z-10 inline-flex h-8 w-1/2 items-center justify-center gap-1 rounded-full text-[11px] font-bold tracking-[0.15px] transition-colors ${viewMode === 'transaction' ? 'text-white' : 'text-[#6d85ad]'}`}
                 >
-                  <span className="material-symbols-outlined text-[18px] leading-none">add</span>
+                  <span className="material-symbols-outlined text-[13px] leading-none">receipt_long</span>
+                  Transaction
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode('item');
+                    setIsMobileSwitcherVisible(true);
+                    scheduleHideMobileSwitcher();
+                  }}
+                  className={`relative z-10 inline-flex h-8 w-1/2 items-center justify-center gap-1 rounded-full text-[11px] font-bold tracking-[0.15px] transition-colors ${viewMode === 'item' ? 'text-white' : 'text-[#6d85ad]'}`}
+                >
+                  <span className="material-symbols-outlined text-[13px] leading-none">list_alt</span>
+                  Item
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileAddMenuOpen((open) => !open);
+                  setIsMobileSwitcherVisible(true);
+                  scheduleHideMobileSwitcher();
+                }}
+                aria-label="Add transaction"
+                className="h-9 w-9 shrink-0 rounded-full border border-[#7faef755] bg-[linear-gradient(180deg,#2e5ea7_0%,#244d8a_100%)] text-white shadow-[0_6px_12px_rgba(23,66,130,0.4)] active:scale-95 transition-transform"
+              >
+                <span className="material-symbols-outlined text-[18px] leading-none">add</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsMobileSwitcherVisible(false)}
+                aria-label="Hide quick controls"
+                className="h-9 w-9 shrink-0 rounded-full border border-white/10 bg-white/[0.04] text-[#8a94a6] active:scale-95 transition-transform"
+              >
+                <span className="material-symbols-outlined text-[18px] leading-none">keyboard_arrow_down</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="fixed bottom-0 left-0 right-0 z-[95] pointer-events-none">
+            <div className="flex justify-end px-1.5 pt-1.5 pb-[max(env(safe-area-inset-bottom),6px)]">
+              <div className="pointer-events-auto rounded-xl bg-[#050b14]/70 backdrop-blur-xl p-1 shadow-[0_0_0_1px_rgba(255,255,255,0.06),0_12px_28px_rgba(0,0,0,0.5)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileSwitcherVisible(true);
+                    scheduleHideMobileSwitcher();
+                  }}
+                  aria-label="Show quick controls"
+                  className="flex min-h-[44px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[#8a94a6] hover:text-white hover:bg-white/[0.05] active:scale-95 transition-transform"
+                >
+                  <span className="material-symbols-outlined text-[15px] leading-none">menu</span>
+                  <span className="text-[8px] font-medium tracking-[0.02em] leading-none">Menu</span>
                 </button>
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="hidden md:block">

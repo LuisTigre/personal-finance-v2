@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { NAV_ITEMS } from './Sidebar';
 
 const MOBILE_ITEMS = [
@@ -17,10 +18,12 @@ const MOBILE_ITEMS = [
 ];
 
 export default function MobileNavigation() {
+  const location = useLocation();
+  const reserveQuickMenuSpace = location.pathname === '/transactions';
 
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 z-[90] border-t border-white/[0.08] bg-[#050b14]/95 backdrop-blur-md pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5">
-      <nav className="overflow-x-auto no-scrollbar px-1.5">
+      <nav className={`overflow-x-auto no-scrollbar px-1.5 ${reserveQuickMenuSpace ? 'pr-[74px]' : ''}`}>
         <div className="flex min-w-max items-center gap-0 snap-x snap-mandatory">
           {MOBILE_ITEMS.map((item) => (
             <NavLink
@@ -37,6 +40,8 @@ export default function MobileNavigation() {
           ))}
         </div>
       </nav>
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-[#050b14] to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#050b14] to-transparent" />
     </div>
   );
 }
