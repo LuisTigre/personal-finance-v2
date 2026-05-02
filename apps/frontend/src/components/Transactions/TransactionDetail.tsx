@@ -673,7 +673,7 @@ export default function TransactionDetail({
       >
 
         {/* Transaction Identity Section */}
-        <section className="mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427]/75 md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5 fixed md:relative top-4 md:top-auto left-0 md:left-auto right-0 md:right-auto z-20 md:z-auto order-1 md:order-none">
+        <section className="mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427] md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5 fixed md:relative top-4 md:top-auto left-0 md:left-auto right-0 md:right-auto z-20 md:z-auto order-1 md:order-none">
           {/* Top Row: Date | Pending */}
           <div className="flex justify-between items-center mb-1">
             <div className="flex items-center gap-1.5 text-[#4e617d]">
@@ -702,7 +702,7 @@ export default function TransactionDetail({
 
 
         {/* Meta Section: Category, Account then Goal below */}
-        <section className="space-y-4 pt-0 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-1 shadow-[0_10px_22px_rgba(0,0,0,0.22)] md:shadow-none fixed md:relative top-[130px] md:top-auto left-0 md:left-auto right-0 md:right-auto z-20 md:z-auto order-2 md:order-none">
+        <section className="space-y-4 pt-0 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226] md:bg-transparent px-4 md:px-0 py-4 md:py-1 shadow-[0_10px_22px_rgba(0,0,0,0.22)] md:shadow-none fixed md:relative top-[130px] md:top-auto left-0 md:left-auto right-0 md:right-auto z-20 md:z-auto order-2 md:order-none">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <div className="flex flex-col gap-1.5">
               <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Category</label>
@@ -819,7 +819,7 @@ export default function TransactionDetail({
         </div>
 
         {/* ── Tags ── */}
-        <div className="flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none fixed md:relative top-[340px] md:top-auto left-0 md:left-auto right-0 md:right-auto z-20 md:z-auto order-3 md:order-none">
+        <div className="flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226] md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none fixed md:relative top-[340px] md:top-auto left-0 md:left-auto right-0 md:right-auto z-20 md:z-auto order-3 md:order-none">
           <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Tags</label>
           <div className="flex flex-wrap gap-2">
             {(transaction?.tagIds || []).map((tagId: string) => {
