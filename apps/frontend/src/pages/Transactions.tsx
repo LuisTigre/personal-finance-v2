@@ -1252,19 +1252,22 @@ export default function Transactions() {
         ) : (
           <div className="fixed bottom-0 left-0 right-0 z-[95] pointer-events-none">
             <div className="flex justify-end px-1.5 pt-1.5 pb-[max(env(safe-area-inset-bottom),6px)]">
-              <div className="pointer-events-auto rounded-xl bg-[#050b14]/70 backdrop-blur-xl p-1 shadow-[0_0_0_1px_rgba(255,255,255,0.06),0_12px_28px_rgba(0,0,0,0.5)]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileSwitcherVisible(true);
-                    scheduleHideMobileSwitcher();
-                  }}
-                  aria-label="Show quick controls"
-                  className="flex min-h-[44px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[#8a94a6] hover:text-white hover:bg-white/[0.05] active:scale-95 transition-transform"
-                >
-                  <span className="material-symbols-outlined text-[15px] leading-none">menu</span>
-                  <span className="text-[8px] font-medium tracking-[0.02em] leading-none">Menu</span>
-                </button>
+              <div className="relative pointer-events-auto">
+                <div className="absolute -inset-2 rounded-2xl bg-[#050b14]/85 backdrop-blur-2xl shadow-[0_14px_30px_rgba(0,0,0,0.62)]" />
+                <div className="relative rounded-xl bg-[#050b14]/92 backdrop-blur-xl p-1 shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_12px_28px_rgba(0,0,0,0.62)]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSwitcherVisible(true);
+                      scheduleHideMobileSwitcher();
+                    }}
+                    aria-label="Show quick controls"
+                    className="flex min-h-[44px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[#8a94a6] hover:text-white hover:bg-white/[0.05] active:scale-95 transition-transform"
+                  >
+                    <span className="material-symbols-outlined text-[15px] leading-none">menu</span>
+                    <span className="text-[8px] font-medium tracking-[0.02em] leading-none">Menu</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
