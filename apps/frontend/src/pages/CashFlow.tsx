@@ -307,10 +307,10 @@ export default function CashFlow() {
         itemizedExpenseTransactions.map(async (tx) => {
           try {
             const details = await getTransactionDetails(currentEnvironmentId, tx.id);
-            return [tx.id, details.items || []] as const;
+            return [tx.id, (details.items || []) as ApiTransactionItemResponse[]] as const;
           } catch (error) {
             console.error(`Failed to load item details for cashflow tx ${tx.id}:`, error);
-            return [tx.id, []] as const;
+            return [tx.id, [] as ApiTransactionItemResponse[]] as const;
           }
         }),
       );

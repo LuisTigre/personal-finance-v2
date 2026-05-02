@@ -60,6 +60,7 @@ interface RowProps {
   activeItemId?: string | null;
   compact?: boolean;
   variant?: 'default' | 'history';
+  tagsInteractive?: boolean;
 }
 
 export default function TransactionRow({ 
@@ -73,7 +74,8 @@ export default function TransactionRow({
   onItemSelect,
   activeItemId = null,
   compact = false,
-  variant = 'default'
+  variant = 'default',
+  tagsInteractive = true,
 }: RowProps) {
   const { getTagById } = useTags();
   const { currentEnvironmentId, currentEnvironment } = useEnvironment();
@@ -244,7 +246,7 @@ export default function TransactionRow({
         </div>
       }
       tags={
-        <div className="relative group/tag flex items-center justify-center" ref={tagRef}>
+        <div className={`relative group/tag flex items-center justify-center ${tagsInteractive ? '' : 'opacity-0 pointer-events-none select-none'}`} ref={tagRef}>
           {tx.tagIds && tx.tagIds.length > 0 ? (
             <button
               onClick={handleOpenTagPicker}
@@ -264,7 +266,7 @@ export default function TransactionRow({
               <span className="material-symbols-outlined" style={{ fontSize: '10px' }}>sell</span>
             </button>
           )}
-          {tagPickerOpen && (
+          {tagsInteractive && tagPickerOpen && (
             <TagPicker
               anchorRect={tagAnchorRect}
               selectedTagIds={tx.tagIds || []}
@@ -286,11 +288,10 @@ export default function TransactionRow({
               type="button"
               onClick={handleToggleExpand}
               title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
-              className="flex items-center gap-1.5 px-2.5 h-5 rounded-full bg-white/[0.04] border border-white/10 text-[0.5625em] font-extrabold text-white/60 hover:bg-white/[0.08] hover:text-white transition-all"
+              className="flex items-center px-2.5 h-5 rounded-full bg-white/[0.04] border border-white/10 text-[0.5625em] font-extrabold text-white/60 hover:bg-white/[0.08] hover:text-white transition-all"
             >
-              <span className="material-symbols-outlined text-[0.75em]">dynamic_feed</span>
-              <span className="uppercase tracking-wider">Mixed</span>
-              <span className="text-[0.625em] font-mono tabular-nums text-white/35">{tx.itemCount}</span>
+              <span className="text-[14px] leading-none">🧺</span>
+              <span className="font-mono tabular-nums leading-none text-white/60 ml-1 text-[13px]">×{tx.itemCount}</span>
             </button>
           ) : tx.category ? (
             <CategoryChip

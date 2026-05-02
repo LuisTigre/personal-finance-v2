@@ -111,7 +111,7 @@ function SubNavButton({ label, active, onClick }: { label: string; active: boole
   );
 }
 
-function TagEntry({ tag, onUpdate, onDelete }: { tag: Tag; onUpdate: (u: Partial<Tag>) => void; onDelete: () => void }) {
+function TagEntry({ tag, onUpdate, onDelete }: { tag: Tag; onUpdate: (u: Partial<Tag>) => void | Promise<void>; onDelete: () => void | Promise<void> }) {
   const [isEditing, setIsEditing] = useState(false);
   const [tempLabel, setTempLabel] = useState(tag.label);
   return (
@@ -124,8 +124,8 @@ function TagEntry({ tag, onUpdate, onDelete }: { tag: Tag; onUpdate: (u: Partial
             className="bg-transparent border-none outline-none text-[15px] font-extrabold text-white w-48"
             value={tempLabel}
             onChange={(e) => setTempLabel(e.target.value)}
-            onBlur={() => { onUpdate({ label: tempLabel }); setIsEditing(false); }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { onUpdate({ label: tempLabel }); setIsEditing(false); } }}
+            onBlur={() => { void onUpdate({ label: tempLabel }); setIsEditing(false); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { void onUpdate({ label: tempLabel }); setIsEditing(false); } }}
           />
         ) : (
           <span className="text-[15px] font-extrabold text-white tracking-tight">{tag.label}</span>
@@ -135,7 +135,7 @@ function TagEntry({ tag, onUpdate, onDelete }: { tag: Tag; onUpdate: (u: Partial
         <button onClick={() => setIsEditing(true)} className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all">
           <span className="material-symbols-outlined text-[18px]">edit</span>
         </button>
-        <button onClick={onDelete} className="w-8 h-8 rounded-lg hover:bg-[#ef4444]/10 flex items-center justify-center text-[#486e9e] hover:text-[#ef4444] transition-all">
+        <button onClick={() => { void onDelete(); }} className="w-8 h-8 rounded-lg hover:bg-[#ef4444]/10 flex items-center justify-center text-[#486e9e] hover:text-[#ef4444] transition-all">
           <span className="material-symbols-outlined text-[18px]">delete</span>
         </button>
       </div>

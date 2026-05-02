@@ -152,12 +152,13 @@ async function extractDominantAccentColor(src: string): Promise<RgbColor | null>
           return;
         }
 
-        let best: { color: RgbColor; weight: number } | null = null;
-        buckets.forEach((entry) => {
-          if (!best || entry.weight > best.weight) best = entry;
-        });
+        const entries = Array.from(buckets.values());
+        const best = entries.reduce<{ color: RgbColor; weight: number } | null>((acc, entry) => {
+          if (!acc || entry.weight > acc.weight) return entry;
+          return acc;
+        }, null);
 
-        resolve(best?.color || null);
+        resolve(best ? best.color : null);
       } catch {
         resolve(null);
       }

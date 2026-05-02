@@ -1221,7 +1221,7 @@ export default function Transactions() {
           transaction={selectedTransaction}
           itemContext={itemContext}
           itemChildrenByParent={itemChildrenByParent}
-          onTagsChange={(tagIds) => selectedTransaction && handleTagsChange(selectedTransaction.id.split('::')[0], tagIds)}
+          onTagsChange={viewMode === 'item' ? ((tagIds) => selectedTransaction && handleTagsChange(selectedTransaction.id.split('::')[0], tagIds)) : undefined}
           onGoalChange={(goalId) => selectedTransaction && handleGoalChange(selectedTransaction.id.split('::')[0], goalId)}
           onToggleReview={() => selectedTransaction && handleToggleReview(selectedTransaction.id.split('::')[0])}
         />
@@ -1230,32 +1230,37 @@ export default function Transactions() {
       {isMobileAddMenuOpen && (
         <div className="md:hidden fixed inset-0 z-[920]" onClick={() => setIsMobileAddMenuOpen(false)}>
           <div
-            className="absolute bottom-[116px] right-3 w-[196px] rounded-xl border border-white/10 bg-[#0a1a33] shadow-[0_14px_36px_rgba(0,0,0,0.6)] overflow-hidden"
+            className="absolute bottom-0 left-0 right-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={() => {
-                setIsMobileAddMenuOpen(false);
-                setIsModalOpen(true);
-              }}
-              className="w-full h-11 px-4 flex items-center gap-3 text-left text-[15px] font-semibold text-[#87a8d8] hover:bg-white/[0.04] transition-colors"
-            >
-              <span className="material-symbols-outlined text-[20px] text-[#8fb6ee]">add</span>
-              Add manual
-            </button>
-            <div className="h-px bg-white/10" />
-            <button
-              type="button"
-              onClick={() => {
-                setIsMobileAddMenuOpen(false);
-                setIsReceiptModalOpen(true);
-              }}
-              className="w-full h-11 px-4 flex items-center gap-3 text-left text-[15px] font-semibold text-[#87a8d8] hover:bg-white/[0.04] transition-colors"
-            >
-              <span className="material-symbols-outlined text-[20px] text-[#8fb6ee]">photo_camera</span>
-              Add from receipt
-            </button>
+            {/* Handle */}
+            <div className="flex justify-center pt-3 pb-1">
+              <div className="w-9 h-1 rounded-full bg-white/20" />
+            </div>
+            <div className="p-3 space-y-2 pb-8">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileAddMenuOpen(false);
+                  setIsModalOpen(true);
+                }}
+                className="w-full h-14 px-5 flex items-center gap-4 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left text-[15px] font-semibold text-white hover:bg-white/[0.07] transition-colors"
+              >
+                <span className="material-symbols-outlined text-[22px] text-[#8fb6ee]">add</span>
+                Add manual
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileAddMenuOpen(false);
+                  setIsReceiptModalOpen(true);
+                }}
+                className="w-full h-14 px-5 flex items-center gap-4 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left text-[15px] font-semibold text-white hover:bg-white/[0.07] transition-colors"
+              >
+                <span className="material-symbols-outlined text-[22px] text-[#8fb6ee]">photo_camera</span>
+                Add from receipt
+              </button>
+            </div>
           </div>
         </div>
       )}

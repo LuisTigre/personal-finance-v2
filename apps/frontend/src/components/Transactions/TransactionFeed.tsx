@@ -289,6 +289,7 @@ export default function TransactionFeed({
                   onTagsChange={(id, tags) => onTagsChange?.(id, tags)}
                   onItemSelect={onItemSelect}
                   activeItemId={activeItemId}
+                  tagsInteractive={false}
                 />
               ))}
             </div>
@@ -360,34 +361,36 @@ export default function TransactionFeed({
                      />
                   )}
                 </div>
-                <div className="relative" ref={bulkTagRef}>
-                  <BulkAction 
-                    icon="sell" 
-                    label="Tag" 
-                    onClick={handleToggleBulkTagPicker}
-                  />
-                  {bulkTagPickerOpen && (() => {
-                    const selectedTxs = groups.flatMap(g => g.items).filter(t => selectedIds.has(t.id));
-                    const allTagIds = new Set((selectedTxs.flatMap(t => t.tagIds || [])).filter((id): id is string => !!id));
-                    const sharedTagIds = Array.from(allTagIds).filter(tagId => 
-                      selectedTxs.every(t => (t.tagIds || []).includes(tagId))
-                    );
-                    const partialTagIds = Array.from(allTagIds).filter(tagId => 
-                      !sharedTagIds.includes(tagId)
-                    );
+                {isItemMode && (
+                  <div className="relative" ref={bulkTagRef}>
+                    <BulkAction 
+                      icon="sell" 
+                      label="Tag" 
+                      onClick={handleToggleBulkTagPicker}
+                    />
+                    {bulkTagPickerOpen && (() => {
+                      const selectedTxs = groups.flatMap(g => g.items).filter(t => selectedIds.has(t.id));
+                      const allTagIds = new Set((selectedTxs.flatMap(t => t.tagIds || [])).filter((id): id is string => !!id));
+                      const sharedTagIds = Array.from(allTagIds).filter(tagId => 
+                        selectedTxs.every(t => (t.tagIds || []).includes(tagId))
+                      );
+                      const partialTagIds = Array.from(allTagIds).filter(tagId => 
+                        !sharedTagIds.includes(tagId)
+                      );
 
-                    return (
-                      <TagPicker
-                        anchorRect={bulkAnchorRect}
-                        selectedTagIds={sharedTagIds}
-                        partialTagIds={partialTagIds}
-                        onToggle={(tagId) => onBulkTagToggle(tagId)}
-                        onClearAll={() => { onBulkClearTags(); setBulkTagPickerOpen(false); }}
-                        onClose={() => setBulkTagPickerOpen(false)}
-                      />
-                    );
-                  })()}
-                </div>
+                      return (
+                        <TagPicker
+                          anchorRect={bulkAnchorRect}
+                          selectedTagIds={sharedTagIds}
+                          partialTagIds={partialTagIds}
+                          onToggle={(tagId) => onBulkTagToggle(tagId)}
+                          onClearAll={() => { onBulkClearTags(); setBulkTagPickerOpen(false); }}
+                          onClose={() => setBulkTagPickerOpen(false)}
+                        />
+                      );
+                    })()}
+                  </div>
+                )}
                 <div className="relative" ref={bulkGoalRef}>
                   <BulkAction 
                     icon="flag" 
