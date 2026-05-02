@@ -31,10 +31,13 @@ public class TransactionResponse {
     
     private UUID accountId;
     private String accountName;
+    private String accountProvider;
     
     private UUID fromAccountId;
     private String fromAccountName;
+    private String fromAccountProvider;
     
     private UUID toAccountId;
     private String toAccountName;
+    private String toAccountProvider;
 }

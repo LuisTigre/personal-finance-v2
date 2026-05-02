@@ -348,7 +348,7 @@ export default function Header() {
                 actions={
                   <div className="flex items-center h-8 gap-0.5">
                     {onTransactionsViewModeChange && (
-                      <div className="flex items-center gap-1.5 rounded-md bg-[#0a1425] border border-white/5 px-1.5 h-7 shadow-sm mr-0.5 shrink-0">
+                      <div className="hidden md:flex items-center gap-1.5 rounded-md bg-[#0a1425] border border-white/5 px-1.5 h-7 shadow-sm mr-0.5 shrink-0">
                         <button
                           onClick={() => onTransactionsViewModeChange('transaction')}
                           className={`h-5 inline-flex items-center text-[9px] font-semibold tracking-[0.2px] leading-none transition-colors ${!isItemMode ? 'text-white' : 'text-[#8a94a6] hover:text-white'}`}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { INSTITUTIONS as POLISH_INSTITUTIONS, BankMark, type BankInstitution as Institution } from '../lib/bankInstitutions';
 import PanelDivider from '../components/PanelDivider';
 import NetWorthChartCard from '../components/Accounts/NetWorthChartCard';
 import AccountListItem from '../components/Accounts/AccountListItem';
@@ -99,144 +100,9 @@ function resolveTransactionLabel(tx: ApiTransactionResponse): string {
   return tx.type === 'TRANSFER' ? 'Transfer' : 'Unnamed transaction';
 }
 
-// ─── Institution data ─────────────────────────────────────────────────────────
-type Institution = {
-  id: string;
-  badge: string;
-  color: string;
-  bg: string;
-};
-
-const POLISH_INSTITUTIONS: Institution[] = [
-  { id: 'pko-bp', badge: 'PKO BP', color: '#003087', bg: '#dbeafe' },
-  { id: 'pekao', badge: 'Pekao', color: '#111827', bg: '#fee2e2' },
-  { id: 'mbank', badge: 'mBank', color: '#e2001a', bg: '#fff1f2' },
-  { id: 'ing', badge: 'ING', color: '#ff6200', bg: '#fff7ed' },
-  { id: 'santander', badge: 'Santander', color: '#ec0000', bg: '#fef2f2' },
-  { id: 'millennium', badge: 'Millennium', color: '#c8102e', bg: '#fce7f3' },
-  { id: 'alior', badge: 'Alior', color: '#8b4513', bg: '#fef2f2' },
-  { id: 'bnp', badge: 'BNP', color: '#00965e', bg: '#d1fae5' },
-  { id: 'credit-agri', badge: 'CA', color: '#00915a', bg: '#dcfce7' },
-  { id: 'citi', badge: 'Citi', color: '#003d7a', bg: '#dbeafe' },
-  { id: 'nest', badge: 'Nest', color: '#1d4ed8', bg: '#eff6ff' },
-  { id: 'velobank', badge: 'Velo', color: '#6d28d9', bg: '#ede9fe' },
-];
-
+// ─── Institution data sourced from shared lib (bankInstitutions.tsx) ───────────
 function renderBankMark(inst: Institution) {
-  switch (inst.id) {
-    case 'pko-bp':
-      return (
-        <div className="flex items-center gap-2 leading-none">
-          <span className="relative inline-flex w-3.5 h-4 items-end justify-center">
-            <span className="w-2.5 h-2.5 border-[2px] border-[#0b4ea2] rounded-full block" />
-            <span className="absolute -top-[1px] w-1.5 h-1.5 rounded-full bg-[#ef4444]" />
-          </span>
-          <span className="text-[#0b4ea2] text-[14px] font-semibold tracking-tight">PKO BP</span>
-        </div>
-      );
-    case 'pekao':
-      return (
-        <div className="bg-[#e11d2f] rounded-md px-2.5 py-1.5 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
-          <div className="flex flex-col items-center gap-1 leading-none">
-            <svg width="46" height="24" viewBox="0 0 92 48" aria-hidden="true" className="shrink-0">
-              <path d="M9 35 C16 28, 22 28, 28 35" stroke="#ffffff" strokeWidth="4" fill="none" strokeLinecap="round" />
-              <path d="M30 6 C45 10, 58 20, 66 34" stroke="#ffffff" strokeWidth="4" fill="none" strokeLinecap="round" />
-              <path d="M24 10 C32 14, 32 22, 26 28" stroke="#ffffff" strokeWidth="4" fill="none" strokeLinecap="round" />
-              <path d="M63 34 C71 26, 80 26, 88 34" stroke="#ffffff" strokeWidth="4" fill="none" strokeLinecap="round" />
-            </svg>
-            <span className="w-full h-px bg-white/80" />
-            <span className="text-white text-[9px] font-semibold tracking-tight">Bank Pekao</span>
-          </div>
-        </div>
-      );
-    case 'mbank':
-      return (
-        <div className="flex items-center gap-2 leading-none">
-          <span className="flex flex-col gap-[2px]">
-            <span className="w-4 h-[4px] bg-[#ef4444] rounded-sm" />
-            <span className="w-4 h-[4px] bg-[#f59e0b] rounded-sm" />
-            <span className="w-4 h-[4px] bg-[#16a34a] rounded-sm" />
-          </span>
-          <span className="text-[#e2001a] text-[16px] font-bold">mBank</span>
-        </div>
-      );
-    case 'ing':
-      return (
-        <div className="px-3 py-1 rounded bg-[#ff6200] text-black text-[20px] font-bold leading-none tracking-tight">
-          ING
-        </div>
-      );
-    case 'santander':
-      return (
-        <div className="px-2.5 py-1 rounded bg-[#ec0000] text-white text-[13px] font-semibold leading-none">
-          Santander
-        </div>
-      );
-    case 'millennium':
-      return (
-        <img
-          src="/bank-logos/millennium.svg"
-          alt="Bank Millennium"
-          className="h-8 w-auto object-contain"
-          draggable={false}
-        />
-      );
-    case 'alior':
-      return (
-        <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#8b4513] text-white text-[10px] font-bold text-center leading-tight">
-          <span className="w-3 h-3 rounded-sm bg-[#d4a373] inline-block" />
-          <span>ALIOR<br />BANK</span>
-        </div>
-      );
-    case 'credit-agri':
-      return (
-        <div className="text-[#00915a] text-[11px] font-bold text-center leading-tight">
-          CREDIT<br />AGRICOLE
-        </div>
-      );
-    case 'citi':
-      return (
-        <div className="relative text-center leading-tight">
-          <span className="text-[#1d4ed8] text-[9px] font-medium">płacę z</span>
-          <div className="relative inline-block">
-            <span className="text-[#003d7a] text-[17px] font-semibold tracking-tight">iPKO</span>
-            <span className="absolute left-[2px] top-0 w-2 h-2 rounded-full bg-[#ef4444]" />
-          </div>
-        </div>
-      );
-    case 'bnp':
-      return (
-        <div className="flex items-center gap-1.5 leading-none">
-          <span className="w-3.5 h-3.5 rounded-sm bg-[#00915a] inline-block" />
-          <span className="text-[#00915a] text-[11px] font-bold">BNP PARIBAS</span>
-        </div>
-      );
-    case 'nest':
-      return (
-        <div className="flex items-center gap-1.5 leading-none text-[#6b4f3f]">
-          <span className="w-3 h-3 rounded-full border border-[#6b4f3f] inline-block" />
-          <span className="text-[17px] font-medium italic tracking-tight">nest</span>
-        </div>
-      );
-    case 'velobank':
-      return (
-        <div className="flex items-center gap-1 leading-none">
-          <span className="px-1.5 py-[2px] rounded-sm bg-[#16a34a] text-white text-[9px] font-bold">V</span>
-          <span className="px-1.5 py-[2px] rounded-sm bg-[#16a34a] text-white text-[9px] font-bold">E</span>
-          <span className="px-1.5 py-[2px] rounded-sm bg-[#16a34a] text-white text-[9px] font-bold">L</span>
-          <span className="text-[#16a34a] text-[12px] font-bold ml-1">Bank</span>
-        </div>
-      );
-    default:
-      return (
-        <span
-          className="text-sm font-bold tracking-wide"
-          style={{ color: inst.color }}
-        >
-          {inst.badge}
-        </span>
-      );
-  }
+  return <BankMark institutionId={inst.id} />;
 }
 
 const MANUAL_TYPES = ['Cash Wallet', 'Piggy Bank', 'Foreign Account', 'Term Deposit', 'Other'];
@@ -715,7 +581,7 @@ export default function Accounts() {
         name: manualName.trim(),
         currency: manualCurrency,
         initialBalance: parseFloat(manualValue),
-        provider: pickedInst?.badge || null,
+        provider: pickedInst?.id || null,
         maskedNumber: manualMasked.trim() || null,
         accountType: resolvedType.accountType,
         category: resolvedType.category
@@ -881,7 +747,7 @@ export default function Accounts() {
                   onClick={() => pickInstitution(inst)}
                   className="flex flex-col items-center justify-center py-6 px-3 rounded-xl bg-white/5 border border-white/8 hover:border-[#5b96f1]/40 hover:bg-white/10 transition-all group"
                 >
-                  {renderBankMark(inst)}
+                  <BankMark institutionId={inst.id} />
                 </button>
               ))}
             </div>

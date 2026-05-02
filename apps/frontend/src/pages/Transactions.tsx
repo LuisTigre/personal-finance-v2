@@ -13,7 +13,7 @@ import { useTransactions } from '../contexts/TransactionsContext';
 import type { Transaction, TransactionGroup } from '../data/transactions';
 import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
 import { useEnvironment } from '../contexts/EnvironmentContext';
-import { createTransaction, getTransactionDetails, type CreateTransactionPayload } from '../api/transactionService';
+import { createTransaction, getTransactionDetails, replaceTransactionTags, type CreateTransactionPayload } from '../api/transactionService';
 import { consumePendingRetryReceipt, clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 import { useRecurringEvents } from '../contexts/RecurringEventsContext';
@@ -399,7 +399,7 @@ export default function Transactions() {
                 categoryClass: resolveCategoryClass(itemCategory) || tx.categoryClass,
                 amount: Math.abs(Number(item.amount || 0)),
                 note: item.note || tx.description || '',
-                tagIds: (item.tagIds && item.tagIds.length > 0) ? item.tagIds : (tx.tagIds || []),
+                tagIds: item.tagIds ?? [],
               };
             });
             return { parentId: tx.id, rows };
@@ -494,7 +494,7 @@ export default function Transactions() {
           isItemized: false,
           itemCount: 0,
           isReviewed: tx.isReviewed,
-          tagIds: (item.tagIds && item.tagIds.length > 0) ? item.tagIds : (tx.tagIds || []),
+          tagIds: item.tagIds ?? [],
           dateLabel,
         });
       });
@@ -713,23 +713,41 @@ export default function Transactions() {
   const handleTagsChange = useCallback((id: string, tagIds: string[]) => {
     if (id.includes('::')) {
       const [parentId, childId] = id.split('::');
-      setItemModeGroups((prev) => {
-        const next = prev.map((group) => ({
+      // 1. Optimistically update itemModeGroups (instant UI feedback)
+      setItemModeGroups((prev) =>
+        prev.map((group) => ({
           ...group,
-          items: group.items.map((item) => item.id === id
-            ? { ...item, tagIds }
-            : item),
-        }));
-        syncParentTagsFromItemGroups(next, [parentId]);
-        return next;
-      });
+          items: group.items.map((item) =>
+            item.id === id ? { ...item, tagIds } : item
+          ),
+        }))
+      );
+
+      // 2. Optimistically update itemChildrenByParent so any groups-driven
+      //    rebuild doesn't revert to stale data
       if (childId) {
-        updateTransaction(childId, { tagIds });
+        setItemChildrenByParent((prev) => {
+          const existing = prev[parentId];
+          if (!existing) return prev;
+          return {
+            ...prev,
+            [parentId]: existing.map((r) =>
+              r.id === childId ? { ...r, tagIds } : r
+            ),
+          };
+        });
+
+        // 3. Persist to API directly — do NOT call updateTransaction so groups
+        //    state is never touched and itemChildrenByParent reload is avoided
+        if (currentEnvironmentId) {
+          void replaceTransactionTags(currentEnvironmentId, childId, tagIds)
+            .catch((err) => console.error('Failed to persist item tags:', err));
+        }
       }
       return;
     }
     updateTransaction(id, { tagIds });
-  }, [syncParentTagsFromItemGroups, updateTransaction]);
+  }, [currentEnvironmentId, updateTransaction]);
 
   const handleGoalChange = useCallback((id: string, goalId: string | undefined) => {
     updateTransaction(id, { goalId });
@@ -1054,9 +1072,31 @@ export default function Transactions() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeId, filteredGroups, itemModeGroups, viewMode, handleToggleReview, handleRowClick]);
 
+  const [isQuickMenuOpen, setIsQuickMenuOpen] = useState(false);
+  const swipeUpStartY = useRef<number | null>(null);
+  const swipeUpStartX = useRef<number | null>(null);
+
+  const handleFeedTouchStart = useCallback((e: React.TouchEvent) => {
+    swipeUpStartY.current = e.touches[0].clientY;
+    swipeUpStartX.current = e.touches[0].clientX;
+  }, []);
+
+  const handleFeedTouchEnd = useCallback((e: React.TouchEvent) => {
+    if (swipeUpStartY.current === null || swipeUpStartX.current === null) return;
+    const deltaY = swipeUpStartY.current - e.changedTouches[0].clientY;
+    const deltaX = Math.abs(e.changedTouches[0].clientX - swipeUpStartX.current);
+    swipeUpStartY.current = null;
+    swipeUpStartX.current = null;
+    if (deltaY > 60 && deltaX < 40) setIsQuickMenuOpen(true);
+  }, []);
+
   return (
     <div className="flex flex-1 overflow-hidden font-manrope bg-[#010810] pb-20 md:pb-0">
-      <div className={`w-full md:w-1/2 flex flex-col overflow-hidden border-r border-white/5 ${selectedTransaction ? 'hidden md:flex' : 'flex'}`}>
+      <div
+        className={`w-full md:w-1/2 flex flex-col overflow-hidden border-r border-white/5 ${selectedTransaction ? 'hidden md:flex' : 'flex'}`}
+        onTouchStart={handleFeedTouchStart}
+        onTouchEnd={handleFeedTouchEnd}
+      >
         <TransactionFeed
           groups={viewMode === 'item' ? itemModeGroups : filteredGroups}
           viewMode={viewMode}
@@ -1085,6 +1125,23 @@ export default function Transactions() {
           sortConfig={sortConfig}
           onRemoveSort={() => setSortConfig(null)}
         />
+        {/* Mobile-only view mode toggle */}
+        <button
+          type="button"
+          onClick={() => setViewMode((prev) => prev === 'transaction' ? 'item' : 'transaction')}
+          className="md:hidden flex items-center justify-center gap-3 py-2 border-t border-white/5 shrink-0 w-full active:bg-white/[0.03] transition-colors"
+        >
+          <span className={`text-[10px] font-semibold tracking-wide transition-colors ${viewMode === 'transaction' ? 'text-white' : 'text-white/25'}`}>Transaction</span>
+          <div className="w-10 h-5 rounded-full bg-[#111f36] border border-white/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)] relative shrink-0">
+            <span
+              className="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-[#d7e6ff] border border-[#b4c9ee] shadow-[0_1px_3px_rgba(0,0,0,0.35)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center justify-center"
+              style={{ transform: viewMode === 'item' ? 'translateX(20px)' : 'translateX(0)' }}
+            >
+              <span className="text-[10px] leading-none text-[#6a7d9f]">{viewMode === 'item' ? '✓' : '×'}</span>
+            </span>
+          </div>
+          <span className={`text-[10px] font-semibold tracking-wide transition-colors ${viewMode === 'item' ? 'text-white' : 'text-white/25'}`}>Item</span>
+        </button>
       </div>
 
       <div className="hidden md:block">
@@ -1114,6 +1171,36 @@ export default function Transactions() {
           onToggleReview={() => selectedTransaction && handleToggleReview(selectedTransaction.id.split('::')[0])}
         />
       </div>
+
+      {/* --- Mobile quick-add bottom sheet --- */}
+      {isQuickMenuOpen && (
+        <div className="md:hidden fixed inset-0 z-[900]" onClick={() => setIsQuickMenuOpen(false)}>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_100%,rgba(35,82,154,0.24),rgba(0,0,0,0.72)_55%)] backdrop-blur-[1.5px]" />
+          <div
+            className="absolute bottom-[84px] left-3 right-3 rounded-[24px] border border-white/12 bg-[linear-gradient(165deg,#0e1f39_0%,#0a162a_60%,#081224_100%)] shadow-[0_10px_34px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-center pt-2 pb-0.5">
+              <div className="w-10 h-1 rounded-full bg-white/20" />
+            </div>
+            <div className="px-3 pb-3 pt-1.5">
+              <button
+                type="button"
+                onClick={() => { setIsQuickMenuOpen(false); setIsModalOpen(true); }}
+                className="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl bg-[linear-gradient(180deg,#11284a_0%,#0f2240_100%)] border border-[#6fa2ff33] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] active:scale-[0.992] transition-all"
+              >
+                <span className="w-9 h-9 rounded-xl bg-[linear-gradient(180deg,#2c5ca0_0%,#1d4278_100%)] border border-[#89b7ff55] flex items-center justify-center shrink-0 shadow-[0_6px_14px_rgba(45,102,182,0.28)]">
+                  <span className="material-symbols-outlined text-[19px] text-[#cfe3ff]">add</span>
+                </span>
+                <div className="text-left">
+                  <div className="text-[12.5px] font-extrabold tracking-[0.2px] text-white">Add Transaction</div>
+                  <div className="text-[11px] text-[#9fb7de]">Record a new expense or income</div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* --- Undo Toast --- */}
       {toast && (

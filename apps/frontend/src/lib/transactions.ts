@@ -97,6 +97,7 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse, fallb
     description: tx.description || '',
     categoryId: tx.categoryId || undefined,
     accountId: tx.accountId || undefined,
+    accountProvider: buildAccountProvider(tx),
     isItemized: tx.itemized,
     itemCount: tx.itemCount,
   };
@@ -190,6 +191,18 @@ function buildAccountLabel(tx: ApiTransactionResponse): string {
   }
 
   return tx.fromAccountName || tx.toAccountName || '';
+}
+
+function buildAccountProvider(tx: ApiTransactionResponse): string | undefined {
+  if (tx.accountProvider) {
+    return tx.accountProvider;
+  }
+
+  if (tx.type === 'TRANSFER') {
+    return tx.fromAccountProvider || tx.toAccountProvider || undefined;
+  }
+
+  return tx.fromAccountProvider || tx.toAccountProvider || undefined;
 }
 
 export function resolveCategoryClass(category: string): string {

@@ -280,8 +280,8 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5 md:space-y-6">
+      <div className="space-y-3.5 md:space-y-4">
         {!isTransfer && (
           <div className="space-y-1.5">
             <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">
@@ -292,12 +292,12 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
               value={merchant}
               onChange={(e) => setMerchant(e.target.value)}
               placeholder={isIncome ? 'e.g. Salary · Freelance · Robinhood' : 'e.g. Apple Store · Rent · Amazon'}
-              className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
+              className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
             />
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
           <div className="space-y-1.5">
             <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Amount</label>
             <div className="relative">
@@ -309,32 +309,32 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="w-full bg-white/[0.03] border border-white/10 rounded-xl pl-8 pr-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all tabular-nums"
+                className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl pl-8 pr-4 text-[16px] text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all tabular-nums"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
             <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Type</label>
-            <div className="flex bg-white/[0.03] border border-white/10 rounded-xl p-1 h-[50px]">
+            <div className="grid grid-cols-3 gap-1 bg-white/[0.03] border border-white/10 rounded-xl p-1 min-h-[50px]">
               <button
                 type="button"
                 onClick={() => setTransactionType('EXPENSE')}
-                className={`flex-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition-all ${transactionType === 'EXPENSE' ? 'bg-white/10 text-white' : 'text-[#486e9e] hover:text-white'}`}
+                className={`h-10 rounded-lg text-[10px] md:text-[11px] font-extrabold uppercase tracking-wide transition-all ${transactionType === 'EXPENSE' ? 'bg-white/10 text-white' : 'text-[#486e9e] hover:text-white'}`}
               >
                 Expense
               </button>
               <button
                 type="button"
                 onClick={() => setTransactionType('INCOME')}
-                className={`flex-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition-all ${transactionType === 'INCOME' ? 'bg-[#22c55e] text-black' : 'text-[#486e9e] hover:text-white'}`}
+                className={`h-10 rounded-lg text-[10px] md:text-[11px] font-extrabold uppercase tracking-wide transition-all ${transactionType === 'INCOME' ? 'bg-[#22c55e] text-black' : 'text-[#486e9e] hover:text-white'}`}
               >
                 Income
               </button>
               <button
                 type="button"
                 onClick={() => setTransactionType('TRANSFER')}
-                className={`flex-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition-all ${transactionType === 'TRANSFER' ? 'bg-[#5b96f1] text-white' : 'text-[#486e9e] hover:text-white'}`}
+                className={`h-10 rounded-lg text-[10px] md:text-[11px] font-extrabold uppercase tracking-wide transition-all ${transactionType === 'TRANSFER' ? 'bg-[#5b96f1] text-white' : 'text-[#486e9e] hover:text-white'}`}
               >
                 Transfer
               </button>
@@ -342,7 +342,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
           </div>
         </div>
 
-        <div className={`grid gap-4 ${isTransfer ? 'grid-cols-1' : 'grid-cols-2'}`}>
+        <div className={`grid gap-3 md:gap-4 ${isTransfer ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
           <div className="space-y-1.5">
             <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Date</label>
             <input
@@ -350,7 +350,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#5b96f1] transition-all [color-scheme:dark]"
+              className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white focus:outline-none focus:border-[#5b96f1] transition-all [color-scheme:dark]"
             />
           </div>
 
@@ -361,7 +361,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
                 disabled={loadingOptions || accounts.length === 0}
-                className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#5b96f1] transition-all appearance-none outline-none"
+                className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white focus:outline-none focus:border-[#5b96f1] transition-all appearance-none outline-none"
               >
                 {accounts.length === 0 && (
                   <option value="">{loadingOptions ? 'Loading banks...' : 'No linked bank accounts'}</option>
@@ -377,14 +377,14 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
         </div>
 
         {isTransfer && (
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
             <div className="space-y-1.5">
               <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">From account</label>
               <select
                 value={fromAccountId}
                 onChange={(e) => setFromAccountId(e.target.value)}
                 disabled={loadingOptions || accounts.length === 0}
-                className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#5b96f1] transition-all appearance-none outline-none"
+                className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white focus:outline-none focus:border-[#5b96f1] transition-all appearance-none outline-none"
               >
                 {accounts.length === 0 && (
                   <option value="">{loadingOptions ? 'Loading banks...' : 'No linked bank accounts'}</option>
@@ -403,7 +403,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
                 value={toAccountId}
                 onChange={(e) => setToAccountId(e.target.value)}
                 disabled={loadingOptions || accounts.length === 0}
-                className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#5b96f1] transition-all appearance-none outline-none"
+                className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white focus:outline-none focus:border-[#5b96f1] transition-all appearance-none outline-none"
               >
                 {accounts.length === 0 && (
                   <option value="">{loadingOptions ? 'Loading banks...' : 'No linked bank accounts'}</option>
@@ -426,7 +426,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={isIncome ? 'e.g. Q1 bonus, invoice #42' : 'e.g. Monthly rent, work trip'}
-              className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
+              className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
             />
           </div>
         )}
@@ -435,7 +435,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
           <div className="space-y-1.5 pt-2">
             <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Category</label>
             <div ref={categoryRef} className="relative">
-              <div className="flex items-center gap-2 px-3 h-11 bg-white/[0.03] border border-white/10 rounded-xl">
+              <div className="flex items-center gap-2 px-3 h-12 bg-white/[0.03] border border-white/10 rounded-xl">
                 <span className="material-symbols-outlined text-[17px] text-[#486e9e]">search</span>
                 <input
                   type="text"
@@ -457,7 +457,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
                     }
                   }}
                   placeholder="Type e.g. Gro to find Food > Groceries"
-                  className="bg-transparent border-none outline-none text-[13px] text-white w-full placeholder:text-white/25"
+                  className="bg-transparent border-none outline-none text-[14px] text-white w-full placeholder:text-white/25"
                 />
                 <span className="text-[14px]">{category?.emoji || '🏦'}</span>
               </div>
@@ -493,11 +493,11 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
         </div>
       )}
 
-      <div className="pt-4 flex gap-3">
+      <div className="pt-2 md:pt-4 flex gap-2.5 md:gap-3 sticky bottom-0 bg-[linear-gradient(180deg,rgba(13,27,50,0)_0%,rgba(13,27,50,0.96)_30%,rgba(13,27,50,1)_100%)] pb-1.5 md:pb-0">
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 py-4 rounded-2xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all"
+          className="flex-1 h-12 md:h-[56px] rounded-2xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all"
         >
           Cancel
         </button>
@@ -509,7 +509,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
             (!isTransfer && (!accountId || !category)) ||
             (isTransfer && (!fromAccountId || !toAccountId))
           }
-          className="flex-2 py-4 px-8 rounded-2xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)] transition-all"
+          className="flex-[1.35] h-12 md:h-[56px] px-6 md:px-8 rounded-2xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {isSubmitting ? 'Adding...' : isTransfer ? 'Add Transfer' : 'Add Transaction'}
         </button>

@@ -12,6 +12,7 @@ import { useTransactions } from '../../contexts/TransactionsContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { formatMoney, getCurrencySymbol } from '../../lib/currency';
+import { getInstitutionByProvider, BankMark } from '../../lib/bankInstitutions';
 
 interface Props {
   transaction: Transaction | null;
@@ -41,6 +42,8 @@ interface SimilarGroup {
   items: SimilarItem[];
 }
 
+type RgbColor = { r: number; g: number; b: number };
+
 // Normalize merchant for grouping: lowercase, drop trailing store/order numbers
 // and `#1234` suffixes, collapse whitespace.
 function normalizeMerchant(m: string | undefined | null): string {
@@ -50,6 +53,119 @@ function normalizeMerchant(m: string | undefined | null): string {
     .replace(/\s+#?\d[\w-]*$/, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function rgbToCss({ r, g, b }: RgbColor): string {
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function rgbToRgba({ r, g, b }: RgbColor, alpha: number): string {
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function lerpColor(from: RgbColor, to: RgbColor, t: number): RgbColor {
+  return {
+    r: Math.round(from.r + (to.r - from.r) * t),
+    g: Math.round(from.g + (to.g - from.g) * t),
+    b: Math.round(from.b + (to.b - from.b) * t),
+  };
+}
+
+function isNearWhite(r: number, g: number, b: number): boolean {
+  return r > 242 && g > 242 && b > 242;
+}
+
+function isNearBlack(r: number, g: number, b: number): boolean {
+  return r < 20 && g < 20 && b < 20;
+}
+
+function saturationOf(r: number, g: number, b: number): number {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  if (max === 0) return 0;
+  return (max - min) / max;
+}
+
+async function extractDominantAccentColor(src: string): Promise<RgbColor | null> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+
+    image.onload = () => {
+      try {
+        const sampleSize = 44;
+        const canvas = document.createElement('canvas');
+        canvas.width = sampleSize;
+        canvas.height = sampleSize;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+
+        ctx.clearRect(0, 0, sampleSize, sampleSize);
+        ctx.drawImage(image, 0, 0, sampleSize, sampleSize);
+        const { data } = ctx.getImageData(0, 0, sampleSize, sampleSize);
+
+        const buckets = new Map<string, { color: RgbColor; weight: number }>();
+
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const a = data[i + 3];
+
+          if (a < 28) continue;
+          if (isNearWhite(r, g, b) || isNearBlack(r, g, b)) continue;
+
+          const sat = saturationOf(r, g, b);
+          if (sat < 0.12) continue;
+
+          const qR = Math.round(r / 24) * 24;
+          const qG = Math.round(g / 24) * 24;
+          const qB = Math.round(b / 24) * 24;
+          const key = `${qR},${qG},${qB}`;
+
+          const alphaWeight = a / 255;
+          const weight = alphaWeight * (0.25 + sat * 0.75);
+          const prev = buckets.get(key);
+
+          if (prev) {
+            prev.weight += weight;
+          } else {
+            buckets.set(key, {
+              color: {
+                r: Math.max(0, Math.min(255, qR)),
+                g: Math.max(0, Math.min(255, qG)),
+                b: Math.max(0, Math.min(255, qB)),
+              },
+              weight,
+            });
+          }
+        }
+
+        if (buckets.size === 0) {
+          resolve(null);
+          return;
+        }
+
+        let best: { color: RgbColor; weight: number } | null = null;
+        buckets.forEach((entry) => {
+          if (!best || entry.weight > best.weight) best = entry;
+        });
+
+        resolve(best?.color || null);
+      } catch {
+        resolve(null);
+      }
+    };
+
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
 }
 
 export default function TransactionDetail({ 
@@ -66,6 +182,89 @@ export default function TransactionDetail({
   const { currentEnvironment } = useEnvironment();
   const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
   const categoryVisual = resolveCategoryVisual(transaction?.categoryClass);
+  const institution = useMemo(
+    () => getInstitutionByProvider(transaction?.accountProvider),
+    [transaction?.accountProvider],
+  );
+  const [logoAccent, setLogoAccent] = useState<RgbColor | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const src = institution?.logoFile;
+    if (!src) {
+      setLogoAccent(null);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    void extractDominantAccentColor(src).then((accent) => {
+      if (!cancelled) {
+        setLogoAccent(accent);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [institution?.logoFile]);
+
+  const accountAccent = useMemo(() => {
+    return logoAccent
+      || (institution?.brandRgb ?? null)
+      || { r: 91, g: 150, b: 241 };
+  }, [logoAccent, institution]);
+
+  const [animatedAccent, setAnimatedAccent] = useState<RgbColor>({ r: 91, g: 150, b: 241 });
+  const animatedAccentRef = useRef<RgbColor>(animatedAccent);
+
+  useEffect(() => {
+    animatedAccentRef.current = animatedAccent;
+  }, [animatedAccent]);
+
+  useEffect(() => {
+    const from = animatedAccentRef.current;
+    const to = accountAccent;
+    const same = from.r === to.r && from.g === to.g && from.b === to.b;
+    if (same) return;
+
+    let rafId = 0;
+    const durationMs = 280;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = now - start;
+      const t = Math.min(1, elapsed / durationMs);
+      // Smooth ease-out to avoid abrupt final step.
+      const eased = 1 - Math.pow(1 - t, 3);
+      setAnimatedAccent(lerpColor(from, to, eased));
+
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [accountAccent]);
+
+  const accountChipStyle = useMemo(
+    () => ({
+      borderColor: rgbToRgba(animatedAccent, 0.42),
+      backgroundImage: `linear-gradient(135deg, ${rgbToRgba(animatedAccent, 0.26)} 0%, rgba(10, 20, 36, 0.9) 100%)`,
+      boxShadow: `0 8px 22px ${rgbToRgba(animatedAccent, 0.22)}`,
+    }),
+    [animatedAccent],
+  );
+
+  const accountIconStyle = useMemo(
+    () => ({ color: rgbToCss(animatedAccent) }),
+    [animatedAccent],
+  );
 
   // Live "Merchant History": same-merchant transactions from the user's data,
   // grouped by month (newest first), excluding the current transaction itself
@@ -471,11 +670,23 @@ export default function TransactionDetail({
 
             <div className="flex flex-col gap-1.5">
               <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[0.5px]">Account</label>
-              <button className="flex items-center gap-2 px-3 h-7 rounded-lg bg-[#5b96f1] text-white shadow-[0_4px_12px_rgba(91,150,241,0.25)] hover:bg-[#6da2f3] hover:-translate-y-0.5 transition-all whitespace-nowrap self-start group">
-                <div className="w-3.5 h-3.5 rounded-full bg-white flex items-center justify-center text-[#5b96f1] group-hover:scale-110 transition-transform">
-                  <span className="material-symbols-outlined text-[10px] font-extrabold">account_balance</span>
-                </div>
-                <span className="text-[10px] font-extrabold truncate max-w-[140px] tracking-tight">{transaction.account}</span>
+              <button
+                className="flex items-center gap-2 px-3 h-7 rounded-lg border text-white hover:brightness-110 hover:-translate-y-0.5 transition-all whitespace-nowrap self-start group"
+                style={accountChipStyle}
+              >
+                {institution ? (
+                  <BankMark institutionId={institution.id} compact />
+                ) : (
+                  <div
+                    className="w-4 h-4 rounded-md bg-white/95 flex items-center justify-center group-hover:scale-110 transition-transform"
+                    style={accountIconStyle}
+                  >
+                    <span className="text-[8px] font-extrabold leading-none tracking-tight">
+                      {transaction.account?.slice(0, 2).toUpperCase() ?? '??'}
+                    </span>
+                  </div>
+                )}
+                <span className="text-[9px] font-extrabold truncate max-w-[140px] tracking-tight">{transaction.account}</span>
               </button>
             </div>
           </div>

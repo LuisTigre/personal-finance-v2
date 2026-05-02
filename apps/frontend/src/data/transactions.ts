@@ -27,6 +27,7 @@ export interface Transaction {
   description?: string;
   categoryId?: string;
   accountId?: string;
+  accountProvider?: string;
   isItemized?: boolean;
   itemCount?: number;
   itemStoreName?: string;

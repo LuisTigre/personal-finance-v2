@@ -391,10 +391,13 @@ public class TransactionServiceImpl implements TransactionService {
                 .itemCount((int) transactionRepository.countByParentId(t.getId()))
                 .accountId(t.getAccount() != null ? t.getAccount().getId() : null)
                 .accountName(t.getAccount() != null ? t.getAccount().getName() : null)
+                .accountProvider(t.getAccount() != null ? t.getAccount().getProvider() : null)
                 .fromAccountId(t.getFromAccount() != null ? t.getFromAccount().getId() : null)
                 .fromAccountName(t.getFromAccount() != null ? t.getFromAccount().getName() : null)
+                .fromAccountProvider(t.getFromAccount() != null ? t.getFromAccount().getProvider() : null)
                 .toAccountId(t.getToAccount() != null ? t.getToAccount().getId() : null)
                 .toAccountName(t.getToAccount() != null ? t.getToAccount().getName() : null)
+                .toAccountProvider(t.getToAccount() != null ? t.getToAccount().getProvider() : null)
                 .build();
     }
 

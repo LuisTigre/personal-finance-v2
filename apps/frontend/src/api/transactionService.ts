@@ -20,10 +20,13 @@ export interface ApiTransactionResponse {
   itemCount: number;
   accountId?: string | null;
   accountName?: string | null;
+  accountProvider?: string | null;
   fromAccountId?: string | null;
   fromAccountName?: string | null;
+  fromAccountProvider?: string | null;
   toAccountId?: string | null;
   toAccountName?: string | null;
+  toAccountProvider?: string | null;
 }
 
 export interface TransactionTotalsResponse {
