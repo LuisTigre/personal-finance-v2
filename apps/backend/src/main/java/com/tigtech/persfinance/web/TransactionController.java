@@ -54,6 +54,17 @@ public class TransactionController {
         return transactionService.listTransactions(environmentId, accountId, from, to, type, q, status);
     }
 
+    @GetMapping("/history")
+    @Operation(summary = "Get transaction history by category or merchant")
+    public ListTransactionsResponse getHistory(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) UUID categoryId,
+            @RequestParam(required = false) String merchant) {
+        User user = userService.getOrCreateUser(jwt);
+        return transactionService.getTransactionHistory(environmentId, categoryId, merchant);
+    }
+
     @GetMapping("/{transactionId}")
     @Operation(summary = "Get transaction details")
     public TransactionDetailsResponse getTransactionDetails(
@@ -113,14 +124,5 @@ public class TransactionController {
         return transactionService.updateTransactionCategory(environmentId, transactionId, user, request);
     }
 
-    @GetMapping("/history")
-    @Operation(summary = "Get transaction history by category or merchant")
-    public ListTransactionsResponse getHistory(
-            @PathVariable UUID environmentId,
-            @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(required = false) UUID categoryId,
-            @RequestParam(required = false) String merchant) {
-        User user = userService.getOrCreateUser(jwt);
-        return transactionService.getTransactionHistory(environmentId, categoryId, merchant);
-    }
+
 }
