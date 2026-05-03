@@ -394,22 +394,7 @@ export default function TransactionDetail({
     return () => { isMounted = false; };
   }, [transaction?.id, currentEnvironment?.id, transaction?.categoryId, transaction?.merchant, itemContext]);
 
-  // Live "Merchant History": same-merchant transactions from the real backend history
-  const similar: SimilarGroup[] = useMemo(() => {
-    if (!transaction) return [];
-    const realId = transaction.id.split('::')[0];
-    const targetMerchant = itemContext?.parentMerchant || transaction.merchant;
-    const target = normalizeMerchant(targetMerchant);
-    if (!target) return [];
-
-    const excludeCurrentParent = !itemContext;
-
-    // Use the fetched history from the backend!
-    const matches = historyTransactions.filter((t) => {
-      if (excludeCurrentParent && t.id === realId) return false;
-      const keys = transactionMerchantKeys(t);
-      return keys.some((candidate) => isMerchantRelated(target, candidate));
-    });
+  const buildSimilarGroups = (matches: Transaction[]) => {
     if (matches.length === 0) return [];
 
     const byMonth = new Map<string, Transaction[]>();
@@ -452,7 +437,7 @@ export default function TransactionDetail({
           .map<SimilarItem>(t => ({
             day: dayLabel(t),
             id: t.id,
-            name: t.merchant,
+            name: t.description || t.merchant,
             amount: t.amount,
             account: t.accountName || t.account,
             category: t.categoryName || t.category,
@@ -460,7 +445,41 @@ export default function TransactionDetail({
             categoryClass: t.categoryClass,
           })),
       }));
+  };
+
+  // Live "Merchant History": same-merchant transactions from the real backend history
+  const similar: SimilarGroup[] = useMemo(() => {
+    if (!transaction) return [];
+    const realId = transaction.id.split('::')[0];
+    const targetMerchant = itemContext?.parentMerchant || transaction.merchant;
+    const target = normalizeMerchant(targetMerchant);
+    if (!target) return [];
+
+    const excludeCurrentParent = !itemContext;
+
+    // Use the fetched history from the backend!
+    const matches = historyTransactions.filter((t) => {
+      if (excludeCurrentParent && t.id === realId) return false;
+      const keys = transactionMerchantKeys(t);
+      return keys.some((candidate) => isMerchantRelated(target, candidate));
+    });
+    
+    return buildSimilarGroups(matches);
   }, [transaction, itemContext?.parentMerchant, historyTransactions]);
+
+  // Live "Category History": same-category transactions from the real backend history
+  const categorySimilar: SimilarGroup[] = useMemo(() => {
+    if (!transaction || !transaction.categoryId) return [];
+    const realId = transaction.id.split('::')[0];
+    const excludeCurrentParent = !itemContext;
+
+    const matches = historyTransactions.filter((t) => {
+      if (excludeCurrentParent && t.id === realId) return false;
+      return t.categoryId === transaction.categoryId;
+    });
+
+    return buildSimilarGroups(matches);
+  }, [transaction, itemContext, historyTransactions]);
 
   // ─── Per-item monthly spend (only when viewing a line item) ──────────────
   // Now uses the REAL data retrieved from the backend!
@@ -1099,6 +1118,53 @@ export default function TransactionDetail({
           </div>
         </section>
 
+        {/* ── Category History ── */}
+        <div className={`h-px bg-white/[0.05] md:bg-white/[0.03] !my-1 md:!my-2 mx-4 md:mx-6 order-5 md:order-none ${hideWhenBottomSheetOpenClass}`} />
+        <section className={`pb-4 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent pt-4 md:pt-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-6 md:order-none ${hideWhenBottomSheetOpenClass}`}>
+          <div className="flex items-center justify-between mb-3 md:mb-4 px-4 md:px-6">
+            <h3 className="text-[15px] font-extrabold text-white">Category History</h3>
+            <button className="text-[11px] font-bold text-[#5b96f1] hover:text-white transition-colors">See all</button>
+          </div>
+
+          <div className="space-y-8">
+            {categorySimilar.map(group => (
+              <div key={group.month}>
+                <div className="flex items-center justify-between mb-4 md:mb-6 border-b border-white/[0.05] pb-2.5 md:pb-3 px-4 md:px-6">
+                  <span className="text-[13px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">{group.month}</span>
+                  <span className="text-[18px] font-extrabold text-white tabular-nums">{group.total.replace('(', '').replace(')', '')}</span>
+                </div>
+                <div className="space-y-1">
+                  {group.items.map((item, i) => {
+                    const txItem: Transaction = {
+                      ...item,
+                      id: `category-similar-${i}-${item.day}`,
+                      merchant: item.name,
+                      date: item.day,
+                      income: false,
+                    } as Transaction;
+
+                    return (
+                      <div key={i} className="group/row relative">
+                        <span className="table-text-header mb-1 block ml-4 md:ml-6">{item.day}</span>
+                        <TransactionRow 
+                          tx={txItem} 
+                          isSelected={false} 
+                          onSelect={() => onMerchantClick?.(transaction.merchant)} 
+                        />
+                        <div className="absolute inset-0 bg-[#5b96f1]/0 group-hover/row:bg-[#5b96f1]/5 pointer-events-none transition-colors" />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+            {categorySimilar.length === 0 && (
+              <div className="py-10 md:py-12 text-center rounded-2xl md:rounded-3xl border-2 border-dashed border-white/5 opacity-40 mx-4 md:mx-6">
+                <p className="text-[13px] font-bold text-[#486e9e]">No other history for this category</p>
+              </div>
+            )}
+          </div>
+        </section>
         {/* ── Per-Item Historical Spending (only when viewing a line item) ── */}
         {itemContext && itemHistory && (
           <section className={`pb-8 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent px-4 md:px-6 py-4 md:py-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-7 md:order-none ${hideWhenBottomSheetOpenClass}`}>

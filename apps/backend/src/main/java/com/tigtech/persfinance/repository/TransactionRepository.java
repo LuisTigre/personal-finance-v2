@@ -228,8 +228,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
         SELECT t FROM Transaction t
         WHERE t.environment.id = :envId
           AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED
-          AND (:categoryId IS NULL OR t.category.id = :categoryId)
-          AND (:merchant IS NULL OR LOWER(TRIM(COALESCE(t.merchant, ''))) = LOWER(TRIM(:merchant)))
+          AND (
+               (:categoryId IS NULL AND :merchant IS NULL)
+            OR (:categoryId IS NOT NULL AND t.category.id = :categoryId)
+            OR (:merchant IS NOT NULL AND LOWER(TRIM(COALESCE(t.merchant, ''))) = LOWER(TRIM(:merchant)))
+          )
         ORDER BY t.transactionDate DESC
         """)
     List<Transaction> findHistory(
