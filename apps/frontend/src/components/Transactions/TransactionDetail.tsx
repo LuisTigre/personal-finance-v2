@@ -16,6 +16,7 @@ import { useEnvironment } from '../../contexts/EnvironmentContext';
 import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { formatMoney, getCurrencySymbol } from '../../lib/currency';
 import { getInstitutionByProvider, BankMark } from '../../lib/bankInstitutions';
+import { mapApiTransactionToTransaction } from '../../lib/transactions';
 
 interface Props {
   transaction: Transaction | null;
@@ -37,6 +38,7 @@ interface SimilarItem {
   categoryEmoji?: string;
   categoryClass?: string;
   amount: string;
+  amountValue: number;
 }
 
 interface SimilarGroup {
@@ -377,12 +379,7 @@ export default function TransactionDetail({
       getTransactionHistory(currentEnvironment.id, undefined, targetMerchant || undefined)
         .then(res => {
           if (!isMounted) return;
-          const mapped = res.items.map(t => ({
-            ...t,
-            date: t.transactionDate,
-            amountValue: t.amount,
-            amount: formatMoney(t.amount, t.currency),
-          })) as unknown as Transaction[];
+          const mapped = res.items.map(t => mapApiTransactionToTransaction(t, baseCurrency));
           setHistoryTransactions(mapped);
         })
         .finally(() => {
@@ -438,8 +435,9 @@ export default function TransactionDetail({
             id: t.id,
             name: t.description || t.merchant,
             amount: t.amount,
-            account: t.accountName || t.account,
-            category: t.categoryName || t.category,
+            amountValue: t.amountValue || 0,
+            account: t.account,
+            category: t.category,
             categoryEmoji: t.categoryEmoji,
             categoryClass: t.categoryClass,
           })),
@@ -1080,6 +1078,7 @@ export default function TransactionDetail({
                       merchant: item.name,
                       date: item.day,
                       income: false,
+                      amountValue: item.amountValue,
                     } as Transaction;
 
                     return (

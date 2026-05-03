@@ -71,6 +71,11 @@
     margin: 0;
   }
 
+  option {
+    background-color: #0a101d;
+    color: white;
+  }
+
   .font-manrope {
     font-family: 'Manrope', sans-serif;
   }

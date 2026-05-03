@@ -15,7 +15,7 @@ import {
 import categoryService from '../../api/categoryService';
 import { flattenCategoryOptions, type CategoryOption } from '../../lib/categoryOptions';
 import { resolveCategoryVisual } from '../../lib/categoryColor';
-import { splitCurrencyParts } from '../../lib/transactions';
+import { splitCurrencyParts, getNumericAmount } from '../../lib/transactions';
 import { formatMoney } from '../../lib/currency';
 
 export { CATEGORIES };
@@ -427,7 +427,7 @@ export default function TransactionRow({
         <div className="flex items-center gap-1.5">
           <div className={`table-text-amount ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums flex items-baseline gap-[0.2em]`}>
             {(() => {
-              const amountValue = tx.amountValue ?? parseFloat(tx.amount.replace(/[^0-9.-]/g, ''));
+              const amountValue = getNumericAmount(tx);
               const currency = tx.currency || baseCurrency;
               const { symbol, number } = splitCurrencyParts(amountValue, currency);
               return <>

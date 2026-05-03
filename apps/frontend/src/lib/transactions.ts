@@ -159,7 +159,10 @@ export function getNumericAmount(tx: Transaction): number {
     return tx.amountValue;
   }
 
-  return parseFloat(tx.amount.replace(/[^0-9.]/g, '')) || 0;
+  // Fallback parsing: remove everything except digits, dots, and commas.
+  // Then replace comma with dot for parseFloat.
+  const cleaned = tx.amount.replace(/[^0-9.,-]/g, '').replace(',', '.');
+  return parseFloat(cleaned) || 0;
 }
 
 function buildMerchantLabel(tx: ApiTransactionResponse): string {
