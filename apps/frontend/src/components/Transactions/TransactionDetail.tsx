@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
-import type { Transaction } from '../../data/transactions';
+import { updateTransactionDescription } from '../../api/transactionService-extras';
 import TransactionRow, { type TransactionRowItem } from './TransactionRow';
 import { useTags } from '../../contexts/TagsContext';
 import { TagPicker } from './TagPicker';
@@ -9,7 +9,7 @@ import { AccountPicker } from './AccountPicker';
 import { useGoals } from '../../contexts/GoalsContext';
 import { useRules, type Frequency, type AutoReviewType } from '../../contexts/RulesContext';
 import { useRecurringEvents } from '../../contexts/RecurringEventsContext';
-import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
+import { useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { useTransactions } from '../../contexts/TransactionsContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import { resolveCategoryVisual } from '../../lib/categoryColor';
@@ -235,6 +235,9 @@ export default function TransactionDetail({
   onToggleReview,
   onMerchantClick,
 }: Props) {
+  const [isMobileDetailsPanelOpen, setIsMobileDetailsPanelOpen] = useState(false);
+  const [isMobileDockToggleVisible, setIsMobileDockToggleVisible] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
   const { getTagById } = useTags();
   const { groups: allGroups, updateTransaction } = useTransactions();
   const { currentEnvironment } = useEnvironment();
@@ -245,6 +248,38 @@ export default function TransactionDetail({
     [transaction?.accountProvider],
   );
   const [logoAccent, setLogoAccent] = useState<RgbColor | null>(null);
+
+  useEffect(() => {
+    const onResize = () => {
+      setIsMobileViewport(window.innerWidth < 768);
+    };
+
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!transaction) return;
+
+    if (!isMobileViewport) {
+      setIsMobileDetailsPanelOpen(true);
+      setIsMobileDockToggleVisible(false);
+      return;
+    }
+
+    setIsMobileDetailsPanelOpen(true);
+    setIsMobileDockToggleVisible(false);
+
+    const timerId = window.setTimeout(() => {
+      setIsMobileDetailsPanelOpen(false);
+      setIsMobileDockToggleVisible(true);
+    }, 1500);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [transaction?.id, isMobileViewport, transaction]);
 
   useEffect(() => {
     let cancelled = false;
@@ -456,6 +491,7 @@ export default function TransactionDetail({
   const [hoveredItemBar, setHoveredItemBar] = useState<number | null>(null);
 
   const [note, setNote] = useState('');
+  const [isEditingNote, setIsEditingNote] = useState(false);
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [isAddingTag, setIsAddingTag] = useState(false);
   const [isChangingAccount, setIsChangingAccount] = useState(false);
@@ -652,12 +688,30 @@ export default function TransactionDetail({
     );
   }
 
-  return (
-    <div className="w-full h-full flex flex-col bg-[radial-gradient(130%_90%_at_0%_0%,#0a1730_0%,#020914_40%,#020914_100%)] md:bg-[#020914] font-manrope overflow-hidden relative">
+  const isMobileBottomSheetOpen = isMobileViewport && isMobileDetailsPanelOpen;
+  const hideWhenBottomSheetOpenClass = isMobileBottomSheetOpen ? 'hidden md:block' : '';
 
+  return (
+    <div className="w-full h-full flex flex-col bg-[radial-gradient(130%_90%_at_0%_0%,#0a1730_0%,#020914_40%,#020914_100%)] md:bg-[#020914] font-manrope overflow-hidden relative select-none">
+
+      {/* ── Mobile panel toggle pill (appears after auto-collapse) ── */}
+      {isMobileDockToggleVisible && (
+        <div className="md:hidden fixed left-1/2 -translate-x-1/2 z-[25] pointer-events-none bottom-[calc(max(env(safe-area-inset-bottom),6px)+62px)]">
+          <button
+            type="button"
+            onClick={() => setIsMobileDetailsPanelOpen((prev) => !prev)}
+            aria-label={isMobileDetailsPanelOpen ? 'Hide detail panel' : 'Show detail panel'}
+            className="pointer-events-auto relative h-2 w-12 rounded-[4px] border border-white/[0.08] bg-[#070f1d]/38 backdrop-blur-[3px] shadow-[0_0_0_1px_rgba(159,200,255,0.12),0_0_8px_rgba(80,150,255,0.18)] active:scale-95 transition-transform"
+          >
+            <span
+              className={`absolute left-1/2 -translate-x-1/2 bottom-[-2px] h-[1px] w-4 rounded-full bg-[#8fb6ee] transition-opacity ${isMobileDetailsPanelOpen ? 'opacity-90' : 'opacity-0'}`}
+            />
+          </button>
+        </div>
+      )}
 
       {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}
-      <div className="absolute top-[48px] bottom-4 left-0 w-px z-[100] pointer-events-none">
+      <div className={`absolute top-[48px] bottom-4 left-0 w-px z-[100] pointer-events-none ${hideWhenBottomSheetOpenClass}`}>
         <div 
           className={`absolute left-0 w-[4px] h-12 bg-[#334155] rounded-full -translate-x-1/2 transition-all duration-500 shadow-[0_0_8px_rgba(0,0,0,0.5)] ${isScrolling ? 'opacity-70 scale-x-100' : 'opacity-0 scale-x-50'}`}
           style={{ 
@@ -667,13 +721,17 @@ export default function TransactionDetail({
         />
       </div>
 
+
+
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto no-scrollbar pt-[480px] md:pt-3 pb-10 md:pb-8 space-y-5 md:space-y-4 flex flex-col md:flex-col"
+        className="flex-1 overflow-y-auto no-scrollbar pt-4 md:pt-3 pb-10 md:pb-8 space-y-5 md:space-y-4 flex flex-col md:flex-col"
       >
 
         {/* Transaction Identity Section */}
-        <section className="mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427] md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5 fixed md:relative top-4 md:top-auto left-0 md:left-auto right-0 md:right-auto z-20 md:z-auto order-1 md:order-none">
+        <section
+          className="relative mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427] md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5 sticky md:relative top-0 md:top-auto z-20 md:z-auto order-1 md:order-none"
+        >
           {/* Top Row: Date | Pending */}
           <div className="flex justify-between items-center mb-1">
             <div className="flex items-center gap-1.5 text-[#4e617d]">
@@ -701,8 +759,30 @@ export default function TransactionDetail({
         </section>
 
 
+        {/* Mobile Bottom Sheet Overlay */}
+        {isMobileViewport && (
+          <div 
+            className={`fixed inset-0 z-20 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isMobileBottomSheetOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+            onClick={() => setIsMobileDetailsPanelOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+
         {/* Meta Section: Category, Account then Goal below */}
-        <section className="space-y-4 pt-0 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226] md:bg-transparent px-4 md:px-0 py-4 md:py-1 shadow-[0_10px_22px_rgba(0,0,0,0.22)] md:shadow-none fixed md:relative top-[130px] md:top-auto left-0 md:left-auto right-0 md:right-auto z-20 md:z-auto order-2 md:order-none">
+        <section
+          className={`space-y-4 pt-0 border border-white/[0.06] md:border-0 bg-[#071226] md:bg-transparent px-4 md:px-0 py-4 md:py-1 shadow-[0_10px_22px_rgba(0,0,0,0.22)] md:shadow-none z-30 md:z-auto order-2 md:order-none ${
+            isMobileViewport
+              ? 'fixed left-0 right-0 bottom-0 pb-[max(env(safe-area-inset-bottom),16px)] mx-0 rounded-t-2xl rounded-b-none max-h-[62vh] overflow-y-auto transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                + (isMobileBottomSheetOpen ? ' translate-y-0' : ' translate-y-full')
+              : 'relative mx-4 rounded-2xl md:mx-6 md:rounded-none'
+          }`}
+        >
+          {isMobileBottomSheetOpen && (
+            <div className="md:hidden flex justify-center pb-2 -mt-1">
+              <span className="w-10 h-1 rounded-full bg-white/20" />
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <div className="flex flex-col gap-1.5">
               <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Category</label>
@@ -796,30 +876,59 @@ export default function TransactionDetail({
               )}
             </div>
           </div>
+
+          {/* Tags inline */}
+          <div className="h-px bg-white/[0.06] md:hidden -mx-4" />
+          <div className="flex flex-col gap-2 md:hidden">
+            <label className="text-[10px] font-extrabold text-[#6f8db8] uppercase tracking-[0.9px]">Tags</label>
+            <div className="flex flex-wrap gap-2">
+              {(transaction?.tagIds || []).map((tagId: string) => {
+                const tag = getTagById(tagId);
+                if (!tag) return null;
+                return (
+                  <span
+                    key={tagId}
+                    className={`flex items-center gap-1.5 pl-2.5 pr-2 py-1 rounded-lg border text-[10px] font-extrabold uppercase transition-all ${tag.hex ? 'text-white' : tag.color}`}
+                    style={tag.hex ? { backgroundColor: `${tag.hex}22`, color: tag.hex, borderColor: `${tag.hex}44` } : {}}
+                  >
+                    {tag.label}
+                    <button
+                      onClick={() => onTagsChange?.(transaction!.tagIds!.filter((id: string) => id !== tagId))}
+                      className="w-5 h-5 rounded-full hover:bg-black/10 flex items-center justify-center transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[12px]">close</span>
+                    </button>
+                  </span>
+                );
+              })}
+              <button
+                ref={tagButtonRef}
+                onClick={() => {
+                  setAnchorRect(tagButtonRef.current?.getBoundingClientRect() || null);
+                  setIsAddingTag(true);
+                }}
+                className="flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white/[0.03] border border-white/10 text-[11px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
+              >
+                <span className="material-symbols-outlined text-[16px]">sell</span>
+                <span>Add tag</span>
+              </button>
+            </div>
+          </div>
         </section>
 
         {transaction.isRecurring && (
-          <div className="mx-6 mb-4 flex items-center gap-2 rounded-xl border border-[#22c55e]/20 bg-[#22c55e]/10 px-3 py-2 order-4 md:order-none">
+          <div className={`mx-6 mb-4 flex items-center gap-2 rounded-xl border border-[#22c55e]/20 bg-[#22c55e]/10 px-3 py-2 order-4 md:order-none ${hideWhenBottomSheetOpenClass}`}>
             <span className="material-symbols-outlined text-[14px] text-[#22c55e]">cached</span>
             <span className="text-[10px] font-extrabold uppercase tracking-[0.8px] text-[#22c55e]">Recurring enabled</span>
           </div>
         )}
 
-        <div className="h-px bg-white/[0.05] md:bg-white/[0.03] mx-4 md:mx-6 order-4 md:order-none" />
+        <div className={`h-px bg-white/[0.05] md:bg-white/[0.03] mx-4 md:mx-6 order-4 md:order-none ${hideWhenBottomSheetOpenClass}`} />
 
-        {/* ── Notes ── */}
-        <div className="flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none order-5 md:order-none">
-          <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Notes</label>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Add details about this transaction..."
-            className="w-full h-24 bg-white/[0.02] border border-white/10 rounded-xl p-3 text-[13px] font-semibold text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.04] transition-all resize-none shadow-inner"
-          />
-        </div>
-
-        {/* ── Tags ── */}
-        <div className="flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226] md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none fixed md:relative top-[340px] md:top-auto left-0 md:left-auto right-0 md:right-auto z-20 md:z-auto order-3 md:order-none">
+        {/* ── Tags (desktop only — mobile version is inside Meta section above) ── */}
+        <div
+          className={`hidden md:flex flex-col gap-2 md:mx-6 md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-0 md:shadow-none md:relative md:z-auto md:order-none ${hideWhenBottomSheetOpenClass}`}
+        >
           <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Tags</label>
           <div className="flex flex-wrap gap-2">
             {(transaction?.tagIds || []).map((tagId: string) => {
@@ -914,10 +1023,10 @@ export default function TransactionDetail({
           />
         )}
 
-        <div className="h-px bg-white/[0.05] md:bg-white/[0.03] !my-1 md:!my-2 mx-4 md:mx-6 order-5 md:order-none" />
+        <div className={`h-px bg-white/[0.05] md:bg-white/[0.03] !my-1 md:!my-2 mx-4 md:mx-6 order-5 md:order-none ${hideWhenBottomSheetOpenClass}`} />
 
         {/* ── Merchant History ── */}
-        <section className="pb-4 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent pt-4 md:pt-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-6 md:order-none">
+        <section className={`pb-4 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent pt-4 md:pt-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-6 md:order-none ${hideWhenBottomSheetOpenClass}`}>
           <div className="flex items-center justify-between mb-3 md:mb-4 px-4 md:px-6">
             <h3 className="text-[15px] font-extrabold text-white">Merchant History</h3>
             <button className="text-[11px] font-bold text-[#5b96f1] hover:text-white transition-colors">See all</button>
@@ -965,7 +1074,7 @@ export default function TransactionDetail({
 
         {/* ── Per-Item Historical Spending (only when viewing a line item) ── */}
         {itemContext && itemHistory && (
-          <section className="pb-8 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent px-4 md:px-6 py-4 md:py-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-7 md:order-none">
+          <section className={`pb-8 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent px-4 md:px-6 py-4 md:py-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-7 md:order-none ${hideWhenBottomSheetOpenClass}`}>
             <div className="h-px bg-white/[0.05] !my-1 -mx-4 md:-mx-5" />
             <div className="flex items-center justify-between mt-4 mb-4">
               <div className="flex items-center gap-2">
@@ -1047,6 +1156,64 @@ export default function TransactionDetail({
             </p>
           </section>
         )}
+
+        {/* ── Notes (last element, docked at bottom in edit mode) ── */}
+        {!isEditingNote ? (
+          <div
+            className={`flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none order-8 md:order-none ${hideWhenBottomSheetOpenClass}`}
+            style={{ cursor: 'pointer' }}
+            onClick={() => setIsEditingNote(true)}
+          >
+            <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Notes</label>
+            <div className="min-h-[48px] text-[13px] font-semibold text-white/80 whitespace-pre-line break-words">
+              {note ? note : <span className="text-white/30">Add details about this transaction...</span>}
+            </div>
+          </div>
+        ) : (
+          <div
+            className="fixed left-0 right-0 bottom-0 z-[300] bg-[#071226] border-t border-white/[0.08] shadow-[0_-8px_24px_rgba(0,0,0,0.25)] flex flex-col items-center px-4 py-6 gap-3"
+            style={{ maxWidth: '100vw' }}
+          >
+            <label className="text-[11px] font-extrabold text-[#6f8db8] uppercase tracking-[0.9px] mb-1">Edit Note</label>
+            <textarea
+              value={note}
+              onChange={e => setNote(e.target.value)}
+              autoFocus
+              rows={4}
+              className="w-full max-w-xl h-24 bg-white/[0.04] border border-white/10 rounded-xl p-3 text-[13px] font-semibold text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.07] transition-all resize-none shadow-inner select-text"
+              placeholder="Add details about this transaction..."
+            />
+            <div className="flex gap-2 mt-2">
+              <button
+                className="px-5 py-2 rounded-lg bg-[#5b96f1] text-white font-bold text-[13px] shadow hover:bg-[#3b6fd1] transition-colors"
+                onClick={async () => {
+                  if (transaction && note !== (transaction.description || '')) {
+                    updateTransaction(transaction.id.split('::')[0], { description: note });
+                    try {
+                      const envId = localStorage.getItem('activeEnvironmentId');
+                      if (envId) {
+                        await updateTransactionDescription(envId, transaction.id.split('::')[0], note);
+                      }
+                    } catch (err) {}
+                  }
+                  setIsEditingNote(false);
+                }}
+              >
+                Save
+              </button>
+              <button
+                className="px-5 py-2 rounded-lg bg-white/10 text-white font-bold text-[13px] shadow hover:bg-white/20 transition-colors"
+                onClick={() => {
+                  setNote(transaction?.description || '');
+                  setIsEditingNote(false);
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
       </div>
 
       {showRulePopup && (

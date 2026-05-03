@@ -122,10 +122,10 @@ export default function Transactions() {
 
     // 2. Apply Filters
     allItems = allItems.filter(tx => {
-      const matchesSearch = !searchQuery || 
+      const matchesSearch = !searchQuery ||
         tx.merchant.toLowerCase().includes(searchQuery.toLowerCase()) ||
         tx.category.toLowerCase().includes(searchQuery.toLowerCase());
-      
+
       if (!matchesSearch) return false;
       if (activeFilters.length === 0) return true;
 
@@ -154,10 +154,10 @@ export default function Transactions() {
             if (f.id === 'expense') return tx.type === 'EXPENSE';
           }
           if (f.type === 'review') {
-             // If Ghost ID, always match the "To Review" filter even if it's already reviewed
-             if (ghostIds.has(tx.id) && f.id === 'to-review') return true;
-             if (f.id === 'to-review') return !tx.isReviewed;
-             if (f.id === 'reviewed') return tx.isReviewed;
+            // If Ghost ID, always match the "To Review" filter even if it's already reviewed
+            if (ghostIds.has(tx.id) && f.id === 'to-review') return true;
+            if (f.id === 'to-review') return !tx.isReviewed;
+            if (f.id === 'reviewed') return tx.isReviewed;
           }
           if (f.type === 'recurring') {
             if (f.id === 'is-recurring') return tx.isRecurring;
@@ -175,7 +175,7 @@ export default function Transactions() {
         const valB = getNumericAmount(b);
         return sortConfig.direction === 'desc' ? valB - valA : valA - valB;
       }
-      
+
       // Default: Date sorting
       const dateA = new Date(a.date).getTime();
       const dateB = new Date(b.date).getTime();
@@ -464,17 +464,17 @@ export default function Transactions() {
       const sourceItems: TransactionRowItem[] = childRows && childRows.length > 0
         ? childRows
         : [
-            {
-              id: tx.id,
-              name: tx.merchant,
-              categoryId: tx.categoryId || '',
-              categoryLabel: (tx.category || '').toUpperCase(),
-              categoryEmoji: tx.categoryEmoji || resolveCategoryEmoji(tx.category || ''),
-              categoryClass: tx.categoryClass || resolveCategoryClass(tx.category || ''),
-              amount: tx.amountValue ?? getNumericAmount(tx),
-              note: tx.description || '',
-            },
-          ];
+          {
+            id: tx.id,
+            name: tx.merchant,
+            categoryId: tx.categoryId || '',
+            categoryLabel: (tx.category || '').toUpperCase(),
+            categoryEmoji: tx.categoryEmoji || resolveCategoryEmoji(tx.category || ''),
+            categoryClass: tx.categoryClass || resolveCategoryClass(tx.category || ''),
+            amount: tx.amountValue ?? getNumericAmount(tx),
+            note: tx.description || '',
+          },
+        ];
 
       sourceItems.forEach((item, idx) => {
         const amountValue = Math.abs(Number(item.amount || 0));
@@ -905,7 +905,7 @@ export default function Transactions() {
     // If we are filtering by "To Review" (isReviewed === false)
     // and we just reviewed it, add to ghostIds to delay removal
     const isToReviewFilterActive = activeFilters.some(f => f.type === 'review' && f.id === 'to-review');
-    
+
     if (isToReviewFilterActive && isNowReviewed) {
       setGhostIds(prev => new Set(prev).add(id));
       setTimeout(() => {
@@ -1258,7 +1258,7 @@ export default function Transactions() {
               className="pointer-events-auto relative h-2 w-12 rounded-[4px] border border-white/[0.08] bg-[#070f1d]/38 backdrop-blur-[3px] shadow-[0_0_0_1px_rgba(159,200,255,0.12),0_0_8px_rgba(80,150,255,0.18)] active:scale-95 transition-transform"
             >
               <span
-                className={`absolute left-1/2 -translate-x-1/2 bottom-[-2px] h-[1px] w-4 rounded-full bg-[#8fb6ee] transition-opacity ${isMobileSwitcherVisible ? 'opacity-0' : 'opacity-90'}`}
+                className={`absolute left-1/2 -translate-x-1/2 bottom-[-2px] h-[1px] w-4 rounded-full bg-[#8fb6ee] transition-opacity ${isMobileSwitcherVisible ? 'opacity-90' : 'opacity-0'}`}
               />
             </button>
           </div>
@@ -1270,21 +1270,29 @@ export default function Transactions() {
       </div>
 
       <div className={`w-full md:flex-1 flex-col overflow-hidden bg-[#020914]/30 ${selectedTransaction ? 'fixed inset-0 z-[120] flex md:static md:z-auto pb-[calc(max(env(safe-area-inset-bottom),6px)+72px)] md:pb-0' : 'hidden md:flex'}`}>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveId(null);
-            setSelectedItem(null);
-            const next = new Set<string>();
-            selectedIdsRef.current = next;
-            setSelectedIds(next);
-          }}
-          aria-label="Back to transactions"
-          className="md:hidden fixed left-0 right-0 bottom-0 z-20 h-14 min-h-[44px] border-t border-white/5 bg-[#050b14]/95 backdrop-blur-sm pb-[calc(max(env(safe-area-inset-bottom),6px)+8px)] px-4"
-        >
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 material-symbols-outlined text-[18px] leading-none text-[#8a94a6]">arrow_back</span>
-          <span className="block text-center text-[13px] font-bold tracking-wide text-white">Transaction detail</span>
-        </button>
+        <div id="tx-detail-back-bar" className="md:hidden fixed left-0 right-0 bottom-0 z-20 border-t border-white/5 bg-[#050b14]/95 backdrop-blur-sm pb-[max(env(safe-area-inset-bottom),16px)] pt-3 px-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] grid grid-cols-3 items-center">
+          <div className="col-span-1"></div>
+          <div className="col-span-1 flex justify-center">
+            <span className="text-[13px] font-bold tracking-wide text-white whitespace-nowrap">Transaction detail</span>
+          </div>
+          <div className="col-span-1 flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveId(null);
+                setSelectedItem(null);
+                const next = new Set<string>();
+                selectedIdsRef.current = next;
+                setSelectedIds(next);
+              }}
+              aria-label="Back to transactions"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#101a2b] border border-white/10 shadow-[0_2px_8px_rgba(0,0,0,0.18)] text-[14px] font-semibold text-[#8a94a6] hover:text-white hover:bg-[#18243a] active:scale-95 transition-all"
+            >
+              <span className="material-symbols-outlined text-[18px] leading-none">arrow_back</span>
+              <span>Back</span>
+            </button>
+          </div>
+        </div>
         <TransactionDetail
           transaction={selectedTransaction}
           itemContext={itemContext}
@@ -1337,14 +1345,14 @@ export default function Transactions() {
       {toast && (
         <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-4 px-6 py-3 bg-[#0a1425] border border-white/10 rounded-2xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-4 duration-300">
           <span className="text-[13px] font-bold text-white/80">{toast.message}</span>
-          <button 
+          <button
             onClick={() => { toast.action(); setToast(null); }}
             className="text-[11px] font-extrabold text-[#5b96f1] uppercase tracking-[1px] hover:text-white transition-colors"
           >
             {toast.actionLabel || 'Undo'}
           </button>
           <div className="w-px h-3 bg-white/10" />
-          <button 
+          <button
             onClick={() => setToast(null)}
             className="material-symbols-outlined text-[16px] text-[#486e9e] hover:text-white transition-colors"
           >
