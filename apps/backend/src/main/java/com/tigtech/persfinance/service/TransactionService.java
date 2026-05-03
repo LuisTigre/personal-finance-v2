@@ -31,4 +31,6 @@ public interface TransactionService {
     TransactionResponse updateTransactionTags(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.web.dto.UpdateTransactionTagsRequest request);
 
     TransactionResponse updateTransactionCategory(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.web.dto.UpdateTransactionCategoryRequest request);
+
+    ListTransactionsResponse getTransactionHistory(UUID environmentId, UUID categoryId, String merchant);
 }

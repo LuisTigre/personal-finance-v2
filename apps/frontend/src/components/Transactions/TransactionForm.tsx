@@ -265,8 +265,8 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
           categoryEmoji: category.emoji,
           categoryClass: category.cls,
           currency: selectedAccount.currency,
-          merchant: merchant || undefined,
-          description: description || undefined,
+          merchant: merchant.trim() || undefined,
+          description: description.trim() || undefined,
           transactionDate: new Date(`${date}T12:00:00`).toISOString(),
           type: isIncome ? 'INCOME' : 'EXPENSE',
         });
@@ -285,13 +285,13 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
         {!isTransfer && (
           <div className="space-y-1.5">
             <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">
-              {isIncome ? 'Source' : 'Merchant or Payee'}
+              {isIncome ? 'Source / Description' : 'Description'}
             </label>
             <input
               type="text"
-              value={merchant}
-              onChange={(e) => setMerchant(e.target.value)}
-              placeholder={isIncome ? 'e.g. Salary · Freelance · Robinhood' : 'e.g. Apple Store · Rent · Amazon'}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={isIncome ? 'e.g. Q1 bonus, invoice #42' : 'e.g. Rolls Snack, Deposit for trip, Rent'}
               className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
             />
           </div>
@@ -420,12 +420,12 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
 
         {!isTransfer && (
           <div className="space-y-1.5">
-            <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Notes <span className="normal-case font-semibold opacity-50">(optional)</span></label>
+            <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Merchant <span className="normal-case font-semibold opacity-50">(optional)</span></label>
             <input
               type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={isIncome ? 'e.g. Q1 bonus, invoice #42' : 'e.g. Monthly rent, work trip'}
+              value={merchant}
+              onChange={(e) => setMerchant(e.target.value)}
+              placeholder="e.g. Zabka, Biedronka, Apple Store"
               className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white placeholder-white/20 focus:outline-none focus:border-[#5b96f1] transition-all"
             />
           </div>

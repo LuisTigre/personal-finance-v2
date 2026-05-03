@@ -112,4 +112,15 @@ public class TransactionController {
         User user = userService.getOrCreateUser(jwt);
         return transactionService.updateTransactionCategory(environmentId, transactionId, user, request);
     }
+
+    @GetMapping("/history")
+    @Operation(summary = "Get transaction history by category or merchant")
+    public ListTransactionsResponse getHistory(
+            @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) UUID categoryId,
+            @RequestParam(required = false) String merchant) {
+        User user = userService.getOrCreateUser(jwt);
+        return transactionService.getTransactionHistory(environmentId, categoryId, merchant);
+    }
 }

@@ -331,10 +331,12 @@ export default function TransactionRow({
       merchant={
         <div className="w-full">
           <div className="flex flex-col justify-center gap-[2px]">
-            <p className="table-text-primary truncate font-bold text-[0.6875em]">{tx.merchant}</p>
-            {tx.account && (
-              <p className="table-text-secondary truncate text-[0.5em] tracking-wide opacity-70">{tx.account}</p>
-            )}
+            <p className="table-text-primary truncate font-bold text-[0.6875em]">
+              {tx.description || tx.merchant || 'Unnamed Transaction'}
+            </p>
+            <p className="table-text-secondary truncate text-[0.5em] tracking-wide opacity-70">
+              {[tx.merchant, tx.account].filter(Boolean).join(' • ')}
+            </p>
           </div>
         </div>
       }

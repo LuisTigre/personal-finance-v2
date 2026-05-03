@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import type { Transaction } from '../../data/transactions';
 import { updateTransactionDescription } from '../../api/transactionService-extras';
 import TransactionRow, { type TransactionRowItem } from './TransactionRow';
 import { useTags } from '../../contexts/TagsContext';
@@ -359,9 +360,41 @@ export default function TransactionDetail({
     [animatedAccent],
   );
 
-  // Live "Merchant History": same-merchant transactions from the user's data,
-  // grouped by month (newest first), excluding the current transaction itself
-  // and any synthesized line-item entries.
+  const [historyTransactions, setHistoryTransactions] = useState<Transaction[]>([]);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+
+  useEffect(() => {
+    if (!transaction || !currentEnvironment?.id) return;
+
+    let isMounted = true;
+    setIsHistoryLoading(true);
+
+    // We fetch history for the current category AND merchant.
+    // For item view, we fetch using the item's category and name.
+    import('../../api/transactionService').then(({ getTransactionHistory }) => {
+      const targetMerchant = itemContext ? transaction.merchant : transaction.merchant;
+      const categoryId = transaction.categoryId;
+
+      getTransactionHistory(currentEnvironment.id, categoryId || undefined, targetMerchant || undefined)
+        .then(res => {
+          if (!isMounted) return;
+          const mapped = res.items.map(t => ({
+            ...t,
+            date: t.transactionDate,
+            amountValue: t.amount,
+            amount: formatMoney(t.amount, t.currency),
+          })) as unknown as Transaction[];
+          setHistoryTransactions(mapped);
+        })
+        .finally(() => {
+          if (isMounted) setIsHistoryLoading(false);
+        });
+    });
+
+    return () => { isMounted = false; };
+  }, [transaction?.id, currentEnvironment?.id, transaction?.categoryId, transaction?.merchant, itemContext]);
+
+  // Live "Merchant History": same-merchant transactions from the real backend history
   const similar: SimilarGroup[] = useMemo(() => {
     if (!transaction) return [];
     const realId = transaction.id.split('::')[0];
@@ -369,15 +402,11 @@ export default function TransactionDetail({
     const target = normalizeMerchant(targetMerchant);
     if (!target) return [];
 
-    // In regular transaction view we hide the current transaction from history.
-    // In item view, the "current" is a child line item, so we keep the parent
-    // merchant transaction visible to preserve useful context.
     const excludeCurrentParent = !itemContext;
 
-    const all = allGroups.flatMap(g => g.items);
-    const matches = all.filter((t) => {
+    // Use the fetched history from the backend!
+    const matches = historyTransactions.filter((t) => {
       if (excludeCurrentParent && t.id === realId) return false;
-      if (t.id.includes('::')) return false;
       const keys = transactionMerchantKeys(t);
       return keys.some((candidate) => isMerchantRelated(target, candidate));
     });
@@ -425,27 +454,20 @@ export default function TransactionDetail({
             id: t.id,
             name: t.merchant,
             amount: t.amount,
-            account: t.account,
-            category: t.category,
+            account: t.accountName || t.account,
+            category: t.categoryName || t.category,
             categoryEmoji: t.categoryEmoji,
             categoryClass: t.categoryClass,
           })),
       }));
-  }, [transaction, itemContext?.parentMerchant, allGroups]);
+  }, [transaction, itemContext?.parentMerchant, historyTransactions]);
 
   // ─── Per-item monthly spend (only when viewing a line item) ──────────────
-  // Computed in-memory from already-loaded item children. Last 24 months,
-  // bucketed by parent transaction date. Item match = case-insensitive
-  // exact name match (matches what AI extraction produced).
+  // Now uses the REAL data retrieved from the backend!
   const itemHistory = useMemo(() => {
     if (!itemContext || !transaction) return null;
-    const itemName = (transaction.merchant || '').trim().toLowerCase();
+    const itemName = (transaction.description || '').trim().toLowerCase();
     if (!itemName) return null;
-
-    const parentById = new Map<string, Transaction>();
-    for (const tx of allGroups.flatMap(g => g.items)) {
-      if (!tx.id.includes('::')) parentById.set(tx.id, tx);
-    }
 
     const now = new Date();
     const monthCount = 24;
@@ -464,29 +486,29 @@ export default function TransactionDetail({
     let currency: string | undefined;
     let totalAll = 0;
     let countAll = 0;
-    for (const [parentId, items] of Object.entries(itemChildrenByParent)) {
-      const parent = parentById.get(parentId);
-      if (!parent) continue;
-      const d = new Date(parent.transactionDate || parent.date);
+
+    // Use historyTransactions directly instead of itemChildrenByParent
+    for (const it of historyTransactions) {
+      if ((it.description || '').trim().toLowerCase() !== itemName) continue;
+      const d = new Date(it.transactionDate || it.date);
       if (Number.isNaN(d.getTime())) continue;
+      
       const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`;
       const bucketIdx = indexByKey.get(key);
       if (bucketIdx === undefined) continue;
-      for (const it of items) {
-        if ((it.name || '').trim().toLowerCase() !== itemName) continue;
-        const amt = Math.abs(Number(it.amount) || 0);
-        buckets[bucketIdx].total += amt;
-        buckets[bucketIdx].count += 1;
-        totalAll += amt;
-        countAll += 1;
-        if (!currency) currency = parent.currency;
-      }
+
+      const amt = Math.abs(Number(it.amountValue) || 0);
+      buckets[bucketIdx].total += amt;
+      buckets[bucketIdx].count += 1;
+      totalAll += amt;
+      countAll += 1;
+      if (!currency) currency = it.currency;
     }
 
     if (countAll === 0) return null;
     const max = buckets.reduce((m, b) => Math.max(m, b.total), 0) || 1;
       return { buckets, max, currency: currency || baseCurrency, totalAll, countAll };
-  }, [itemContext, transaction, itemChildrenByParent, allGroups]);
+  }, [itemContext, transaction, historyTransactions]);
 
   const [hoveredItemBar, setHoveredItemBar] = useState<number | null>(null);
 
@@ -747,8 +769,13 @@ export default function TransactionDetail({
           <div className="flex justify-between items-end gap-3">
             <div className="flex flex-col gap-1 min-w-0">
               <h1 className="text-[20px] md:text-[17px] font-extrabold text-white tracking-tight leading-[1.05] md:leading-[1.1] max-w-[300px] md:max-w-[280px]">
-                {transaction.merchant}
+                {transaction.description || transaction.merchant || 'Unnamed Transaction'}
               </h1>
+              {transaction.description && transaction.merchant && (
+                <p className="text-[11px] md:text-[10px] font-bold text-[#6f8db8] uppercase tracking-wide mt-0.5">
+                  {transaction.merchant}
+                </p>
+              )}
             </div>
               <div className="text-right flex items-baseline shrink-0">
                 <h2 className={`text-[24px] md:text-[22px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
@@ -1152,7 +1179,7 @@ export default function TransactionDetail({
             </div>
 
             <p className="text-[10px] font-bold text-[#486e9e]/60 mt-3 text-center">
-              Based on items already loaded in this view.
+              Based on your complete transaction history.
             </p>
           </section>
         )}

@@ -223,4 +223,17 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
                                                 @Param("merchant") String merchant,
                                                 @Param("fromDate") Instant fromDate,
                                                 @Param("toDate") Instant toDate);
+
+    @Query("""
+        SELECT t FROM Transaction t
+        WHERE t.environment.id = :envId
+          AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED
+          AND (:categoryId IS NULL OR t.category.id = :categoryId)
+          AND (:merchant IS NULL OR LOWER(TRIM(COALESCE(t.merchant, ''))) = LOWER(TRIM(:merchant)))
+        ORDER BY t.transactionDate DESC
+        """)
+    List<Transaction> findHistory(
+            @Param("envId") UUID envId,
+            @Param("categoryId") UUID categoryId,
+            @Param("merchant") String merchant);
 }

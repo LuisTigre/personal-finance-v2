@@ -191,3 +191,20 @@ export async function updateTransactionCategory(
 
   return response.data;
 }
+
+export async function getTransactionHistory(
+  environmentId: string,
+  categoryId?: string | null,
+  merchant?: string | null,
+): Promise<ListTransactionsResponse> {
+  const query = new URLSearchParams();
+  if (categoryId) query.set('categoryId', categoryId);
+  if (merchant) query.set('merchant', merchant);
+
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  const response = await api.get<ListTransactionsResponse>(
+    `/api/v1/environments/${environmentId}/transactions/history${suffix}`
+  );
+
+  return response.data;
+}

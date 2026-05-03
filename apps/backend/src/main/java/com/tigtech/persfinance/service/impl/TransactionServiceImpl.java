@@ -181,8 +181,8 @@ public class TransactionServiceImpl implements TransactionService {
                 .currency(tx.getCurrency())
                 .transactionDate(tx.getTransactionDate())
                 .category(cat)
-                .description(itemReq.getNote())
-                .merchant(itemReq.getName())
+                .description(itemReq.getName() + (itemReq.getNote() != null && !itemReq.getNote().isBlank() ? " - " + itemReq.getNote() : ""))
+                .merchant(tx.getMerchant())
                 .account(tx.getAccount())
                 .fromAccount(tx.getFromAccount())
                 .toAccount(tx.getToAccount())
@@ -256,6 +256,33 @@ public class TransactionServiceImpl implements TransactionService {
 
         tx = transactionRepository.save(tx);
         return toResponse(tx);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ListTransactionsResponse getTransactionHistory(UUID environmentId, UUID categoryId, String merchant) {
+        if (!environmentRepository.existsById(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Environment not found");
+        }
+
+        List<Transaction> txs = transactionRepository.findHistory(environmentId, categoryId, merchant);
+
+        BigDecimal totalIncome = BigDecimal.ZERO;
+        BigDecimal totalExpense = BigDecimal.ZERO;
+
+        for (Transaction t : txs) {
+            if (t.getType() == TransactionType.INCOME) totalIncome = totalIncome.add(t.getAmount());
+            if (t.getType() == TransactionType.EXPENSE) totalExpense = totalExpense.add(t.getAmount());
+        }
+
+        return ListTransactionsResponse.builder()
+            .items(txs.stream().map(this::toResponse).toList())
+            .totals(ListTransactionsResponse.Totals.builder()
+                .totalIncome(totalIncome)
+                .totalExpense(totalExpense)
+                .net(totalIncome.subtract(totalExpense))
+                .build())
+            .build();
     }
 
     private TransactionResponse createExpense(Environment env, User user, Category category, CreateTransactionRequest request) {
@@ -404,12 +431,12 @@ public class TransactionServiceImpl implements TransactionService {
     private TransactionItemDto toItemDto(Transaction i) {
         return TransactionItemDto.builder()
                 .id(i.getId())
-                .name(i.getMerchant())
+                .name(i.getDescription())
                 .categoryId(i.getCategory() != null ? i.getCategory().getId() : null)
                 .categoryName(i.getCategory() != null ? i.getCategory().getName() : null)
                 .categoryEmoji(i.getCategory() != null ? i.getCategory().getEmoji() : null)
                 .amount(i.getAmount())
-                .note(i.getDescription())
+                .note(null) // merged into description during creation
                 .tagIds(new HashSet<>(i.getTagIds()))
                 .build();
     }
