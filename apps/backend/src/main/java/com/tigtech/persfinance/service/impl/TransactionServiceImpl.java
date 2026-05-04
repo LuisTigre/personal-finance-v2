@@ -259,6 +259,31 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
+    public TransactionResponse updateTransactionReviewStatus(UUID environmentId, UUID transactionId, User user, boolean isReviewed) {
+        requireWriteAccess(environmentId, user.getId());
+
+        Transaction tx = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+
+        if (!tx.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
+        }
+
+        tx.setReviewed(isReviewed);
+        tx = transactionRepository.save(tx);
+        
+        if (tx.isItemized()) {
+            List<Transaction> children = transactionRepository.findAllByParentId(tx.getId());
+            for (Transaction child : children) {
+                child.setReviewed(isReviewed);
+            }
+            transactionRepository.saveAll(children);
+        }
+        
+        return toResponse(tx);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public ListTransactionsResponse getTransactionHistory(UUID environmentId, UUID categoryId, String merchant) {
         if (!environmentRepository.existsById(environmentId)) {
@@ -413,6 +438,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .categoryEmoji(t.getCategory() != null ? t.getCategory().getEmoji() : null)
                 .description(t.getDescription())
                 .merchant(t.getMerchant())
+                .isReviewed(t.isReviewed())
                 .tagIds(t.getTagIds())
                 .isItemized(t.isItemized())
                 .itemCount((int) transactionRepository.countByParentId(t.getId()))

@@ -55,7 +55,15 @@ export default function Transactions() {
     if (typeof window === 'undefined') return;
     window.localStorage.setItem('transactions:viewMode', viewMode);
   }, [viewMode]);
-  const [itemModeGroups, setItemModeGroups] = useState<TransactionGroup[]>([]);
+  const [itemModeGroups, _setItemModeGroups] = useState<TransactionGroup[]>([]);
+  const itemModeGroupsRef = useRef<TransactionGroup[]>([]);
+  const setItemModeGroups = useCallback((next: TransactionGroup[] | ((prev: TransactionGroup[]) => TransactionGroup[])) => {
+    _setItemModeGroups(prev => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      itemModeGroupsRef.current = resolved;
+      return resolved;
+    });
+  }, []);
   const [itemModeLoading, setItemModeLoading] = useState(false);
   const [itemModeError, setItemModeError] = useState<string | null>(null);
   const [itemChildrenByParent, setItemChildrenByParent] = useState<Record<string, TransactionRowItem[]>>({});
@@ -142,7 +150,7 @@ export default function Transactions() {
           if (f.type === 'tag') {
             if (tx.tagIds?.includes(f.id)) return true;
             const parentPrefix = `${tx.id}::`;
-            const hasTaggedItem = itemModeGroups.some((group) =>
+            const hasTaggedItem = itemModeGroupsRef.current.some((group) =>
               group.items.some((item) => item.id.startsWith(parentPrefix) && (item.tagIds || []).includes(f.id)),
             );
             return hasTaggedItem;
@@ -210,7 +218,8 @@ export default function Transactions() {
       const dir = sortConfig?.key === 'date' ? sortConfig.direction : 'desc';
       return dir === 'desc' ? dateB - dateA : dateA - dateB;
     });
-  }, [groups, itemModeGroups, searchQuery, activeFilters, sortConfig, ghostIds]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, searchQuery, activeFilters, sortConfig, ghostIds]);
 
   const allTransactions = useMemo(() => filteredGroups.flatMap(g => g.items), [filteredGroups]);
   // Unfiltered universe — used to resolve the parent of a selected item even

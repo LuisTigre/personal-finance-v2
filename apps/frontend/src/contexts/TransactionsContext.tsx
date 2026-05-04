@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import type { Transaction, TransactionGroup } from '../data/transactions';
 import type { TransactionTotalsResponse } from '../api/transactionService';
-import { deleteTransaction, listTransactions, replaceTransactionTags, updateTransactionCategory } from '../api/transactionService';
+import { deleteTransaction, listTransactions, replaceTransactionTags, updateTransactionCategory, updateTransactionReviewStatus } from '../api/transactionService';
 import { buildTransactionsView, formatCurrency, groupTransactions } from '../lib/transactions';
 import { useRules } from './RulesContext';
 import { useEnvironment } from './EnvironmentContext';
@@ -227,16 +227,60 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
           });
       });
     }
+    if (currentEnvironmentId && Object.prototype.hasOwnProperty.call(updates, 'isReviewed')) {
+      ids.forEach((id) => {
+        void updateTransactionReviewStatus(currentEnvironmentId, id.split('::')[0], updates.isReviewed!!)
+          .catch((saveError) => {
+            console.error('Failed to persist transaction review status:', saveError);
+          });
+      });
+    }
   }, [currentEnvironmentId]);
 
   const toggleReview = useCallback((id: string) => {
-    setGroups(prev => prev.map(group => ({
-      ...group,
-      items: group.items.map(item => 
-        item.id === id ? { ...item, isReviewed: !item.isReviewed } : item
-      )
-    })));
-  }, []);
+    let nextStatus: boolean | null = null;
+
+    setGroups(prev => {
+      const updated = prev.map(group => ({
+        ...group,
+        items: group.items.map(item => {
+          if (item.id === id) {
+            nextStatus = !item.isReviewed;
+            return { ...item, isReviewed: nextStatus };
+          }
+          return item;
+        })
+      }));
+
+      if (nextStatus === null) {
+        console.error('[toggleReview] TRANSACTION NOT FOUND in groups for id:', id);
+      }
+
+      return updated;
+    });
+
+    // We need to call the API after setGroups schedules the update.
+    // Use a microtask to read nextStatus after the updater runs.
+    setTimeout(() => {
+      if (nextStatus === null || !currentEnvironmentId) {
+        if (!currentEnvironmentId) console.error('[toggleReview] NO currentEnvironmentId — skipping API call!');
+        return;
+      }
+      const reviewed = nextStatus as boolean;
+      void updateTransactionReviewStatus(currentEnvironmentId, id.split('::')[0], reviewed)
+        .then((resp) => console.log('[toggleReview] API success, response isReviewed:', resp.isReviewed))
+        .catch((err) => {
+          console.error('[toggleReview] API FAILED:', err?.response?.status, err?.response?.data || err?.message);
+          // Revert on failure
+          setGroups(prev => prev.map(group => ({
+            ...group,
+            items: group.items.map(item =>
+              item.id === id ? { ...item, isReviewed: !reviewed } : item
+            )
+          })));
+        });
+    }, 0);
+  }, [currentEnvironmentId]);
 
   const reapplyRules = useCallback(() => {
     setGroups(prev => prev.map(group => ({

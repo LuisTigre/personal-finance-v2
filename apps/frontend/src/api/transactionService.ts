@@ -16,6 +16,7 @@ export interface ApiTransactionResponse {
   tagIds?: string[] | null;
   description?: string | null;
   merchant?: string | null;
+  isReviewed: boolean;
   itemized: boolean;
   itemCount: number;
   accountId?: string | null;
@@ -187,6 +188,19 @@ export async function updateTransactionCategory(
   const response = await api.put<ApiTransactionResponse>(
     `/api/v1/environments/${environmentId}/transactions/${transactionId}/category`,
     { categoryId },
+  );
+
+  return response.data;
+}
+
+export async function updateTransactionReviewStatus(
+  environmentId: string,
+  transactionId: string,
+  isReviewed: boolean,
+): Promise<ApiTransactionResponse> {
+  const response = await api.put<ApiTransactionResponse>(
+    `/api/v1/environments/${environmentId}/transactions/${transactionId}/review`,
+    { isReviewed },
   );
 
   return response.data;

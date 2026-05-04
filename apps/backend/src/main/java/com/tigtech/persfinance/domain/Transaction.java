@@ -59,6 +59,10 @@ public class Transaction {
     @Column(length = 120)
     private String merchant;
 
+    @Column(name = "is_reviewed", nullable = false)
+    @Builder.Default
+    private boolean isReviewed = false;
+
     @Column(name = "is_itemized", nullable = false)
     @Builder.Default
     private boolean isItemized = false;

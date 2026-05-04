@@ -25,6 +25,8 @@ public class TransactionResponse {
     private String categoryEmoji;
     private String description;
     private String merchant;
+    @com.fasterxml.jackson.annotation.JsonProperty("isReviewed")
+    private boolean isReviewed;
     private Set<String> tagIds;
     private boolean isItemized;
     private int itemCount;
