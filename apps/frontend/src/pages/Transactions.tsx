@@ -36,8 +36,25 @@ export default function Transactions() {
   const { events, addEvent, removeEvent, unmarkOccurrence } = useRecurringEvents();
   const allUnfilteredTransactions = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const { id } = useParams();
+  const [activeIdState, setActiveIdState] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const selectedIdsRef = useRef<Set<string>>(new Set());
+
+  // Derive activeId from URL if present, otherwise fallback to local state
+  const activeId = useMemo(() => {
+    if (id) return id.includes('::') ? id.split('::')[0] : id;
+    return activeIdState;
+  }, [id, activeIdState]);
+
+  const setActiveId = useCallback((newId: string | null) => {
+    if (newId) {
+      navigate(`/transactions/${newId}`);
+    } else {
+      setActiveIdState(null);
+      if (id) navigate('/transactions');
+    }
+  }, [navigate, id]);
+
   const [activeFilters, setActiveFilters] = useState<Array<{ id: string; label: string; type: string }>>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMobileAddMenuOpen, setIsMobileAddMenuOpen] = useState(false);
@@ -589,25 +606,7 @@ export default function Transactions() {
     return map;
   }, [itemModeGroups]);
 
-
-  const { id } = useParams();
-  const [activeIdState, setActiveIdState] = useState<string | null>(null);
   const [selectedItem, setSelectedItemState] = useState<{ parentId: string; item: TransactionRowItem } | null>(null);
-
-  // Derive activeId from URL if present, otherwise fallback to local state
-  const activeId = useMemo(() => {
-    if (id) return id.includes('::') ? id.split('::')[0] : id;
-    return activeIdState;
-  }, [id, activeIdState]);
-
-  const setActiveId = useCallback((newId: string | null) => {
-    if (newId) {
-      navigate(`/transactions/${newId}`);
-    } else {
-      setActiveIdState(null);
-      if (id) navigate('/transactions');
-    }
-  }, [navigate, id]);
 
   // Sync selectedItem from URL or activeId
   useEffect(() => {
@@ -634,6 +633,7 @@ export default function Transactions() {
       if (id) navigate('/transactions');
     }
   }, [navigate, id]);
+
 
   const baseSelectedTransaction = useMemo(() => activeId ? (allUnfilteredTransactions.find(t => t.id === activeId) || null) : null, [allUnfilteredTransactions, activeId]);
 
