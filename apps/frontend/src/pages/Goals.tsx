@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import AddGoalModal from '../components/Goals/AddGoalModal';
 import GoalFeed from '../components/Goals/GoalFeed';
 import GoalDetail from '../components/Goals/GoalDetail';
@@ -12,13 +13,23 @@ import type { AccountRecord } from '../types/accounts';
 import type { GoalTemplate } from '../components/Goals/AddGoalModal';
 
 export default function Goals() {
+  const { id } = useParams();
+  const navigate = useNavigate();
   const { goals, addGoal, calculateGoalProgress } = useGoals();
   const { groups } = useTransactions();
   const { currentEnvironmentId } = useEnvironment();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedId = id || null;
   const [showModal, setShowModal] = useState(false);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const { setOnAddGoal } = useHeaderSetters();
+
+  const setSelectedId = (newId: string | null) => {
+    if (newId) {
+      navigate(`/goals/${newId}`);
+    } else {
+      navigate('/goals');
+    }
+  };
 
   useEffect(() => {
     setOnAddGoal(() => setShowModal(true));

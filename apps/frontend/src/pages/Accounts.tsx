@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { INSTITUTIONS as POLISH_INSTITUTIONS, BankMark, type BankInstitution as Institution } from '../lib/bankInstitutions';
 import PanelDivider from '../components/PanelDivider';
 import NetWorthChartCard from '../components/Accounts/NetWorthChartCard';
@@ -115,10 +116,20 @@ const ACCOUNT_TYPES = [
 ];
 
 export default function Accounts() {
+  const { id } = useParams();
+  const navigate = useNavigate();
   const { setOnAddAccount } = useHeaderSetters();
   const { currentEnvironmentId, currentEnvironment } = useEnvironment();
-  const [selectedId, setSelectedId] = useState('1');
+  const selectedId = id || '';
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
+
+  const setSelectedId = (newId: string) => {
+    if (newId) {
+      navigate(`/accounts/${newId}`);
+    } else {
+      navigate('/accounts');
+    }
+  };
   const [transactions, setTransactions] = useState<ApiTransactionResponse[]>([]);
   const [itemDetailsByParent, setItemDetailsByParent] = useState<Record<string, ApiTransactionItemResponse[]>>({});
   const [loading, setLoading] = useState(true);
@@ -241,7 +252,7 @@ export default function Accounts() {
         ]);
         setAccounts(data);
         setTransactions(txResponse.items || []);
-        if (data.length > 0) {
+        if (data.length > 0 && !id) {
           setSelectedId(data[0].id);
         }
       } catch (error) {
