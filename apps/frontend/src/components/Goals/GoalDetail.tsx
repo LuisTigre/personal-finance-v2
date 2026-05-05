@@ -1,19 +1,22 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useGoals } from '../../contexts/GoalsContext';
 import { useTransactions } from '../../contexts/TransactionsContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import type { SavedGoal } from '../../contexts/GoalsContext';
 import RecurringLineChart from '../Recurring/RecurringLineChart';
+import { useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import type { HistoryEntry } from '../../data/recurrings';
 import { formatMoney } from '../../lib/currency';
 
 interface Props {
   goal: SavedGoal | null;
   onDeleted?: () => void;
+  onBack?: () => void;
 }
 
-export default function GoalDetail({ goal, onDeleted }: Props) {
+export default function GoalDetail({ goal, onDeleted, onBack }: Props) {
   const { calculateGoalProgress, updateGoal, deleteGoal } = useGoals();
+  const { setOnEditGoal, setOnDeleteGoal } = useHeaderSetters();
   const { groups } = useTransactions();
   const { currentEnvironment } = useEnvironment();
   const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
@@ -23,6 +26,20 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
   const [editTarget, setEditTarget] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (goal) {
+      setOnEditGoal(() => startEdit);
+      setOnDeleteGoal(() => handleDelete);
+    } else {
+      setOnEditGoal(undefined);
+      setOnDeleteGoal(undefined);
+    }
+    return () => {
+      setOnEditGoal(undefined);
+      setOnDeleteGoal(undefined);
+    };
+  }, [goal, setOnEditGoal, setOnDeleteGoal]);
 
   function startEdit() {
     if (!goal) return;
@@ -120,6 +137,15 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
             </div>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
+            {/* Mobile Back Button - on the right per Rule 25 */}
+            <button
+              onClick={onBack}
+              className="md:hidden p-2 rounded-lg text-[#4e617d] hover:text-white hover:bg-[#1e293b] transition-colors"
+              title="Go back"
+            >
+              <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+            </button>
+
             <button
               onClick={startEdit}
               className="p-1.5 rounded-lg text-[#4e617d] hover:text-white hover:bg-[#1e293b] transition-colors"
@@ -182,30 +208,8 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
           </div>
         </div>
 
-        {/* Chart + Key metrics */}
-        <div className="mb-6 space-y-4">
-          <RecurringLineChart data={chartData} />
-
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
-            <div className="grid grid-cols-3 px-5 py-3 border-b border-white/[0.06]">
-              <p className="text-[12px] font-extrabold text-white">Key metrics</p>
-              <p className="text-[12px] font-semibold text-[#8a94a6] text-right">Saved per year</p>
-              <p className="text-[12px] font-semibold text-[#8a94a6] text-right">Avg transaction</p>
-            </div>
-            <div className="divide-y divide-white/[0.05]">
-              {yearlyMetrics.map((row) => (
-                <div key={row.year} className="grid grid-cols-3 px-5 py-2.5">
-                  <p className="text-[12px] text-[#8a94a6]">{row.year}</p>
-                  <p className="text-[12px] text-white tabular-nums text-right">{fmt(row.savedPerYear)}</p>
-                  <p className="text-[12px] text-white tabular-nums text-right">{fmt(row.avgTransaction)}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
         {/* Edit form */}
-        {isEditing && (
+        {isEditing ? (
           <div className="bg-[#0a101d] border border-[#4e96f1]/30 rounded-2xl p-6 mb-6 space-y-4">
             <h3 className="text-sm font-semibold text-white mb-2">Edit Goal</h3>
 
@@ -260,28 +264,52 @@ export default function GoalDetail({ goal, onDeleted }: Props) {
               </button>
             </div>
           </div>
-        )}
+        ) : (
+          <>
+            {/* Chart + Key metrics */}
+            <div className="mb-6 space-y-4">
+              <RecurringLineChart data={chartData} />
 
-        {/* Transaction history */}
-        <div className="space-y-4 pb-4">
-          <h5 className="app-text-label">Occurrence history</h5>
-          {goalTxs.length === 0 ? (
-            <p className="text-[13px] text-[#2e3f54]">No transactions linked to this goal yet.</p>
-          ) : (
-            <div className="space-y-0.5">
-              {[...goalTxs].sort((a: any, b: any) => new Date(b.transactionDate ?? b.date).getTime() - new Date(a.transactionDate ?? a.date).getTime()).map((tx: any) => (
-                <div key={tx.id} className="flex items-center justify-between p-4 rounded-xl hover:bg-white/[0.02] transition-all">
-                  <div className="flex items-center gap-4">
-                    <div className="w-28 text-[12px] font-bold text-[#4e617d]">{tx.date}</div>
-                    <span className="material-symbols-outlined text-[14px] text-[#22c55e]">check_circle</span>
-                    <span className="text-[13px] font-semibold text-[#8a94a6]">{tx.merchant}</span>
-                  </div>
-                  <span className="text-[14px] font-bold text-white tabular-nums">{tx.amount}</span>
+              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
+                <div className="grid grid-cols-3 px-5 py-3 border-b border-white/[0.06]">
+                  <p className="text-[12px] font-extrabold text-white">Key metrics</p>
+                  <p className="text-[12px] font-semibold text-[#8a94a6] text-right">Saved per year</p>
+                  <p className="text-[12px] font-semibold text-[#8a94a6] text-right">Avg transaction</p>
                 </div>
-              ))}
+                <div className="divide-y divide-white/[0.05]">
+                  {yearlyMetrics.map((row) => (
+                    <div key={row.year} className="grid grid-cols-3 px-5 py-2.5">
+                      <p className="text-[12px] text-[#8a94a6]">{row.year}</p>
+                      <p className="text-[12px] text-white tabular-nums text-right">{fmt(row.savedPerYear)}</p>
+                      <p className="text-[12px] text-white tabular-nums text-right">{fmt(row.avgTransaction)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
-          )}
-        </div>
+
+            {/* Transaction history */}
+            <div className="space-y-4 pb-4">
+              <h5 className="app-text-label">Occurrence history</h5>
+              {goalTxs.length === 0 ? (
+                <p className="text-[13px] text-[#2e3f54]">No transactions linked to this goal yet.</p>
+              ) : (
+                <div className="space-y-0.5">
+                  {[...goalTxs].sort((a: any, b: any) => new Date(b.transactionDate ?? b.date).getTime() - new Date(a.transactionDate ?? a.date).getTime()).map((tx: any) => (
+                    <div key={tx.id} className="flex items-center justify-between p-4 rounded-xl hover:bg-white/[0.02] transition-all">
+                      <div className="flex items-center gap-4">
+                        <div className="w-28 text-[12px] font-bold text-[#4e617d]">{tx.date}</div>
+                        <span className="material-symbols-outlined text-[14px] text-[#22c55e]">check_circle</span>
+                        <span className="text-[13px] font-semibold text-[#8a94a6]">{tx.merchant}</span>
+                      </div>
+                      <span className="text-[14px] font-bold text-white tabular-nums">{tx.amount}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
 
       </div>
     </div>

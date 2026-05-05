@@ -43,6 +43,8 @@ export default function Header() {
 
   const { 
     onAddGoal, 
+    onEditGoal,
+    onDeleteGoal,
     onAddAccount,
     onEditCategory, 
     onDeleteCategory,
@@ -216,7 +218,7 @@ export default function Header() {
         <div className="flex-1 flex items-stretch min-w-0 overflow-visible">
           
           {/* LEFT BUCKET (w-1/2 or full width if no divider) */}
-          <div className={`${isSplitPage ? 'w-1/2' : 'flex-1'} flex flex-col justify-center`}>
+          <div className={`${isSplitPage ? 'flex-1 md:w-1/2' : 'flex-1'} flex flex-col justify-center`}>
             
             {/* Dashboard Header */}
             {isDashboard && (
@@ -460,11 +462,11 @@ export default function Header() {
           </div>
 
           {/* THE AUTOMATED DIVIDER (only for split pages) */}
-          {isSplitPage && <PanelDivider />}
+          {isSplitPage && <PanelDivider className="hidden md:block" />}
 
           {/* RIGHT BUCKET (flex-1) */}
           {isSplitPage && (
-            <div className="flex-1 flex flex-col justify-center">
+            <div className="hidden md:flex flex-1 flex-col justify-center">
               {/* Categories Header (Right Side) */}
               {isCategories && (
                 <SectionHeader 
@@ -641,6 +643,35 @@ export default function Header() {
                              />
                            )}
                         </div>
+                    </div>
+                  }
+                  showBorder={false}
+                />
+              )}
+
+              {/* Goals Header (Right Side actions) */}
+              {isGoals && (onEditGoal || onDeleteGoal) && (
+                <SectionHeader 
+                  actions={
+                    <div className="flex items-center gap-2">
+                      {onEditGoal && (
+                        <button
+                          onClick={onEditGoal}
+                          className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">edit</span>
+                          Edit
+                        </button>
+                      )}
+                      {onDeleteGoal && (
+                        <button
+                          onClick={onDeleteGoal}
+                          className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">delete</span>
+                          Delete
+                        </button>
+                      )}
                     </div>
                   }
                   showBorder={false}

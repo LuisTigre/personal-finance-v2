@@ -8,6 +8,8 @@ interface SortConfig {
 
 interface HeaderValues {
   onAddGoal?: () => void;
+  onEditGoal?: () => void;
+  onDeleteGoal?: () => void;
   onAddAccount?: () => void;
   onEditCategory?: () => void;
   onDeleteCategory?: () => void;
@@ -40,6 +42,8 @@ interface HeaderValues {
 
 interface HeaderSetters {
   setOnAddGoal: (fn: (() => void) | undefined) => void;
+  setOnEditGoal: (fn: (() => void) | undefined) => void;
+  setOnDeleteGoal: (fn: (() => void) | undefined) => void;
   setOnAddAccount: (fn: (() => void) | undefined) => void;
   setOnEditCategory: (fn: (() => void) | undefined) => void;
   setOnDeleteCategory: (fn: (() => void) | undefined) => void;
@@ -75,6 +79,8 @@ const HeaderSettersContext = createContext<HeaderSetters | undefined>(undefined)
 
 export function HeaderActionsProvider({ children }: { children: React.ReactNode }) {
   const [onAddGoal, setOnAddGoalRaw] = useState<(() => void) | undefined>(undefined);
+  const [onEditGoal, setOnEditGoalRaw] = useState<(() => void) | undefined>(undefined);
+  const [onDeleteGoal, setOnDeleteGoalRaw] = useState<(() => void) | undefined>(undefined);
   const [onAddAccount, setOnAddAccountRaw] = useState<(() => void) | undefined>(undefined);
   const [onEditCategory, setOnEditCategoryRaw] = useState<(() => void) | undefined>(undefined);
   const [onDeleteCategory, setOnDeleteCategoryRaw] = useState<(() => void) | undefined>(undefined);
@@ -107,6 +113,14 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
 
   const setOnAddGoal = useCallback((fn: (() => void) | undefined) => {
     setOnAddGoalRaw(() => fn);
+  }, []);
+  
+  const setOnEditGoal = useCallback((fn: (() => void) | undefined) => {
+    setOnEditGoalRaw(() => fn);
+  }, []);
+
+  const setOnDeleteGoal = useCallback((fn: (() => void) | undefined) => {
+    setOnDeleteGoalRaw(() => fn);
   }, []);
 
   const setOnAddAccount = useCallback((fn: (() => void) | undefined) => {
@@ -191,6 +205,8 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
 
   const values = useMemo(() => ({
     onAddGoal,
+    onEditGoal,
+    onDeleteGoal,
     onAddAccount,
     onEditCategory,
     onDeleteCategory,
@@ -251,6 +267,8 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
 
   const setters = useMemo(() => ({
     setOnAddGoal,
+    setOnEditGoal,
+    setOnDeleteGoal,
     setOnAddAccount,
     setOnEditCategory,
     setOnDeleteCategory,

@@ -66,10 +66,13 @@ export default function Goals() {
   }
 
   return (
-    <div className="flex flex-1 overflow-hidden font-manrope">
-
+    <div className="flex flex-1 overflow-hidden font-manrope relative">
       {/* Left panel — Goal feed */}
-      <div className="w-1/2 flex flex-col overflow-hidden">
+      <div className={`
+        flex-1 flex flex-col overflow-hidden 
+        ${selectedId ? 'hidden md:flex' : 'flex'}
+        md:w-1/2
+      `}>
         <GoalFeed
           goals={goals}
           selectedId={selectedId}
@@ -79,13 +82,18 @@ export default function Goals() {
         />
       </div>
 
-      <PanelDivider />
+      <PanelDivider className="hidden md:block" />
 
       {/* Right panel — Goal detail */}
-      <div className="w-1/2 flex flex-col overflow-hidden">
+      <div className={`
+        flex-1 flex flex-col overflow-hidden
+        ${!selectedId ? 'hidden md:flex' : 'flex'}
+        md:w-1/2
+      `}>
         <GoalDetail
           goal={selectedGoal}
           onDeleted={() => setSelectedId(null)}
+          onBack={() => setSelectedId(null)}
         />
       </div>
 
