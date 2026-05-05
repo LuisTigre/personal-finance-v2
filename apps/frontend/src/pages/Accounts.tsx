@@ -631,8 +631,8 @@ export default function Accounts() {
   return (
     <div className="flex flex-1 overflow-hidden bg-[#010810] font-manrope">
       
-      {/* ── LEFT PANEL: Account Feed (50%) ── */}
-      <div className="w-1/2 flex flex-col overflow-hidden border-r border-white/5">
+      {/* ── LEFT PANEL: Account Feed (50% or full on mobile) ── */}
+      <div className={`flex flex-col overflow-hidden border-r border-white/5 ${selectedId && 'hidden md:flex'} ${!selectedId ? 'flex-1' : 'w-1/2'}`}>
         
         <div className="flex-1 overflow-y-auto no-scrollbar pt-10">
           {/* Net Worth Summary Chart */}
@@ -696,8 +696,8 @@ export default function Accounts() {
         </div>
       </div>
 
-      {/* ── RIGHT PANEL: Account Detail (50%) ── */}
-      <div className="flex-1 flex flex-col overflow-y-auto no-scrollbar bg-[#020914]/40">
+      {/* ── RIGHT PANEL: Account Detail (50% or full on mobile) ── */}
+      <div className={`flex-1 flex flex-col overflow-y-auto no-scrollbar bg-[#020914]/40 ${!selectedId ? 'hidden md:flex' : 'flex'}`}>
         {selectedAccount ? (
           <>
             {/* Account Detail Header & Visuals */}
@@ -705,6 +705,7 @@ export default function Accounts() {
               account={selectedAccount}
               activeRange={activeRange}
               onRangeChange={setActiveRange}
+              onBack={() => setSelectedId('')}
             />
 
             {/* Transaction Feed Header */}

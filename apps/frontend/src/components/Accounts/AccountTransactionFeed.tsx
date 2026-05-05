@@ -75,7 +75,7 @@ export default function AccountTransactionFeed({ transactions, currency }: Accou
             {group.items.map(tx => (
               <div key={tx.id} className="table-row-condensed gap-4">
                 {/* Checkbox */}
-                <div className="flex-shrink-0 w-4 h-4 rounded border border-white/10 flex items-center justify-center text-transparent group-hover:border-[#5b96f1] transition-all">
+                <div className="hidden md:flex flex-shrink-0 w-4 h-4 rounded border border-white/10 items-center justify-center text-transparent group-hover:border-[#5b96f1] transition-all">
                   <span className="material-symbols-outlined text-[12px]">check</span>
                 </div>
 
@@ -87,7 +87,7 @@ export default function AccountTransactionFeed({ transactions, currency }: Accou
 
                   <div className="flex items-center gap-4 flex-shrink-0">
                     {/* Count Badge Slot */}
-                    <div className="w-10 flex justify-end">
+                    <div className="hidden md:flex w-10 justify-end">
                       {tx.count && (
                         <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 app-text-label !text-[9px]">
                           <span className="w-1 h-1 rounded-full bg-red-400" /> {tx.count}
@@ -96,7 +96,7 @@ export default function AccountTransactionFeed({ transactions, currency }: Accou
                     </div>
 
                     {/* Category Badge Slot */}
-                    <div className="w-24 flex justify-end">
+                    <div className="hidden md:flex w-24 justify-end">
                       <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border app-text-label !text-[9px] truncate max-w-full ${getCategoryStyle(tx.category)}`}>
                         {tx.categoryEmoji} {tx.category.length > 8 ? `${tx.category.slice(0, 7)}...` : tx.category}
                       </div>

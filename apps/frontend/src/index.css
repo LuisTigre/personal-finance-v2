@@ -112,7 +112,7 @@
 /* ── High-Density Table System ── */
 
 @utility table-row-condensed {
-  @apply flex items-center px-2 md:px-6 py-1.5 rounded-lg mb-[1px] cursor-pointer transition-all duration-300 relative border-l-2 border-transparent gap-1.5 md:gap-3;
+  @apply flex items-center px-2 md:px-6 py-3 md:py-1.5 rounded-lg mb-[1px] cursor-pointer transition-all duration-300 relative border-l-4 border-transparent gap-1.5 md:gap-3;
   outline: 1px solid rgba(255,255,255,0.05);
   outline-offset: -1px;
 

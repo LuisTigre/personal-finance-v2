@@ -6,26 +6,39 @@ interface AccountDetailViewProps {
   account: AccountRecord;
   activeRange: AccountRange;
   onRangeChange: (range: AccountRange) => void;
+  onBack?: () => void;
 }
 
-export default function AccountDetailView({ account, activeRange, onRangeChange }: AccountDetailViewProps) {
+export default function AccountDetailView({ account, activeRange, onRangeChange, onBack }: AccountDetailViewProps) {
   const ranges: AccountRange[] = ['1W', '1M', '3M', 'YTD', '1Y', 'ALL'];
 
   const fmt = (num: number) => formatMoney(num, account.currency);
 
   return (
     <div className="p-8 space-y-8">
-      {/* Top Row: Icon & Status */}
+      {/* Top Row: Icon, Status & Back button */}
       <div className="flex justify-between items-center">
-        <div className="w-10 h-10 rounded-full bg-[#5b96f1] flex items-center justify-center text-white shadow-lg overflow-hidden border border-white/10">
-          <span className={account.icon.length > 2 ? "material-symbols-outlined text-[18px]" : "text-[20px]"}>
-            {account.icon}
-          </span>
+        <div className="flex items-center gap-4">
+          <div className="w-10 h-10 rounded-full bg-[#5b96f1] flex items-center justify-center text-white shadow-lg overflow-hidden border border-white/10">
+            <span className={account.icon.length > 2 ? "material-symbols-outlined text-[18px]" : "text-[20px]"}>
+              {account.icon}
+            </span>
+          </div>
+          <div className={`px-3 py-1 rounded-full app-text-label flex items-center gap-1.5 border ${account.trend === 'up' ? 'bg-[#22c55e]/15 !text-[#22c55e] border-[#22c55e]/10' : 'bg-[#ef4444]/15 !text-[#ef4444] border-[#ef4444]/10'}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${account.trend === 'up' ? 'bg-[#22c55e]' : 'bg-[#ef4444]'}`} />
+            {Math.abs(account.changePercent).toFixed(2)}%
+          </div>
         </div>
-        <div className={`px-3 py-1 rounded-full app-text-label flex items-center gap-1.5 border ${account.trend === 'up' ? 'bg-[#22c55e]/15 !text-[#22c55e] border-[#22c55e]/10' : 'bg-[#ef4444]/15 !text-[#ef4444] border-[#ef4444]/10'}`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${account.trend === 'up' ? 'bg-[#22c55e]' : 'bg-[#ef4444]'}`} />
-          {Math.abs(account.changePercent).toFixed(2)}%
-        </div>
+
+        {onBack && (
+          <button
+            onClick={onBack}
+            className="md:hidden p-2 rounded-lg text-[#4e617d] hover:text-white hover:bg-[#1e293b] transition-colors"
+            title="Go back"
+          >
+            <span className="material-symbols-outlined text-[24px]">arrow_back</span>
+          </button>
+        )}
       </div>
 
       {/* Main Row: Title & Balance */}
