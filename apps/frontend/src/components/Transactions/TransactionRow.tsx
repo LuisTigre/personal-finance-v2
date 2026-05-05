@@ -258,28 +258,34 @@ export default function TransactionRow({
       return;
     }
 
-    // Check for double-tap/double-click
     const now = Date.now();
     const timeSinceLastTap = now - lastTapRef.current;
     
-    // detail === 2 is for mouse double-clicks
-    // timeSinceLastTap < 350 is for touch double-taps
+    // Check for double-tap/double-click (detail 2 for mouse, time window for touch)
     const isDouble = e.detail === 2 || (timeSinceLastTap > 40 && timeSinceLastTap < 350);
 
     if (isDouble) {
       lastTapRef.current = 0;
+      // Stop propagation to prevent any parent click handlers from firing
+      e.stopPropagation();
       onOpen?.(tx.id);
       return;
     }
 
     lastTapRef.current = now;
 
-    // Optional: Standard click behavior for desktop (single click open)
-    // If you want ONLY double-tap on mobile but single-click on desktop:
-    if (!isTouchRef.current && e.detail === 1) {
-       // On desktop, we often want single-click to open. 
-       // But if the user strictly wants double-click, we can skip this.
-       // Given the request, I'll stick to double-tap/click for both to be safe.
+    // Single click/tap logic: Select/Toggle selection
+    // We use a small delay for touch to allow for the second tap of a double-tap
+    if (isTouchRef.current) {
+      setTimeout(() => {
+        // If another tap happened, don't trigger single-tap logic
+        if (Date.now() - lastTapRef.current > 300 && lastTapRef.current !== 0) {
+          onSelect?.(tx.id);
+        }
+      }, 350);
+    } else if (e.detail === 1) {
+      // Desktop single click
+      onSelect?.(tx.id);
     }
   };
 

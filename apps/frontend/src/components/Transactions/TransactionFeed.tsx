@@ -666,19 +666,31 @@ function ItemViewRow({
       return;
     }
 
-    // Check for double-tap/double-click
     const now = Date.now();
     const timeSinceLastTap = now - lastTapRef.current;
     
+    // Check for double-tap/double-click (detail 2 for mouse, time window for touch)
     const isDouble = e.detail === 2 || (timeSinceLastTap > 40 && timeSinceLastTap < 350);
 
     if (isDouble) {
       lastTapRef.current = 0;
+      e.stopPropagation();
       onOpen?.(tx.id);
       return;
     }
 
     lastTapRef.current = now;
+
+    // Single click/tap logic
+    if (isTouchRef.current) {
+      setTimeout(() => {
+        if (Date.now() - lastTapRef.current > 300 && lastTapRef.current !== 0) {
+          onSelect?.(tx.id);
+        }
+      }, 350);
+    } else if (e.detail === 1) {
+      onSelect?.(tx.id);
+    }
   };
 
   return (
