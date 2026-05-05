@@ -665,6 +665,11 @@ function ItemViewRow({
   };
 
   const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    // Determine if this is a touch event if not already set by PointerDown
+    if (e.nativeEvent.detail === 0 && !isTouchRef.current) {
+      isTouchRef.current = true;
+    }
+
     if (!isTouchRef.current) {
       if (e.detail === 2) {
         onToggleSelect(tx.id);
@@ -673,24 +678,30 @@ function ItemViewRow({
       }
       return;
     }
-    // Touch: long-press selects, single tap deselects when selected,
-    // double-tap opens details, single tap on unselected row does nothing.
+
+    // Touch logic
     if (longPressTriggeredRef.current) {
       longPressTriggeredRef.current = false;
       return;
     }
-    if (isSelected) {
-      onToggleSelect(tx.id);
-      lastTapRef.current = 0;
-      return;
-    }
+
     const now = Date.now();
-    if (now - lastTapRef.current < 300) {
+    const isDoubleTap = now - lastTapRef.current < 350; // Slightly more generous window
+
+    if (isDoubleTap) {
       lastTapRef.current = 0;
       onOpen?.(tx.id);
       return;
     }
+
+    // First tap of a potential double tap
     lastTapRef.current = now;
+
+    // If already selected, a single tap toggles it off
+    if (isSelected) {
+      onToggleSelect(tx.id);
+      lastTapRef.current = 0; // Reset so next tap is a "first" tap
+    }
   };
 
   return (
