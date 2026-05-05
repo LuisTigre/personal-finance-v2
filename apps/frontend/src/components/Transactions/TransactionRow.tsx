@@ -256,44 +256,54 @@ export default function TransactionRow({
     clearLongPress();
   };
 
-  const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Determine if this is a touch event if not already set by PointerDown
-    if (e.nativeEvent.detail === 0 && !isTouchRef.current) {
-      isTouchRef.current = true;
-    }
-
-    if (!isTouchRef.current) {
-      // Desktop: single click opens details, double-click toggles selection
-      if (e.detail === 2) {
-        onToggleSelect(tx.id);
-      } else {
-        onOpen?.(tx.id);
-      }
-      return;
-    }
-
-    // Touch logic
-    if (longPressTriggeredRef.current) {
-      longPressTriggeredRef.current = false;
-      return;
-    }
+  const handleTouchStart = (e: React.TouchEvent) => {
+    isTouchRef.current = true;
+    
+    // Clear any existing long press timer
+    clearLongPress();
+    
+    // Long press detection for selection
+    longPressTriggeredRef.current = false;
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      onToggleSelect(tx.id);
+    }, 500);
 
     const now = Date.now();
-    const isDoubleTap = now - lastTapRef.current < 350; // Slightly more generous window
+    const isDoubleTap = now - lastTapRef.current < 350;
 
     if (isDoubleTap) {
+      // It's a double tap!
       lastTapRef.current = 0;
+      clearLongPress(); // Don't trigger long press on double tap
+      
+      // Prevent browser zoom or other default behaviors
+      if (e.cancelable) {
+        // e.preventDefault(); // Careful with preventDefault on touchStart
+      }
+      
       onOpen?.(tx.id);
       return;
     }
 
-    // First tap of a potential double tap
     lastTapRef.current = now;
+  };
 
-    // If already selected, a single tap toggles it off
-    if (isSelected) {
+  const handleTouchEnd = () => {
+    clearLongPress();
+  };
+
+  const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    // If it's a touch device, the logic is already handled by handleTouchStart
+    if (isTouchRef.current) {
+      return;
+    }
+
+    // Desktop logic
+    if (e.detail === 2) {
       onToggleSelect(tx.id);
-      lastTapRef.current = 0; // Reset so next tap is a "first" tap
+    } else {
+      onOpen?.(tx.id);
     }
   };
 
@@ -303,6 +313,8 @@ export default function TransactionRow({
       variant="row"
       data-id={tx.id}
       onClick={handleRowClick}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}

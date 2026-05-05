@@ -29,6 +29,8 @@ interface TransactionRowLayoutProps {
   onPointerUp?: (e: React.PointerEvent<HTMLDivElement>) => void;
   onPointerLeave?: (e: React.PointerEvent<HTMLDivElement>) => void;
   onPointerCancel?: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onTouchStart?: (e: React.TouchEvent<HTMLDivElement>) => void;
+  onTouchEnd?: (e: React.TouchEvent<HTMLDivElement>) => void;
   'data-id'?: string;
 }
 
@@ -46,6 +48,8 @@ export function TransactionRowLayout({
   onPointerUp,
   onPointerLeave,
   onPointerCancel,
+  onTouchStart,
+  onTouchEnd,
   'data-id': dataId,
 }: TransactionRowLayoutProps) {
   const isHeader = variant === 'header';
@@ -62,6 +66,8 @@ export function TransactionRowLayout({
       onPointerUp={onPointerUp}
       onPointerLeave={onPointerLeave}
       onPointerCancel={onPointerCancel}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
       data-id={dataId}
       className={outerClass.trim()}
     >
