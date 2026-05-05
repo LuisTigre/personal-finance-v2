@@ -34,6 +34,7 @@ export default function Transactions() {
   const { groups, loading, error, reloadTransactions, updateTransaction, bulkUpdateTransactions, toggleReview, removeTransaction } = useTransactions();
   const { rules, addRule, removeRule } = useRules();
   const { events, addEvent, removeEvent, unmarkOccurrence } = useRecurringEvents();
+  const allUnfilteredTransactions = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const { id } = useParams();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const selectedIdsRef = useRef<Set<string>>(new Set());
@@ -223,8 +224,6 @@ export default function Transactions() {
   const allTransactions = useMemo(() => filteredGroups.flatMap(g => g.items), [filteredGroups]);
   // Unfiltered universe — used to resolve the parent of a selected item even
   // if filters would hide it from the feed.
-  const allUnfilteredTransactions = useMemo(() => groups.flatMap(g => g.items), [groups]);
-  const baseSelectedTransaction = useMemo(() => activeId ? (allUnfilteredTransactions.find(t => t.id === activeId) || null) : null, [allUnfilteredTransactions, activeId]);
 
   // When a child item is selected, synthesize a virtual Transaction so the
   // detail panel can deep-dive on the line item while preserving the parent's
@@ -590,10 +589,13 @@ export default function Transactions() {
     return map;
   }, [itemModeGroups]);
 
+
   const activeId = useMemo(() => {
     if (!id) return null;
     return id.includes('::') ? id.split('::')[0] : id;
   }, [id]);
+
+  const baseSelectedTransaction = useMemo(() => activeId ? (allUnfilteredTransactions.find(t => t.id === activeId) || null) : null, [allUnfilteredTransactions, activeId]);
 
   const setActiveId = useCallback((newId: string | null) => {
     if (newId) navigate(`/transactions/${newId}`);
