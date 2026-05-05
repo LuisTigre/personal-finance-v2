@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   getTransactionDetails,
   listTransactions,
@@ -11,7 +11,16 @@ import { formatMoney, getCurrencySymbol } from '../lib/currency';
 import { useCurrency } from '../hooks/useCurrency';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const BREAKDOWN_COLORS = ['#3b82f6', '#fbbf24', '#ff2d55', '#22c55e', '#a855f7', '#ec4899', '#14b8a6', '#f97316'];
+const BREAKDOWN_COLORS = [
+  '#3b82f6', // Blue
+  '#22c55e', // Green
+  '#fbbf24', // Amber
+  '#f97316', // Orange
+  '#ef4444', // Red
+  '#a855f7', // Purple
+  '#ec4899', // Pink
+  '#14b8a6', // Teal
+];
 
 interface SpendBreakdownItem {
   label: string;
@@ -140,7 +149,7 @@ function buildMonthlyData(
         color: colorForLabel(label),
       }))
       .sort((a, b) => b.amount - a.amount)
-      .slice(0, 6);
+      .slice(0, 8); // Increased to 8 for richer data
 
     return {
       ...month,
@@ -169,6 +178,7 @@ function ChartFrame({
   valueColor = 'text-white',
   formatValue,
   zeroLabel,
+  onViewMore,
 }: {
   title: string;
   value: number;
@@ -182,54 +192,58 @@ function ChartFrame({
   valueColor?: string;
   formatValue: (amount: number) => string;
   zeroLabel: string;
+  onViewMore?: () => void;
 }) {
   return (
-    <div className={`bg-[#080b14] border border-[#1e293b] rounded-2xl p-4 md:p-5 relative overflow-visible ${className}`}>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 relative z-0">
+    <div className={`bg-[#030712] border border-[#1e293b] rounded-2xl p-4 md:p-6 relative overflow-visible shadow-2xl transition-all hover:border-white/10 ${className}`}>
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6 relative z-10">
         <div>
-          <p className="app-text-label !text-[#a1a1a1] mb-1 !text-[10px] uppercase tracking-wider">{title}</p>
+          <p className="text-[10px] uppercase font-black tracking-[0.2em] text-[#4e617d] mb-2">{title}</p>
           <div className="flex flex-col md:flex-row md:items-baseline gap-2">
-            <h3 className={`app-text-title font-black ${valueColor} text-[20px] md:text-[24px] lg:text-[28px] leading-none`}>
+            <h3 className={`font-black tracking-tight ${valueColor} text-[26px] md:text-[32px] leading-tight`}>
               {formatValue(value)}
             </h3>
-            <p className="app-text-data !text-[#4e617d] !text-[10px] uppercase font-bold">{periodLabel}</p>
+            <p className="text-[10px] font-black text-[#4e617d] uppercase opacity-60">{periodLabel}</p>
           </div>
           {pct !== undefined && vsValue !== undefined && (
-            <div className="flex flex-wrap items-center gap-2 mt-1.5">
-              <div className={`flex items-center gap-1 h-5 px-1.5 rounded-md app-text-data !text-[9px] font-black ${pct > 0 ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>
-                <span className="material-symbols-outlined text-[12px]">{pct > 0 ? 'trending_up' : 'trending_down'}</span>
-                {Math.abs(pct).toFixed(2)}%
+            <div className="flex flex-wrap items-center gap-3 mt-3">
+              <div className={`flex items-center gap-1.5 h-6 px-2 rounded-lg text-[10px] font-black ${pct > 0 ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'} border ${pct > 0 ? 'border-green-500/20' : 'border-red-500/20'}`}>
+                <span className="material-symbols-outlined text-[14px]">{pct > 0 ? 'trending_up' : 'trending_down'}</span>
+                {Math.abs(pct).toFixed(1)}%
               </div>
-              <span className="app-text-data !text-[#4e617d] !text-[9px] whitespace-nowrap">
-                vs <span className="text-[#a1a1a1] font-semibold">{formatValue(vsValue)}</span> in {vsLabel}
+              <span className="text-[10px] font-bold text-[#4e617d]">
+                vs <span className="text-white/40">{formatValue(vsValue)}</span> <span className="opacity-60">in {vsLabel}</span>
               </span>
             </div>
           )}
         </div>
-        <button className="flex items-center self-start sm:self-center gap-1.5 text-[9px] font-black text-[#4e617d] hover:text-white transition-all group shrink-0">
+        <button 
+          onClick={onViewMore}
+          className="flex items-center self-start sm:self-center gap-2 px-3 py-1.5 rounded-full border border-white/5 bg-white/[0.02] text-[10px] font-black text-[#4e617d] hover:text-white hover:bg-white/10 hover:border-white/20 transition-all group shrink-0"
+        >
           VIEW MORE
-          <span className="material-symbols-outlined text-[13px] transition-transform group-hover:translate-x-0.5">north_east</span>
+          <span className="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">north_east</span>
         </button>
       </div>
 
-      <div className="h-28 md:h-32 lg:h-36 flex relative mt-2 z-50">
-        <div className="absolute left-0 top-0 bottom-0 flex flex-col justify-between py-1 pointer-events-none z-10">
+      <div className="h-40 md:h-48 flex relative mt-8 z-20 pb-2">
+        <div className="absolute left-0 top-0 bottom-0 flex flex-col justify-between py-1 pointer-events-none z-30">
           {yAxisLabels.map((lbl, idx) => (
-            <span key={idx} className="app-text-data !text-[#4e617d] !text-[8px] md:text-[9px] font-bold">{lbl}</span>
+            <span key={idx} className="text-[#4e617d] text-[9px] font-black tabular-nums">{lbl}</span>
           ))}
         </div>
 
-        <div className="absolute inset-0 flex flex-col justify-between py-2 pointer-events-none ml-8">
+        <div className="absolute inset-0 flex flex-col justify-between py-2 pointer-events-none ml-10">
           <div className="border-t border-white/[0.03] w-full" />
           <div className="border-t border-white/[0.03] w-full" />
           <div className="border-t border-white/[0.03] w-full" />
           <div className="border-t border-white/10 w-full relative">
-            <span className="absolute -left-1 text-[9px] font-black text-[#4e617d] -translate-y-1/2">{zeroLabel}</span>
+            <span className="absolute -left-2 text-[10px] font-black text-[#4e617d] -translate-y-1/2">{zeroLabel}</span>
           </div>
           <div className="border-t border-white/[0.03] w-full" />
         </div>
 
-        <div className="flex-1 ml-8 flex items-end justify-between relative px-2">{children}</div>
+        <div className="flex-1 ml-10 flex items-end justify-between relative px-2">{children}</div>
       </div>
     </div>
   );
@@ -238,21 +252,23 @@ function ChartFrame({
 function NowIndicator({ monthIdx, nowMonth }: { monthIdx: number; nowMonth: number }) {
   if (monthIdx !== nowMonth) return null;
   return (
-    <div className="absolute top-[-20px] bottom-0 w-[1px] border-l border-dashed border-white/20 flex flex-col items-center pointer-events-none z-20">
-      <div className="bg-[#1e293b] text-[9px] font-black px-1.5 py-0.5 rounded border border-white/10 text-[#a1a1a1] mb-1">Now</div>
+    <div className="absolute top-[-24px] bottom-0 w-[1px] bg-white/10 flex flex-col items-center pointer-events-none z-10">
+      <div className="bg-[#111827] text-[9px] font-black px-2 py-0.5 rounded-full border border-white/10 text-white shadow-xl mb-1 ring-4 ring-[#030712]">Now</div>
+      <div className="w-1.5 h-1.5 bg-white rounded-full border-2 border-[#030712] -mt-1" />
     </div>
   );
 }
 
 export default function CashFlow() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { currentEnvironmentId } = useEnvironment();
   const { currencyCode } = useCurrency();
   const [transactions, setTransactions] = useState<ApiTransactionResponse[]>([]);
   const [itemDetailsByTransaction, setItemDetailsByTransaction] = useState<ItemDetailsMap>(new Map());
   const [loading, setLoading] = useState(false);
   const [globalHoverIdx, setGlobalHoverIdx] = useState<number | null>(null);
-  const [localHoverIdx, setLocalHoverIdx] = useState<number | null>(null);
+  const [activeInspectorIdx, setActiveInspectorIdx] = useState<number | null>(null);
 
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -327,7 +343,6 @@ export default function CashFlow() {
   }, [currentEnvironmentId, transactions]);
 
   const formatValue = (amount: number) => formatMoney(amount, currencyCode);
-
   const currencySymbol = useMemo(() => getCurrencySymbol(currencyCode), [currencyCode]);
 
   const data = useMemo(
@@ -398,7 +413,8 @@ export default function CashFlow() {
     });
   }, [transactions, range]);
 
-  const activeIdxForData = globalHoverIdx !== null ? globalHoverIdx : nowMonth;
+  const effectiveHoverIdx = activeInspectorIdx !== null ? activeInspectorIdx : globalHoverIdx;
+  const activeIdxForData = effectiveHoverIdx !== null ? effectiveHoverIdx : nowMonth;
   const activeData = data[activeIdxForData] ?? data[nowMonth] ?? initMonths(currentYear)[nowMonth];
 
   const currPeriodNet = currentRangeTx.reduce((sum, tx) => sum + netFromTx(tx), 0);
@@ -428,28 +444,52 @@ export default function CashFlow() {
   const spendYAxisLabels = [axisLabel(maxSpend), axisLabel(maxSpend / 2), axisLabel(maxSpend / 4), `${currencySymbol}0`, ''];
   const incomeYAxisLabels = [axisLabel(maxIncome), axisLabel(maxIncome / 2), axisLabel(maxIncome / 4), `${currencySymbol}0`, ''];
 
+  const handleBarInteraction = (idx: number) => {
+    if (activeInspectorIdx === idx) {
+      setActiveInspectorIdx(null);
+    } else {
+      setActiveInspectorIdx(idx);
+    }
+  };
+
+  const handleViewMore = useCallback((type: 'spend' | 'income' | 'net') => {
+    const month = activeData.month;
+    const year = activeData.year;
+    // Link to transactions with a filter for the selected month/year
+    // Note: This assumes the Transactions page can handle these filters.
+    navigate(`/transactions?viewMode=${type === 'net' ? 'transaction' : 'item'}&month=${month}&year=${year}`);
+  }, [navigate, activeData]);
+
   return (
     <div className="flex-1 flex flex-col font-manrope overflow-hidden text-white bg-[#010810]">
-      <div className="flex-1 overflow-y-auto p-4 md:p-6 max-w-[1600px] mx-auto w-full space-y-4">
+      <div className="flex-1 overflow-y-auto p-4 md:p-8 max-w-[1440px] mx-auto w-full space-y-6 md:space-y-8">
         {loading && (
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-[12px] font-bold text-white/70">
-            Loading cashflow from database...
+          <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-4 py-2 text-[11px] font-black text-white/50 animate-pulse">
+            <span className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
+            SYNCHRONIZING FINANCIAL DATA...
           </div>
         )}
 
         <ChartFrame
           title="Net income"
-          value={globalHoverIdx !== null ? activeData.netIncome : currPeriodNet}
-          pct={globalHoverIdx !== null ? getPct(activeData.netIncome, activeData.prevYearNet) : getPct(currPeriodNet, prevPeriodNet)}
-          vsValue={globalHoverIdx !== null ? activeData.prevYearNet : prevPeriodNet}
-          vsLabel={globalHoverIdx !== null ? `${activeData.month} ${activeData.year - 1}` : compareLabel}
+          value={effectiveHoverIdx !== null ? activeData.netIncome : currPeriodNet}
+          pct={effectiveHoverIdx !== null ? getPct(activeData.netIncome, activeData.prevYearNet) : getPct(currPeriodNet, prevPeriodNet)}
+          vsValue={effectiveHoverIdx !== null ? activeData.prevYearNet : prevPeriodNet}
+          vsLabel={effectiveHoverIdx !== null ? `${activeData.month} ${activeData.year - 1}` : compareLabel}
           yAxisLabels={netYAxisLabels}
           periodLabel={periodLabel}
-          valueColor="text-[#22c55e]"
+          valueColor="text-green-400"
           formatValue={formatValue}
           zeroLabel={`${currencySymbol}0`}
+          onViewMore={() => handleViewMore('net')}
         >
           <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible" viewBox="0 0 1000 200" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="netGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="rgba(34, 197, 94, 0.2)" />
+                <stop offset="100%" stopColor="rgba(34, 197, 94, 0)" />
+              </linearGradient>
+            </defs>
             <path
               d={data
                 .map((month, i) => {
@@ -459,44 +499,51 @@ export default function CashFlow() {
                 })
                 .join(' ')}
               fill="none"
-              stroke="rgba(255,255,255,0.15)"
-              strokeWidth="1.5"
-              strokeDasharray="6 6"
+              stroke="rgba(255,255,255,0.08)"
+              strokeWidth="2"
+              strokeDasharray="8 8"
             />
           </svg>
 
           {data.map((month, i) => {
-            const barHeight = Math.max(2, Math.min(60, (Math.abs(month.netIncome) / maxNet) * 60));
+            const barHeight = Math.max(4, Math.min(60, (Math.abs(month.netIncome) / maxNet) * 60));
+            const isHovered = effectiveHoverIdx === i;
+            const isNow = i === nowMonth;
+            
             return (
               <div
                 key={month.month}
                 className="group relative flex-1 flex flex-col items-center select-none cursor-pointer"
-                onMouseEnter={() => setGlobalHoverIdx(i)}
-                onMouseLeave={() => setGlobalHoverIdx(null)}
+                onMouseEnter={() => !activeInspectorIdx && setGlobalHoverIdx(i)}
+                onMouseLeave={() => !activeInspectorIdx && setGlobalHoverIdx(null)}
+                onClick={() => handleBarInteraction(i)}
               >
-                <div className={`absolute inset-0 -top-2 -bottom-2 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${globalHoverIdx === i ? 'opacity-100' : 'opacity-0'}`} />
+                <div className={`absolute inset-0 -top-2 -bottom-2 bg-white/[0.04] rounded-xl transition-all duration-300 mx-0.5 ${isHovered ? 'opacity-100' : 'opacity-0'}`} />
                 <NowIndicator monthIdx={i} nowMonth={nowMonth} />
+                
                 <div
-                  className={`relative w-2 rounded-sm transition-all duration-300 z-10 ${month.netIncome >= 0 ? 'bg-[#22c55e]' : 'bg-[#ef4444]'} ${globalHoverIdx === i ? 'w-4 scale-y-105' : 'hover:w-4'}`}
+                  className={`relative w-2 md:w-3 rounded-full transition-all duration-500 z-10 ${month.netIncome >= 0 ? 'bg-gradient-to-t from-green-600 to-green-400' : 'bg-gradient-to-b from-red-600 to-red-400'} ${isHovered ? 'scale-x-125 scale-y-110 shadow-[0_0_15px_rgba(34,197,94,0.3)]' : ''}`}
                   style={{ height: `${barHeight}px`, marginBottom: month.netIncome >= 0 ? '40px' : 'auto', marginTop: month.netIncome < 0 ? '40px' : 'auto' }}
                 />
-                <span className={`mt-1.5 app-text-label !text-[8.5px] !tracking-wider transition-colors ${globalHoverIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{month.month}</span>
+                
+                <span className={`mt-3 text-[9px] font-black tracking-widest transition-colors duration-300 ${isHovered || isNow ? 'text-white' : 'text-[#4e617d]'}`}>{month.month}</span>
               </div>
             );
           })}
         </ChartFrame>
 
-        <div className="grid grid-cols-2 gap-4 md:gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-10">
           <ChartFrame
             title="Spend"
-            value={globalHoverIdx !== null ? activeData.spend : currPeriodSpend}
-            pct={globalHoverIdx !== null ? getPct(activeData.spend, activeData.prevYearSpend) : getPct(currPeriodSpend, prevPeriodSpend)}
-            vsValue={globalHoverIdx !== null ? activeData.prevYearSpend : prevPeriodSpend}
-            vsLabel={globalHoverIdx !== null ? `${activeData.month} ${activeData.year - 1}` : compareLabel}
+            value={effectiveHoverIdx !== null ? activeData.spend : currPeriodSpend}
+            pct={effectiveHoverIdx !== null ? getPct(activeData.spend, activeData.prevYearSpend) : getPct(currPeriodSpend, prevPeriodSpend)}
+            vsValue={effectiveHoverIdx !== null ? activeData.prevYearSpend : prevPeriodSpend}
+            vsLabel={effectiveHoverIdx !== null ? `${activeData.month} ${activeData.year - 1}` : compareLabel}
             yAxisLabels={spendYAxisLabels}
             periodLabel={periodLabel}
             formatValue={formatValue}
             zeroLabel={`${currencySymbol}0`}
+            onViewMore={() => handleViewMore('spend')}
           >
             <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible" viewBox="0 0 1000 200" preserveAspectRatio="none">
               <path
@@ -508,80 +555,86 @@ export default function CashFlow() {
                   })
                   .join(' ')}
                 fill="none"
-                stroke="rgba(255,255,255,0.1)"
-                strokeWidth="1.5"
-                strokeDasharray="6 6"
+                stroke="rgba(255,255,255,0.08)"
+                strokeWidth="2"
+                strokeDasharray="8 8"
               />
             </svg>
 
-            {data.map((month, i) => (
-              <div
-                key={month.month}
-                className="group relative flex-1 flex flex-col items-center select-none cursor-pointer"
-                onMouseEnter={() => {
-                  setGlobalHoverIdx(i);
-                  setLocalHoverIdx(i);
-                }}
-                onMouseLeave={() => {
-                  setGlobalHoverIdx(null);
-                  setLocalHoverIdx(null);
-                }}
-              >
-                <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${globalHoverIdx === i ? 'opacity-100' : 'opacity-0'}`} />
-                <NowIndicator monthIdx={i} nowMonth={nowMonth} />
+            {data.map((month, i) => {
+              const isHovered = effectiveHoverIdx === i;
+              const isInspected = activeInspectorIdx === i;
 
-                {month.spend > 0 && localHoverIdx === i && (
-                  <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-4 z-[100] pointer-events-none transition-all duration-200 origin-bottom">
-                    <div className="bg-[#0a1425] border border-[#1e293b] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] p-5 w-64">
-                      <div className="flex justify-between items-center mb-4">
-                        <span className="text-[13px] font-black text-white">{month.month} {month.year}</span>
-                        <span className="text-[13px] font-black text-white">{formatValue(month.spend)}</span>
-                      </div>
+              return (
+                <div
+                  key={month.month}
+                  className="group relative flex-1 flex flex-col items-center select-none cursor-pointer"
+                  onMouseEnter={() => !activeInspectorIdx && setGlobalHoverIdx(i)}
+                  onMouseLeave={() => !activeInspectorIdx && setGlobalHoverIdx(null)}
+                  onClick={() => handleBarInteraction(i)}
+                >
+                  <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.04] rounded-xl transition-all duration-300 mx-0.5 ${isHovered ? 'opacity-100' : 'opacity-0'}`} />
+                  <NowIndicator monthIdx={i} nowMonth={nowMonth} />
 
-                      <div className="h-[1px] bg-white/[0.08] w-full mb-4" />
+                  {(isHovered || isInspected) && month.spend > 0 && (
+                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-6 z-[100] pointer-events-none transition-all duration-300 animate-in fade-in zoom-in slide-in-from-bottom-2">
+                      <div className="bg-[#0a0f1a]/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.6)] p-5 w-64 ring-1 ring-white/5">
+                        <div className="flex justify-between items-center mb-4">
+                          <span className="text-[12px] font-black text-white tracking-tight">{month.month} {month.year}</span>
+                          <span className="text-[12px] font-black text-white tabular-nums">{formatValue(month.spend)}</span>
+                        </div>
 
-                      <div className="space-y-3">
-                        {month.spendBreakdown.map((item) => (
-                          <div key={item.label} className="flex items-center justify-between group/item">
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: item.color }} />
-                              {item.emoji && <span className="text-[14px]">{item.emoji}</span>}
-                              <span className="text-[12px] font-bold text-[#8a94a6] group-hover/item:text-white transition-colors">{item.label}</span>
+                        <div className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent w-full mb-4" />
+
+                        <div className="space-y-2.5 max-h-[180px] overflow-y-auto pr-1 custom-scrollbar">
+                          {month.spendBreakdown.map((item) => (
+                            <div key={item.label} className="flex items-center justify-between group/item">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-2 h-2 rounded-full shadow-sm" style={{ backgroundColor: item.color }} />
+                                {item.emoji && <span className="text-[14px]">{item.emoji}</span>}
+                                <span className="text-[11px] font-bold text-[#8a94a6] group-hover/item:text-white transition-colors truncate max-w-[100px]">{item.label}</span>
+                              </div>
+                              <span className="text-[11px] font-black text-white/90 tabular-nums">{formatValue(item.amount)}</span>
                             </div>
-                            <span className="text-[12px] font-black text-white/90">{formatValue(item.amount)}</span>
+                          ))}
+                        </div>
+                        {isInspected && (
+                          <div className="mt-4 pt-3 border-t border-white/5 flex justify-center">
+                            <span className="text-[9px] font-black text-blue-400 uppercase tracking-widest animate-pulse">Tap again to close</span>
                           </div>
-                        ))}
+                        )}
                       </div>
+                      <div className="w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[8px] border-t-white/10 mx-auto" />
                     </div>
-                    <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-[#1e293b] mx-auto" />
-                  </div>
-                )}
+                  )}
 
-                <div className="flex flex-col-reverse w-2.5 gap-0.5 z-10 transition-all" style={{ marginBottom: '40px' }}>
-                  {month.spendBreakdown.map((item) => (
-                    <div
-                      key={item.label}
-                      className="rounded-sm"
-                      style={{ height: `${Math.max(1, (item.amount / maxSpend) * 60)}px`, backgroundColor: item.color }}
-                    />
-                  ))}
+                  <div className="flex flex-col-reverse w-2.5 md:w-3.5 gap-0.5 z-10 transition-all mb-10">
+                    {month.spendBreakdown.map((item) => (
+                      <div
+                        key={item.label}
+                        className="rounded-[2px] transition-all hover:brightness-125"
+                        style={{ height: `${Math.max(2, (item.amount / maxSpend) * 80)}px`, backgroundColor: item.color }}
+                      />
+                    ))}
+                  </div>
+                  <span className={`mt-2 text-[9px] font-black tracking-widest transition-colors ${isHovered ? 'text-white' : 'text-[#4e617d]'}`}>{month.month}</span>
                 </div>
-                <span className={`mt-2 app-text-label !text-[9px] transition-colors ${globalHoverIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{month.month}</span>
-              </div>
-            ))}
+              );
+            })}
           </ChartFrame>
 
           <ChartFrame
             title="Income"
-            value={globalHoverIdx !== null ? activeData.income : currPeriodIncome}
-            pct={globalHoverIdx !== null ? getPct(activeData.income, activeData.prevYearIncome) : getPct(currPeriodIncome, prevPeriodIncome)}
-            vsValue={globalHoverIdx !== null ? activeData.prevYearIncome : prevPeriodIncome}
-            vsLabel={globalHoverIdx !== null ? `${activeData.month} ${activeData.year - 1}` : compareLabel}
+            value={effectiveHoverIdx !== null ? activeData.income : currPeriodIncome}
+            pct={effectiveHoverIdx !== null ? getPct(activeData.income, activeData.prevYearIncome) : getPct(currPeriodIncome, prevPeriodIncome)}
+            vsValue={effectiveHoverIdx !== null ? activeData.prevYearIncome : prevPeriodIncome}
+            vsLabel={effectiveHoverIdx !== null ? `${activeData.month} ${activeData.year - 1}` : compareLabel}
             yAxisLabels={incomeYAxisLabels}
             periodLabel={periodLabel}
-            valueColor="text-[#22c55e]"
+            valueColor="text-green-400"
             formatValue={formatValue}
             zeroLabel={`${currencySymbol}0`}
+            onViewMore={() => handleViewMore('income')}
           >
             <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible" viewBox="0 0 1000 200" preserveAspectRatio="none">
               <path
@@ -593,29 +646,33 @@ export default function CashFlow() {
                   })
                   .join(' ')}
                 fill="none"
-                stroke="#22c55e"
-                strokeWidth="1.5"
-                strokeDasharray="4 4"
-                className="opacity-10"
+                stroke="rgba(34, 197, 94, 0.08)"
+                strokeWidth="2"
+                strokeDasharray="6 6"
               />
             </svg>
 
-            {data.map((month, i) => (
-              <div
-                key={month.month}
-                className="group relative flex-1 flex flex-col items-center select-none cursor-pointer"
-                onMouseEnter={() => setGlobalHoverIdx(i)}
-                onMouseLeave={() => setGlobalHoverIdx(null)}
-              >
-                <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.03] rounded-lg transition-opacity mx-0.5 ${globalHoverIdx === i ? 'opacity-100' : 'opacity-0'}`} />
-                <NowIndicator monthIdx={i} nowMonth={nowMonth} />
+            {data.map((month, i) => {
+              const isHovered = effectiveHoverIdx === i;
+              
+              return (
                 <div
-                  className={`relative w-2 rounded-sm bg-[#3b82f6] transition-all z-10 ${globalHoverIdx === i ? 'w-4 scale-y-105' : 'hover:w-4'}`}
-                  style={{ height: `${Math.max(2, (month.income / maxIncome) * 60)}px`, marginBottom: '40px' }}
-                />
-                <span className={`mt-2 app-text-label !text-[9px] transition-colors ${globalHoverIdx === i ? 'text-white' : 'text-[#4e617d]'}`}>{month.month}</span>
-              </div>
-            ))}
+                  key={month.month}
+                  className="group relative flex-1 flex flex-col items-center select-none cursor-pointer"
+                  onMouseEnter={() => !activeInspectorIdx && setGlobalHoverIdx(i)}
+                  onMouseLeave={() => !activeInspectorIdx && setGlobalHoverIdx(null)}
+                  onClick={() => handleBarInteraction(i)}
+                >
+                  <div className={`absolute inset-0 -top-4 -bottom-4 bg-white/[0.04] rounded-xl transition-all duration-300 mx-0.5 ${isHovered ? 'opacity-100' : 'opacity-0'}`} />
+                  <NowIndicator monthIdx={i} nowMonth={nowMonth} />
+                  <div
+                    className={`relative w-2 md:w-3 rounded-full bg-gradient-to-t from-blue-600 to-blue-400 transition-all duration-500 z-10 ${isHovered ? 'scale-x-125 scale-y-110 shadow-[0_0_15px_rgba(59,130,246,0.3)]' : ''}`}
+                    style={{ height: `${Math.max(4, (month.income / maxIncome) * 80)}px`, marginBottom: '40px' }}
+                  />
+                  <span className={`mt-2 text-[9px] font-black tracking-widest transition-colors ${isHovered ? 'text-white' : 'text-[#4e617d]'}`}>{month.month}</span>
+                </div>
+              );
+            })}
           </ChartFrame>
         </div>
       </div>
