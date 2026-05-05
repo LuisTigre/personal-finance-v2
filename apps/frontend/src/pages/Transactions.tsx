@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import TransactionFeed from '../components/Transactions/TransactionFeed';
 import TransactionDetail from '../components/Transactions/TransactionDetail';
 import type { TransactionRowItem } from '../components/Transactions/TransactionRow';
@@ -34,8 +34,7 @@ export default function Transactions() {
   const { groups, loading, error, reloadTransactions, updateTransaction, bulkUpdateTransactions, toggleReview, removeTransaction } = useTransactions();
   const { rules, addRule, removeRule } = useRules();
   const { events, addEvent, removeEvent, unmarkOccurrence } = useRecurringEvents();
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [selectedItem, setSelectedItem] = useState<{ parentId: string; item: TransactionRowItem } | null>(null);
+  const { id } = useParams();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const selectedIdsRef = useRef<Set<string>>(new Set());
   const [activeFilters, setActiveFilters] = useState<Array<{ id: string; label: string; type: string }>>([]);
@@ -230,32 +229,6 @@ export default function Transactions() {
   // When a child item is selected, synthesize a virtual Transaction so the
   // detail panel can deep-dive on the line item while preserving the parent's
   // account/date context.
-  const selectedTransaction: Transaction | null = useMemo(() => {
-    if (!selectedItem) return baseSelectedTransaction;
-    const parent = allUnfilteredTransactions.find(t => t.id === selectedItem.parentId);
-    if (!parent) return baseSelectedTransaction;
-    const item = selectedItem.item;
-    const currency = parent.currency || baseCurrency;
-    const amountFormatted = formatMoney(Math.abs(item.amount), currency, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    return {
-      ...parent,
-      id: `${parent.id}::${item.id}`,
-      merchant: parent.merchant,
-      category: item.categoryLabel,
-      categoryEmoji: item.categoryEmoji,
-      categoryClass: item.categoryClass,
-      categoryId: item.categoryId || undefined,
-      amount: amountFormatted,
-      amountValue: Math.abs(item.amount),
-      description: item.name || parent.description,
-      isItemized: false,
-      itemCount: 0,
-      isReviewed: true,
-    };
-  }, [selectedItem, baseSelectedTransaction, allUnfilteredTransactions]);
 
   const cleanMerchant = useCallback((merchant: string) => merchant.replace(/\s\d+.*$/, '').replace(/#\d+.*$/, '').trim(), []);
 
@@ -343,17 +316,6 @@ export default function Transactions() {
   }, [cleanMerchant, rules, removeRule, events, removeEvent, updateTransaction]);
 
   // Breadcrumb context shown in the detail panel when viewing a line item.
-  const itemContext = useMemo(() => {
-    if (!selectedItem) return null;
-    const parent = allUnfilteredTransactions.find(t => t.id === selectedItem.parentId);
-    if (!parent) return null;
-    return {
-      parentMerchant: parent.merchant,
-      parentAmount: parent.amount,
-      parentDateLabel: parent.date || '',
-      itemCount: parent.itemCount || 0,
-    };
-  }, [selectedItem, allUnfilteredTransactions]);
 
   const selectedBaseTransactions = useMemo(() => {
     const selected = Array.from(selectedIds);
@@ -627,6 +589,84 @@ export default function Transactions() {
     });
     return map;
   }, [itemModeGroups]);
+
+  const activeId = useMemo(() => {
+    if (!id) return null;
+    return id.includes('::') ? id.split('::')[0] : id;
+  }, [id]);
+
+  const setActiveId = useCallback((newId: string | null) => {
+    if (newId) navigate(`/transactions/${newId}`);
+    else navigate('/transactions');
+  }, [navigate]);
+
+  const [selectedItem, setSelectedItemState] = useState<{ parentId: string; item: TransactionRowItem } | null>(null);
+
+  // Sync selectedItem from URL if it's a synthetic ID
+  useEffect(() => {
+    if (!id || !id.includes('::')) {
+      setSelectedItemState(null);
+      return;
+    }
+    const [parentId, childId] = id.split('::');
+    const childRows = itemChildrenByParent[parentId];
+    if (childRows) {
+      const item = childRows.find(r => r.id === childId);
+      if (item) {
+        setSelectedItemState({ parentId, item });
+      }
+    } else if (itemSelectionMap.has(id)) {
+      setSelectedItemState(itemSelectionMap.get(id)!);
+    }
+  }, [id, itemChildrenByParent, itemSelectionMap]);
+
+  const setSelectedItem = useCallback((val: { parentId: string; item: TransactionRowItem } | null) => {
+    if (val) {
+      navigate(`/transactions/${val.parentId}::${val.item.id}`);
+    } else {
+      navigate('/transactions');
+    }
+  }, [navigate]);
+
+  // Breadcrumb context shown in the detail panel when viewing a line item.
+  const itemContext = useMemo(() => {
+    if (!selectedItem) return null;
+    const parent = allUnfilteredTransactions.find(t => t.id === selectedItem.parentId);
+    if (!parent) return null;
+    return {
+      parentMerchant: parent.merchant,
+      parentAmount: parent.amount,
+      parentDateLabel: parent.date || '',
+      itemCount: parent.itemCount || 0,
+    };
+  }, [selectedItem, allUnfilteredTransactions]);
+
+  const selectedTransaction: Transaction | null = useMemo(() => {
+    if (!selectedItem) return baseSelectedTransaction;
+    const parent = allUnfilteredTransactions.find(t => t.id === selectedItem.parentId);
+    if (!parent) return baseSelectedTransaction;
+    const item = selectedItem.item;
+    const currency = parent.currency || baseCurrency;
+    const amountFormatted = formatMoney(Math.abs(item.amount), currency, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return {
+      ...parent,
+      id: `${parent.id}::${item.id}`,
+      merchant: parent.merchant,
+      category: item.categoryLabel,
+      categoryEmoji: item.categoryEmoji,
+      categoryClass: item.categoryClass,
+      categoryId: item.categoryId || undefined,
+      amount: amountFormatted,
+      amountValue: Math.abs(item.amount),
+      description: item.name || parent.description,
+      isItemized: false,
+      itemCount: 0,
+      isReviewed: true,
+    };
+  }, [selectedItem, baseSelectedTransaction, allUnfilteredTransactions]);
 
   const handleToggleSelect = useCallback((id: string) => {
     setSelectedIds(prev => {

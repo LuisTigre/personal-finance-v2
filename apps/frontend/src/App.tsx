@@ -40,7 +40,7 @@ function App() {
                             <Layout>
                               <Routes>
                                 <Route path="/" element={<Dashboard />} />
-                                <Route path="/transactions" element={<Transactions />} />
+                                <Route path="/transactions/:id?" element={<Transactions />} />
                                 <Route path="/goals/:id?" element={<Goals />} />
                                 <Route path="/cashflow" element={<CashFlow />} />
                                 <Route path="/accounts/:id?" element={<Accounts />} />
