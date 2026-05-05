@@ -605,6 +605,7 @@ function ItemViewRow({
   const longPressTriggeredRef = useRef(false);
   const lastTapRef = useRef<number>(0);
   const isTouchRef = useRef(false);
+  const singleTapTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const categoryVisual = resolveCategoryVisual(tx.categoryClass);
 
   const handleOpenCatPicker = (e: React.MouseEvent) => {
@@ -674,6 +675,11 @@ function ItemViewRow({
 
     if (isDouble) {
       lastTapRef.current = 0;
+      // CRITICAL: Clear the single tap timer from the first tap!
+      if (singleTapTimeoutRef.current) {
+        clearTimeout(singleTapTimeoutRef.current);
+        singleTapTimeoutRef.current = null;
+      }
       e.stopPropagation();
       onOpen?.(tx.id);
       return;
@@ -683,10 +689,12 @@ function ItemViewRow({
 
     // Single click/tap logic
     if (isTouchRef.current) {
-      setTimeout(() => {
+      if (singleTapTimeoutRef.current) clearTimeout(singleTapTimeoutRef.current);
+      singleTapTimeoutRef.current = setTimeout(() => {
         if (Date.now() - lastTapRef.current > 300 && lastTapRef.current !== 0) {
           onSelect?.(tx.id);
         }
+        singleTapTimeoutRef.current = null;
       }, 350);
     } else if (e.detail === 1) {
       onSelect?.(tx.id);

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, memo } from 'react';
 import type { Transaction } from '../../data/transactions';
 import { CATEGORIES, CategoryPicker } from './CategoryPicker';
 import { TagPicker } from './TagPicker';
@@ -64,7 +64,7 @@ interface RowProps {
   tagsInteractive?: boolean;
 }
 
-export default function TransactionRow({ 
+function TransactionRow({ 
   tx, 
   isActive = false, 
   isSelected, 
@@ -96,6 +96,7 @@ export default function TransactionRow({
   const longPressTriggeredRef = useRef(false);
   const lastTapRef = useRef<number>(0);
   const isTouchRef = useRef(false);
+  const singleTapTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hasItems = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 1);
   const [expanded, setExpanded] = useState(false);
@@ -266,7 +267,12 @@ export default function TransactionRow({
 
     if (isDouble) {
       lastTapRef.current = 0;
-      // Stop propagation to prevent any parent click handlers from firing
+      // CRITICAL: Clear the single tap timer from the first tap!
+      if (singleTapTimeoutRef.current) {
+        clearTimeout(singleTapTimeoutRef.current);
+        singleTapTimeoutRef.current = null;
+      }
+      
       e.stopPropagation();
       onOpen?.(tx.id);
       return;
@@ -274,17 +280,16 @@ export default function TransactionRow({
 
     lastTapRef.current = now;
 
-    // Single click/tap logic: Select/Toggle selection
-    // We use a small delay for touch to allow for the second tap of a double-tap
+    // Single click/tap logic
     if (isTouchRef.current) {
-      setTimeout(() => {
-        // If another tap happened, don't trigger single-tap logic
+      if (singleTapTimeoutRef.current) clearTimeout(singleTapTimeoutRef.current);
+      singleTapTimeoutRef.current = setTimeout(() => {
         if (Date.now() - lastTapRef.current > 300 && lastTapRef.current !== 0) {
           onSelect?.(tx.id);
         }
+        singleTapTimeoutRef.current = null;
       }, 350);
     } else if (e.detail === 1) {
-      // Desktop single click
       onSelect?.(tx.id);
     }
   };
@@ -578,3 +583,4 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
     />
   );
 }
+export default React.memo(TransactionRow);

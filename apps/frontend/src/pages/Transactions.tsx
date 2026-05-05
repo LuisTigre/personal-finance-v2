@@ -590,45 +590,52 @@ export default function Transactions() {
   }, [itemModeGroups]);
 
 
-  const activeId = useMemo(() => {
-    if (!id) return null;
-    return id.includes('::') ? id.split('::')[0] : id;
-  }, [id]);
-
-  const baseSelectedTransaction = useMemo(() => activeId ? (allUnfilteredTransactions.find(t => t.id === activeId) || null) : null, [allUnfilteredTransactions, activeId]);
-
-  const setActiveId = useCallback((newId: string | null) => {
-    if (newId) navigate(`/transactions/${newId}`);
-    else navigate('/transactions');
-  }, [navigate]);
-
+  const { id } = useParams();
+  const [activeIdState, setActiveIdState] = useState<string | null>(null);
   const [selectedItem, setSelectedItemState] = useState<{ parentId: string; item: TransactionRowItem } | null>(null);
 
-  // Sync selectedItem from URL if it's a synthetic ID
+  // Derive activeId from URL if present, otherwise fallback to local state
+  const activeId = useMemo(() => {
+    if (id) return id.includes('::') ? id.split('::')[0] : id;
+    return activeIdState;
+  }, [id, activeIdState]);
+
+  const setActiveId = useCallback((newId: string | null) => {
+    if (newId) {
+      navigate(`/transactions/${newId}`);
+    } else {
+      setActiveIdState(null);
+      if (id) navigate('/transactions');
+    }
+  }, [navigate, id]);
+
+  // Sync selectedItem from URL or activeId
   useEffect(() => {
-    if (!id || !id.includes('::')) {
+    const targetId = id || activeIdState;
+    if (!targetId || !targetId.includes('::')) {
       setSelectedItemState(null);
       return;
     }
-    const [parentId, childId] = id.split('::');
+    const [parentId, childId] = targetId.split('::');
     const childRows = itemChildrenByParent[parentId];
     if (childRows) {
       const item = childRows.find(r => r.id === childId);
-      if (item) {
-        setSelectedItemState({ parentId, item });
-      }
-    } else if (itemSelectionMap.has(id)) {
-      setSelectedItemState(itemSelectionMap.get(id)!);
+      if (item) setSelectedItemState({ parentId, item });
+    } else if (itemSelectionMap.has(targetId)) {
+      setSelectedItemState(itemSelectionMap.get(targetId)!);
     }
-  }, [id, itemChildrenByParent, itemSelectionMap]);
+  }, [id, activeIdState, itemChildrenByParent, itemSelectionMap]);
 
   const setSelectedItem = useCallback((val: { parentId: string; item: TransactionRowItem } | null) => {
     if (val) {
       navigate(`/transactions/${val.parentId}::${val.item.id}`);
     } else {
-      navigate('/transactions');
+      setSelectedItemState(null);
+      if (id) navigate('/transactions');
     }
-  }, [navigate]);
+  }, [navigate, id]);
+
+  const baseSelectedTransaction = useMemo(() => activeId ? (allUnfilteredTransactions.find(t => t.id === activeId) || null) : null, [allUnfilteredTransactions, activeId]);
 
   // Breadcrumb context shown in the detail panel when viewing a line item.
   const itemContext = useMemo(() => {
