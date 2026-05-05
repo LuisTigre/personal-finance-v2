@@ -56,7 +56,7 @@ export function TransactionRowLayout({
 
   const outerClass = isHeader
     ? `hidden md:flex items-center px-6 h-10 gap-3 border-b border-white/[0.08] hover:bg-white/[0.02] transition-colors cursor-pointer group select-none ${className}`
-    : `table-row-condensed group transaction-row select-none ${className}`;
+    : `table-row-condensed group transaction-row select-none touch-manipulation ${className}`;
 
   return (
     <div

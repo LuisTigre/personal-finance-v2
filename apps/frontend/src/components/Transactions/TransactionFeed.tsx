@@ -646,45 +646,34 @@ function ItemViewRow({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     isTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
-    if (!isTouchRef.current) {
-      clearLongPress();
-      longPressTriggeredRef.current = false;
+    
+    // Selection logic (long press)
+    longPressTriggeredRef.current = false;
+    clearLongPress();
+    
+    if (isTouchRef.current) {
+      longPressTimerRef.current = setTimeout(() => {
+        longPressTriggeredRef.current = true;
+        onToggleSelect(tx.id);
+      }, 500);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    clearLongPress();
+    
+    if (longPressTriggeredRef.current) {
       return;
     }
 
-    longPressTriggeredRef.current = false;
-    clearLongPress();
-    longPressTimerRef.current = setTimeout(() => {
-      longPressTriggeredRef.current = true;
-      if (!isSelected) onToggleSelect(tx.id);
-    }, 420);
-  };
-
-  const handlePointerUp = () => {
-    clearLongPress();
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    isTouchRef.current = true;
-    
-    // Clear any existing long press timer
-    clearLongPress();
-    
-    // Long press detection for selection
-    longPressTriggeredRef.current = false;
-    longPressTimerRef.current = setTimeout(() => {
-      longPressTriggeredRef.current = true;
-      onToggleSelect(tx.id);
-    }, 500);
-
+    // Check for double-tap/double-click
     const now = Date.now();
-    const isDoubleTap = now - lastTapRef.current < 350;
+    const timeSinceLastTap = now - lastTapRef.current;
+    
+    const isDouble = e.detail === 2 || (timeSinceLastTap > 40 && timeSinceLastTap < 350);
 
-    if (isDoubleTap) {
-      // It's a double tap!
+    if (isDouble) {
       lastTapRef.current = 0;
-      clearLongPress(); // Don't trigger long press on double tap
-      
       onOpen?.(tx.id);
       return;
     }
@@ -692,26 +681,9 @@ function ItemViewRow({
     lastTapRef.current = now;
   };
 
-  const handleTouchEnd = () => {
-    clearLongPress();
-  };
-
-  const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isTouchRef.current) return;
-
-    if (e.detail === 2) {
-      onToggleSelect(tx.id);
-    } else {
-      onOpen?.(tx.id);
-    }
-  };
-
   return (
     <TransactionRowLayout
       variant="row"
-      onClick={handleRowClick}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
