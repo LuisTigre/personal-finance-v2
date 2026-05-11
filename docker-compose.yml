@@ -71,6 +71,7 @@ services:
       - KEYCLOAK_ADMIN_CLIENT_SECRET=personalfinance-admin-secret
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:5173/realms/PersonalFinance
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://persfinance-keycloak:8080/realms/PersonalFinance/protocol/openid-connect/certs
+      - APP_SECURITY_JWT_ALLOWED_ISSUERS=http://localhost:5173/realms/PersonalFinance,http://localhost:8080/realms/PersonalFinance
       - RECEIPTS_AI_ENABLED=true
       - RECEIPTS_AI_BASE_URL=http://receipts-api:8000
       - RECEIPTS_AI_TIMEOUT_MS=120000
