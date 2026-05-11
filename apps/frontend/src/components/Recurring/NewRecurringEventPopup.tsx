@@ -137,16 +137,16 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
         )}
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-white/[0.04] shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#5b96f1]/10 flex items-center justify-center text-[#5b96f1]">
-              <span className="material-symbols-outlined text-[18px]">autorenew</span>
+        <div className="flex items-center justify-between px-6 md:px-8 py-5 md:py-6 border-b border-white/[0.04] shrink-0">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-xl bg-[#5b96f1]/10 flex items-center justify-center text-[#5b96f1]">
+              <span className="material-symbols-outlined text-[20px]">autorenew</span>
             </div>
-            <span className="app-text-label !text-white !tracking-[1.5px]">{isEditMode ? 'Edit Recurring' : 'Configure Recurring'}</span>
+            <span className="text-[14px] font-black uppercase tracking-[1.5px] text-white">{isEditMode ? 'Edit Recurring' : 'Configure Recurring'}</span>
           </div>
           <button 
             onClick={onClose} 
-            className="w-10 h-10 flex items-center justify-center rounded-full text-[#4e617d] hover:text-white hover:bg-white/5 transition-all"
+            className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 text-[#4e617d] hover:text-white transition-all active:scale-90"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
@@ -155,8 +155,8 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
         <div className="flex-1 min-h-0 p-6 md:p-8 space-y-6 overflow-y-auto no-scrollbar">
 
           {/* Icon + Name Section */}
-          <div className="space-y-3">
-            <label className="app-text-label !text-[9px] px-1">Identity</label>
+          <div className="space-y-4">
+            <label className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d] px-1">Identity</label>
             <div className="flex items-center gap-4">
               <div className="relative shrink-0">
                 <button
@@ -192,10 +192,10 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
 
           {/* Amount + Frequency */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-3">
-              <label className="app-text-label !text-[9px] px-1">Base Amount</label>
+            <div className="space-y-4">
+              <label className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d] px-1">Base Amount</label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[14px] text-[#4e617d] font-bold">{currencySymbol}</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[14px] text-[#4e617d] font-black">{currencySymbol}</span>
                 <input
                   type="number"
                   min="0"
@@ -203,17 +203,17 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
                   value={amountStr}
                   onChange={e => setAmountStr(e.target.value)}
                   placeholder="0.00"
-                  className="w-full bg-white/[0.02] border border-white/5 rounded-2xl pl-9 pr-5 py-3 text-[15px] font-bold text-white placeholder:text-[#2e3f54] focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.04] transition-all tabular-nums"
+                  className="w-full bg-white/[0.02] border border-white/5 rounded-[20px] pl-9 pr-5 h-14 text-[15px] font-black text-white placeholder:text-[#2e3f54] focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.04] transition-all tabular-nums"
                 />
               </div>
             </div>
 
-            <div className="space-y-3">
-              <label className="app-text-label !text-[9px] px-1">Billing Cycle</label>
+            <div className="space-y-4">
+              <label className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d] px-1">Billing Cycle</label>
               <select
                 value={draft.frequency}
                 onChange={e => set('frequency', e.target.value as Frequency)}
-                className="w-full bg-[#0d1b30] border border-white/5 rounded-2xl px-4 py-3 text-[14px] font-bold text-white focus:outline-none focus:border-[#5b96f1]/50 transition-all cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%234e617d%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px_12px] bg-[right_1rem_center] bg-no-repeat"
+                className="w-full h-14 bg-[#0d1b30] border border-white/5 rounded-[20px] px-5 text-[14px] font-black text-white focus:outline-none focus:border-[#5b96f1]/50 transition-all cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%234e617d%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px_12px] bg-[right_1.2rem_center] bg-no-repeat"
               >
                 {FREQ_OPTIONS.map(o => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -224,8 +224,8 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
 
           {/* Category + Next Date */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-3">
-              <label className="app-text-label !text-[9px] px-1">Classification</label>
+            <div className="space-y-4">
+              <label className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d] px-1">Classification</label>
               <div className="relative">
                 <button
                   ref={categoryBtnRef}
@@ -235,10 +235,10 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
                     setCategoryBtnRect(rect);
                     setShowCategoryPicker(p => !p);
                   }}
-                  className="w-full flex items-center gap-2 px-4 py-3 rounded-2xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-all"
+                  className="w-full flex items-center gap-3 px-5 h-14 rounded-[20px] border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-all"
                 >
-                  <span className="text-[16px]">{draft.categoryEmoji}</span>
-                  <span className="text-[13px] font-bold text-white flex-1 text-left truncate">{draft.category}</span>
+                  <span className="text-[18px]">{draft.categoryEmoji}</span>
+                  <span className="text-[14px] font-black text-white flex-1 text-left truncate">{draft.category}</span>
                 </button>
                 {showCategoryPicker && (
                   <CategoryPicker
@@ -251,25 +251,25 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
               </div>
             </div>
 
-            <div className="space-y-3">
-              <label className="app-text-label !text-[9px] px-1">Next Payment</label>
+            <div className="space-y-4">
+              <label className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d] px-1">Next Payment</label>
               <input
                 type="date"
                 value={draft.nextDate}
                 onChange={e => set('nextDate', e.target.value)}
-                className="w-full bg-[#0d1b30] border border-white/5 rounded-2xl px-4 py-3 text-[14px] font-bold text-white focus:outline-none focus:border-[#5b96f1]/50 transition-all cursor-pointer"
+                className="w-full h-14 bg-[#0d1b30] border border-white/5 rounded-[20px] px-5 text-[14px] font-black text-white focus:outline-none focus:border-[#5b96f1]/50 transition-all cursor-pointer"
               />
             </div>
           </div>
 
           {/* Amount Criteria */}
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div className="flex items-center justify-between px-1">
-              <label className="app-text-label !text-[9px]">Amount Sensitivity</label>
+              <label className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d]">Amount Sensitivity</label>
               {amountMode === 'range' && (() => {
                 const base = parseFloat(amountStr) || 0;
                 return (
-                  <div className="flex items-center gap-1.5 text-[9px] font-extrabold text-[#5b96f1] tabular-nums bg-[#5b96f1]/10 px-2 py-0.5 rounded-full border border-[#5b96f1]/20">
+                  <div className="flex items-center gap-1.5 text-[10px] font-black text-[#5b96f1] tabular-nums bg-[#5b96f1]/10 px-2 py-0.5 rounded-full border border-[#5b96f1]/20">
                     <span>{currencySymbol}{(base * 0.9).toFixed(0)}</span>
                     <span className="text-[#4e617d] opacity-50">→</span>
                     <span>{currencySymbol}{(base * 1.1).toFixed(0)}</span>
@@ -286,23 +286,23 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
                 <button
                   key={m.id}
                   onClick={() => setAmountMode(m.id)}
-                  className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl transition-all border ${
+                  className={`flex flex-col items-center gap-2 p-3.5 rounded-[20px] transition-all border ${
                     amountMode === m.id 
                       ? 'bg-[#5b96f1]/20 text-[#5b96f1] border-[#5b96f1]/40 shadow-lg shadow-[#5b96f1]/10' 
                       : 'bg-white/[0.02] text-[#4e617d] border-white/5 hover:bg-white/[0.05]'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[16px]">{m.icon}</span>
-                  <span className="text-[9px] font-extrabold uppercase tracking-wider">{m.label}</span>
+                  <span className="material-symbols-outlined text-[18px]">{m.icon}</span>
+                  <span className="text-[9px] font-black uppercase tracking-[1px] text-center">{m.label}</span>
                 </button>
               ))}
             </div>
           </div>
 
           {/* Auto-Review Strategy */}
-          <div className="space-y-3">
-            <label className="app-text-label !text-[9px] px-1">Automation Strategy</label>
-            <div className="space-y-2">
+          <div className="space-y-4">
+            <label className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d] px-1">Automation Strategy</label>
+            <div className="space-y-3">
               {([
                 { id: 'never',  label: 'Manual Verification', desc: 'Notify me to review every occurrence' },
                 { id: 'exact',  label: 'Smart Match',        desc: 'Auto-verify if amount matches exactly' },
@@ -311,20 +311,20 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
                 <button
                   key={r.id}
                   onClick={() => setAutoReviewType(r.id)}
-                  className={`w-full text-left p-4 rounded-2xl transition-all border group flex items-start gap-4 ${
+                  className={`w-full text-left p-5 rounded-[24px] transition-all border group flex items-start gap-4 ${
                     autoReviewType === r.id 
                       ? 'bg-white/[0.05] text-white border-white/20' 
                       : 'bg-white/[0.01] text-[#4e617d] border-white/5 hover:bg-white/[0.03]'
                   }`}
                 >
-                  <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                  <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
                     autoReviewType === r.id ? 'border-[#5b96f1] bg-[#5b96f1]' : 'border-white/10'
                   }`}>
-                    {autoReviewType === r.id && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                    {autoReviewType === r.id && <div className="w-2 h-2 rounded-full bg-white" />}
                   </div>
-                  <div className="space-y-0.5">
-                    <div className="text-[11px] font-bold tracking-tight">{r.label}</div>
-                    <div className="text-[9px] font-medium text-[#4e617d] group-hover:text-[#5b96f1] transition-colors">{r.desc}</div>
+                  <div className="space-y-1">
+                    <div className="text-[13px] font-black tracking-tight">{r.label}</div>
+                    <div className="text-[10px] font-bold text-[#4e617d] group-hover:text-[#5b96f1] transition-colors uppercase tracking-[0.5px]">{r.desc}</div>
                   </div>
                 </button>
               ))}
@@ -345,18 +345,18 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
         </div>
 
         {/* Sticky Actions */}
-        <div className="shrink-0 p-6 md:p-8 pt-4 pb-6 border-t border-white/[0.04]">
-          <div className="flex gap-3">
+        <div className="shrink-0 p-6 md:p-8 pt-4 pb-8 border-t border-white/[0.04]">
+          <div className="flex gap-4">
             <button
               onClick={onClose}
-              className="flex-1 py-4 rounded-2xl text-[13px] font-bold text-[#4e617d] hover:text-white hover:bg-white/[0.04] transition-all"
+              className="flex-1 h-14 rounded-[20px] text-[14px] font-black uppercase tracking-[1.5px] text-[#4e617d] hover:text-white hover:bg-white/[0.04] transition-all"
             >
               Discard
             </button>
             <button
               onClick={handleSave}
               disabled={!draft.name.trim()}
-              className="flex-[2] py-4 rounded-2xl text-[13px] font-extrabold bg-[#5b96f1] text-white hover:bg-[#4a7ee0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-xl shadow-[#5b96f1]/20 active:scale-[0.98]"
+              className="flex-[2] h-14 rounded-[20px] text-[14px] font-black uppercase tracking-[1.5px] bg-[#5b96f1] text-white hover:bg-[#4a85e0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-xl shadow-[#5b96f1]/20 active:scale-[0.98]"
             >
               {isEditMode ? 'Update Event' : 'Create Recurring'}
             </button>

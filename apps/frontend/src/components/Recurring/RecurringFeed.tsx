@@ -34,11 +34,11 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
   const totalPerMonth = events.reduce((sum, e) => {
     if (!e.isActive) return sum;
     switch (e.frequency) {
-      case 'weekly':    return sum + e.amount * 4.33;
+      case 'weekly': return sum + e.amount * 4.33;
       case 'bi-weekly': return sum + e.amount * 2.17;
-      case 'monthly':   return sum + e.amount;
-      case 'annually':  return sum + e.amount / 12;
-      default:          return sum + e.amount;
+      case 'monthly': return sum + e.amount;
+      case 'annually': return sum + e.amount / 12;
+      default: return sum + e.amount;
     }
   }, 0);
 
@@ -52,29 +52,30 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#010810] font-public-sans">
-      
+
       {/* Scrollable Feed Area */}
       <div className="flex-1 overflow-y-auto no-scrollbar pt-6 md:pt-10">
         <div className="px-4 md:px-8 space-y-10 md:space-y-12">
 
           {/* Summary Card Area */}
-          <div className="space-y-4">
+          <div className="space-y-6">
             <RecurringSummaryCard
               currencyCode={currencyCode}
               leftToPay={upcoming.reduce((s, e) => s + e.amount, 0)}
               paidSoFar={overdue.reduce((s, e) => s + e.amount, 0)}
             />
-            
+
             {/* Monthly estimate stats */}
             {events.length > 0 && (
-              <div className="flex items-center justify-between px-2">
-                <div className="flex flex-col">
-                  <span className="app-text-label !text-[9px] !text-[#4e617d]">Estimated monthly</span>
-                  <span className="app-text-title !text-[18px] text-[#5b96f1]">{fmt(totalPerMonth)}</span>
+              <div className="flex items-center justify-between px-4 py-4 rounded-[24px] bg-white/[0.02] border border-white/5">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d]">Estimated monthly</span>
+                  <span className="text-[20px] font-black text-[#5b96f1] leading-none">{fmt(totalPerMonth)}</span>
                 </div>
-                <div className="flex flex-col text-right">
-                  <span className="app-text-label !text-[9px] !text-[#4e617d]">Active events</span>
-                  <span className="app-text-title !text-[18px] text-white">{events.filter(e => e.isActive).length}</span>
+                <div className="w-px h-8 bg-white/5" />
+                <div className="flex flex-col gap-1 text-right">
+                  <span className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d]">Active events</span>
+                  <span className="text-[20px] font-black text-white leading-none">{events.filter(e => e.isActive).length}</span>
                 </div>
               </div>
             )}
@@ -82,7 +83,7 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
 
           {/* Feed Sections */}
           <div className="space-y-10 pb-32">
-            
+
             {/* Upcoming Section */}
             {upcoming.length > 0 && (
               <div className="space-y-3">
@@ -134,9 +135,9 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
         <button
           ref={newBtnRef}
           onClick={() => onNewEvent(newBtnRef.current?.getBoundingClientRect() ?? null)}
-          className="w-full flex items-center justify-center gap-2.5 h-12 md:h-11 rounded-xl bg-white/[0.04] border border-dashed border-white/10 text-[13px] font-extrabold text-[#8a94a6] hover:text-[#5b96f1] hover:border-[#5b96f1]/40 hover:bg-[#5b96f1]/5 transition-all group active:scale-[0.98]"
+          className="w-full flex items-center justify-center gap-3 px-6 h-14 rounded-[20px] bg-[#5b96f1] text-[14px] font-black uppercase tracking-[1.5px] text-white hover:bg-[#4a85e0] transition-all active:scale-[0.98] shadow-lg shadow-[#5b96f1]/20"
         >
-          <span className="material-symbols-outlined text-[20px] group-hover:rotate-90 transition-transform duration-300">add</span>
+          <span className="material-symbols-outlined text-[24px]">add</span>
           New Recurring Event
         </button>
       </div>
@@ -171,65 +172,66 @@ function EventRow({
     <div
       onClick={() => onSelect(event.id)}
       className={`
-        table-row-condensed !rounded-xl !mb-1.5 !px-3 md:!px-4 !py-3 min-h-[64px]
-        ${isSelected ? 'is-selected' : ''}
-        ${overdue && !isSelected ? 'border-l-[#ef4444]/40 bg-[#ef4444]/[0.02]' : ''}
+        group relative flex items-center justify-between p-4 md:p-5 rounded-[24px] border transition-all duration-300 mb-3 cursor-pointer
+        ${isSelected
+          ? 'bg-white/[0.04] border-[#5b96f1]/40 shadow-[0_12px_32px_rgba(91,150,241,0.15)]'
+          : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.04] hover:border-white/10'}
+        ${overdue && !isSelected ? 'border-l-4 border-l-[#ef4444]' : ''}
       `}
     >
-      <div className="flex items-center gap-4 flex-1 min-w-0">
-        {/* Date / Status Icon */}
+      <div className="flex items-center gap-4 flex-1 min-w-0 relative z-10">
+        {/* Date Icon */}
         <div className={`
-          flex flex-col items-center justify-center min-w-[44px] px-1 py-1 rounded-lg bg-white/[0.03] border border-white/5
-          ${overdue ? 'text-[#ef4444]' : 'text-[#4e617d]'}
+          flex flex-col items-center justify-center w-12 h-12 rounded-2xl shrink-0 transition-transform group-hover:scale-105
+          ${overdue ? 'bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444]' : 'bg-white/[0.03] border border-white/5 text-[#4e617d]'}
         `}>
-          <span className="text-[10px] font-extrabold leading-none uppercase tracking-tighter">
+          <span className="text-[9px] font-black uppercase tracking-tighter leading-none mb-0.5">
             {new Date(event.nextDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short' })}
           </span>
-          <span className="text-[14px] font-black leading-tight">
+          <span className="text-[16px] font-black leading-none">
             {new Date(event.nextDate + 'T12:00:00').getDate()}
           </span>
         </div>
 
         {/* Brand Icon */}
-        <div className="w-10 h-10 md:w-9 md:h-9 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-[20px] md:text-[18px] shrink-0 shadow-inner group-hover:scale-110 transition-transform">
+        <div className="w-10 h-10 rounded-full bg-[#162442] border border-white/10 flex items-center justify-center text-[20px] shrink-0">
           {event.icon}
         </div>
 
         {/* Info */}
         <div className="flex flex-col min-w-0">
-          <span className="table-text-primary !text-[15px] md:!text-[14px]">{event.name}</span>
-          <div className="flex items-center gap-1.5">
-            <span className="app-text-label !text-[8px] !tracking-[1px]">
+          <span className="text-[15px] font-black text-white leading-tight mb-1 truncate">{event.name}</span>
+          <div className="flex items-center gap-2">
+            <span className={`text-[9px] font-black uppercase tracking-[1px] px-2 py-0.5 rounded-full ${overdue ? 'bg-[#ef4444]/10 text-[#ef4444]' : 'bg-white/5 text-[#4e617d]'}`}>
               {FREQ_LABEL[event.frequency] ?? event.frequency}
             </span>
             {event.notes && (
-              <>
-                <span className="w-0.5 h-0.5 rounded-full bg-white/20" />
-                <span className="text-[9px] text-[#4e617d] truncate max-w-[120px]">{event.notes}</span>
-              </>
+              <span className="text-[11px] text-[#4e617d] truncate italic font-medium">
+                {event.notes}
+              </span>
             )}
           </div>
         </div>
       </div>
 
       {/* Right side: Amount + Actions */}
-      <div className="flex items-center gap-3 md:gap-5 shrink-0 ml-2">
+      <div className="flex items-center gap-4 relative z-10">
         <div className="text-right flex flex-col items-end">
-          <span className={`table-text-amount !text-[16px] md:!text-[15px] ${isSelected ? 'text-white' : 'text-[#5b96f1]'}`}>
+          <span className={`text-[17px] font-black tabular-nums leading-none ${isSelected ? 'text-white' : 'text-[#5b96f1]'}`}>
             {fmt(event.amount)}
           </span>
           {overdue && !isSelected && (
-            <span className="text-[8px] font-extrabold text-[#ef4444] uppercase tracking-wider animate-pulse">Overdue</span>
+            <span className="text-[9px] font-black text-[#ef4444] uppercase tracking-wider mt-1 animate-pulse">Overdue</span>
           )}
         </div>
 
-        {/* Desktop More Actions */}
+        {/* Actions Button */}
         <button
           ref={btnRef}
           onClick={handleMenuOpen}
-          className="w-10 h-10 md:w-8 md:h-8 flex items-center justify-center bg-white/[0.05] hover:bg-white/10 rounded-xl transition-all group/more"
+          className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 border border-white/5 hover:bg-white/10 hover:border-white/10 transition-all group/more active:scale-90"
         >
-          <span className="material-symbols-outlined text-[20px] md:text-[18px] text-[#4e617d] group-hover/more:text-white transition-colors">more_horiz</span>
+          <span className="material-symbols-outlined text-[20px] text-[#4e617d] group-hover/more:text-white">more_horiz</span>
         </button>
       </div>
 

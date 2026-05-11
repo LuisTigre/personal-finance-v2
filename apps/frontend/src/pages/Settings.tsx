@@ -4,6 +4,7 @@ import { useTags } from '../contexts/TagsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import MobileBottomSheet from '../components/Shared/MobileBottomSheet';
 import type { Tag } from '../data/tags';
 import { deleteMyAccount } from '../api/userService';
 import {
@@ -35,18 +36,18 @@ export default function Settings() {
     <div className="flex flex-col md:flex-row w-full h-full bg-[#010810] font-sans overflow-hidden text-white">
       <div className="w-full md:w-64 flex-shrink-0 border-b md:border-b-0 md:border-r border-white/[0.05] flex flex-col pt-4 md:pt-8">
         <nav className="flex flex-row md:flex-col gap-2 md:gap-1 px-3 overflow-x-auto no-scrollbar pb-4 md:pb-0 md:overflow-y-auto">
-          <SidebarItem label="Account"      icon="person"          active={activeTab === 'Account'}      onClick={() => setActiveTab('Account')} />
-          <SidebarItem label="Workspaces"   icon="workspaces"      active={activeTab === 'Workspaces'}   onClick={() => setActiveTab('Workspaces')} />
-          <SidebarItem label="Features"     icon="extension"       active={activeTab === 'Features'}     onClick={() => setActiveTab('Features')} />
-          <SidebarItem label="Data"         icon="database"        active={activeTab === 'Data'}         onClick={() => setActiveTab('Data')} />
+          <SidebarItem label="Account" icon="person" active={activeTab === 'Account'} onClick={() => setActiveTab('Account')} />
+          <SidebarItem label="Workspaces" icon="workspaces" active={activeTab === 'Workspaces'} onClick={() => setActiveTab('Workspaces')} />
+          <SidebarItem label="Features" icon="extension" active={activeTab === 'Features'} onClick={() => setActiveTab('Features')} />
+          <SidebarItem label="Data" icon="database" active={activeTab === 'Data'} onClick={() => setActiveTab('Data')} />
           <SidebarItem label="Subscription" icon="card_membership" active={activeTab === 'Subscription'} onClick={() => setActiveTab('Subscription')} />
         </nav>
       </div>
       <div className="flex-1 flex flex-col overflow-hidden min-h-0">
         {activeTab === 'Features' && (
           <div className="h-14 flex-shrink-0 border-b border-white/[0.05] flex items-center px-4 md:px-8 gap-6 md:gap-8 overflow-x-auto no-scrollbar">
-            <SubNavButton label="Tags"      active={activeSubTab === 'Tags'}      onClick={() => setActiveSubTab('Tags')} />
-            <SubNavButton label="Goals"     active={activeSubTab === 'Goals'}     onClick={() => setActiveSubTab('Goals')} />
+            <SubNavButton label="Tags" active={activeSubTab === 'Tags'} onClick={() => setActiveSubTab('Tags')} />
+            <SubNavButton label="Goals" active={activeSubTab === 'Goals'} onClick={() => setActiveSubTab('Goals')} />
             <SubNavButton label="Recurring" active={activeSubTab === 'Recurring'} onClick={() => setActiveSubTab('Recurring')} />
           </div>
         )}
@@ -119,7 +120,7 @@ function DataPanel() {
           </div>
           <button className="h-11 px-5 rounded-xl bg-white/5 border border-white/10 text-[12px] font-black uppercase tracking-widest text-white hover:bg-[#5b96f1] hover:border-[#5b96f1] transition-all active:scale-95">Export</button>
         </div>
-        
+
         <div className="p-6 rounded-[24px] bg-white/[0.02] border border-white/5 flex items-center justify-between opacity-60">
           <div className="flex items-center gap-5">
             <div className="w-14 h-14 rounded-2xl bg-[#a78bfa]/10 flex items-center justify-center text-[#a78bfa]">
@@ -146,23 +147,23 @@ function SubscriptionPanel() {
           Manage your plan and billing details.
         </p>
       </div>
-      
+
       <div className="p-8 rounded-[40px] bg-gradient-to-br from-[#1a2235] to-[#010810] border border-white/10 relative overflow-hidden group shadow-2xl">
         <div className="absolute top-0 right-0 p-12 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity">
           <span className="material-symbols-outlined text-[180px] rotate-12">stars</span>
         </div>
-        
+
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#5b96f1]/10 border border-[#5b96f1]/20 mb-6">
             <span className="w-2 h-2 rounded-full bg-[#5b96f1] animate-pulse shadow-[0_0_8px_#5b96f1]" />
             <span className="text-[10px] font-black uppercase tracking-[1.5px] text-[#5b96f1]">Current Plan</span>
           </div>
-          
+
           <h3 className="text-[40px] font-black text-white tracking-tighter mb-3 font-public-sans leading-none">Free Explorer</h3>
           <p className="text-[17px] text-[#8a94a6] font-medium mb-10 max-w-md leading-relaxed">
             You're currently on the free plan. Upgrade to <span className="text-white font-bold">Pro</span> for unlimited shared workspaces and advanced AI insights.
           </p>
-          
+
           <div className="flex flex-col sm:flex-row items-center gap-4">
             <button className="w-full sm:w-auto h-14 px-10 rounded-[20px] bg-[#5b96f1] text-white text-[14px] font-black uppercase tracking-[1px] hover:bg-[#4a85e0] hover:-translate-y-0.5 transition-all shadow-xl shadow-[#5b96f1]/20">
               Upgrade to Pro
@@ -280,13 +281,10 @@ function WorkspacesPanel({
 
   return (
     <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="hidden md:flex items-center justify-between mb-8">
-        <div>
-          <h2 className="text-[24px] font-black text-white tracking-tight mb-2 font-public-sans">Workspaces</h2>
-          <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed font-public-sans">
-            Create and manage shared environments for your team or family.
-          </p>
-        </div>
+      {/* Page Title - Mobile only */}
+      <div className="md:hidden mb-6 px-1">
+        <h2 className="text-[28px] font-black text-white tracking-[-0.03em] font-public-sans leading-tight">Workspaces</h2>
+        <p className="text-[11px] font-bold uppercase tracking-[1px] text-[#486e9e] mt-1">Manage your environments</p>
       </div>
 
       <div className="grid gap-3 md:gap-4">
@@ -296,91 +294,84 @@ function WorkspacesPanel({
           const isInviting = invitingWorkspace?.id === ws.id;
 
           return (
-            <div 
-              key={ws.id} 
+            <div
+              key={ws.id}
               onClick={() => { if (isMobile && !isActive) onSwitch(ws.id); }}
-              className={`group relative overflow-hidden rounded-[24px] border transition-all duration-300 ${
-                isActive 
-                  ? 'bg-white/[0.04] border-[#5b96f1]/40 shadow-[0_12px_32px_rgba(91,150,241,0.15)]' 
-                  : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.04] hover:border-white/10 cursor-pointer md:cursor-default'
-              }`}
+              className={`group relative overflow-hidden rounded-[24px] border transition-all duration-300 ${isActive
+                ? 'bg-white/[0.04] border-[#5b96f1]/40 shadow-[0_12px_32px_rgba(91,150,241,0.15)]'
+                : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.04] hover:border-white/10 cursor-pointer md:cursor-default'
+                }`}
             >
-              <div className="relative z-10 p-4 md:p-6">
-                <div className="flex items-center gap-4 md:gap-6">
-                  {/* Icon */}
-                  <div className={`w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 duration-300 ${
-                    isActive ? 'bg-[#5b96f1] text-white shadow-[0_0_20px_rgba(91,150,241,0.4)]' : 'bg-white/5 text-[#486e9e] border border-white/5'
-                  }`}>
-                    <span className="material-symbols-outlined text-[24px] md:text-[28px]">
-                      {ws.type === 'PERSONAL' ? 'person' : 'group'}
-                    </span>
+              <div className="relative z-10 p-4">
+                <div className="flex items-center gap-3">
+                  {/* Avatar Container */}
+                  <div className="shrink-0">
+                    <div className={`w-14 h-14 rounded-[20px] flex items-center justify-center shrink-0 transition-all group-hover:scale-105 duration-300 ${isActive ? 'bg-[#5b96f1] text-white shadow-[0_8px_24px_rgba(91,150,241,0.25)]' : 'bg-white/5 text-[#486e9e] border border-white/5'
+                      }`}>
+                      <span className="material-symbols-outlined text-[28px]">
+                        {ws.type === 'PERSONAL' ? 'person' : 'group'}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Info */}
+                  {/* Info Block */}
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <h3 className="text-[17px] font-bold text-white truncate tracking-tight font-public-sans">{ws.name}</h3>
-                      {isActive && (
-                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#5b96f1]/15 text-[#5b96f1] border border-[#5b96f1]/30">
-                          <span className="material-symbols-outlined text-[10px]">check</span>
-                          <span className="text-[9px] font-black uppercase tracking-[1px] font-public-sans">Active</span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[10px] font-black uppercase tracking-[1.5px] font-public-sans ${ws.type === 'PERSONAL' ? 'text-[#a78bfa]' : 'text-[#34d399]'}`}>
+                    <h3 className="text-[16px] font-black text-white truncate tracking-tight font-public-sans leading-tight mb-1">
+                      {ws.name}
+                    </h3>
+                    <div className="flex items-center gap-2 overflow-hidden opacity-60">
+                      <span className="text-[9px] font-black uppercase tracking-[1px] font-public-sans shrink-0">
                         {ws.type}
                       </span>
-                      <span className="w-1 h-1 rounded-full bg-white/10" />
-                      <span className="text-[11px] font-bold text-[#486e9e] uppercase tracking-[1px] font-public-sans">{ws.role}</span>
+                      <span className="w-0.5 h-0.5 rounded-full bg-white/20 shrink-0" />
+                      <span className="text-[9px] font-bold uppercase tracking-[1px] font-public-sans truncate">
+                        {ws.role}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Actions (Desktop) */}
-                  <div className="hidden md:flex items-center gap-2">
-                    {!isActive && (
-                      <button
-                        onClick={() => onSwitch(ws.id)}
-                        className="h-10 px-5 rounded-xl bg-white/5 border border-white/10 text-[11px] font-black uppercase tracking-widest text-white/60 hover:text-white hover:bg-[#5b96f1] hover:border-[#5b96f1] transition-all active:scale-95"
-                      >
-                        Switch
-                      </button>
+                  {/* Status & Actions */}
+                  <div className="flex items-center gap-2 shrink-0 ml-auto">
+                    {/* Active Status Pill */}
+                    {isActive && (
+                      <div className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-lg bg-[#5b96f1]/10 border border-[#5b96f1]/20 shrink-0">
+                        <div className="w-6 h-6 rounded-md bg-[#5b96f1] flex items-center justify-center shadow-[0_2px_8px_rgba(91,150,241,0.4)]">
+                          <span className="material-symbols-outlined text-[16px] text-white font-black">check</span>
+                        </div>
+                        <span className="text-[11px] font-black uppercase tracking-[1px] text-[#5b96f1]">Active</span>
+                      </div>
                     )}
-                    <button
-                      onClick={() => setEditingWorkspace(ws)}
-                      className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[#486e9e] hover:text-white hover:bg-white/10 transition-all active:scale-95"
-                      title="Edit Workspace"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">edit</span>
-                    </button>
-                    {ws.type === 'SHARED' && (
-                      <button
-                        onClick={() => setInvitingWorkspace(ws)}
-                        className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[#486e9e] hover:text-white hover:bg-white/10 transition-all active:scale-95"
-                        title="Invite Members"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">person_add</span>
-                      </button>
-                    )}
-                    {ws.type === 'SHARED' && ws.role === 'ADMIN' && (
-                      <button
-                        onClick={() => onDelete(ws.id)}
-                        className="w-10 h-10 rounded-xl bg-[#ef4444]/5 border border-[#ef4444]/10 flex items-center justify-center text-[#486e9e] hover:text-[#ef4444] hover:bg-[#ef4444]/10 hover:border-[#ef4444]/20 transition-all active:scale-95"
-                        title="Delete Workspace"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">delete</span>
-                      </button>
-                    )}
-                  </div>
 
-                  {/* Actions (Mobile) */}
-                  <div className="md:hidden flex items-center">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setEditingWorkspace(ws); }}
-                      className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-[#486e9e] active:scale-90 transition-all"
-                    >
-                      <span className="material-symbols-outlined text-[20px]">edit</span>
-                    </button>
+                    {/* Action Buttons */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => setEditingWorkspace(ws)}
+                        className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[#486e9e] hover:text-white transition-all active:scale-90"
+                        title="Edit Workspace"
+                      >
+                        <span className="material-symbols-outlined text-[20px]">edit</span>
+                      </button>
+
+                      <button
+                        onClick={() => ws.type === 'SHARED' && setInvitingWorkspace(ws)}
+                        className={`w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center transition-all active:scale-90 ${ws.type === 'SHARED' ? 'text-[#486e9e] hover:text-white' : 'text-white/10 cursor-not-allowed'
+                          }`}
+                        title={ws.type === 'SHARED' ? 'Invite Members' : 'No Invites'}
+                      >
+                        <span className="material-symbols-outlined text-[20px]">person_add</span>
+                      </button>
+
+                      <button
+                        onClick={() => (ws.type === 'SHARED' && ws.role === 'ADMIN') ? onDelete(ws.id) : null}
+                        className={`w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center transition-all active:scale-90 ${ws.type === 'SHARED' && ws.role === 'ADMIN' ? 'text-[#486e9e] hover:text-[#ef4444]' : 'text-white/10 cursor-not-allowed'
+                          }`}
+                        title={(ws.type === 'SHARED' && ws.role === 'ADMIN') ? 'Delete Workspace' : 'Locked'}
+                      >
+                        <span className="material-symbols-outlined text-[20px]">
+                          {(ws.type === 'SHARED' && ws.role === 'ADMIN') ? 'delete' : 'lock'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -415,7 +406,7 @@ function WorkspacesPanel({
             </div>
           );
         })}
-        
+
         {environments.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 px-6 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-[40px] animate-in fade-in duration-700">
             <div className="w-24 h-24 rounded-full bg-white/5 flex items-center justify-center text-[#486e9e] mb-8">
@@ -431,11 +422,11 @@ function WorkspacesPanel({
 
       <div className="mt-8">
         {!showForm ? (
-          <button 
-            onClick={() => { setNewType('SHARED'); setShowForm(true); }} 
-            className="flex w-full items-center justify-center gap-3 px-6 h-14 rounded-[20px] bg-[#5b96f1] text-[14px] font-black uppercase tracking-[1.5px] text-white hover:bg-[#4a85e0] transition-all active:scale-[0.98] shadow-lg shadow-[#5b96f1]/20"
+          <button
+            onClick={() => { setNewType('SHARED'); setShowForm(true); }}
+            className="flex w-fit items-center justify-center gap-3 px-10 h-11 rounded-[20px] bg-[#5b96f1] text-[13px] font-black uppercase tracking-[1.5px] text-white hover:bg-[#4a85e0] transition-all active:scale-[0.98] shadow-lg shadow-[#5b96f1]/20"
           >
-            <span className="material-symbols-outlined text-[24px]">add</span>
+            <span className="material-symbols-outlined text-[20px]">add</span>
             Add Workspace
           </button>
         ) : (
@@ -473,8 +464,8 @@ function WorkspacesPanel({
 
       {isMobile && (
         <>
-          <MobileBottomSheet 
-            isOpen={showForm} 
+          <MobileBottomSheet
+            isOpen={showForm}
             onClose={() => setShowForm(false)}
             title="New Workspace"
           >
@@ -499,8 +490,8 @@ function WorkspacesPanel({
             </div>
           </MobileBottomSheet>
 
-          <MobileBottomSheet 
-            isOpen={!!editingWorkspace} 
+          <MobileBottomSheet
+            isOpen={!!editingWorkspace}
             onClose={() => setEditingWorkspace(null)}
             title="Edit Workspace"
           >
@@ -525,8 +516,8 @@ function WorkspacesPanel({
             </div>
           </MobileBottomSheet>
 
-          <MobileBottomSheet 
-            isOpen={!!invitingWorkspace} 
+          <MobileBottomSheet
+            isOpen={!!invitingWorkspace}
             onClose={() => setInvitingWorkspace(null)}
             title="Invite Members"
           >
@@ -541,19 +532,19 @@ function WorkspacesPanel({
 }
 
 function InvitePanel({ environmentId, onClose }: { environmentId: string; onClose: () => void }) {
-  const [email,       setEmail]       = useState('');
-  const [role,        setRole]        = useState<'WRITE' | 'READ'>('WRITE');
-  const [sending,     setSending]     = useState(false);
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<'WRITE' | 'READ'>('WRITE');
+  const [sending, setSending] = useState(false);
   const [invitations, setInvitations] = useState<WorkspaceInvitation[]>([]);
-  const [loading,     setLoading]     = useState(true);
-  const [error,       setError]       = useState<string | null>(null);
-  const [success,     setSuccess]     = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     setLoading(true);
     listWorkspaceInvitations(environmentId)
       .then(setInvitations)
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   }, [environmentId]);
 
@@ -589,50 +580,50 @@ function InvitePanel({ environmentId, onClose }: { environmentId: string; onClos
   };
 
   const STATUS_COLOR: Record<string, string> = {
-    PENDING:  'text-[#f59e0b]',
+    PENDING: 'text-[#f59e0b]',
     ACCEPTED: 'text-[#10b981]',
     DECLINED: 'text-[#ef4444]',
-    REVOKED:  'text-[#486e9e]',
+    REVOKED: 'text-[#486e9e]',
   };
 
   const pending = invitations.filter(i => i.status === 'PENDING');
-  const past    = invitations.filter(i => i.status !== 'PENDING');
+  const past = invitations.filter(i => i.status !== 'PENDING');
 
   return (
     <div className="animate-in fade-in duration-300">
-      <div className="flex flex-col gap-4 mb-8">
-        <div className="space-y-2">
-          <label className="text-[11px] font-black uppercase tracking-widest text-[#486e9e] ml-1">Email Address</label>
+      <div className="flex flex-col gap-6 mb-10">
+        <div className="space-y-4">
+          <label className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d] px-1">Email Address</label>
           <input
             type="email"
             value={email}
             onChange={e => { setEmail(e.target.value); setError(null); setSuccess(null); }}
             onKeyDown={e => { if (e.key === 'Enter') handleInvite(); }}
             placeholder="colleague@email.com"
-            className="w-full h-14 px-4 rounded-xl bg-white/5 border border-white/10 text-white text-[16px] font-bold placeholder-white/20 outline-none focus:border-[#5b96f1]/50 transition-all"
+            className="w-full h-16 px-6 rounded-[24px] bg-white/5 border border-white/10 text-white text-[16px] font-black placeholder-white/10 outline-none focus:border-[#5b96f1]/50 transition-all shadow-inner"
           />
         </div>
-        <div className="space-y-2">
-          <label className="text-[11px] font-black uppercase tracking-widest text-[#486e9e] ml-1">Access Level</label>
-          <select 
-            value={role} 
-            onChange={e => setRole(e.target.value as 'WRITE' | 'READ')} 
-            className="w-full h-14 px-4 rounded-xl bg-white/5 border border-white/10 text-white text-[14px] font-bold outline-none cursor-pointer appearance-none hover:bg-white/10 transition-all"
+        <div className="space-y-4">
+          <label className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d] px-1">Access Level</label>
+          <select
+            value={role}
+            onChange={e => setRole(e.target.value as 'WRITE' | 'READ')}
+            className="w-full h-16 px-6 rounded-[24px] bg-white/5 border border-white/10 text-white text-[15px] font-black outline-none cursor-pointer appearance-none hover:bg-white/10 transition-all bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%234e617d%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px_12px] bg-[right_1.5rem_center] bg-no-repeat"
           >
-            <option value="WRITE">Can Edit (Full Access)</option>
-            <option value="READ">Read Only (View Access)</option>
+            <option value="WRITE" className="bg-[#091226]">Can Edit (Full Access)</option>
+            <option value="READ" className="bg-[#091226]">Read Only (View Access)</option>
           </select>
         </div>
-        <button 
-          onClick={handleInvite} 
-          disabled={sending || !email.trim()} 
-          className="w-full h-14 rounded-xl bg-[#5b96f1] text-[14px] font-black uppercase tracking-widest text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all shadow-lg"
+        <button
+          onClick={handleInvite}
+          disabled={sending || !email.trim()}
+          className="w-full h-16 rounded-[24px] bg-[#5b96f1] text-[15px] font-black uppercase tracking-[2px] text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all shadow-xl shadow-[#5b96f1]/20 active:scale-[0.98]"
         >
           {sending ? 'Sending...' : 'Send Invitation'}
         </button>
       </div>
 
-      {error   && <div className="p-4 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/20 text-[13px] text-[#ef4444] font-bold mb-6 animate-in shake-in-1 duration-300">{error}</div>}
+      {error && <div className="p-4 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/20 text-[13px] text-[#ef4444] font-bold mb-6 animate-in shake-in-1 duration-300">{error}</div>}
       {success && <div className="p-4 rounded-xl bg-[#10b981]/10 border border-[#10b981]/20 text-[13px] text-[#10b981] font-bold mb-6 animate-in slide-in-from-top-2 duration-300">{success}</div>}
 
       {loading && (
@@ -708,7 +699,7 @@ function MyInviteRow({
   onDeclined: () => void;
 }) {
   const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
-  const [err,  setErr]  = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   const handle = async (action: 'accept' | 'decline') => {
     setBusy(action);
@@ -732,7 +723,7 @@ function MyInviteRow({
 
   const typeColor: Record<string, string> = {
     PERSONAL: 'text-[#a78bfa]',
-    SHARED:   'text-[#34d399]',
+    SHARED: 'text-[#34d399]',
   };
 
   return (
@@ -797,8 +788,8 @@ function AccountPanel({
   const deleteMode: 'blocked' | 'soft' | 'hard' = isSharedAdmin
     ? 'blocked'
     : isSharedMember
-    ? 'soft'
-    : 'hard';
+      ? 'soft'
+      : 'hard';
 
   const handleDelete = async () => {
     if (confirmText !== 'DELETE') return;
@@ -916,50 +907,5 @@ function AccountPanel({
         )}
       </div>
     </div>
-  );
-}
-
-function MobileBottomSheet({ 
-  isOpen, 
-  onClose, 
-  title, 
-  children 
-}: { 
-  isOpen: boolean; 
-  onClose: () => void; 
-  title: string; 
-  children: React.ReactNode 
-}) {
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => { document.body.style.overflow = ''; };
-  }, [isOpen]);
-
-  return (
-    <>
-      <div 
-        className={`fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-        onClick={onClose}
-      />
-      <div 
-        className={`fixed bottom-0 left-0 right-0 z-[101] bg-[#080b14] border-t border-white/10 rounded-t-[32px] p-6 pb-12 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isOpen ? 'translate-y-0' : 'translate-y-full'}`}
-        style={{ maxHeight: '90vh', overflowY: 'auto' }}
-      >
-        <div className="flex items-center justify-between mb-8">
-          <h3 className="text-[18px] font-black uppercase tracking-widest text-white">{title}</h3>
-          <button 
-            onClick={onClose}
-            className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:text-white transition-all"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
-        </div>
-        {children}
-      </div>
-    </>
   );
 }

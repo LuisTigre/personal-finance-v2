@@ -8,6 +8,7 @@ import { useEnvironment } from '../contexts/EnvironmentContext';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useRules } from '../contexts/RulesContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import MobileBottomSheet from '../components/Shared/MobileBottomSheet';
 import type { RecurringEvent } from '../contexts/RecurringEventsContext';
 
 const FREQ_LABEL: Record<string, string> = {
@@ -112,11 +113,7 @@ export default function Recurring() {
     <div className="flex flex-1 overflow-hidden font-public-sans bg-[#010810] text-white relative">
       
       {/* ── LEFT PANEL: Feed ── */}
-      <div className={`
-        flex-1 flex flex-col overflow-hidden bg-[#010810]
-        ${selectedId ? 'hidden md:flex' : 'flex'}
-        md:w-1/2
-      `}>
+      <div className="flex-1 flex flex-col overflow-hidden bg-[#010810] md:w-1/2">
         <RecurringFeed
           events={events}
           currencyCode={currencyCode}
@@ -134,21 +131,36 @@ export default function Recurring() {
       {/* ── DIVIDER ── */}
       <PanelDivider className="hidden md:block" />
 
-      {/* ── RIGHT PANEL: Recurring Detail ── */}
-      <div className={`
-        flex-1 flex flex-col overflow-hidden bg-[#020914]/30
-        ${!selectedId ? 'hidden md:flex' : 'flex'}
-        md:w-1/2
-      `}>
-        <RecurringDetail
-          event={selectedEvent}
-          currencyCode={currencyCode}
-          onMarkOccurred={markOccurred}
-          onUnmarkOccurrence={unmarkOccurrence}
-          onRemove={handleRemove}
-          onClose={() => setSelectedId(null)}
-        />
-      </div>
+      {/* ── RIGHT PANEL: Recurring Detail (Desktop) ── */}
+      {!isMobile && (
+        <div className="flex-1 flex flex-col overflow-hidden bg-[#020914]/30 md:w-1/2 border-l border-white/5">
+          <RecurringDetail
+            event={selectedEvent}
+            currencyCode={currencyCode}
+            onMarkOccurred={markOccurred}
+            onUnmarkOccurrence={unmarkOccurrence}
+            onRemove={handleRemove}
+            onClose={() => setSelectedId(null)}
+          />
+        </div>
+      )}
+
+      {/* ── MOBILE BOTTOM SHEET: Recurring Detail ── */}
+      {isMobile && (
+        <MobileBottomSheet
+          isOpen={isPanelOpen && !!selectedEvent}
+          onClose={() => { setSelectedId(null); setIsPanelOpen(false); }}
+          title="Event Details"
+        >
+          <RecurringDetail
+            event={selectedEvent}
+            currencyCode={currencyCode}
+            onMarkOccurred={markOccurred}
+            onUnmarkOccurrence={unmarkOccurrence}
+            onRemove={handleRemove}
+          />
+        </MobileBottomSheet>
+      )}
 
       {/* New Event Popup */}
       {newEventAnchor !== undefined && (

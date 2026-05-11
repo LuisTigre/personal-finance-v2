@@ -95,27 +95,27 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:justify-between items-start gap-8">
           <div className="flex items-center gap-6 flex-1 w-full">
-            <div className="w-16 h-16 md:w-20 md:h-20 rounded-[2rem] bg-[#162442] border border-white/10 flex items-center justify-center text-[32px] md:text-[40px] shadow-2xl shrink-0">
+            <div className="w-16 h-16 md:w-20 md:h-20 rounded-[2rem] bg-[#162442] border border-white/10 flex items-center justify-center text-[32px] md:text-[40px] shadow-2xl shrink-0 transition-transform hover:scale-105 duration-500">
               {event.icon}
             </div>
-            <div className="space-y-1.5 flex-1 min-w-0">
+            <div className="space-y-2 flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className={`table-tag-condensed ${event.categoryClass} !px-2.5 !py-1 !text-[10px]`}>
-                  <span>{event.categoryEmoji}</span>
+                <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-[1px] ${event.categoryClass}`}>
+                  <span className="mr-1.5">{event.categoryEmoji}</span>
                   {event.category}
                 </span>
                 {event.source === 'manual' && (
-                  <span className="table-tag-condensed !bg-white/[0.04] !text-[#4e617d] !px-2.5 !py-1 !text-[10px]">Manual</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/5 text-[#4e617d] text-[10px] font-black uppercase tracking-[1px]">Manual</span>
                 )}
               </div>
-              <h2 className="app-text-title !text-[24px] md:!text-[32px] truncate">{event.name}</h2>
+              <h2 className="text-[28px] md:text-[40px] font-black text-white leading-tight truncate">{event.name}</h2>
             </div>
           </div>
 
-          <div className="text-left md:text-right space-y-1 w-full md:w-auto p-5 rounded-3xl bg-white/[0.03] border border-white/5">
-            <p className="app-text-label !text-[#5b96f1] !text-[9px]">Standard next payment</p>
-            <h3 className="app-text-title !text-[28px] md:!text-[36px] tabular-nums text-white">{fmt(event.amount)}</h3>
-            <p className="app-text-data !text-[12px] text-[#4e617d]">{formatDate(event.nextDate)}</p>
+          <div className="text-left md:text-right space-y-1 w-full md:w-auto p-6 rounded-[32px] bg-white/[0.03] border border-white/5 shadow-xl">
+            <p className="text-[10px] font-black uppercase tracking-[1.5px] text-[#5b96f1] mb-1">Standard next payment</p>
+            <h3 className="text-[32px] md:text-[44px] font-black tabular-nums text-white leading-none">{fmt(event.amount)}</h3>
+            <p className="text-[13px] font-bold text-[#4e617d] mt-2">{formatDate(event.nextDate)}</p>
           </div>
         </div>
 
@@ -134,43 +134,43 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
         </div>
 
         {/* Record Occurrence Section */}
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="flex items-center gap-2 px-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />
-            <h5 className="app-text-label">Record occurrence</h5>
+            <span className="w-2 h-2 rounded-full bg-[#22c55e] shadow-[0_0_12px_rgba(34,197,94,0.4)]" />
+            <h5 className="text-[11px] font-black uppercase tracking-[2px] text-[#22c55e]">Record occurrence</h5>
           </div>
           
           {!confirming ? (
             <button
               onClick={() => { setConfirming(true); setMarkAmount(String(event.amount)); }}
-              className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#22c55e]/10 border border-[#22c55e]/20 text-[#22c55e] text-[13px] font-extrabold hover:bg-[#22c55e]/20 active:scale-[0.98] transition-all"
+              className="flex items-center justify-center gap-3 w-full md:w-auto px-8 h-14 rounded-[20px] bg-[#22c55e] text-white text-[14px] font-black uppercase tracking-[1.5px] hover:bg-[#16a34a] active:scale-[0.98] transition-all shadow-lg shadow-[#22c55e]/20"
             >
-              <span className="material-symbols-outlined text-[18px]">check_circle</span>
+              <span className="material-symbols-outlined text-[24px]">check_circle</span>
               Mark as Paid
             </button>
           ) : (
-            <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] animate-in fade-in zoom-in-95">
+            <div className="flex items-center gap-4 p-5 rounded-[24px] bg-white/[0.03] border border-white/[0.08] animate-in fade-in zoom-in-95">
               <div className="relative flex-1">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-[#4e617d] font-bold">{currencySymbol}</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[14px] text-[#4e617d] font-black">{currencySymbol}</span>
                 <input
                   type="number"
                   value={markAmount}
                   onChange={e => setMarkAmount(e.target.value)}
-                  className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-7 pr-3 py-2 text-[13px] font-semibold text-white focus:outline-none focus:border-[#22c55e]/50 transition-colors"
+                  className="w-full bg-white/[0.04] border border-white/10 rounded-[16px] pl-9 pr-4 h-12 text-[15px] font-black text-white focus:outline-none focus:border-[#22c55e]/50 transition-colors"
                   autoFocus
                 />
               </div>
               <button
                 onClick={handleConfirmOccurred}
-                className="px-5 py-2 rounded-xl bg-[#22c55e] text-white text-[12px] font-extrabold hover:bg-[#16a34a] transition-all shrink-0 shadow-[0_4px_12px_rgba(34,197,94,0.3)]"
+                className="px-6 h-12 rounded-[16px] bg-[#22c55e] text-white text-[13px] font-black uppercase tracking-[1px] hover:bg-[#16a34a] transition-all shrink-0 shadow-lg shadow-[#22c55e]/20"
               >
                 Confirm
               </button>
               <button
                 onClick={() => setConfirming(false)}
-                className="w-9 h-9 flex items-center justify-center text-[#4e617d] hover:text-white transition-colors"
+                className="w-12 h-12 flex items-center justify-center rounded-full bg-white/5 text-[#4e617d] hover:text-white transition-all"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
           )}
@@ -179,26 +179,26 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
         {/* History + Key Metrics */}
         <div className="pt-2 space-y-6">
           <div className="flex items-center gap-2 px-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#5b96f1]" />
-            <h5 className="app-text-label">Insights & History</h5>
+            <span className="w-2 h-2 rounded-full bg-[#5b96f1] shadow-[0_0_12px_rgba(91,150,241,0.4)]" />
+            <h5 className="text-[11px] font-black uppercase tracking-[2px] text-[#5b96f1]">Insights & History</h5>
           </div>
 
-          <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-6 md:p-8 space-y-8">
+          <div className="bg-white/[0.02] border border-white/5 rounded-[32px] p-6 md:p-8 space-y-8 shadow-2xl">
             <RecurringLineChart data={chartData} />
 
             {/* Yearly Table */}
-            <div className="rounded-2xl border border-white/[0.06] bg-white/[0.01] overflow-hidden">
-              <div className="grid grid-cols-2 md:grid-cols-3 px-5 py-3 border-b border-white/[0.06] bg-white/[0.02]">
-                <p className="app-text-label !text-[8px]">Year</p>
-                <p className="hidden md:block app-text-label !text-[8px] text-right">Spent total</p>
-                <p className="app-text-label !text-[8px] text-right">Avg txn</p>
+            <div className="rounded-[24px] border border-white/[0.06] bg-white/[0.01] overflow-hidden">
+              <div className="grid grid-cols-2 md:grid-cols-3 px-6 py-4 border-b border-white/[0.06] bg-white/[0.02]">
+                <p className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d]">Year</p>
+                <p className="hidden md:block text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d] text-right">Spent total</p>
+                <p className="text-[10px] font-black uppercase tracking-[1.5px] text-[#4e617d] text-right">Avg txn</p>
               </div>
               <div className="divide-y divide-white/[0.04]">
                 {yearlyMetrics.map((row) => (
-                  <div key={row.year} className="grid grid-cols-2 md:grid-cols-3 px-5 py-3 hover:bg-white/[0.02] transition-colors">
-                    <p className="app-text-data !text-[12px] text-[#8a94a6]">{row.year}</p>
-                    <p className="hidden md:block app-text-data !text-[12px] text-white tabular-nums text-right">{fmt(row.spentPerYear)}</p>
-                    <p className="app-text-data !text-[12px] text-white tabular-nums text-right">{fmt(row.avgTransaction)}</p>
+                  <div key={row.year} className="grid grid-cols-2 md:grid-cols-3 px-6 py-4 hover:bg-white/[0.02] transition-colors">
+                    <p className="text-[14px] font-black text-[#8a94a6]">{row.year}</p>
+                    <p className="hidden md:block text-[14px] font-black text-white tabular-nums text-right">{fmt(row.spentPerYear)}</p>
+                    <p className="text-[14px] font-black text-[#5b96f1] tabular-nums text-right">{fmt(row.avgTransaction)}</p>
                   </div>
                 ))}
               </div>
@@ -256,12 +256,12 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
         </div>
 
         {/* Danger zone */}
-        <div className="border-t border-white/[0.05] pt-10 pb-16">
+        <div className="pt-10 pb-16">
           <button
             onClick={() => onRemove(event.id)}
-            className="w-full py-4 rounded-2xl bg-[#ef4444]/[0.02] border border-[#ef4444]/10 text-[#ef4444]/50 hover:bg-[#ef4444]/5 hover:text-[#ef4444] transition-all text-[13px] font-bold flex items-center justify-center gap-2 group"
+            className="w-full h-14 rounded-[20px] bg-[#ef4444]/[0.02] border border-[#ef4444]/10 text-[#ef4444]/50 hover:bg-[#ef4444]/5 hover:text-[#ef4444] transition-all text-[14px] font-black uppercase tracking-[1px] flex items-center justify-center gap-3 group"
           >
-            <span className="material-symbols-outlined text-[18px] group-hover:rotate-12 transition-transform">delete_forever</span>
+            <span className="material-symbols-outlined text-[20px] group-hover:rotate-12 transition-transform">delete_forever</span>
             Terminate Recurring Event
           </button>
         </div>
@@ -282,9 +282,9 @@ function Chip({ label, value }: { label: string; value: string }) {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.05] space-y-1">
-      <p className="text-[10px] font-bold text-[#4e617d] uppercase tracking-wider">{label}</p>
-      <p className="text-[18px] font-extrabold text-white tabular-nums">{value}</p>
+    <div className="p-5 rounded-[20px] bg-white/[0.02] border border-white/[0.05] space-y-1 hover:bg-white/[0.04] transition-all cursor-default group">
+      <p className="text-[10px] font-black text-[#4e617d] uppercase tracking-[1.5px] group-hover:text-[#5b96f1] transition-colors">{label}</p>
+      <p className="text-[20px] font-black text-white tabular-nums leading-none">{value}</p>
     </div>
   );
 }

@@ -63,7 +63,7 @@ export default function NetWorthChartCard({ data, currency, activeRange, onRange
               <stop offset="100%" stopColor="#ff7e33" stopOpacity="0" />
             </linearGradient>
           </defs>
-          
+
           {/* Asset Line (Blue) */}
           <path d={`${data.netWorthPath} L 400 120 L 0 120 Z`} fill="url(#assetGrad)" />
           <path d={data.netWorthPath} fill="none" stroke="#5b96f1" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -78,15 +78,14 @@ export default function NetWorthChartCard({ data, currency, activeRange, onRange
 
       {/* Time Selector */}
       <div className="flex justify-between sm:justify-center sm:gap-3 w-full">
-          {ranges.map(range => (
+        {ranges.map(range => (
           <button
             key={range}
-              onClick={() => onRangeChange(range)}
-            className={`app-text-label px-2.5 sm:px-4 py-1.5 rounded-full transition-all text-[11px] sm:text-xs font-bold ${
-              activeRange === range 
-                ? 'bg-[#1e293b]/80 text-white shadow-lg shadow-[#000]/40' 
+            onClick={() => onRangeChange(range)}
+            className={`app-text-label px-2.5 sm:px-4 py-1.5 rounded-full transition-all text-[11px] sm:text-xs font-bold ${activeRange === range
+                ? 'bg-[#1e293b]/80 text-white shadow-lg shadow-[#000]/40'
                 : '!text-[#4e617d] hover:!text-white'
-            }`}
+              }`}
           >
             {range}
           </button>
