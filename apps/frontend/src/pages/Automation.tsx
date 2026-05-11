@@ -158,22 +158,22 @@ export default function Automation() {
         <div className="flex-1 overflow-y-auto p-4 md:p-8 no-scrollbar">
           {activeTab === 'Rules' && (
             <div className="max-w-6xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="mb-8 flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-[24px] font-extrabold text-white tracking-tight mb-2">Activity Rules Management</h2>
-                  <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed">
+              <div className="mb-8 flex flex-col md:flex-row md:items-start justify-between gap-6">
+                <div className="max-w-2xl">
+                  <h2 className="text-[20px] md:text-[24px] font-extrabold text-white tracking-tight mb-2">Activity Rules Management</h2>
+                  <p className="text-[13px] md:text-[14px] text-[#486e9e] font-medium leading-relaxed">
                     Configure and maintain transaction automation rules independently from receipt archive operations.
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="px-3 py-2 rounded-2xl bg-white/[0.03] border border-white/10 text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fb8ff]">
+                  <div className="px-3 py-2 rounded-2xl bg-white/[0.03] border border-white/10 text-[10px] md:text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fb8ff] whitespace-nowrap">
                     {rules.length} active
                   </div>
                   <button
                     onClick={() => {
                       reapplyRules();
                     }}
-                    className="flex items-center gap-2 px-5 h-10 rounded-2xl bg-[#5b96f1] text-white text-[12px] font-extrabold uppercase tracking-[0.8px] shadow-[0_4px_12px_rgba(91,150,241,0.25)] hover:bg-[#6da2f3] hover:-translate-y-0.5 transition-all"
+                    className="flex items-center gap-2 px-4 md:px-5 h-10 rounded-2xl bg-[#5b96f1] text-white text-[11px] md:text-[12px] font-extrabold uppercase tracking-[0.8px] shadow-[0_4px_12px_rgba(91,150,241,0.25)] hover:bg-[#6da2f3] active:scale-95 transition-all whitespace-nowrap"
                   >
                     <span className="material-symbols-outlined text-[18px]">auto_fix_high</span>
                     Apply To Historical
@@ -185,39 +185,39 @@ export default function Automation() {
                 {rules.map((rule) => (
                   <div
                     key={rule.id}
-                    className="group flex items-center justify-between p-5 bg-white/[0.02] border border-white/[0.05] rounded-3xl hover:bg-white/[0.03] hover:border-[#5b96f1]/20 transition-all duration-300"
+                    className="group flex flex-col md:flex-row md:items-center justify-between p-4 md:p-5 bg-white/[0.02] border border-white/[0.05] rounded-2xl md:rounded-3xl hover:bg-white/[0.03] hover:border-[#5b96f1]/20 transition-all duration-300 gap-4"
                   >
-                    <div className="flex items-center gap-6">
-                      <div className="w-12 h-12 rounded-2xl bg-[#5b96f1]/10 flex items-center justify-center text-[#5b96f1]">
-                        <span className="material-symbols-outlined text-[24px]">
+                    <div className="flex items-center gap-4 md:gap-6">
+                      <div className="w-10 h-10 md:w-12 md:h-12 flex-shrink-0 rounded-xl md:rounded-2xl bg-[#5b96f1]/10 flex items-center justify-center text-[#5b96f1]">
+                        <span className="material-symbols-outlined text-[20px] md:text-[24px]">
                           {rule.isRegex ? 'regular_expression' : 'storefront'}
                         </span>
                       </div>
-
-                      <div className="space-y-1">
+ 
+                      <div className="space-y-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-[15px] font-extrabold text-white">{rule.pattern}</span>
-                          {rule.isRegex && <span className="px-1.5 py-0.5 rounded bg-white/5 text-[10px] font-bold text-[#486e9e] border border-white/5 uppercase">Regex</span>}
+                          <span className="text-[14px] md:text-[15px] font-extrabold text-white truncate">{rule.pattern}</span>
+                          {rule.isRegex && <span className="px-1.5 py-0.5 rounded bg-white/5 text-[9px] font-bold text-[#486e9e] border border-white/5 uppercase">Regex</span>}
                         </div>
                         <div className="flex flex-wrap gap-2 mt-2">
                           {rule.frequency && (
-                            <div className="px-2 py-0.5 rounded bg-[#5b96f1]/10 text-[9px] font-extrabold text-[#5b96f1] border border-[#5b96f1]/20 uppercase tracking-[0.5px] flex items-center gap-1">
-                              <span className="material-symbols-outlined text-[12px]">event_repeat</span>
+                            <div className="px-2 py-0.5 rounded bg-[#5b96f1]/10 text-[8px] md:text-[9px] font-extrabold text-[#5b96f1] border border-[#5b96f1]/20 uppercase tracking-[0.5px] flex items-center gap-1">
+                              <span className="material-symbols-outlined text-[10px] md:text-[12px]">event_repeat</span>
                               {rule.frequency.replace('-', ' ')}
                             </div>
                           )}
                           {(rule.amountRange || rule.exactAmount) && (
-                            <div className="px-2 py-0.5 rounded bg-orange-500/10 text-[9px] font-extrabold text-orange-500 border border-orange-500/20 uppercase tracking-[0.5px] flex items-center gap-1">
-                              <span className="material-symbols-outlined text-[12px]">payments</span>
+                            <div className="px-2 py-0.5 rounded bg-orange-500/10 text-[8px] md:text-[9px] font-extrabold text-orange-500 border border-orange-500/20 uppercase tracking-[0.5px] flex items-center gap-1">
+                              <span className="material-symbols-outlined text-[10px] md:text-[12px]">payments</span>
                               {rule.exactAmount ? fmt(rule.exactAmount) : `${fmt(rule.amountRange?.min ?? 0)}-${fmt(rule.amountRange?.max ?? 0)}`}
                             </div>
                           )}
-                          <div className={`px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-[0.5px] border flex items-center gap-1 ${
+                          <div className={`px-2 py-0.5 rounded text-[8px] md:text-[9px] font-extrabold uppercase tracking-[0.5px] border flex items-center gap-1 ${
                             rule.autoReviewType === 'always' ? 'bg-green-500/10 text-green-500 border-green-500/20' :
                             rule.autoReviewType === 'exact' ? 'bg-blue-500/10 text-blue-500 border-blue-500/20' :
                             'bg-white/5 text-[#4e617d] border-white/10'
                           }`}>
-                            <span className="material-symbols-outlined text-[12px]">
+                            <span className="material-symbols-outlined text-[10px] md:text-[12px]">
                               {rule.autoReviewType === 'never' ? 'visibility' : rule.autoReviewType === 'exact' ? 'rule' : 'check_circle'}
                             </span>
                             {rule.autoReviewType === 'exact' ? 'Exact Match' : rule.autoReviewType} review
@@ -225,14 +225,14 @@ export default function Automation() {
                         </div>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+ 
+                    <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                       <button
                         onClick={() => removeRule(rule.id)}
-                        className="w-10 h-10 rounded-xl bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center"
+                        className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center"
                         title="Delete Rule"
                       >
-                        <span className="material-symbols-outlined text-[20px]">delete</span>
+                        <span className="material-symbols-outlined text-[18px] md:text-[20px]">delete</span>
                       </button>
                     </div>
                   </div>
@@ -253,14 +253,14 @@ export default function Automation() {
 
           {activeTab === 'Receipts' && activeReceiptsTab === 'Pending' && (
             <div className="max-w-6xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="mb-8 flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-[24px] font-extrabold text-white tracking-tight mb-2">Pending Receipts Queue</h2>
-                  <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed">
+              <div className="mb-8 flex flex-col md:flex-row md:items-start justify-between gap-6">
+                <div className="max-w-2xl">
+                  <h2 className="text-[20px] md:text-[24px] font-extrabold text-white tracking-tight mb-2">Pending Receipts Queue</h2>
+                  <p className="text-[13px] md:text-[14px] text-[#486e9e] font-medium leading-relaxed">
                     Draft receipts waiting for your approval. These are stored persistently and expire after 7 days.
                   </p>
                 </div>
-                <div className="px-3 py-2 rounded-2xl bg-white/[0.03] border border-white/10 text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fb8ff]">
+                <div className="flex-shrink-0 self-start px-3 py-2 rounded-2xl bg-white/[0.03] border border-white/10 text-[10px] md:text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fb8ff]">
                   {pendingReceipts.length} pending
                 </div>
               </div>
@@ -291,10 +291,10 @@ export default function Automation() {
                   {pendingReceipts.map((draft) => (
                     <div
                       key={draft.id}
-                      className="flex items-center justify-between gap-4 rounded-3xl border border-white/[0.05] bg-[#081224]/55 px-5 py-4"
+                      className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl border border-white/[0.05] bg-[#081224]/55 px-5 py-4"
                     >
                       <div className="min-w-0 flex items-center gap-4 flex-1">
-                        <div className="w-12 h-12 rounded-2xl bg-[#f59e0b]/10 text-[#f59e0b] flex items-center justify-center border border-[#f59e0b]/20">
+                        <div className="w-12 h-12 flex-shrink-0 rounded-2xl bg-[#f59e0b]/10 text-[#f59e0b] flex items-center justify-center border border-[#f59e0b]/20">
                           <span className="material-symbols-outlined text-[24px]">
                             {draft.imageFilename?.toLowerCase().endsWith('.pdf') ? 'picture_as_pdf' : 'image'}
                           </span>
@@ -310,8 +310,8 @@ export default function Automation() {
                           </p>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-3">
+ 
+                      <div className="flex flex-wrap items-center gap-3">
                         <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[1px] border bg-[#f59e0b]/10 text-[#f59e0b] border-[#f59e0b]/20">
                           draft
                         </span>
@@ -363,14 +363,14 @@ export default function Automation() {
 
           {activeTab === 'Receipts' && activeReceiptsTab === 'History' && (
             <div className="max-w-6xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="mb-8 flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-[24px] font-extrabold text-white tracking-tight mb-2">Receipt Review History & Archive</h2>
-                  <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed">
+              <div className="mb-8 flex flex-col md:flex-row md:items-start justify-between gap-6">
+                <div className="max-w-2xl">
+                  <h2 className="text-[20px] md:text-[24px] font-extrabold text-white tracking-tight mb-2">Receipt Review History & Archive</h2>
+                  <p className="text-[13px] md:text-[14px] text-[#486e9e] font-medium leading-relaxed">
                     Review processed receipts, preview source files, and inspect receipt outcomes without mixing this flow with rule editing.
                   </p>
                 </div>
-                <div className="px-3 py-2 rounded-2xl bg-white/[0.03] border border-white/10 text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fb8ff]">
+                <div className="flex-shrink-0 self-start px-3 py-2 rounded-2xl bg-white/[0.03] border border-white/10 text-[10px] md:text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fb8ff]">
                   {receipts.length} stored
                 </div>
               </div>
@@ -401,10 +401,10 @@ export default function Automation() {
                   {receipts.map((receipt) => (
                     <div
                       key={receipt.id}
-                      className="flex items-center justify-between gap-4 rounded-3xl border border-white/[0.05] bg-[#081224]/55 px-5 py-4"
+                      className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl border border-white/[0.05] bg-[#081224]/55 px-5 py-4"
                     >
                       <div className="min-w-0 flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-[#5b96f1]/10 text-[#8fb8ff] flex items-center justify-center border border-[#5b96f1]/20">
+                        <div className="w-12 h-12 flex-shrink-0 rounded-2xl bg-[#5b96f1]/10 text-[#8fb8ff] flex items-center justify-center border border-[#5b96f1]/20">
                           <span className="material-symbols-outlined text-[24px]">
                             {receipt.imageFilename?.toLowerCase().endsWith('.pdf') ? 'picture_as_pdf' : 'image'}
                           </span>
@@ -420,8 +420,8 @@ export default function Automation() {
                           </p>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-3">
+ 
+                      <div className="flex flex-wrap items-center gap-3">
                         <span className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[1px] border ${
                           receipt.status === 'done'
                             ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'

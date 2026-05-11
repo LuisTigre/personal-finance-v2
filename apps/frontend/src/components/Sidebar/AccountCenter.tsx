@@ -4,12 +4,32 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 
-const TYPE_META: Record<string, { icon: string; color: string }> = {
-  PERSONAL:     { icon: 'person',           color: 'from-[#8b5cf6] to-[#6366f1]' },
-  PROFESSIONAL: { icon: 'business_center',  color: 'from-[#3b82f6] to-[#2563eb]' },
-  SHARED:       { icon: 'group',            color: 'from-[#10b981] to-[#059669]' },
+const PALETTE_GRADIENTS = [
+  'from-[#8b5cf6] to-[#6366f1]', // 0: Purple
+  'from-[#10b981] to-[#059669]', // 1: Green
+  'from-[#eab308] to-[#ca8a04]', // 2: Yellow
+  'from-[#f97316] to-[#ea580c]', // 3: Orange
+  'from-[#3b82f6] to-[#2563eb]', // 4: Blue
+  'from-[#ec4899] to-[#db2777]', // 5: Pink
+  'from-[#ef4444] to-[#dc2626]', // 6: Red
+  'from-[#06b6d4] to-[#0891b2]', // 7: Cyan
+  'from-[#6366f1] to-[#4f46e5]', // 8: Indigo
+  'from-[#f43f5e] to-[#e11d48]'  // 9: Rose
+];
+
+const TYPE_ICONS: Record<string, string> = {
+  PERSONAL:     'person',
+  PROFESSIONAL: 'business_center',
+  SHARED:       'group',
 };
-const DEFAULT_META = { icon: 'folder', color: 'from-[#64748b] to-[#475569]' };
+const DEFAULT_ICON = 'folder';
+
+const getWorkspaceMeta = (env: any, index: number) => {
+  return {
+    icon: TYPE_ICONS[env.type] ?? DEFAULT_ICON,
+    color: PALETTE_GRADIENTS[index % PALETTE_GRADIENTS.length]
+  };
+};
 
 export default function AccountCenter() {
   const { user, logout } = useAuth();
@@ -19,7 +39,8 @@ export default function AccountCenter() {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const activeMeta = currentEnvironment ? (TYPE_META[currentEnvironment.type] ?? DEFAULT_META) : DEFAULT_META;
+  const activeIndex = environments.findIndex(e => e.id === currentEnvironment?.id);
+  const activeMeta = currentEnvironment ? getWorkspaceMeta(currentEnvironment, activeIndex >= 0 ? activeIndex : 0) : { icon: DEFAULT_ICON, color: 'from-[#64748b] to-[#475569]' };
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -89,10 +110,10 @@ export default function AccountCenter() {
           <div className="p-2 flex flex-col gap-1">
             <div className="px-3 pt-2 pb-1 text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[1.5px]">Switch Workspace</div>
 
-            {environments.map((env) => {
+            {environments.map((env, idx) => {
               const isActive = currentEnvironment?.id === env.id;
-              const meta = TYPE_META[env.type] ?? DEFAULT_META;
-              const isProfessionalLocked = env.type === 'PROFESSIONAL';
+              const meta = getWorkspaceMeta(env, idx);
+              const isProfessionalLocked = env.type === 'PROFESSIONAL' && idx > 2; // Keep logic if needed or remove
               return (
                 <button
                   key={env.id}

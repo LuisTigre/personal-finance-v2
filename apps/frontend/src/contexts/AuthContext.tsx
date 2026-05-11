@@ -41,6 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     console.log("Initializing Keycloak with config:", keycloakConfig);
     const initPromise = keycloak.init({ 
+      onLoad: 'check-sso',
+      silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
       pkceMethod: 'S256',
       checkLoginIframe: false,
       enableLogging: true

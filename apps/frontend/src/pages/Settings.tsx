@@ -22,33 +22,36 @@ export default function Settings() {
   const { tags, updateTag, deleteTag } = useTags();
   const { environments, currentEnvironment, setCurrentEnvironmentId, createEnvironment, updateEnvironment, deleteEnvironment } = useEnvironment();
   const { user, logout } = useAuth();
-  const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'Features');
-  const [activeSubTab, setActiveSubTab] = useState('Tags');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') || 'Features';
+  const activeSubTab = searchParams.get('sub') || 'Tags';
   const isMobile = useMediaQuery('(max-width: 1023px)'); // Matches the rule for tablet/mobile range
 
-  useEffect(() => {
-    const tab = searchParams.get('tab');
-    if (tab) setActiveTab(tab);
-  }, [searchParams]);
+  const handleTabChange = (tab: string) => {
+    setSearchParams({ tab });
+  };
+
+  const handleSubTabChange = (sub: string) => {
+    setSearchParams({ tab: activeTab, sub });
+  };
 
   return (
     <div className="flex flex-col md:flex-row w-full h-full bg-[#010810] font-sans overflow-hidden text-white">
       <div className="w-full md:w-64 flex-shrink-0 border-b md:border-b-0 md:border-r border-white/[0.05] flex flex-col pt-4 md:pt-8">
         <nav className="flex flex-row md:flex-col gap-2 md:gap-1 px-3 overflow-x-auto no-scrollbar pb-4 md:pb-0 md:overflow-y-auto">
-          <SidebarItem label="Account" icon="person" active={activeTab === 'Account'} onClick={() => setActiveTab('Account')} />
-          <SidebarItem label="Workspaces" icon="workspaces" active={activeTab === 'Workspaces'} onClick={() => setActiveTab('Workspaces')} />
-          <SidebarItem label="Features" icon="extension" active={activeTab === 'Features'} onClick={() => setActiveTab('Features')} />
-          <SidebarItem label="Data" icon="database" active={activeTab === 'Data'} onClick={() => setActiveTab('Data')} />
-          <SidebarItem label="Subscription" icon="card_membership" active={activeTab === 'Subscription'} onClick={() => setActiveTab('Subscription')} />
+          <SidebarItem label="Account" icon="person" active={activeTab === 'Account'} onClick={() => handleTabChange('Account')} />
+          <SidebarItem label="Workspaces" icon="workspaces" active={activeTab === 'Workspaces'} onClick={() => handleTabChange('Workspaces')} />
+          <SidebarItem label="Features" icon="extension" active={activeTab === 'Features'} onClick={() => handleTabChange('Features')} />
+          <SidebarItem label="Data" icon="database" active={activeTab === 'Data'} onClick={() => handleTabChange('Data')} />
+          <SidebarItem label="Subscription" icon="card_membership" active={activeTab === 'Subscription'} onClick={() => handleTabChange('Subscription')} />
         </nav>
       </div>
       <div className="flex-1 flex flex-col overflow-hidden min-h-0">
         {activeTab === 'Features' && (
           <div className="h-14 flex-shrink-0 border-b border-white/[0.05] flex items-center px-4 md:px-8 gap-6 md:gap-8 overflow-x-auto no-scrollbar">
-            <SubNavButton label="Tags" active={activeSubTab === 'Tags'} onClick={() => setActiveSubTab('Tags')} />
-            <SubNavButton label="Goals" active={activeSubTab === 'Goals'} onClick={() => setActiveSubTab('Goals')} />
-            <SubNavButton label="Recurring" active={activeSubTab === 'Recurring'} onClick={() => setActiveSubTab('Recurring')} />
+            <SubNavButton label="Tags" active={activeSubTab === 'Tags'} onClick={() => handleSubTabChange('Tags')} />
+            <SubNavButton label="Goals" active={activeSubTab === 'Goals'} onClick={() => handleSubTabChange('Goals')} />
+            <SubNavButton label="Recurring" active={activeSubTab === 'Recurring'} onClick={() => handleSubTabChange('Recurring')} />
           </div>
         )}
         <div className="flex-1 overflow-y-auto p-4 md:p-8 no-scrollbar">
@@ -257,6 +260,35 @@ function WorkspacesPanel({
   const [newType, setNewType] = useState<'PERSONAL' | 'SHARED'>('SHARED');
   const [busy, setBusy] = useState(false);
 
+  const PALETTE = [
+    { main: '#8b5cf6' }, // 0: Purple
+    { main: '#10b981' }, // 1: Green
+    { main: '#eab308' }, // 2: Yellow
+    { main: '#f97316' }, // 3: Orange
+    { main: '#3b82f6' }, // 4: Blue
+    { main: '#ec4899' }, // 5: Pink
+    { main: '#ef4444' }, // 6: Red
+    { main: '#06b6d4' }, // 7: Cyan
+    { main: '#6366f1' }, // 8: Indigo
+    { main: '#f43f5e' }  // 9: Rose
+  ];
+
+  const getWorkspaceTheme = (index: number) => {
+    const color = PALETTE[index % PALETTE.length];
+    const hex = color.main;
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    
+    return {
+      main: hex,
+      border: `rgba(${r}, ${g}, ${b}, 0.4)`,
+      bg: `rgba(${r}, ${g}, ${b}, 0.1)`,
+      shadow: `rgba(${r}, ${g}, ${b}, 0.25)`,
+      pillShadow: `rgba(${r}, ${g}, ${b}, 0.4)`
+    };
+  };
+
   const handleAdd = async () => {
     if (!newName.trim()) return;
     setBusy(true);
@@ -288,26 +320,37 @@ function WorkspacesPanel({
       </div>
 
       <div className="grid gap-3 md:gap-4">
-        {environments.map(ws => {
+        {environments.map((ws, idx) => {
           const isActive = ws.id === currentEnvironmentId;
           const isEditing = editingWorkspace?.id === ws.id;
           const isInviting = invitingWorkspace?.id === ws.id;
+          const colors = getWorkspaceTheme(idx);
 
           return (
             <div
               key={ws.id}
-              onClick={() => { if (isMobile && !isActive) onSwitch(ws.id); }}
+              onClick={() => { if (!isActive) onSwitch(ws.id); }}
               className={`group relative overflow-hidden rounded-[24px] border transition-all duration-300 ${isActive
-                ? 'bg-white/[0.04] border-[#5b96f1]/40 shadow-[0_12px_32px_rgba(91,150,241,0.15)]'
-                : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.04] hover:border-white/10 cursor-pointer md:cursor-default'
+                ? 'bg-white/[0.04] cursor-default'
+                : 'bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/10 cursor-pointer'
                 }`}
+              style={{
+                borderColor: isActive ? colors.border : colors.border.replace('0.4', '0.1'),
+                boxShadow: isActive ? `0 12px 32px ${colors.shadow}` : undefined
+              }}
             >
               <div className="relative z-10 p-4">
                 <div className="flex items-center gap-3">
                   {/* Avatar Container */}
                   <div className="shrink-0">
-                    <div className={`w-14 h-14 rounded-[20px] flex items-center justify-center shrink-0 transition-all group-hover:scale-105 duration-300 ${isActive ? 'bg-[#5b96f1] text-white shadow-[0_8px_24px_rgba(91,150,241,0.25)]' : 'bg-white/5 text-[#486e9e] border border-white/5'
-                      }`}>
+                    <div
+                      className="w-14 h-14 rounded-[20px] flex items-center justify-center shrink-0 transition-all group-hover:scale-105 duration-300 text-white"
+                      style={{
+                        backgroundColor: colors.main,
+                        boxShadow: isActive ? `0 8px 24px ${colors.shadow}` : undefined,
+                        opacity: isActive ? 1 : 0.7
+                      }}
+                    >
                       <span className="material-symbols-outlined text-[28px]">
                         {ws.type === 'PERSONAL' ? 'person' : 'group'}
                       </span>
@@ -334,11 +377,28 @@ function WorkspacesPanel({
                   <div className="flex items-center gap-2 shrink-0 ml-auto">
                     {/* Active Status Pill */}
                     {isActive && (
-                      <div className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-lg bg-[#5b96f1]/10 border border-[#5b96f1]/20 shrink-0">
-                        <div className="w-6 h-6 rounded-md bg-[#5b96f1] flex items-center justify-center shadow-[0_2px_8px_rgba(91,150,241,0.4)]">
+                      <div
+                        className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-lg border shrink-0"
+                        style={{
+                          backgroundColor: colors.bg,
+                          borderColor: colors.border
+                        }}
+                      >
+                        <div
+                          className="w-6 h-6 rounded-md flex items-center justify-center"
+                          style={{
+                            backgroundColor: colors.main,
+                            boxShadow: `0 2px 8px ${colors.pillShadow}`
+                          }}
+                        >
                           <span className="material-symbols-outlined text-[16px] text-white font-black">check</span>
                         </div>
-                        <span className="text-[11px] font-black uppercase tracking-[1px] text-[#5b96f1]">Active</span>
+                        <span
+                          className="text-[11px] font-black uppercase tracking-[1px]"
+                          style={{ color: colors.main }}
+                        >
+                          Active
+                        </span>
                       </div>
                     )}
 
