@@ -11,57 +11,71 @@ export default function RecurringSummaryCard({ currencyCode, leftToPay, paidSoFa
   const paidPct = total === 0 ? 0 : (paidSoFar / total) * 100;
   
   // Donut chart constants
-  const size = 80;
-  const strokeWidth = 8;
+  const size = 64;
+  const strokeWidth = 7;
   const center = size / 2;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (paidPct / 100) * circumference;
 
-  const fmt = (num: number) => formatMoney(num, currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const fmt = (num: number) => formatMoney(num, currencyCode, { 
+    minimumFractionDigits: 0, 
+    maximumFractionDigits: 0 
+  });
 
   return (
-    <div className="bg-[#080b14]/50 border border-white/5 rounded-2xl p-8 flex items-center justify-between shadow-2xl relative overflow-hidden group">
-      {/* Subtle background glow */}
-      <div className="absolute -right-4 -top-4 w-32 h-32 bg-[#5b96f1]/5 blur-[60px] rounded-full" />
+    <div className="relative overflow-hidden bg-[#0a101d] border border-[#1e293b] rounded-2xl p-5 md:p-6 font-manrope group">
+      {/* Decorative background glow */}
+      <div className="absolute -right-10 -top-10 w-48 h-48 bg-[#5b96f1]/5 blur-[80px] rounded-full transition-all duration-700 pointer-events-none" />
       
-      <div className="space-y-1 relative z-10">
-        <h4 className="app-text-title !text-[28px]">{fmt(leftToPay)}</h4>
-        <p className="app-text-label">left to pay</p>
-      </div>
+      <div className="flex items-center justify-between relative z-10">
+        
+        {/* Left Stats */}
+        <div>
+          <p className="text-xl font-bold text-[#5b96f1] tabular-nums">
+            {fmt(leftToPay)}
+          </p>
+          <p className="app-text-label !text-[#4e617d] mt-0.5 uppercase tracking-widest text-[10px]">remaining</p>
+        </div>
 
-      <div className="relative flex items-center justify-center">
-        <svg width={size} height={size} className="rotate-[-90deg]">
-          {/* Background circle */}
-          <circle
-            cx={center}
-            cy={center}
-            r={radius}
-            fill="transparent"
-            stroke="rgba(255,255,255,0.05)"
-            strokeWidth={strokeWidth}
-          />
-          {/* Progress circle */}
-          <circle
-            cx={center}
-            cy={center}
-            r={radius}
-            fill="transparent"
-            stroke="#5b96f1"
-            strokeWidth={strokeWidth}
-            strokeDasharray={circumference}
-            strokeDashoffset={offset}
-            strokeLinecap="round"
-            className="transition-all duration-1000 ease-out"
-          />
-        </svg>
-        {/* Shadow effect inside donut */}
-        <div className="absolute w-12 h-12 rounded-full bg-[#0d1b32]/50 blur-md pointer-events-none" />
-      </div>
+        {/* Center Donut */}
+        <div className="relative flex items-center justify-center shrink-0 w-16 h-16">
+          <svg width={size} height={size} className="rotate-[-90deg]">
+            <circle
+              cx={center}
+              cy={center}
+              r={radius}
+              fill="transparent"
+              stroke="#1e293b"
+              strokeWidth={strokeWidth}
+            />
+            <circle
+              cx={center}
+              cy={center}
+              r={radius}
+              fill="transparent"
+              stroke="#5b96f1"
+              strokeWidth={strokeWidth}
+              strokeDasharray={circumference}
+              strokeDashoffset={offset}
+              strokeLinecap="round"
+              className="transition-all duration-1000 ease-out"
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-[10px] font-bold text-white">{Math.round(paidPct)}%</span>
+            <span className="text-[7px] font-extrabold text-[#4e617d] uppercase tracking-wider">done</span>
+          </div>
+        </div>
 
-      <div className="text-right space-y-1 relative z-10">
-        <h4 className="app-text-title !text-[28px]">{fmt(paidSoFar)}</h4>
-        <p className="app-text-label">paid so far</p>
+        {/* Right Stats */}
+        <div className="text-right">
+          <p className="text-xl font-bold text-white tabular-nums">
+            {fmt(paidSoFar)}
+          </p>
+          <p className="app-text-label !text-[#4e617d] mt-0.5 uppercase tracking-widest text-[10px]">paid cycle</p>
+        </div>
+
       </div>
     </div>
   );

@@ -1210,7 +1210,12 @@ export default function Transactions() {
 
   return (
     <div className="flex flex-1 overflow-hidden font-manrope bg-[#010810] pb-20 md:pb-0">
-      <div className={`w-full md:w-1/2 flex flex-col overflow-hidden border-r border-white/5 ${selectedTransaction ? 'hidden md:flex' : 'flex'}`}>
+      {/* ── LEFT PANEL: Transaction Feed ── */}
+      <div className={`
+        flex-1 flex flex-col overflow-hidden 
+        ${selectedTransaction ? 'hidden md:flex' : 'flex'}
+        md:w-1/2
+      `}>
         <TransactionFeed
           groups={viewMode === 'item' ? itemModeGroups : filteredGroups}
           viewMode={viewMode}
@@ -1323,11 +1328,14 @@ export default function Transactions() {
         )}
       </div>
 
-      <div className="hidden md:block">
-        <PanelDivider />
-      </div>
+      <PanelDivider className="hidden md:block" />
 
-      <div className={`w-full md:flex-1 flex-col overflow-hidden bg-[#020914]/30 ${selectedTransaction ? 'fixed inset-0 z-[120] flex md:static md:z-auto pb-[calc(max(env(safe-area-inset-bottom),6px)+72px)] md:pb-0' : 'hidden md:flex'}`}>
+      {/* ── RIGHT PANEL: Transaction Detail ── */}
+      <div className={`
+        flex-1 flex flex-col overflow-hidden bg-[#020914]/30 
+        ${!selectedTransaction ? 'hidden md:flex' : 'flex'}
+        md:w-1/2
+      `}>
         <div id="tx-detail-back-bar" className="md:hidden fixed left-0 right-0 bottom-0 z-20 border-t border-white/5 bg-[#050b14]/95 backdrop-blur-sm pb-[max(env(safe-area-inset-bottom),16px)] pt-3 px-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] grid grid-cols-3 items-center">
           <div className="col-span-1"></div>
           <div className="col-span-1 flex justify-center">

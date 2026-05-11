@@ -3,6 +3,7 @@ import type { Frequency, AutoReviewType } from '../../contexts/RulesContext';
 import { CategoryPicker } from '../Transactions/CategoryPicker';
 import type { RecurringEvent } from '../../contexts/RecurringEventsContext';
 import { getCurrencySymbol } from '../../lib/currency';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 type AmountMode = 'range' | 'exact' | 'any';
 type NewEventDraft = Omit<RecurringEvent, 'id' | 'occurrences' | 'source' | 'isActive'>;
@@ -30,6 +31,7 @@ const today = () => new Date().toISOString().split('T')[0];
 export default function NewRecurringEventPopup({ anchorRect, currencyCode, initialEvent, onSave, onClose }: NewRecurringEventPopupProps) {
   const popupRef = useRef<HTMLDivElement>(null);
   const isEditMode = !!initialEvent;
+  const isMobile = useMediaQuery('(max-width: 639px)');
 
   const [draft, setDraft] = useState<NewEventDraft>(
     initialEvent
@@ -68,8 +70,9 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
   const [autoReviewType, setAutoReviewType] = useState<AutoReviewType>(initialEvent?.autoReviewType ?? 'never');
   const currencySymbol = getCurrencySymbol(currencyCode);
 
-  // Close on outside click
+  // Close on outside click (only for desktop popup mode)
   useEffect(() => {
+    if (isMobile) return;
     const handler = (e: MouseEvent) => {
       if (popupRef.current && !popupRef.current.contains(e.target as Node)) {
         onClose();
@@ -77,7 +80,7 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [onClose]);
+  }, [onClose, isMobile]);
 
   const set = <K extends keyof NewEventDraft>(key: K, val: NewEventDraft[K]) =>
     setDraft(d => ({ ...d, [key]: val }));
@@ -101,207 +104,263 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
     onClose();
   };
 
-  // Popup position
+  // Popup position for desktop
   const top = (anchorRect?.bottom ?? 80) + 8;
   const left = Math.max(12, Math.min(anchorRect?.left ?? (window.innerWidth - 420), window.innerWidth - 432));
 
   return (
-    <div
-      ref={popupRef}
-      style={{ top, left }}
-      className="fixed z-[230] w-[420px] rounded-2xl border border-white/10 bg-[#091226]/97 backdrop-blur-xl shadow-[0_24px_48px_rgba(0,0,0,0.5)] animate-in fade-in zoom-in-95 slide-in-from-top-1"
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-white/[0.06]">
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-[18px] text-[#5b96f1]">autorenew</span>
-          <span className="text-[13px] font-extrabold tracking-wide text-white uppercase">{isEditMode ? 'Edit Recurring Event' : 'New Recurring Event'}</span>
+    <>
+      {/* Backdrop for mobile */}
+      {isMobile && (
+        <div 
+          className="fixed inset-0 z-[220] bg-black/60 backdrop-blur-sm animate-in fade-in"
+          onClick={onClose}
+        />
+      )}
+
+      <div
+        ref={popupRef}
+        style={!isMobile ? { top, left } : {}}
+        className={`
+          fixed z-[230] font-public-sans transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] flex flex-col
+          ${isMobile 
+            ? 'bottom-0 left-0 right-0 max-h-[90vh] rounded-t-[2.5rem] bg-[#091226] shadow-[0_-12px_60px_rgba(0,0,0,0.8)] animate-in slide-in-from-bottom-full pb-safe border-t border-white/5' 
+            : 'w-[440px] max-h-[85vh] rounded-[2rem] border border-white/10 bg-[#091226]/98 backdrop-blur-3xl shadow-[0_32px_80px_rgba(0,0,0,0.7)] animate-in fade-in zoom-in-95 slide-in-from-top-4'
+          }
+        `}
+      >
+        {/* Mobile Drag Handle */}
+        {isMobile && (
+          <div className="flex justify-center pt-5 pb-2">
+            <div className="w-10 h-1.5 rounded-full bg-white/10" />
+          </div>
+        )}
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-white/[0.04] shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-[#5b96f1]/10 flex items-center justify-center text-[#5b96f1]">
+              <span className="material-symbols-outlined text-[18px]">autorenew</span>
+            </div>
+            <span className="app-text-label !text-white !tracking-[1.5px]">{isEditMode ? 'Edit Recurring' : 'Configure Recurring'}</span>
+          </div>
+          <button 
+            onClick={onClose} 
+            className="w-10 h-10 flex items-center justify-center rounded-full text-[#4e617d] hover:text-white hover:bg-white/5 transition-all"
+          >
+            <span className="material-symbols-outlined text-[20px]">close</span>
+          </button>
         </div>
-        <button onClick={onClose} className="text-[#4e617d] hover:text-white transition-colors">
-          <span className="material-symbols-outlined text-[18px]">close</span>
-        </button>
-      </div>
 
-      <div className="p-5 space-y-4">
+        <div className="p-6 md:p-8 space-y-6 overflow-y-auto no-scrollbar">
 
-        {/* Icon + Name Row */}
-        <div className="flex gap-3">
-          {/* Icon Button */}
-          <div className="relative">
-            <button
-              onClick={() => { setShowIconPicker(p => !p); setShowCategoryPicker(false); }}
-              className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-[20px] hover:bg-white/[0.08] transition-all shrink-0"
-            >
-              {draft.icon}
-            </button>
-            {showIconPicker && (
-              <div className="absolute top-12 left-0 z-10 bg-[#0d1b30] border border-white/10 rounded-xl p-2 grid grid-cols-6 gap-1 shadow-xl">
-                {QUICK_ICONS.map(ic => (
-                  <button
-                    key={ic}
-                    onClick={() => { set('icon', ic); setShowIconPicker(false); }}
-                    className="w-8 h-8 flex items-center justify-center text-[18px] rounded-lg hover:bg-white/10 transition-all"
-                  >
-                    {ic}
-                  </button>
-                ))}
+          {/* Icon + Name Section */}
+          <div className="space-y-3">
+            <label className="app-text-label !text-[9px] px-1">Identity</label>
+            <div className="flex items-center gap-4">
+              <div className="relative shrink-0">
+                <button
+                  onClick={() => { setShowIconPicker(p => !p); setShowCategoryPicker(false); }}
+                  className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center text-[28px] hover:bg-white/[0.08] transition-all shadow-lg"
+                >
+                  {draft.icon}
+                </button>
+                {showIconPicker && (
+                  <div className="absolute top-16 left-0 z-10 bg-[#0d1b30] border border-white/10 rounded-2xl p-3 grid grid-cols-6 gap-2 shadow-2xl animate-in fade-in zoom-in-95">
+                    {QUICK_ICONS.map(ic => (
+                      <button
+                        key={ic}
+                        onClick={() => { set('icon', ic); setShowIconPicker(false); }}
+                        className="w-10 h-10 flex items-center justify-center text-[20px] rounded-xl hover:bg-white/10 transition-all active:scale-90"
+                      >
+                        {ic}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
+
+              <input
+                type="text"
+                value={draft.name}
+                onChange={e => set('name', e.target.value)}
+                placeholder="Subscription or Bill name"
+                className="flex-1 min-w-0 w-full h-14 bg-white/[0.02] border border-white/5 rounded-2xl px-5 py-3 text-[15px] font-bold text-white placeholder:text-[#2e3f54] focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.04] transition-all"
+              />
+            </div>
           </div>
 
-          {/* Name */}
-          <input
-            type="text"
-            value={draft.name}
-            onChange={e => set('name', e.target.value)}
-            placeholder="Event name (e.g. Netflix, Rent…)"
-            className="flex-1 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-[13px] font-semibold text-white placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
-          />
-        </div>
+          {/* Amount + Frequency */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-3">
+              <label className="app-text-label !text-[9px] px-1">Base Amount</label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[14px] text-[#4e617d] font-bold">{currencySymbol}</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={amountStr}
+                  onChange={e => setAmountStr(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full bg-white/[0.02] border border-white/5 rounded-2xl pl-9 pr-5 py-3 text-[15px] font-bold text-white placeholder:text-[#2e3f54] focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.04] transition-all tabular-nums"
+                />
+              </div>
+            </div>
 
-        {/* Amount + Frequency Row */}
-        <div className="flex gap-3">
-          <div className="flex-1 relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-[#4e617d] font-bold">{currencySymbol}</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={amountStr}
-              onChange={e => setAmountStr(e.target.value)}
-              placeholder="0.00"
-              className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-7 pr-3 py-2 text-[13px] font-semibold text-white placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+            <div className="space-y-3">
+              <label className="app-text-label !text-[9px] px-1">Billing Cycle</label>
+              <select
+                value={draft.frequency}
+                onChange={e => set('frequency', e.target.value as Frequency)}
+                className="w-full bg-[#0d1b30] border border-white/5 rounded-2xl px-4 py-3 text-[14px] font-bold text-white focus:outline-none focus:border-[#5b96f1]/50 transition-all cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%234e617d%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px_12px] bg-[right_1rem_center] bg-no-repeat"
+              >
+                {FREQ_OPTIONS.map(o => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Category + Next Date */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-3">
+              <label className="app-text-label !text-[9px] px-1">Classification</label>
+              <div className="relative">
+                <button
+                  ref={categoryBtnRef}
+                  onClick={() => {
+                    setShowIconPicker(false);
+                    const rect = categoryBtnRef.current?.getBoundingClientRect() ?? null;
+                    setCategoryBtnRect(rect);
+                    setShowCategoryPicker(p => !p);
+                  }}
+                  className="w-full flex items-center gap-2 px-4 py-3 rounded-2xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-all"
+                >
+                  <span className="text-[16px]">{draft.categoryEmoji}</span>
+                  <span className="text-[13px] font-bold text-white flex-1 text-left truncate">{draft.category}</span>
+                </button>
+                {showCategoryPicker && (
+                  <CategoryPicker
+                    anchorRect={categoryBtnRect}
+                    selectedCategoryLabel={draft.category}
+                    onSelect={handleCategorySelect}
+                    onClose={() => setShowCategoryPicker(false)}
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <label className="app-text-label !text-[9px] px-1">Next Payment</label>
+              <input
+                type="date"
+                value={draft.nextDate}
+                onChange={e => set('nextDate', e.target.value)}
+                className="w-full bg-[#0d1b30] border border-white/5 rounded-2xl px-4 py-3 text-[14px] font-bold text-white focus:outline-none focus:border-[#5b96f1]/50 transition-all cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {/* Amount Criteria */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <label className="app-text-label !text-[9px]">Amount Sensitivity</label>
+              {amountMode === 'range' && (() => {
+                const base = parseFloat(amountStr) || 0;
+                return (
+                  <div className="flex items-center gap-1.5 text-[9px] font-extrabold text-[#5b96f1] tabular-nums bg-[#5b96f1]/10 px-2 py-0.5 rounded-full border border-[#5b96f1]/20">
+                    <span>{currencySymbol}{(base * 0.9).toFixed(0)}</span>
+                    <span className="text-[#4e617d] opacity-50">→</span>
+                    <span>{currencySymbol}{(base * 1.1).toFixed(0)}</span>
+                  </div>
+                );
+              })()}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                { id: 'range', label: 'Flex Range', icon: 'sync_alt' },
+                { id: 'exact', label: 'Fixed Sum',  icon: 'match_case' },
+                { id: 'any',   label: 'Volatile',   icon: 'waves' },
+              ] as { id: AmountMode; label: string; icon: string }[]).map(m => (
+                <button
+                  key={m.id}
+                  onClick={() => setAmountMode(m.id)}
+                  className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl transition-all border ${
+                    amountMode === m.id 
+                      ? 'bg-[#5b96f1]/20 text-[#5b96f1] border-[#5b96f1]/40 shadow-lg shadow-[#5b96f1]/10' 
+                      : 'bg-white/[0.02] text-[#4e617d] border-white/5 hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">{m.icon}</span>
+                  <span className="text-[9px] font-extrabold uppercase tracking-wider">{m.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Auto-Review Strategy */}
+          <div className="space-y-3">
+            <label className="app-text-label !text-[9px] px-1">Automation Strategy</label>
+            <div className="space-y-2">
+              {([
+                { id: 'never',  label: 'Manual Verification', desc: 'Notify me to review every occurrence' },
+                { id: 'exact',  label: 'Smart Match',        desc: 'Auto-verify if amount matches exactly' },
+                { id: 'always', label: 'Full Automation',   desc: 'Never ask, just update the status' },
+              ] as { id: AutoReviewType; label: string; desc: string }[]).map(r => (
+                <button
+                  key={r.id}
+                  onClick={() => setAutoReviewType(r.id)}
+                  className={`w-full text-left p-4 rounded-2xl transition-all border group flex items-start gap-4 ${
+                    autoReviewType === r.id 
+                      ? 'bg-white/[0.05] text-white border-white/20' 
+                      : 'bg-white/[0.01] text-[#4e617d] border-white/5 hover:bg-white/[0.03]'
+                  }`}
+                >
+                  <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                    autoReviewType === r.id ? 'border-[#5b96f1] bg-[#5b96f1]' : 'border-white/10'
+                  }`}>
+                    {autoReviewType === r.id && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="text-[11px] font-bold tracking-tight">{r.label}</div>
+                    <div className="text-[9px] font-medium text-[#4e617d] group-hover:text-[#5b96f1] transition-colors">{r.desc}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Notes (optional) */}
+          <div className="space-y-3">
+            <label className="app-text-label !text-[9px] px-1">Additional Context</label>
+            <textarea
+              value={draft.notes ?? ''}
+              onChange={e => set('notes', e.target.value)}
+              placeholder="e.g. Shared with roommates, auto-renew date..."
+              rows={2}
+              className="w-full bg-white/[0.02] border border-white/5 rounded-2xl px-5 py-3 text-[13px] text-white placeholder:text-[#2e3f54] focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.04] transition-all resize-none"
             />
           </div>
 
-          <select
-            value={draft.frequency}
-            onChange={e => set('frequency', e.target.value as Frequency)}
-            className="bg-[#0d1b30] border border-white/10 rounded-xl px-3 py-2 text-[13px] font-semibold text-white focus:outline-none focus:border-[#5b96f1]/50 transition-colors cursor-pointer"
-          >
-            {FREQ_OPTIONS.map(o => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Category + Next Date Row */}
-        <div className="flex gap-3">
-          {/* Category picker */}
-          <div className="relative flex-1">
+          {/* Actions */}
+          <div className="flex gap-3 pt-4 pb-2">
             <button
-              ref={categoryBtnRef}
-              onClick={() => {
-                setShowIconPicker(false);
-                const rect = categoryBtnRef.current?.getBoundingClientRect() ?? null;
-                setCategoryBtnRect(rect);
-                setShowCategoryPicker(p => !p);
-              }}
-              className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.06] transition-all`}
+              onClick={onClose}
+              className="flex-1 py-4 rounded-2xl text-[13px] font-bold text-[#4e617d] hover:text-white hover:bg-white/[0.04] transition-all"
             >
-              <span className="text-[14px]">{draft.categoryEmoji}</span>
-              <span className="text-[13px] font-semibold text-white flex-1 text-left">{draft.category}</span>
-              <span className="material-symbols-outlined text-[14px] text-[#4e617d]">expand_more</span>
+              Discard
             </button>
-            {showCategoryPicker && (
-              <CategoryPicker
-                anchorRect={categoryBtnRect}
-                selectedCategoryLabel={draft.category}
-                onSelect={handleCategorySelect}
-                onClose={() => setShowCategoryPicker(false)}
-              />
-            )}
+            <button
+              onClick={handleSave}
+              disabled={!draft.name.trim()}
+              className="flex-[2] py-4 rounded-2xl text-[13px] font-extrabold bg-[#5b96f1] text-white hover:bg-[#4a7ee0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-xl shadow-[#5b96f1]/20 active:scale-[0.98]"
+            >
+              {isEditMode ? 'Update Event' : 'Create Recurring'}
+            </button>
           </div>
-
-          {/* Next date */}
-          <input
-            type="date"
-            value={draft.nextDate}
-            onChange={e => set('nextDate', e.target.value)}
-            className="bg-[#0d1b30] border border-white/10 rounded-xl px-3 py-2 text-[13px] font-semibold text-white focus:outline-none focus:border-[#5b96f1]/50 transition-colors cursor-pointer"
-          />
-        </div>
-
-        {/* Amount Criteria */}
-        <div className="space-y-2">
-          <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Amount Criteria</label>
-          <div className="grid grid-cols-3 gap-1.5">
-            {([
-              { id: 'range', label: `Around ${currencySymbol}` },
-              { id: 'exact', label: `Exact ${currencySymbol}` },
-              { id: 'any',   label: `Any ${currencySymbol}` },
-            ] as { id: AmountMode; label: string }[]).map(m => (
-              <button
-                key={m.id}
-                onClick={() => setAmountMode(m.id)}
-                className={`p-2 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.5px] transition-all border ${amountMode === m.id ? 'bg-white/10 text-white border-white/20' : 'bg-white/[0.02] text-[#4e617d] border-white/5 hover:bg-white/[0.05]'}`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-          {amountMode === 'range' && (() => {
-            const base = parseFloat(amountStr) || 0;
-            return (
-              <div className="px-2 py-1.5 bg-white/[0.02] rounded-lg border border-white/5">
-                <div className="flex items-center gap-1.5 text-[10px] font-extrabold text-[#5b96f1] tabular-nums">
-                  <span className="text-[#4e617d] font-bold">from</span>
-                  <span>{currencySymbol}{(base * 0.9).toFixed(2)}</span>
-                  <span className="text-[#4e617d] font-bold">to</span>
-                  <span>{currencySymbol}{(base * 1.1).toFixed(2)}</span>
-                </div>
-              </div>
-            );
-          })()}
-        </div>
-
-        {/* Auto-Review Strategy */}
-        <div className="space-y-2">
-          <label className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">Auto-Review Strategy</label>
-          <div className="space-y-1.5">
-            {([
-              { id: 'never',  label: 'Never (Always show blue dot)', desc: 'Best for awareness & health goals' },
-              { id: 'exact',  label: 'On Exact Match Only',          desc: 'Best for fixed bills like Rent/Netflix' },
-              { id: 'always', label: 'Always (Full automation)',      desc: 'Hide from review feed entirely' },
-            ] as { id: AutoReviewType; label: string; desc: string }[]).map(r => (
-              <button
-                key={r.id}
-                onClick={() => setAutoReviewType(r.id)}
-                className={`w-full text-left p-2.5 rounded-xl transition-all border ${autoReviewType === r.id ? 'bg-[#5b96f1]/10 text-white border-[#5b96f1]/30' : 'bg-white/[0.02] text-[#4e617d] border-white/5 hover:bg-white/[0.04]'}`}
-              >
-                <div className="text-[10px] font-extrabold uppercase tracking-[0.5px] mb-0.5">{r.label}</div>
-                <div className="text-[8px] font-bold text-[#486e9e] leading-tight">{r.desc}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Notes (optional) */}
-        <input
-          type="text"
-          value={draft.notes ?? ''}
-          onChange={e => set('notes', e.target.value)}
-          placeholder="Notes (optional)"
-          className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-[13px] text-[#8a94a6] placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
-        />
-
-        {/* Actions */}
-        <div className="flex justify-end gap-2 pt-1">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-[12px] font-bold text-[#4e617d] hover:text-white hover:bg-white/[0.04] transition-all"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={!draft.name.trim()}
-            className="px-5 py-2 rounded-xl text-[12px] font-extrabold bg-[#5b96f1] text-white hover:bg-[#4a7ee0] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-          >
-            {isEditMode ? 'Save Changes' : 'Add Event'}
-          </button>
         </div>
       </div>
-    </div>
+    </>
   );
 }

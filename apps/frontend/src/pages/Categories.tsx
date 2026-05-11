@@ -498,11 +498,10 @@ export default function Categories() {
     setIsInlineEditMode((prev) => !prev);
   };
 
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = window.innerWidth < 768;
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 1024);
-    handleResize();
+    const handleResize = () => setNotice(null); // Just a dummy to trigger re-renders if needed, but better to use useMediaQuery or just classes
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -526,7 +525,11 @@ export default function Categories() {
       )}
       
       {/* ── FEED PANEL ── */}
-      <div className={`${isMobile ? 'w-full' : 'w-1/2'} flex flex-col overflow-hidden transition-all duration-500`}>
+      <div className={`
+        flex-1 flex flex-col overflow-hidden transition-all duration-500
+        ${selectedCategoryId ? 'hidden md:flex' : 'flex'}
+        md:w-1/2
+      `}>
         <CategoriesList 
           categories={categories}
           incomeCategories={incomeCategories}
@@ -544,59 +547,28 @@ export default function Categories() {
         />
       </div>
 
-      {!isMobile && <PanelDivider />}
+      <PanelDivider className="hidden md:block" />
 
-      {/* ── DETAIL PANEL (Desktop) ── */}
-      {!isMobile && (
-        <div className="flex-1 flex flex-col overflow-hidden bg-[#020914]/30 pt-10">
-          <CategorySheet 
-            category={selectedCategory}
-            monthlySpend={monthlySpend}
-            totalSpent={overviewTotalAmount}
-            categories={overviewCategories}
-            overviewType={activeOverviewSection}
-            overviewTarget={overviewTotalTarget}
-            onSave={handleSaveCategory}
-            isEditing={isEditing}
-            saveTrigger={saveTrigger}
-            currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
-          />
-        </div>
-      )}
-
-      {/* ── BOTTOM SHEET (Mobile) ── */}
-      {isMobile && selectedCategoryId && (
-        <div 
-          className="fixed inset-0 z-[100] animate-in fade-in duration-300 pointer-events-none"
-        >
-          {/* Overlay */}
-          <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto"
-            onClick={() => setSelectedCategoryId(null)}
-          />
-          
-          {/* Sheet */}
-          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] bg-[#020914] border-t border-white/10 rounded-t-[32px] overflow-hidden flex flex-col pointer-events-auto animate-in slide-in-from-bottom duration-500 shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
-            <div className="w-12 h-1.5 bg-white/10 rounded-full mx-auto mt-4 mb-2 shrink-0" />
-            
-            <div className="flex-1 overflow-y-auto px-4 pb-8 pt-2">
-              <CategorySheet 
-                category={selectedCategory}
-                monthlySpend={monthlySpend}
-                totalSpent={overviewTotalAmount}
-                categories={overviewCategories}
-                overviewType={activeOverviewSection}
-                overviewTarget={overviewTotalTarget}
-                onSave={handleSaveCategory}
-                isEditing={isEditing}
-                saveTrigger={saveTrigger}
-                currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
-                onClose={() => setSelectedCategoryId(null)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ── DETAIL PANEL ── */}
+      <div className={`
+        flex-1 flex flex-col overflow-hidden bg-[#020914]/30 pt-10
+        ${!selectedCategoryId ? 'hidden md:flex' : 'flex'}
+        md:w-1/2
+      `}>
+        <CategorySheet 
+          category={selectedCategory}
+          monthlySpend={monthlySpend}
+          totalSpent={overviewTotalAmount}
+          categories={overviewCategories}
+          overviewType={activeOverviewSection}
+          overviewTarget={overviewTotalTarget}
+          onSave={handleSaveCategory}
+          isEditing={isEditing}
+          saveTrigger={saveTrigger}
+          currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
+          onClose={() => setSelectedCategoryId(null)}
+        />
+      </div>
 
       <TransactionModal 
         isOpen={isModalOpen} 

@@ -29,7 +29,7 @@ export default function Recurring() {
   const [newEventAnchor, setNewEventAnchor] = useState<DOMRect | null | undefined>(undefined);
   const [editingEvent, setEditingEvent] = useState<RecurringEvent | null>(null);
   
-  const isMobile = useMediaQuery('(max-width: 1023px)');
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const currencyCode = currentEnvironment?.baseCurrency ?? 'PLN';
 
   const selectedEvent: RecurringEvent | null = events.find(e => e.id === selectedId) ?? null;
@@ -109,16 +109,21 @@ export default function Recurring() {
   }, [selectedEvent, setRecurringHeaderTitle]);
 
   return (
-    <div className="flex-1 flex overflow-hidden font-manrope bg-[#010810] text-white relative">
+    <div className="flex flex-1 overflow-hidden font-public-sans bg-[#010810] text-white relative">
+      
       {/* ── LEFT PANEL: Feed ── */}
-      <div className={`${isMobile ? 'w-full' : 'w-1/2'} flex flex-col overflow-hidden border-r border-white/[0.05]`}>
+      <div className={`
+        flex-1 flex flex-col overflow-hidden bg-[#010810]
+        ${selectedId ? 'hidden md:flex' : 'flex'}
+        md:w-1/2
+      `}>
         <RecurringFeed
           events={events}
           currencyCode={currencyCode}
           selectedId={selectedId}
           onSelect={(id) => {
             setSelectedId(id);
-            if (isMobile) setIsPanelOpen(true);
+            setIsPanelOpen(true);
           }}
           onNewEvent={handleNewEvent}
           onEdit={handleEditEvent}
@@ -126,61 +131,24 @@ export default function Recurring() {
         />
       </div>
 
-      {!isMobile && <PanelDivider />}
+      {/* ── DIVIDER ── */}
+      <PanelDivider className="hidden md:block" />
 
-      {/* ── RIGHT PANEL: Detail (Desktop: Side, Mobile: Bottom Sheet) ── */}
-      {(!isMobile || isPanelOpen) && (
-        <div 
-          className={`
-            ${isMobile 
-              ? 'fixed inset-0 z-50 flex flex-col transition-transform duration-300 transform' 
-              : 'flex-1 flex flex-col overflow-hidden bg-[#020914]/30'
-            }
-            ${isMobile && !isPanelOpen ? 'translate-y-full' : 'translate-y-0'}
-          `}
-        >
-          {isMobile && (
-            <div 
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={() => setIsPanelOpen(false)}
-            />
-          )}
-          
-          <div className={`
-            relative flex-1 flex flex-col overflow-hidden bg-[#010810]
-            ${isMobile ? 'mt-16 rounded-t-[2.5rem] shadow-2xl' : ''}
-          `}>
-            {/* Mobile Handle */}
-            {isMobile && (
-              <div className="flex justify-center pt-4 pb-2 shrink-0">
-                <div className="w-12 h-1.5 rounded-full bg-white/10" />
-              </div>
-            )}
-
-            <RecurringDetail
-              event={selectedEvent}
-              currencyCode={currencyCode}
-              onMarkOccurred={markOccurred}
-              onUnmarkOccurrence={unmarkOccurrence}
-              onRemove={handleRemove}
-              onClose={isMobile ? () => setIsPanelOpen(false) : undefined}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* ── MOBILE DOCK TOGGLE ── */}
-      {isMobile && selectedId && !isPanelOpen && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-bottom-4">
-          <button
-            onClick={() => setIsPanelOpen(true)}
-            className="flex items-center gap-2 px-6 py-3 rounded-full bg-[#5b96f1] text-white shadow-lg shadow-[#5b96f1]/20 hover:scale-105 active:scale-95 transition-all"
-          >
-            <span className="material-symbols-outlined text-[20px]">expand_less</span>
-            <span className="text-[14px] font-bold">Show Details</span>
-          </button>
-        </div>
-      )}
+      {/* ── RIGHT PANEL: Recurring Detail ── */}
+      <div className={`
+        flex-1 flex flex-col overflow-hidden bg-[#020914]/30
+        ${!selectedId ? 'hidden md:flex' : 'flex'}
+        md:w-1/2
+      `}>
+        <RecurringDetail
+          event={selectedEvent}
+          currencyCode={currencyCode}
+          onMarkOccurred={markOccurred}
+          onUnmarkOccurrence={unmarkOccurrence}
+          onRemove={handleRemove}
+          onClose={() => setSelectedId(null)}
+        />
+      </div>
 
       {/* New Event Popup */}
       {newEventAnchor !== undefined && (

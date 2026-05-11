@@ -642,8 +642,12 @@ export default function Accounts() {
   return (
     <div className="flex flex-1 overflow-hidden bg-[#010810] font-manrope">
       
-      {/* ── LEFT PANEL: Account Feed (50% or full on mobile) ── */}
-      <div className={`flex flex-col overflow-hidden border-r border-white/5 ${selectedId && 'hidden md:flex'} ${!selectedId ? 'flex-1' : 'w-1/2'}`}>
+      {/* ── LEFT PANEL: Account Feed ── */}
+      <div className={`
+        flex-1 flex flex-col overflow-hidden 
+        ${selectedId ? 'hidden md:flex' : 'flex'}
+        md:w-1/2
+      `}>
         
         <div className="flex-1 overflow-y-auto no-scrollbar pt-10">
           {/* Net Worth Summary Chart */}
@@ -707,8 +711,14 @@ export default function Accounts() {
         </div>
       </div>
 
-      {/* ── RIGHT PANEL: Account Detail (50% or full on mobile) ── */}
-      <div className={`flex-1 flex flex-col overflow-y-auto no-scrollbar bg-[#020914]/40 ${!selectedId ? 'hidden md:flex' : 'flex'}`}>
+      <PanelDivider className="hidden md:block" />
+
+      {/* ── RIGHT PANEL: Account Detail ── */}
+      <div className={`
+        flex-1 flex flex-col overflow-y-auto no-scrollbar bg-[#020914]/40 
+        ${!selectedId ? 'hidden md:flex' : 'flex'}
+        md:w-1/2
+      `}>
         {selectedAccount ? (
           <>
             {/* Account Detail Header & Visuals */}
