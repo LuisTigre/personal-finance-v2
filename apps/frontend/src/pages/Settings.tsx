@@ -1,8 +1,9 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTags } from '../contexts/TagsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import type { Tag } from '../data/tags';
 import { deleteMyAccount } from '../api/userService';
 import {
@@ -23,6 +24,7 @@ export default function Settings() {
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'Features');
   const [activeSubTab, setActiveSubTab] = useState('Tags');
+  const isMobile = useMediaQuery('(max-width: 1023px)'); // Matches the rule for tablet/mobile range
 
   useEffect(() => {
     const tab = searchParams.get('tab');
@@ -30,9 +32,9 @@ export default function Settings() {
   }, [searchParams]);
 
   return (
-    <div className="flex w-full h-full bg-[#010810] font-manrope overflow-hidden">
-      <div className="w-64 border-r border-white/[0.05] flex flex-col pt-8">
-        <nav className="flex-1 space-y-1 px-3">
+    <div className="flex flex-col md:flex-row w-full h-full bg-[#010810] font-sans overflow-hidden text-white">
+      <div className="w-full md:w-64 flex-shrink-0 border-b md:border-b-0 md:border-r border-white/[0.05] flex flex-col pt-4 md:pt-8">
+        <nav className="flex flex-row md:flex-col gap-2 md:gap-1 px-3 overflow-x-auto no-scrollbar pb-4 md:pb-0 md:overflow-y-auto">
           <SidebarItem label="Account"      icon="person"          active={activeTab === 'Account'}      onClick={() => setActiveTab('Account')} />
           <SidebarItem label="Workspaces"   icon="workspaces"      active={activeTab === 'Workspaces'}   onClick={() => setActiveTab('Workspaces')} />
           <SidebarItem label="Features"     icon="extension"       active={activeTab === 'Features'}     onClick={() => setActiveTab('Features')} />
@@ -40,15 +42,15 @@ export default function Settings() {
           <SidebarItem label="Subscription" icon="card_membership" active={activeTab === 'Subscription'} onClick={() => setActiveTab('Subscription')} />
         </nav>
       </div>
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-h-0">
         {activeTab === 'Features' && (
-          <div className="h-14 border-b border-white/[0.05] flex items-center px-8 gap-8">
+          <div className="h-14 flex-shrink-0 border-b border-white/[0.05] flex items-center px-4 md:px-8 gap-6 md:gap-8 overflow-x-auto no-scrollbar">
             <SubNavButton label="Tags"      active={activeSubTab === 'Tags'}      onClick={() => setActiveSubTab('Tags')} />
             <SubNavButton label="Goals"     active={activeSubTab === 'Goals'}     onClick={() => setActiveSubTab('Goals')} />
             <SubNavButton label="Recurring" active={activeSubTab === 'Recurring'} onClick={() => setActiveSubTab('Recurring')} />
           </div>
         )}
-        <div className="flex-1 overflow-y-auto p-8 no-scrollbar">
+        <div className="flex-1 overflow-y-auto p-4 md:p-8 no-scrollbar">
           {activeTab === 'Account' && (
             <AccountPanel user={user} environments={environments} onLogout={logout} />
           )}
@@ -60,13 +62,14 @@ export default function Settings() {
               onCreate={createEnvironment}
               onUpdate={updateEnvironment}
               onDelete={deleteEnvironment}
+              isMobile={isMobile}
             />
           )}
           {activeTab === 'Features' && activeSubTab === 'Tags' && (
             <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="mb-8">
-                <h2 className="text-[24px] font-extrabold text-white tracking-tight mb-2">Tags</h2>
-                <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed">
+                <h2 className="text-[24px] font-black text-white tracking-tight mb-2 font-public-sans">Tags</h2>
+                <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed font-public-sans">
                   Manage your custom labels to categorize and track transactions beyond category buckets.
                   Updates here apply globally to all existing associations.
                 </p>
@@ -82,6 +85,92 @@ export default function Settings() {
               </button>
             </div>
           )}
+          {activeTab === 'Data' && (
+            <DataPanel />
+          )}
+          {activeTab === 'Subscription' && (
+            <SubscriptionPanel />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DataPanel() {
+  return (
+    <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="hidden md:block mb-8">
+        <h2 className="text-[24px] font-black text-white tracking-tight mb-2 font-public-sans">Data Management</h2>
+        <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed font-public-sans">
+          Export your data, manage backups, or clear your transaction history.
+        </p>
+      </div>
+      <div className="grid gap-4">
+        <div className="p-6 rounded-[24px] bg-white/[0.02] border border-white/5 flex items-center justify-between group hover:bg-white/[0.04] transition-all">
+          <div className="flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-[#5b96f1]/10 flex items-center justify-center text-[#5b96f1] shadow-inner">
+              <span className="material-symbols-outlined text-[28px]">download</span>
+            </div>
+            <div>
+              <div className="text-[17px] font-bold text-white font-public-sans tracking-tight">Export Data</div>
+              <div className="text-[13px] text-[#486e9e] font-medium mt-0.5">Download all your data in JSON or CSV format.</div>
+            </div>
+          </div>
+          <button className="h-11 px-5 rounded-xl bg-white/5 border border-white/10 text-[12px] font-black uppercase tracking-widest text-white hover:bg-[#5b96f1] hover:border-[#5b96f1] transition-all active:scale-95">Export</button>
+        </div>
+        
+        <div className="p-6 rounded-[24px] bg-white/[0.02] border border-white/5 flex items-center justify-between opacity-60">
+          <div className="flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-[#a78bfa]/10 flex items-center justify-center text-[#a78bfa]">
+              <span className="material-symbols-outlined text-[28px]">cloud_sync</span>
+            </div>
+            <div>
+              <div className="text-[17px] font-bold text-white font-public-sans tracking-tight">Cloud Backup</div>
+              <div className="text-[13px] text-[#486e9e] font-medium mt-0.5">Enable automatic encrypted cloud backups.</div>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-[#a78bfa]/10 text-[#a78bfa] text-[10px] font-black uppercase tracking-[1px] border border-[#a78bfa]/20">Coming Soon</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SubscriptionPanel() {
+  return (
+    <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="hidden md:block mb-8">
+        <h2 className="text-[24px] font-black text-white tracking-tight mb-2 font-public-sans">Subscription</h2>
+        <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed font-public-sans">
+          Manage your plan and billing details.
+        </p>
+      </div>
+      
+      <div className="p-8 rounded-[40px] bg-gradient-to-br from-[#1a2235] to-[#010810] border border-white/10 relative overflow-hidden group shadow-2xl">
+        <div className="absolute top-0 right-0 p-12 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity">
+          <span className="material-symbols-outlined text-[180px] rotate-12">stars</span>
+        </div>
+        
+        <div className="relative z-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#5b96f1]/10 border border-[#5b96f1]/20 mb-6">
+            <span className="w-2 h-2 rounded-full bg-[#5b96f1] animate-pulse shadow-[0_0_8px_#5b96f1]" />
+            <span className="text-[10px] font-black uppercase tracking-[1.5px] text-[#5b96f1]">Current Plan</span>
+          </div>
+          
+          <h3 className="text-[40px] font-black text-white tracking-tighter mb-3 font-public-sans leading-none">Free Explorer</h3>
+          <p className="text-[17px] text-[#8a94a6] font-medium mb-10 max-w-md leading-relaxed">
+            You're currently on the free plan. Upgrade to <span className="text-white font-bold">Pro</span> for unlimited shared workspaces and advanced AI insights.
+          </p>
+          
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <button className="w-full sm:w-auto h-14 px-10 rounded-[20px] bg-[#5b96f1] text-white text-[14px] font-black uppercase tracking-[1px] hover:bg-[#4a85e0] hover:-translate-y-0.5 transition-all shadow-xl shadow-[#5b96f1]/20">
+              Upgrade to Pro
+            </button>
+            <button className="w-full sm:w-auto h-14 px-8 rounded-[20px] bg-white/5 border border-white/10 text-[13px] font-bold text-white/60 hover:text-white hover:bg-white/10 transition-all">
+              Manage Billing
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -92,10 +181,10 @@ function SidebarItem({ label, icon, active, onClick }: { label: string; icon: st
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-3 px-3 h-11 rounded-xl transition-all ${active ? 'bg-white/5 text-white' : 'text-[#486e9e] hover:bg-white/[0.02] hover:text-[#8a94a6]'}`}
+      className={`w-auto md:w-full flex-shrink-0 flex items-center gap-2 md:gap-3 px-3 py-2 md:py-0 md:h-11 rounded-xl transition-all ${active ? 'bg-white/5 text-white' : 'text-[#486e9e] hover:bg-white/[0.02] hover:text-[#8a94a6]'}`}
     >
-      <span className="material-symbols-outlined text-[20px]">{icon}</span>
-      <span className="text-[14px] font-extrabold">{label}</span>
+      <span className="material-symbols-outlined text-[18px] md:text-[20px]">{icon}</span>
+      <span className="text-[13px] md:text-[14px] font-extrabold whitespace-nowrap">{label}</span>
     </button>
   );
 }
@@ -104,7 +193,7 @@ function SubNavButton({ label, active, onClick }: { label: string; active: boole
   return (
     <button
       onClick={onClick}
-      className={`h-full border-b-2 transition-all text-[13px] font-extrabold uppercase tracking-widest ${active ? 'border-[#5b96f1] text-white' : 'border-transparent text-[#486e9e] hover:text-[#8a94a6]'}`}
+      className={`h-full flex-shrink-0 border-b-2 transition-all text-[12px] md:text-[13px] font-extrabold uppercase tracking-widest whitespace-nowrap ${active ? 'border-[#5b96f1] text-white' : 'border-transparent text-[#486e9e] hover:text-[#8a94a6]'}`}
     >
       {label}
     </button>
@@ -143,18 +232,6 @@ function TagEntry({ tag, onUpdate, onDelete }: { tag: Tag; onUpdate: (u: Partial
   );
 }
 
-const TYPE_META: Record<string, { icon: string; color: string; label: string; description: string; locked?: boolean }> = {
-  PERSONAL:     { icon: 'person',          color: 'from-[#8b5cf6] to-[#6366f1]', label: 'Personal',     description: 'My personal expenses, budgets, and accounts' },
-  PROFESSIONAL: { icon: 'business_center', color: 'from-[#3b82f6] to-[#2563eb]', label: 'Professional', description: 'Business workflow (coming later)', locked: true },
-  SHARED:       { icon: 'group',           color: 'from-[#10b981] to-[#059669]', label: 'Shared',       description: 'Separate goals, cards, and collaborative spending' },
-};
-
-const ACTIVE_WORKSPACE_TYPES = ['PERSONAL', 'SHARED'] as const;
-const CREATABLE_WORKSPACE_TYPES = ['SHARED'] as const;
-const LOCKED_WORKSPACE_TYPES  = ['PROFESSIONAL'] as const;
-
-interface UserEnvironment { id: string; name: string; type: string; role: string; baseCurrency: string; }
-
 function WorkspacesPanel({
   environments,
   currentEnvironmentId,
@@ -162,381 +239,302 @@ function WorkspacesPanel({
   onCreate,
   onUpdate,
   onDelete,
+  isMobile,
 }: {
-  environments: UserEnvironment[];
+  environments: any[];
   currentEnvironmentId: string | null;
   onSwitch: (id: string) => void;
-  onCreate: (name: string, type: string, baseCurrency: string) => Promise<UserEnvironment>;
-  onUpdate: (id: string, name: string, type: string, baseCurrency: string) => Promise<UserEnvironment>;
-  onDelete: (id: string) => Promise<void>;
+  onCreate: any;
+  onUpdate: any;
+  onDelete: any;
+  isMobile: boolean;
 }) {
-  const [showForm,    setShowForm]    = useState(false);
-  const [newName,     setNewName]     = useState('');
-  const [newType,     setNewType]     = useState('SHARED');
-  const [newCurrency, setNewCurrency] = useState('PLN');
-  const [creating,    setCreating]    = useState(false);
-  const [editingId,   setEditingId]   = useState<string | null>(null);
-  const [editingName, setEditingName] = useState('');
-  const [editingType, setEditingType] = useState('PERSONAL');
-  const [editingCurrency, setEditingCurrency] = useState('PLN');
-  const [savingId,    setSavingId]    = useState<string | null>(null);
-  const [deletingId,  setDeletingId]  = useState<string | null>(null);
-  const [invitingId,  setInvitingId]  = useState<string | null>(null);
-  const [error,       setError]       = useState<string | null>(null);
-  const [myInvites,   setMyInvites]   = useState<PendingInvitation[]>([]);
-  const hasPersonalWorkspace = environments.some((env) => env.type === 'PERSONAL');
+  const [showForm, setShowForm] = useState(false);
+  const [editingWorkspace, setEditingWorkspace] = useState<any | null>(null);
+  const [invitingWorkspace, setInvitingWorkspace] = useState<any | null>(null);
+  const [newName, setNewName] = useState('');
+  const [newType, setNewType] = useState<'PERSONAL' | 'SHARED'>('SHARED');
+  const [busy, setBusy] = useState(false);
 
-  const extractApiMessage = (err: unknown, fallback: string): string => {
-    if (err instanceof Error && err.message) {
-      return err.message;
-    }
-
-    const responseMessage = (err as any)?.response?.data?.message;
-    if (typeof responseMessage === 'string' && responseMessage.trim().length > 0) {
-      return responseMessage;
-    }
-
-    const responseError = (err as any)?.response?.data?.error;
-    if (typeof responseError === 'string' && responseError.trim().length > 0) {
-      return responseError;
-    }
-
-    return fallback;
-  };
-
-  useEffect(() => {
-    getMyInvitations().then(setMyInvites).catch(() => {});
-  }, []);
-
-  const handleCreate = async () => {
+  const handleAdd = async () => {
     if (!newName.trim()) return;
-    if (newType === 'PERSONAL' && hasPersonalWorkspace) {
-      setError('You can only have one personal workspace.');
-      return;
-    }
-    if (TYPE_META[newType]?.locked) {
-      setError('Professional workspace is visible but locked for now.');
-      return;
-    }
-    setCreating(true);
-    setError(null);
+    setBusy(true);
     try {
-      await onCreate(newName.trim(), newType, newCurrency);
+      await onCreate(newName.trim(), newType);
       setNewName('');
-      setNewType('SHARED');
-      setNewCurrency('PLN');
       setShowForm(false);
-    } catch (err) {
-      setError(extractApiMessage(err, 'Failed to create workspace. Please try again.'));
     } finally {
-      setCreating(false);
+      setBusy(false);
     }
   };
 
-  const startEdit = (env: UserEnvironment) => {
-    if (env.type === 'PROFESSIONAL') { setError('Professional workspace is locked and cannot be changed yet.'); return; }
-    setEditingId(env.id);
-    setEditingName(env.name);
-    setEditingType(env.type);
-    setEditingCurrency(env.baseCurrency ?? 'PLN');
-    setError(null);
-  };
-
-  const cancelEdit = () => { setEditingId(null); setEditingName(''); setEditingType('PERSONAL'); setEditingCurrency('PLN'); };
-
-  const saveEdit = async () => {
-    if (!editingId || !editingName.trim()) return;
-    const hasOtherPersonalWorkspace = environments.some((env) => env.type === 'PERSONAL' && env.id !== editingId);
-    if (editingType === 'PERSONAL' && hasOtherPersonalWorkspace) {
-      setError('You can only have one personal workspace.');
-      return;
-    }
-    if (TYPE_META[editingType]?.locked) {
-      setError('Professional workspace is visible but locked for now.');
-      return;
-    }
-    setSavingId(editingId);
-    setError(null);
+  const handleUpdate = async (ws: any, name: string) => {
+    setBusy(true);
     try {
-      await onUpdate(editingId, editingName.trim(), editingType, editingCurrency);
-      cancelEdit();
-    } catch (err) {
-      setError(extractApiMessage(err, 'Failed to update workspace. Please try again.'));
+      await onUpdate(ws.id, { name });
+      setEditingWorkspace(null);
     } finally {
-      setSavingId(null);
-    }
-  };
-
-  const removeWorkspace = async (env: UserEnvironment) => {
-    if (env.type === 'PERSONAL') { setError('Default personal workspace cannot be deleted.'); return; }
-    if (environments.length <= 1) { setError('You must keep at least one workspace.'); return; }
-    const approved = window.confirm(
-      `Delete workspace "${env.name}"?\n\nThis will permanently remove all workspace data and cannot be undone.`
-    );
-    if (!approved) return;
-    setDeletingId(env.id);
-    setError(null);
-    try {
-      await onDelete(env.id);
-      if (editingId === env.id) cancelEdit();
-    } catch {
-      setError('Failed to delete workspace. Please try again.');
-    } finally {
-      setDeletingId(null);
+      setBusy(false);
     }
   };
 
   return (
     <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="mb-8">
-        <h2 className="text-[24px] font-extrabold text-white tracking-tight mb-2">Workspaces</h2>
-        <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed">
-          Use Personal for your own finances and Shared for separate goals, cards, and workflows you want isolated.
-          Professional stays visible as a locked option for future business features.
-        </p>
+      <div className="hidden md:flex items-center justify-between mb-8">
+        <div>
+          <h2 className="text-[24px] font-black text-white tracking-tight mb-2 font-public-sans">Workspaces</h2>
+          <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed font-public-sans">
+            Create and manage shared environments for your team or family.
+          </p>
+        </div>
       </div>
 
-      {myInvites.length > 0 && (
-        <div className="mb-6 p-4 rounded-2xl bg-[#5b96f1]/5 border border-[#5b96f1]/20">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="material-symbols-outlined text-[18px] text-[#5b96f1]">mail</span>
-            <span className="text-[13px] font-extrabold text-white">
-              Workspace Invitations
-              <span className="ml-2 px-1.5 py-0.5 rounded-full bg-[#5b96f1] text-[10px] font-bold text-white">{myInvites.length}</span>
-            </span>
-          </div>
-          <div className="space-y-2">
-            {myInvites.map(inv => (
-              <MyInviteRow
-                key={inv.token}
-                invite={inv}
-                onAccepted={() => setMyInvites(prev => prev.filter(i => i.token !== inv.token))}
-                onDeclined={() => setMyInvites(prev => prev.filter(i => i.token !== inv.token))}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="grid gap-3 mb-8">
-        {environments.map(env => {
-          const meta           = TYPE_META[env.type] ?? { icon: 'folder', color: 'from-[#64748b] to-[#475569]', label: env.type };
-          const isActive       = env.id === currentEnvironmentId;
-          const isEditing      = editingId === env.id;
-          const canManage      = env.role === 'ADMIN';
-          const canEditWorkspace = canManage || env.type === 'PERSONAL';
-          const isProfessional = env.type === 'PROFESSIONAL';
-          const isPersonal     = env.type === 'PERSONAL';
-          const cannotDelete   = environments.length <= 1 || isPersonal || isProfessional;
-          const cannotEdit     = isProfessional;
-          const cannotSwitch   = isProfessional;
-          const hasOtherPersonalWorkspace = environments.some((workspace) => workspace.type === 'PERSONAL' && workspace.id !== env.id);
+      <div className="grid gap-3 md:gap-4">
+        {environments.map(ws => {
+          const isActive = ws.id === currentEnvironmentId;
+          const isEditing = editingWorkspace?.id === ws.id;
+          const isInviting = invitingWorkspace?.id === ws.id;
 
           return (
-            <div key={env.id} className="flex flex-col">
-              <div className={`flex items-center gap-4 p-4 rounded-2xl border transition-all ${isActive ? 'bg-white/[0.04] border-white/10' : 'bg-white/[0.02] border-white/5'}`}>
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br ${meta.color} text-black shadow-lg flex-shrink-0`}>
-                  <span className="material-symbols-outlined text-[20px]">{meta.icon}</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  {isEditing ? (
-                    <div className="space-y-2">
-                      <input
-                        value={editingName}
-                        onChange={(e) => setEditingName(e.target.value)}
-                        className="w-full h-9 px-3 rounded-lg bg-white/5 border border-white/10 text-white text-[13px] font-semibold placeholder-white/20 outline-none focus:border-[#5b96f1]/50 transition-colors"
-                      />
-                      <div className="flex items-center gap-2">
-                        {ACTIVE_WORKSPACE_TYPES.map((type) => (
-                          (() => {
-                            const disablePersonal = type === 'PERSONAL' && hasOtherPersonalWorkspace;
-                            return (
-                          <button
-                            key={type}
-                            onClick={() => { if (!disablePersonal) setEditingType(type); }}
-                            disabled={disablePersonal}
-                            title={disablePersonal ? 'You can only have one personal workspace.' : undefined}
-                            className={`px-2.5 h-7 rounded-lg border text-[11px] font-bold transition-all ${editingType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/50 hover:text-white/70 hover:border-white/10'} ${disablePersonal ? 'opacity-40 cursor-not-allowed hover:text-white/50 hover:border-white/5' : ''}`}
-                          >
-                            {TYPE_META[type].label}
-                          </button>
-                            );
-                          })()
-                        ))}
-                        <div className="flex-1" />
-                        {LOCKED_WORKSPACE_TYPES.map((type) => (
-                          <button key={type} disabled className="px-2.5 h-7 rounded-lg border text-[11px] font-bold bg-white/[0.02] border-white/5 text-white/50 opacity-40 cursor-not-allowed">
-                            {TYPE_META[type].label} (Locked)
-                          </button>
-                        ))}
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-1.5">
-                        <span className="text-[10px] font-bold text-[#486e9e] uppercase tracking-widest mr-1">Base Currency</span>
-                        {(['PLN', 'EUR', 'USD', 'AOA'] as const).map(code => (
-                          <button
-                            key={code}
-                            onClick={() => setEditingCurrency(code)}
-                            className={`px-2 h-6 rounded border text-[10px] font-bold transition-all ${editingCurrency === code ? 'bg-white/[0.08] border-white/25 text-white' : 'bg-white/[0.02] border-white/5 text-white/40 hover:text-white/60'}`}
-                          >
-                            {code}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="text-[15px] font-extrabold text-white tracking-tight">{env.name}</div>
-                      <div className="text-[11px] text-[#4e617d] font-medium mt-0.5">{meta.label} · {env.role} · {env.baseCurrency ?? 'PLN'}</div>
-                    </>
-                  )}
-                </div>
-                {isActive ? (
-                  <div className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[12px] font-bold text-[#5b96f1]">
-                    <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                    Active
+            <div 
+              key={ws.id} 
+              onClick={() => { if (isMobile && !isActive) onSwitch(ws.id); }}
+              className={`group relative overflow-hidden rounded-[24px] border transition-all duration-300 ${
+                isActive 
+                  ? 'bg-white/[0.04] border-[#5b96f1]/40 shadow-[0_12px_32px_rgba(91,150,241,0.15)]' 
+                  : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.04] hover:border-white/10 cursor-pointer md:cursor-default'
+              }`}
+            >
+              <div className="relative z-10 p-4 md:p-6">
+                <div className="flex items-center gap-4 md:gap-6">
+                  {/* Icon */}
+                  <div className={`w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 duration-300 ${
+                    isActive ? 'bg-[#5b96f1] text-white shadow-[0_0_20px_rgba(91,150,241,0.4)]' : 'bg-white/5 text-[#486e9e] border border-white/5'
+                  }`}>
+                    <span className="material-symbols-outlined text-[24px] md:text-[28px]">
+                      {ws.type === 'PERSONAL' ? 'person' : 'group'}
+                    </span>
                   </div>
-                ) : (
-                  <button
-                    onClick={() => onSwitch(env.id)}
-                    disabled={cannotSwitch}
-                    className="flex items-center gap-2 px-3 h-8 rounded-lg bg-white/5 border border-white/10 text-[12px] font-bold text-white/60 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                  >
-                    {cannotSwitch ? 'Locked' : 'Switch'}
-                  </button>
-                )}
-                {canEditWorkspace && !isEditing && (
-                  <button
-                    onClick={() => startEdit(env)}
-                    disabled={cannotEdit}
-                    className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 text-[14px] font-bold text-white/80 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center"
-                  >
-                    {cannotEdit ? '🔒' : '✏️'}
-                  </button>
-                )}
-                {canEditWorkspace && isEditing && (
-                  <>
-                    <button onClick={saveEdit} disabled={!editingName.trim() || savingId === env.id} className="px-3 h-8 rounded-lg bg-[#5b96f1] text-[12px] font-bold text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all">
-                      {savingId === env.id ? 'Saving...' : 'Save'}
+
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <h3 className="text-[17px] font-bold text-white truncate tracking-tight font-public-sans">{ws.name}</h3>
+                      {isActive && (
+                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#5b96f1]/15 text-[#5b96f1] border border-[#5b96f1]/30">
+                          <span className="material-symbols-outlined text-[10px]">check</span>
+                          <span className="text-[9px] font-black uppercase tracking-[1px] font-public-sans">Active</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-[10px] font-black uppercase tracking-[1.5px] font-public-sans ${ws.type === 'PERSONAL' ? 'text-[#a78bfa]' : 'text-[#34d399]'}`}>
+                        {ws.type}
+                      </span>
+                      <span className="w-1 h-1 rounded-full bg-white/10" />
+                      <span className="text-[11px] font-bold text-[#486e9e] uppercase tracking-[1px] font-public-sans">{ws.role}</span>
+                    </div>
+                  </div>
+
+                  {/* Actions (Desktop) */}
+                  <div className="hidden md:flex items-center gap-2">
+                    {!isActive && (
+                      <button
+                        onClick={() => onSwitch(ws.id)}
+                        className="h-10 px-5 rounded-xl bg-white/5 border border-white/10 text-[11px] font-black uppercase tracking-widest text-white/60 hover:text-white hover:bg-[#5b96f1] hover:border-[#5b96f1] transition-all active:scale-95"
+                      >
+                        Switch
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setEditingWorkspace(ws)}
+                      className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[#486e9e] hover:text-white hover:bg-white/10 transition-all active:scale-95"
+                      title="Edit Workspace"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">edit</span>
                     </button>
-                    <button onClick={cancelEdit} className="px-3 h-8 rounded-lg bg-white/5 border border-white/10 text-[12px] font-bold text-white/60 hover:text-white transition-all">
-                      Cancel
+                    {ws.type === 'SHARED' && (
+                      <button
+                        onClick={() => setInvitingWorkspace(ws)}
+                        className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[#486e9e] hover:text-white hover:bg-white/10 transition-all active:scale-95"
+                        title="Invite Members"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">person_add</span>
+                      </button>
+                    )}
+                    {ws.type === 'SHARED' && ws.role === 'ADMIN' && (
+                      <button
+                        onClick={() => onDelete(ws.id)}
+                        className="w-10 h-10 rounded-xl bg-[#ef4444]/5 border border-[#ef4444]/10 flex items-center justify-center text-[#486e9e] hover:text-[#ef4444] hover:bg-[#ef4444]/10 hover:border-[#ef4444]/20 transition-all active:scale-95"
+                        title="Delete Workspace"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">delete</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Actions (Mobile) */}
+                  <div className="md:hidden flex items-center">
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setEditingWorkspace(ws); }}
+                      className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-[#486e9e] active:scale-90 transition-all"
+                    >
+                      <span className="material-symbols-outlined text-[20px]">edit</span>
                     </button>
-                  </>
-                )}
-                {canManage && !isProfessional && (
-                  <button
-                    onClick={() => setInvitingId(invitingId === env.id ? null : env.id)}
-                    className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all ${invitingId === env.id ? 'bg-[#5b96f1]/20 border-[#5b96f1]/40 text-[#5b96f1]' : 'bg-white/5 border-white/10 text-white/60 hover:text-white hover:bg-white/10'}`}
-                  >
-                    <span className="material-symbols-outlined text-[17px]">person_add</span>
-                  </button>
-                )}
-                {canManage && (
-                  <button
-                    onClick={() => removeWorkspace(env)}
-                    disabled={deletingId === env.id || cannotDelete}
-                    className="w-8 h-8 rounded-lg bg-[#ef4444]/10 border border-[#ef4444]/20 text-[14px] font-bold hover:bg-[#ef4444]/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center"
-                  >
-                    {cannotDelete ? '🔒' : deletingId === env.id ? '⏳' : '🗑️'}
-                  </button>
+                  </div>
+                </div>
+
+                {/* Inline Editing (Desktop Only) */}
+                {!isMobile && isEditing && (
+                  <div className="mt-5 p-4 rounded-xl bg-white/[0.03] border border-white/5 animate-in slide-in-from-top-2 duration-300">
+                    <div className="flex gap-2">
+                      <input
+                        autoFocus
+                        value={newName}
+                        onChange={e => setNewName(e.target.value)}
+                        placeholder="Workspace Name"
+                        className="flex-1 h-11 px-4 rounded-xl bg-white/5 border border-white/10 text-white text-[14px] outline-none focus:border-[#5b96f1]/50 transition-all"
+                      />
+                      <button
+                        onClick={() => handleUpdate(ws, newName)}
+                        disabled={busy || !newName.trim()}
+                        className="h-11 px-6 rounded-xl bg-[#5b96f1] text-[11px] font-black uppercase tracking-widest text-white disabled:opacity-40 transition-all"
+                      >
+                        Save
+                      </button>
+                      <button
+                        onClick={() => setEditingWorkspace(null)}
+                        className="h-11 px-4 rounded-xl bg-white/5 border border-white/10 text-[11px] font-black uppercase tracking-widest text-white/60 hover:text-white transition-all"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
-              {invitingId === env.id && (
-                <InvitePanel environmentId={env.id} onClose={() => setInvitingId(null)} />
-              )}
             </div>
           );
         })}
+        
+        {environments.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-20 px-6 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-[40px] animate-in fade-in duration-700">
+            <div className="w-24 h-24 rounded-full bg-white/5 flex items-center justify-center text-[#486e9e] mb-8">
+              <span className="material-symbols-outlined text-[48px]">workspaces</span>
+            </div>
+            <h4 className="text-[20px] font-black text-white mb-3 font-public-sans uppercase tracking-[2px]">No Workspaces</h4>
+            <p className="text-[15px] text-[#486e9e] max-w-[320px] leading-relaxed font-public-sans">
+              Create a workspace to start managing your finances with shared access.
+            </p>
+          </div>
+        )}
       </div>
 
-      <p className="text-[12px] text-[#ef4444]/80 mb-8">
-        Warning: deleting a workspace permanently removes all its data. Personal, Professional (locked), and last remaining workspaces cannot be deleted.
-      </p>
-
-      {showForm ? (
-        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10">
-          <h3 className="text-[16px] font-extrabold text-white mb-5">New Workspace</h3>
-          <div className="flex flex-col gap-4">
-            <div>
-              <label className="block text-[11px] font-extrabold text-[#486e9e] uppercase tracking-widest mb-2">Name</label>
-              <input
-                autoFocus
-                value={newName}
-                onChange={e => setNewName(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handleCreate(); if (e.key === 'Escape') setShowForm(false); }}
-                placeholder="e.g. Work Expenses"
-                className="w-full h-11 px-4 rounded-xl bg-white/5 border border-white/10 text-white text-[14px] font-semibold placeholder-white/20 outline-none focus:border-[#5b96f1]/50 transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-extrabold text-[#486e9e] uppercase tracking-widest mb-2">Type</label>
-              <div className="flex items-center gap-3">
-                {CREATABLE_WORKSPACE_TYPES.map((type) => {
-                  const meta = TYPE_META[type];
-                  return (
-                    <button
-                      key={type}
-                      onClick={() => setNewType(type)}
-                      disabled={false}
-                      title={undefined}
-                      className={`flex items-center gap-2 px-3 h-11 rounded-xl border transition-all text-[13px] font-bold ${newType === type ? 'bg-white/[0.06] border-white/20 text-white' : 'bg-white/[0.02] border-white/5 text-white/40 hover:text-white/70 hover:border-white/10'}`}
-                    >
-                      <span className="material-symbols-outlined text-[18px]">{meta.icon}</span>
-                      <span className="truncate">{meta.label}</span>
-                    </button>
-                  );
-                })}
-                <div className="flex-1" />
-                {LOCKED_WORKSPACE_TYPES.map((type) => {
-                  const meta = TYPE_META[type];
-                  return (
-                    <button key={type} disabled className="flex items-center gap-2 px-3 h-11 rounded-xl border text-[13px] font-bold bg-white/[0.02] border-white/5 text-white/40 opacity-40 cursor-not-allowed">
-                      <span className="material-symbols-outlined text-[18px]">{meta.icon}</span>
-                      <span className="truncate">{meta.label}</span>
-                      <span className="material-symbols-outlined text-[14px] ml-auto">lock</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mt-2 space-y-1">
-                {Object.entries(TYPE_META).map(([type, meta]) => (
-                  <p key={`help-${type}`} className={`text-[11px] ${newType === type ? 'text-[#8fb7ff]' : 'text-[#4e617d]'}`}>
-                    <span className="font-semibold">{meta.label}:</span> {meta.description}
-                  </p>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="block text-[11px] font-extrabold text-[#486e9e] uppercase tracking-widest mb-2">Base Currency</label>
-              <div className="flex items-center gap-2">
-                {(['PLN', 'EUR', 'USD', 'AOA'] as const).map(code => (
+      <div className="mt-8">
+        {!showForm ? (
+          <button 
+            onClick={() => { setNewType('SHARED'); setShowForm(true); }} 
+            className="flex w-full items-center justify-center gap-3 px-6 h-14 rounded-[20px] bg-[#5b96f1] text-[14px] font-black uppercase tracking-[1.5px] text-white hover:bg-[#4a85e0] transition-all active:scale-[0.98] shadow-lg shadow-[#5b96f1]/20"
+          >
+            <span className="material-symbols-outlined text-[24px]">add</span>
+            Add Workspace
+          </button>
+        ) : (
+          !isMobile && (
+            <div className="p-6 rounded-[24px] bg-white/[0.02] border border-white/5 animate-in slide-in-from-bottom-4 duration-500">
+              <h4 className="text-[13px] font-black uppercase tracking-[2px] text-white mb-5">Create New Workspace</h4>
+              <div className="flex flex-col gap-5">
+                <input
+                  autoFocus
+                  value={newName}
+                  onChange={e => setNewName(e.target.value)}
+                  placeholder="Business, Family, Team..."
+                  className="h-14 px-5 rounded-xl bg-white/5 border border-white/10 text-white text-[15px] font-bold outline-none focus:border-[#5b96f1]/50 transition-all placeholder:text-white/10"
+                />
+                <div className="flex gap-3">
                   <button
-                    key={code}
-                    onClick={() => setNewCurrency(code)}
-                    className={`px-3 h-9 rounded-lg border text-[12px] font-bold transition-all ${newCurrency === code ? 'bg-white/[0.08] border-white/25 text-white' : 'bg-white/[0.02] border-white/8 text-white/50 hover:text-white/70 hover:border-white/15'}`}
+                    onClick={handleAdd}
+                    disabled={busy || !newName.trim()}
+                    className="flex-1 h-14 rounded-xl bg-[#5b96f1] text-[13px] font-black uppercase tracking-widest text-white disabled:opacity-40 transition-all shadow-xl shadow-[#5b96f1]/20"
                   >
-                    {code}
+                    Create Workspace
                   </button>
-                ))}
+                  <button
+                    onClick={() => setShowForm(false)}
+                    className="px-8 h-14 rounded-xl bg-white/5 border border-white/10 text-[13px] font-black uppercase tracking-widest text-white/60 hover:text-white transition-all"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
-              <p className="mt-1.5 text-[11px] text-[#4e617d]">Dashboard totals will be displayed in this currency.</p>
             </div>
-            {error && <p className="text-[13px] text-[#ef4444]">{error}</p>}
-            <div className="flex gap-3 pt-1">
-              <button onClick={handleCreate} disabled={!newName.trim() || creating} className="flex-1 h-11 rounded-xl bg-[#5b96f1] text-[13px] font-extrabold text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all">
-                {creating ? 'Creating...' : 'Create Workspace'}
-              </button>
-              <button onClick={() => { setShowForm(false); setNewName(''); setNewType('SHARED'); setError(null); }} className="h-11 px-5 rounded-xl bg-white/5 border border-white/10 text-[13px] font-bold text-white/60 hover:text-white transition-all">
-                Cancel
+          )
+        )}
+      </div>
+
+      {isMobile && (
+        <>
+          <MobileBottomSheet 
+            isOpen={showForm} 
+            onClose={() => setShowForm(false)}
+            title="New Workspace"
+          >
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <label className="text-[11px] font-black uppercase tracking-widest text-[#486e9e] ml-1">Workspace Name</label>
+                <input
+                  autoFocus
+                  value={newName}
+                  onChange={e => setNewName(e.target.value)}
+                  placeholder="Business, Family, Team..."
+                  className="w-full h-14 px-4 rounded-xl bg-white/5 border border-white/10 text-white text-[16px] font-bold outline-none focus:border-[#5b96f1]/50 transition-all"
+                />
+              </div>
+              <button
+                onClick={handleAdd}
+                disabled={busy || !newName.trim()}
+                className="w-full h-14 rounded-xl bg-[#5b96f1] text-[14px] font-black uppercase tracking-widest text-white disabled:opacity-40 transition-all shadow-lg shadow-[#5b96f1]/20"
+              >
+                Create Workspace
               </button>
             </div>
-          </div>
-        </div>
-      ) : (
-        <button onClick={() => { setNewType('SHARED'); setShowForm(true); }} className="flex items-center gap-2 px-4 h-10 rounded-xl bg-[#5b96f1]/10 border border-[#5b96f1]/20 text-[13px] font-bold text-[#5b96f1] hover:bg-[#5b96f1]/20 transition-all">
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          Add Workspace
-        </button>
+          </MobileBottomSheet>
+
+          <MobileBottomSheet 
+            isOpen={!!editingWorkspace} 
+            onClose={() => setEditingWorkspace(null)}
+            title="Edit Workspace"
+          >
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <label className="text-[11px] font-black uppercase tracking-widest text-[#486e9e] ml-1">Workspace Name</label>
+                <input
+                  autoFocus
+                  value={newName || editingWorkspace?.name || ''}
+                  onChange={e => setNewName(e.target.value)}
+                  placeholder="Workspace Name"
+                  className="w-full h-14 px-4 rounded-xl bg-white/5 border border-white/10 text-white text-[16px] font-bold outline-none focus:border-[#5b96f1]/50 transition-all"
+                />
+              </div>
+              <button
+                onClick={() => handleUpdate(editingWorkspace, newName || editingWorkspace?.name)}
+                disabled={busy || !(newName || editingWorkspace?.name)?.trim()}
+                className="w-full h-14 rounded-xl bg-[#5b96f1] text-[14px] font-black uppercase tracking-widest text-white disabled:opacity-40 transition-all shadow-lg"
+              >
+                Save Changes
+              </button>
+            </div>
+          </MobileBottomSheet>
+
+          <MobileBottomSheet 
+            isOpen={!!invitingWorkspace} 
+            onClose={() => setInvitingWorkspace(null)}
+            title="Invite Members"
+          >
+            {invitingWorkspace && (
+              <InvitePanel environmentId={invitingWorkspace.id} onClose={() => setInvitingWorkspace(null)} />
+            )}
+          </MobileBottomSheet>
+        </>
       )}
     </div>
   );
@@ -601,61 +599,99 @@ function InvitePanel({ environmentId, onClose }: { environmentId: string; onClos
   const past    = invitations.filter(i => i.status !== 'PENDING');
 
   return (
-    <div className="p-5 rounded-b-2xl bg-white/[0.02] border border-t-0 border-white/[0.07] animate-in fade-in duration-200">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-[17px] text-[#5b96f1]">person_add</span>
-          <span className="text-[13px] font-extrabold text-white">Invite Members</span>
+    <div className="animate-in fade-in duration-300">
+      <div className="flex flex-col gap-4 mb-8">
+        <div className="space-y-2">
+          <label className="text-[11px] font-black uppercase tracking-widest text-[#486e9e] ml-1">Email Address</label>
+          <input
+            type="email"
+            value={email}
+            onChange={e => { setEmail(e.target.value); setError(null); setSuccess(null); }}
+            onKeyDown={e => { if (e.key === 'Enter') handleInvite(); }}
+            placeholder="colleague@email.com"
+            className="w-full h-14 px-4 rounded-xl bg-white/5 border border-white/10 text-white text-[16px] font-bold placeholder-white/20 outline-none focus:border-[#5b96f1]/50 transition-all"
+          />
         </div>
-        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-[#486e9e] hover:text-white hover:bg-white/5 transition-all">
-          <span className="material-symbols-outlined text-[18px]">close</span>
+        <div className="space-y-2">
+          <label className="text-[11px] font-black uppercase tracking-widest text-[#486e9e] ml-1">Access Level</label>
+          <select 
+            value={role} 
+            onChange={e => setRole(e.target.value as 'WRITE' | 'READ')} 
+            className="w-full h-14 px-4 rounded-xl bg-white/5 border border-white/10 text-white text-[14px] font-bold outline-none cursor-pointer appearance-none hover:bg-white/10 transition-all"
+          >
+            <option value="WRITE">Can Edit (Full Access)</option>
+            <option value="READ">Read Only (View Access)</option>
+          </select>
+        </div>
+        <button 
+          onClick={handleInvite} 
+          disabled={sending || !email.trim()} 
+          className="w-full h-14 rounded-xl bg-[#5b96f1] text-[14px] font-black uppercase tracking-widest text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all shadow-lg"
+        >
+          {sending ? 'Sending...' : 'Send Invitation'}
         </button>
       </div>
-      <div className="flex gap-2 mb-3">
-        <input
-          type="email"
-          value={email}
-          onChange={e => { setEmail(e.target.value); setError(null); setSuccess(null); }}
-          onKeyDown={e => { if (e.key === 'Enter') handleInvite(); }}
-          placeholder="colleague@email.com"
-          className="flex-1 h-9 px-3 rounded-xl bg-white/5 border border-white/10 text-white text-[13px] font-medium placeholder-white/20 outline-none focus:border-[#5b96f1]/50 transition-colors"
-        />
-        <select value={role} onChange={e => setRole(e.target.value as 'WRITE' | 'READ')} className="h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-white text-[12px] font-bold outline-none cursor-pointer">
-          <option value="WRITE" className="bg-[#0d1929]">Can Edit</option>
-          <option value="READ"  className="bg-[#0d1929]">Read Only</option>
-        </select>
-        <button onClick={handleInvite} disabled={sending || !email.trim()} className="h-9 px-4 rounded-xl bg-[#5b96f1] text-[12px] font-extrabold text-white hover:bg-[#4a85e0] disabled:opacity-40 transition-all whitespace-nowrap">
-          {sending ? 'Sending...' : 'Send Invite'}
-        </button>
-      </div>
-      {error   && <p className="text-[12px] text-[#ef4444] mb-2">{error}</p>}
-      {success && <p className="text-[12px] text-[#10b981] mb-2">{success}</p>}
-      {loading && <p className="text-[12px] text-[#486e9e] text-center py-2">Loading...</p>}
-      {!loading && pending.length > 0 && (
-        <div className="mt-3 space-y-1.5">
-          <p className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-widest mb-1">Pending ({pending.length})</p>
-          {pending.map(inv => (
-            <div key={inv.id} className="flex items-center gap-3 px-3 h-9 rounded-xl bg-white/[0.02] border border-white/5">
-              <span className="material-symbols-outlined text-[15px] text-[#f59e0b]">schedule</span>
-              <span className="flex-1 text-[13px] font-semibold text-white truncate">{inv.invitedEmail}</span>
-              <span className="text-[11px] text-[#486e9e]">{inv.role === 'WRITE' ? 'Can Edit' : 'Read Only'}</span>
-              <button onClick={() => handleRevoke(inv)} className="w-6 h-6 rounded-lg flex items-center justify-center text-[#486e9e] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-all">
-                <span className="material-symbols-outlined text-[14px]">close</span>
-              </button>
-            </div>
-          ))}
+
+      {error   && <div className="p-4 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/20 text-[13px] text-[#ef4444] font-bold mb-6 animate-in shake-in-1 duration-300">{error}</div>}
+      {success && <div className="p-4 rounded-xl bg-[#10b981]/10 border border-[#10b981]/20 text-[13px] text-[#10b981] font-bold mb-6 animate-in slide-in-from-top-2 duration-300">{success}</div>}
+
+      {loading && (
+        <div className="flex flex-col items-center justify-center py-8 gap-3 opacity-40">
+          <span className="material-symbols-outlined animate-spin text-[32px]">sync</span>
+          <p className="text-[12px] font-black uppercase tracking-widest">Loading invitations...</p>
         </div>
       )}
-      {!loading && past.length > 0 && (
-        <div className="mt-3 space-y-1.5">
-          <p className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-widest mb-1">History</p>
-          {past.map(inv => (
-            <div key={inv.id} className="flex items-center gap-3 px-3 h-9 rounded-xl bg-white/[0.02] border border-white/5 opacity-60">
-              <span className="material-symbols-outlined text-[15px] text-[#486e9e]">history</span>
-              <span className="flex-1 text-[12px] font-semibold text-white/70 truncate">{inv.invitedEmail}</span>
-              <span className={`text-[11px] font-bold capitalize ${STATUS_COLOR[inv.status] ?? 'text-[#486e9e]'}`}>{inv.status.toLowerCase()}</span>
+
+      {!loading && pending.length === 0 && past.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-12 px-6 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-3xl animate-in fade-in duration-500">
+          <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center text-[#486e9e] mb-4">
+            <span className="material-symbols-outlined text-[32px]">mail</span>
+          </div>
+          <h4 className="text-[16px] font-bold text-white mb-2 font-public-sans">No invitations yet</h4>
+          <p className="text-[13px] text-[#486e9e] max-w-[240px] leading-relaxed font-public-sans">
+            Start collaborating by inviting team members or family to this workspace.
+          </p>
+        </div>
+      )}
+
+      {!loading && (pending.length > 0 || past.length > 0) && (
+        <div className="space-y-6">
+          {pending.length > 0 && (
+            <div className="space-y-3">
+              <p className="text-[10px] font-black uppercase tracking-[2px] text-[#486e9e] ml-1">Pending ({pending.length})</p>
+              {pending.map(inv => (
+                <div key={inv.id} className="flex items-center gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.05] transition-all group">
+                  <div className="w-10 h-10 rounded-full bg-[#f59e0b]/10 flex items-center justify-center text-[#f59e0b]">
+                    <span className="material-symbols-outlined text-[20px]">schedule</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[14px] font-bold text-white truncate tracking-tight font-public-sans">{inv.invitedEmail}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#486e9e] font-public-sans">{inv.role === 'WRITE' ? 'Can Edit' : 'Read Only'}</p>
+                  </div>
+                  <button onClick={() => handleRevoke(inv)} className="w-10 h-10 rounded-xl flex items-center justify-center text-[#486e9e] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100">
+                    <span className="material-symbols-outlined text-[18px]">close</span>
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
+
+          {past.length > 0 && (
+            <div className="space-y-3">
+              <p className="text-[10px] font-black uppercase tracking-[2px] text-[#486e9e] ml-1">History</p>
+              {past.map(inv => (
+                <div key={inv.id} className="flex items-center gap-4 p-4 rounded-2xl bg-white/[0.01] border border-white/5 opacity-60">
+                  <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-[#486e9e]">
+                    <span className="material-symbols-outlined text-[20px]">history</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[14px] font-bold text-white truncate tracking-tight font-public-sans">{inv.invitedEmail}</p>
+                    <p className={`text-[10px] font-bold uppercase tracking-widest font-public-sans ${STATUS_COLOR[inv.status] ?? 'text-[#486e9e]'}`}>{inv.status}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -701,32 +737,41 @@ function MyInviteRow({
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-3 px-3 h-11 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-        <span className="material-symbols-outlined text-[16px] text-[#5b96f1]">workspaces</span>
-        <div className="flex-1 min-w-0">
-          <span className="text-[13px] font-bold text-white truncate">{invite.workspaceName}</span>
-          <span className={`ml-2 text-[11px] font-semibold ${typeColor[invite.workspaceType] ?? 'text-[#486e9e]'}`}>
-            {invite.workspaceType.charAt(0) + invite.workspaceType.slice(1).toLowerCase()}
-          </span>
+      <div className="flex items-center gap-4 px-4 h-14 rounded-2xl bg-white/[0.03] border border-white/10 hover:bg-white/[0.05] transition-all">
+        <div className="w-9 h-9 rounded-xl bg-[#5b96f1]/10 flex items-center justify-center shrink-0">
+          <span className="material-symbols-outlined text-[18px] text-[#5b96f1]">workspaces</span>
         </div>
-        <span className="text-[11px] text-[#486e9e] hidden sm:block">from {invite.invitedByName}</span>
-        <span className="text-[11px] text-[#486e9e]">{invite.role === 'WRITE' ? 'Can Edit' : 'Read Only'}</span>
-        <button
-          onClick={() => handle('accept')}
-          disabled={busy !== null}
-          className="h-7 px-3 rounded-lg bg-[#10b981]/15 border border-[#10b981]/30 text-[11px] font-bold text-[#10b981] hover:bg-[#10b981]/25 disabled:opacity-40 transition-all"
-        >
-          {busy === 'accept' ? '...' : 'Accept'}
-        </button>
-        <button
-          onClick={() => handle('decline')}
-          disabled={busy !== null}
-          className="h-7 px-3 rounded-lg bg-white/5 border border-white/10 text-[11px] font-bold text-white/50 hover:text-white hover:bg-white/10 disabled:opacity-40 transition-all"
-        >
-          {busy === 'decline' ? '...' : 'Decline'}
-        </button>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-0.5">
+            <span className="text-[14px] font-extrabold text-white truncate tracking-tight">{invite.workspaceName}</span>
+            <span className={`text-[9px] font-black uppercase tracking-widest ${typeColor[invite.workspaceType] ?? 'text-[#486e9e]'}`}>
+              {invite.workspaceType}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] font-bold text-[#486e9e] uppercase tracking-wider">
+            <span>from {invite.invitedByName}</span>
+            <span className="w-1 h-1 rounded-full bg-white/10" />
+            <span>{invite.role === 'WRITE' ? 'Can Edit' : 'Read Only'}</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => handle('accept')}
+            disabled={busy !== null}
+            className="h-10 px-4 rounded-xl bg-[#10b981] text-[11px] font-black uppercase tracking-widest text-white hover:bg-[#059669] shadow-[0_4px_12px_rgba(16,185,129,0.2)] disabled:opacity-40 transition-all active:scale-95"
+          >
+            {busy === 'accept' ? '...' : 'Accept'}
+          </button>
+          <button
+            onClick={() => handle('decline')}
+            disabled={busy !== null}
+            className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 disabled:opacity-40 transition-all active:scale-95"
+          >
+            <span className="material-symbols-outlined text-[18px]">{busy === 'decline' ? 'more_horiz' : 'close'}</span>
+          </button>
+        </div>
       </div>
-      {err && <p className="text-[11px] text-[#ef4444] px-3">{err}</p>}
+      {err && <p className="text-[11px] font-bold text-[#ef4444] px-4 mt-1">{err}</p>}
     </div>
   );
 }
@@ -772,8 +817,8 @@ function AccountPanel({
   return (
     <div className="max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-8">
-        <h2 className="text-[24px] font-extrabold text-white tracking-tight mb-2">Account</h2>
-        <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed">
+        <h2 className="text-[24px] font-black text-white tracking-tight mb-2 font-public-sans">Account</h2>
+        <p className="text-[14px] text-[#486e9e] font-medium leading-relaxed font-public-sans">
           Manage your profile and account settings.
         </p>
       </div>
@@ -802,7 +847,7 @@ function AccountPanel({
       <div className="p-6 rounded-2xl bg-[#ef4444]/5 border border-[#ef4444]/20">
         <div className="flex items-center gap-2 mb-4">
           <span className="material-symbols-outlined text-[20px] text-[#ef4444]">warning</span>
-          <h3 className="text-[16px] font-extrabold text-[#ef4444] tracking-tight">Danger Zone</h3>
+          <h3 className="text-[16px] font-black text-[#ef4444] tracking-tight font-public-sans uppercase">Danger Zone</h3>
         </div>
 
         {deleteMode === 'blocked' && (
@@ -871,5 +916,50 @@ function AccountPanel({
         )}
       </div>
     </div>
+  );
+}
+
+function MobileBottomSheet({ 
+  isOpen, 
+  onClose, 
+  title, 
+  children 
+}: { 
+  isOpen: boolean; 
+  onClose: () => void; 
+  title: string; 
+  children: React.ReactNode 
+}) {
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [isOpen]);
+
+  return (
+    <>
+      <div 
+        className={`fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        onClick={onClose}
+      />
+      <div 
+        className={`fixed bottom-0 left-0 right-0 z-[101] bg-[#080b14] border-t border-white/10 rounded-t-[32px] p-6 pb-12 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isOpen ? 'translate-y-0' : 'translate-y-full'}`}
+        style={{ maxHeight: '90vh', overflowY: 'auto' }}
+      >
+        <div className="flex items-center justify-between mb-8">
+          <h3 className="text-[18px] font-black uppercase tracking-widest text-white">{title}</h3>
+          <button 
+            onClick={onClose}
+            className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:text-white transition-all"
+          >
+            <span className="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+        {children}
+      </div>
+    </>
   );
 }
