@@ -110,15 +110,15 @@ export default function Automation() {
   }, [currentEnvironmentId, selectedReceipt]);
 
   return (
-    <div className="flex w-full h-full bg-[#010810] font-manrope overflow-hidden text-white">
-      <div className="w-64 border-r border-white/[0.05] flex flex-col pt-8">
-        <div className="px-4 mb-5">
+    <div className="flex flex-col md:flex-row w-full h-full bg-[#010810] font-manrope overflow-hidden text-white">
+      <div className="w-full md:w-64 flex-shrink-0 border-b md:border-b-0 md:border-r border-white/[0.05] flex flex-col pt-4 md:pt-8">
+        <div className="px-4 mb-5 hidden md:block">
           <h1 className="text-[20px] font-extrabold tracking-tight">Automation</h1>
           <p className="text-[12px] font-semibold text-[#486e9e] mt-1 leading-relaxed">
             Manage each automation entity in its own space.
           </p>
         </div>
-        <nav className="flex-1 space-y-1 px-3">
+        <nav className="flex flex-row md:flex-col gap-2 md:gap-1 px-3 overflow-x-auto no-scrollbar pb-4 md:pb-0 md:overflow-y-auto">
           <AutomationSidebarItem
             label="Activity Rules"
             icon="rule_settings"
@@ -134,9 +134,9 @@ export default function Automation() {
         </nav>
       </div>
 
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-h-0">
         {activeTab === 'Receipts' && (
-          <div className="h-14 border-b border-white/[0.05] flex items-center px-8 gap-8">
+          <div className="h-14 flex-shrink-0 border-b border-white/[0.05] flex items-center px-4 md:px-8 gap-6 md:gap-8 overflow-x-auto no-scrollbar">
             <AutomationSubNavButton
               label="Pending"
               active={activeReceiptsTab === 'Pending'}
@@ -155,7 +155,7 @@ export default function Automation() {
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-8 no-scrollbar">
+        <div className="flex-1 overflow-y-auto p-4 md:p-8 no-scrollbar">
           {activeTab === 'Rules' && (
             <div className="max-w-6xl animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="mb-8 flex items-start justify-between gap-4">
@@ -557,10 +557,10 @@ function AutomationSidebarItem({ label, icon, active, onClick }: { label: string
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-3 px-3 h-11 rounded-xl transition-all ${active ? 'bg-white/5 text-white' : 'text-[#486e9e] hover:bg-white/[0.02] hover:text-[#8a94a6]'}`}
+      className={`w-auto md:w-full flex-shrink-0 flex items-center gap-2 md:gap-3 px-3 py-2 md:py-0 md:h-11 rounded-xl transition-all ${active ? 'bg-white/5 text-white' : 'text-[#486e9e] hover:bg-white/[0.02] hover:text-[#8a94a6]'}`}
     >
-      <span className="material-symbols-outlined text-[20px]">{icon}</span>
-      <span className="text-[14px] font-extrabold">{label}</span>
+      <span className="material-symbols-outlined text-[18px] md:text-[20px]">{icon}</span>
+      <span className="text-[13px] md:text-[14px] font-extrabold whitespace-nowrap">{label}</span>
     </button>
   );
 }
@@ -569,7 +569,7 @@ function AutomationSubNavButton({ label, active, onClick }: { label: string; act
   return (
     <button
       onClick={onClick}
-      className={`h-full border-b-2 transition-all text-[13px] font-extrabold uppercase tracking-widest ${active ? 'border-[#5b96f1] text-white' : 'border-transparent text-[#486e9e] hover:text-[#8a94a6]'}`}
+      className={`h-full flex-shrink-0 border-b-2 transition-all text-[12px] md:text-[13px] font-extrabold uppercase tracking-widest whitespace-nowrap ${active ? 'border-[#5b96f1] text-white' : 'border-transparent text-[#486e9e] hover:text-[#8a94a6]'}`}
     >
       {label}
     </button>
