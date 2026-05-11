@@ -6,19 +6,19 @@ import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
 import com.tigtech.persfinance.repository.TransactionRepository;
 import com.tigtech.persfinance.repository.UserRepository;
+import com.tigtech.persfinance.service.DefaultCategoryBootstrapService;
 import com.tigtech.persfinance.service.EnvironmentDataService;
 import com.tigtech.persfinance.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -32,9 +32,9 @@ public class UserServiceImpl implements UserService {
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final EnvironmentDataService environmentDataService;
+    private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
-    private final PlatformTransactionManager transactionManager;
 
     /**
      * Per-user lock used to serialize "ensure personal workspace" on first login,
@@ -45,25 +45,31 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User getOrCreateUser(Jwt jwt) {
-        String sub = jwt.getSubject();
+        String authId = jwt.getSubject();
         String email = jwt.getClaimAsString("email");
         String name = jwt.getClaimAsString("name");
-        String preferredUsername = jwt.getClaimAsString("preferred_username");
+        if (name == null) {
+            Map<String, Object> userMetadata = jwt.getClaimAsMap("user_metadata");
+            if (userMetadata != null && userMetadata.get("full_name") != null) {
+                name = userMetadata.get("full_name").toString();
+            }
+        }
 
-        return userRepository.findByKeycloakSub(sub)
+        final String finalName = name;
+        return userRepository.findByAuthId(authId)
                 .map(existing -> {
                     existing.setLastSeenAt(LocalDateTime.now());
                     if (email != null) existing.setEmail(email);
-                    if (name != null) existing.setDisplayName(name);
+                    if (finalName != null) existing.setDisplayName(finalName);
                     User saved = userRepository.save(existing);
                     ensurePersonalWorkspace(saved);
                     return saved;
                 })
                 .orElseGet(() -> {
                     User newUser = User.builder()
-                            .keycloakSub(sub)
+                            .authId(authId)
                             .email(email)
-                            .displayName(name != null ? name : preferredUsername)
+                            .displayName(finalName)
                             .status(UserStatus.ACTIVE)
                             .lastSeenAt(LocalDateTime.now())
                             .build();
@@ -75,61 +81,47 @@ public class UserServiceImpl implements UserService {
                 });
     }
 
-                    private void ensurePersonalWorkspace(User user) {
-                    // Self-heal: collapse any pre-existing duplicate Personal Boards.
-                    pruneDuplicatePersonalEnvironments(user);
+    @Override
+    public User updateUser(User user) {
+        return userRepository.save(user);
+    }
 
-                    // Fast path: already has a personal env.
-                    if (hasPersonalEnvironment(user.getId())) {
-                        return;
-                    }
+    private void ensurePersonalWorkspace(User user) {
+        // Self-heal: collapse any pre-existing duplicate Personal Boards.
+        pruneDuplicatePersonalEnvironments(user);
 
-                    // Slow path: serialize creation per user to avoid races between
-                    // concurrent first requests creating duplicate Personal Boards.
-                    // Use REQUIRES_NEW so the create+commit happens *inside* the
-                    // synchronized block; otherwise the outer @Transactional would
-                    // only commit after the lock is released, allowing another
-                    // waiting thread to read no-personal-env and create a duplicate.
-                    Object lock = personalWorkspaceLocks.computeIfAbsent(user.getKeycloakSub(), k -> new Object());
-                    synchronized (lock) {
-                        try {
-                            TransactionTemplate tx = new TransactionTemplate(transactionManager);
-                            tx.setPropagationBehavior(TransactionTemplate.PROPAGATION_REQUIRES_NEW);
-                            tx.executeWithoutResult(status -> {
-                                User managedUser = userRepository.findById(user.getId()).orElse(null);
-                                // On very first login, user creation may still be in the outer transaction,
-                                // so REQUIRES_NEW cannot see it yet. Skip here and let the next request
-                                // create the personal workspace once the user row is committed.
-                                if (managedUser == null) {
-                                    return;
-                                }
+        // Fast path: already has a personal env.
+        if (hasPersonalEnvironment(user.getId())) {
+            return;
+        }
 
-                                if (hasPersonalEnvironment(user.getId())) {
-                                    return;
-                                }
+        Object lock = personalWorkspaceLocks.computeIfAbsent(user.getAuthId(), k -> new Object());
+        synchronized (lock) {
+            // Re-check after acquiring lock
+            if (hasPersonalEnvironment(user.getId())) {
+                return;
+            }
 
-                                Environment personalEnv = Environment.builder()
-                                    .name("Personal Board")
-                                    .type(EnvironmentType.PERSONAL)
-                                    .baseCurrency("PLN")
-                                    .owner(managedUser)
-                                    .build();
-                                personalEnv = environmentRepository.save(personalEnv);
+            Environment personalEnv = Environment.builder()
+                .name("Personal Board")
+                .type(EnvironmentType.PERSONAL)
+                .baseCurrency("PLN")
+                .owner(user)
+                .build();
+            personalEnv = environmentRepository.save(personalEnv);
 
-                                environmentMemberRepository.save(EnvironmentMember.builder()
-                                    .user(managedUser)
-                                    .environment(personalEnv)
-                                    .role(EnvironmentRole.ADMIN)
-                                    .build());
+            environmentMemberRepository.save(EnvironmentMember.builder()
+                .user(user)
+                .environment(personalEnv)
+                .role(EnvironmentRole.ADMIN)
+                .build());
 
-                                // Categories will be seeded when the first account is created,
-                                // allowing the user's selected currency to be used instead of hardcoded PLN
-                            });
-                        } finally {
-                            personalWorkspaceLocks.remove(user.getKeycloakSub(), lock);
-                        }
-                    }
-                    }
+            // Seed default categories for the new personal workspace
+            defaultCategoryBootstrapService.seedDefaults(personalEnv);
+            
+            personalWorkspaceLocks.remove(user.getAuthId(), lock);
+        }
+    }
 
                     private boolean hasPersonalEnvironment(UUID userId) {
                         return environmentMemberRepository.findAllByUserId(userId).stream()

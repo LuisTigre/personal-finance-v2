@@ -79,7 +79,7 @@ class TransactionServiceImplIT {
         user = userRepository.save(User.builder()
                 .displayName("Transaction Owner")
                 .email("transactions@example.com")
-                .keycloakSub("transactions-owner-sub")
+                .authId("transactions-owner-sub")
                 .status(UserStatus.ACTIVE)
                 .build());
 

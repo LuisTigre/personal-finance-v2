@@ -1,13 +1,11 @@
--- ============================================================================
 -- V1 Baseline Schema
 -- Full initial schema derived from Hibernate entity model.
 -- All subsequent migrations (V2+) layer on top of this.
--- ============================================================================
 
 -- ── users ──────────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS users (
     id                  UUID         NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
-    keycloak_sub        VARCHAR(255) NOT NULL UNIQUE,
+    auth_id             VARCHAR(255) NOT NULL UNIQUE,
     status              VARCHAR(50)  NOT NULL DEFAULT 'ACTIVE',
     email               VARCHAR(255),
     display_name        VARCHAR(255),

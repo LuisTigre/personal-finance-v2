@@ -93,7 +93,7 @@ class EnvironmentControllerIT {
         user = userRepository.save(User.builder()
                 .displayName("Environment Admin")
                 .email("admin@example.com")
-                .keycloakSub("test-user-sub")
+                .authId("test-user-sub")
                 .status(UserStatus.ACTIVE)
                 .build());
 

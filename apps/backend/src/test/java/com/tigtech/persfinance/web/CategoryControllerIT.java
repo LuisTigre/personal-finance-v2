@@ -80,7 +80,7 @@ public class CategoryControllerIT {
         testUser = User.builder()
                 .displayName("Test User")
                 .email("test@example.com")
-                .keycloakSub("test-user-sub")
+                .authId("test-user-sub")
                 .status(UserStatus.ACTIVE)
                 .build();
         testUser = userRepository.save(testUser);
@@ -89,7 +89,7 @@ public class CategoryControllerIT {
         unauthorizedUser = User.builder()
                 .displayName("Unauthorized User")
                 .email("unauthorized@example.com")
-                .keycloakSub("unauthorized-user-sub")
+                .authId("unauthorized-user-sub")
                 .status(UserStatus.ACTIVE)
                 .build();
         unauthorizedUser = userRepository.save(unauthorizedUser);

@@ -1,8 +1,7 @@
 -- RESET DATABASE DATA
 -- Note: This requires a clean schema (hibernate.ddl-auto=create)
 
--- Setup a test user that matches a Keycloak sub or a default one
--- In dev/sandbox, we often use a fixed sub if we don't have Keycloak running yet, 
+-- Setup test data
 -- but here we assume the user will login. 
 -- However, for sample data to be visible, we need to know the User ID or use a placeholder.
 
@@ -11,7 +10,7 @@
 
 -- 1. Insert a default User (if not already present via JIT)
 -- We'll use a fixed UUID for the user to link other entities.
-INSERT INTO users (id, email, display_name, keycloak_sub, status, active, created_at)
+INSERT INTO users (id, email, display_name, auth_id, status, active, created_at)
 VALUES ('00000000-0000-0000-0000-000000000001', 'demo@persfinance.com', 'Demo User', 'demo-sub-123', 'ACTIVE', true, current_timestamp)
 ON CONFLICT (id) DO NOTHING;
 

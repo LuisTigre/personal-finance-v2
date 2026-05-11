@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public interface UserService {
     User getOrCreateUser(Jwt jwt);
+    User updateUser(User user);
     User findById(UUID id);
 
     /**

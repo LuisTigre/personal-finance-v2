@@ -49,7 +49,7 @@ public class AuthenticationIT {
         User u = User.builder()
                 .displayName("Alice Doe")
                 .email("alice@example.com")
-                .keycloakSub("user-sub")
+                .authId("user-sub")
                 .status(UserStatus.ACTIVE)
                 .build();
         userRepository.save(u);
@@ -57,7 +57,7 @@ public class AuthenticationIT {
         User admin = User.builder()
                 .displayName("Admin User")
                 .email("admin@example.com")
-                .keycloakSub("admin-sub")
+                .authId("admin-sub")
                 .status(UserStatus.ACTIVE)
                 .build();
         userRepository.save(admin);

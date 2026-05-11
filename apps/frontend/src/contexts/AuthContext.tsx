@@ -1,133 +1,130 @@
-import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import Keycloak from 'keycloak-js';
+import { supabase } from '../lib/supabase';
 import api, { setAuthToken } from '../api/client';
+import type { Session, User } from '@supabase/supabase-js';
 
 interface AuthContextType {
   isAuthenticated: boolean;
   user: any;
   token: string | undefined;
-  login: () => void;
-  register: () => void;
-  loginWithGoogle: () => void;
-  isGoogleLoginEnabled: boolean;
+  login: (email?: string, password?: string) => Promise<any>;
+  register: (email: string, password: string, fullName?: string) => Promise<any>;
+  loginWithGoogle: () => Promise<any>;
   logout: () => void;
   loading: boolean;
+  session: Session | null;
 }
 
-const GOOGLE_IDP_ALIAS = 'google';
-const GOOGLE_LOGIN_ENABLED =
-  (import.meta.env.VITE_ENABLE_GOOGLE_LOGIN ?? 'false') === 'true';
-
-const keycloakConfig = {
-  url: import.meta.env.VITE_KEYCLOAK_URL || `${window.location.origin}`,
-  realm: 'PersonalFinance',
-  clientId: 'persfin-frontend'
-};
-
-const keycloak = new Keycloak(keycloakConfig);
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<any>(null);
-  const [token, setToken] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
-  const isInitialized = useRef(false);
 
   useEffect(() => {
-    if (isInitialized.current) return;
-    isInitialized.current = true;
-
-    console.log("Initializing Keycloak with config:", keycloakConfig);
-    const initPromise = keycloak.init({ 
-      onLoad: 'check-sso',
-      silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
-      pkceMethod: 'S256',
-      checkLoginIframe: false,
-      enableLogging: true
-    });
-    
-    console.log("Keycloak.init() promise created. Waiting...");
-    
-    initPromise.then(authenticated => {
-      console.log("Keycloak initialized. Authenticated:", authenticated);
-      setIsAuthenticated(authenticated);
-      if (authenticated) {
-        setToken(keycloak.token);
-        // Apply the token to the axios client immediately so the very first
-        // request below carries the Authorization header (avoids a race with
-        // the setAuthToken useEffect, which only runs after re-render).
-        setAuthToken(keycloak.token);
-
-        // Use info from the token immediately (avoids extra round-trip / CORS issues
-        // with Keycloak's /account endpoint which is not exposed to SPAs by default).
-        const profileData = keycloak.tokenParsed;
-        if (profileData) {
-          setUser({
-            username: profileData.preferred_username || profileData.sub,
-            email: profileData.email,
-            firstName: profileData.given_name,
-            lastName: profileData.family_name,
-            picture: profileData.picture,
-          });
-        }
-
-        // Provision user in backend and capture environments
-        api.get('/api/me')
-          .then(res => {
-            if (res.data?.environments) {
-              setUser((prev: any) => prev ? { ...prev, environments: res.data.environments } : prev);
-            }
-          })
-          .catch(err => console.error("User provisioning failed", err))
-          .finally(() => setLoading(false));
+    // Initial session check
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (session) {
+        handleUserSession(session);
       } else {
         setLoading(false);
       }
-    }).catch(err => {
-      console.error("Keycloak initialization failed", err);
-      setLoading(false);
     });
 
-    // Token refresh logic
-    keycloak.onTokenExpired = () => {
-      keycloak.updateToken(30).then(refreshed => {
-        if (refreshed) {
-          setToken(keycloak.token);
-          setAuthToken(keycloak.token);
-        }
-      });
-    };
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      if (session) {
+        handleUserSession(session);
+      } else {
+        setUser(null);
+        setAuthToken(undefined);
+        setLoading(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  useEffect(() => {
+  const handleUserSession = async (session: Session) => {
+    const token = session.access_token;
     setAuthToken(token);
-  }, [token]);
 
-  const login = () => keycloak.login();
-  const register = () => keycloak.register({ redirectUri: `${window.location.origin}/signup` });
-  const loginWithGoogle = () => {
-    if (!GOOGLE_LOGIN_ENABLED) {
-      console.warn('Google login is disabled. Set VITE_ENABLE_GOOGLE_LOGIN=true after configuring Keycloak Google IdP credentials.');
-      return;
+    const { user: sbUser } = session;
+    
+    // Provision/Get user from backend
+    try {
+      const res = await api.get('/api/me');
+      const { firstName, lastName, photoUrl, environments } = res.data;
+      
+      setUser({
+        id: sbUser.id,
+        email: sbUser.email,
+        firstName,
+        lastName,
+        displayName: firstName || sbUser.user_metadata?.full_name || sbUser.email,
+        profilePictureUrl: photoUrl || sbUser.user_metadata?.avatar_url,
+        environments
+      });
+    } catch (err) {
+      console.error("User provisioning failed", err);
+      // Fallback to local metadata if backend fails
+      const fullName = sbUser.user_metadata?.full_name || sbUser.email;
+      setUser({
+        id: sbUser.id,
+        email: sbUser.email,
+        displayName: fullName,
+        firstName: fullName.split(' ')[0],
+        profilePictureUrl: sbUser.user_metadata?.avatar_url
+      });
+    } finally {
+      setLoading(false);
     }
-    keycloak.login({ idpHint: GOOGLE_IDP_ALIAS });
   };
-  const logout = () => {
-    keycloak.logout({ redirectUri: window.location.origin }).catch(err => console.error("Logout failed", err));
+
+  const login = async (email?: string, password?: string) => {
+    if (!email || !password) return;
+    return await supabase.auth.signInWithPassword({ email, password });
+  };
+
+  const register = async (email: string, password: string, fullName?: string) => {
+    return await supabase.auth.signUp({ 
+      email, 
+      password,
+      options: {
+        data: {
+          full_name: fullName
+        }
+      }
+    });
+  };
+
+  const loginWithGoogle = async () => {
+    return await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin
+      }
+    });
+  };
+
+  const logout = async () => {
+    await supabase.auth.signOut();
   };
 
   const value = {
-    isAuthenticated,
+    isAuthenticated: !!session,
     user,
-    token,
+    token: session?.access_token,
     login,
     register,
     loginWithGoogle,
-    isGoogleLoginEnabled: GOOGLE_LOGIN_ENABLED,
     logout,
-    loading
+    loading,
+    session
   };
 
   return (

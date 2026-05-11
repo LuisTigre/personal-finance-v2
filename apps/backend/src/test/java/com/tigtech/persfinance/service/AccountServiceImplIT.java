@@ -71,7 +71,7 @@ class AccountServiceImplIT {
         user = userRepository.save(User.builder()
                 .displayName("Account Owner")
                 .email("account-owner@example.com")
-                .keycloakSub("account-owner-sub")
+                .authId("account-owner-sub")
                 .status(UserStatus.ACTIVE)
                 .build());
 

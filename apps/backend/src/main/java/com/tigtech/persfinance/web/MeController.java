@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import org.springframework.transaction.annotation.Transactional;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -93,7 +92,7 @@ public class MeController {
     @Transactional
     public ResponseEntity<Map<String, String>> deleteMyAccount(JwtAuthenticationToken authentication) {
         String sub = authentication.getToken().getSubject();
-        User user = userRepository.findByKeycloakSub(sub)
+        User user = userRepository.findByAuthId(sub)
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
                         org.springframework.http.HttpStatus.NOT_FOUND, "User not found"));
 

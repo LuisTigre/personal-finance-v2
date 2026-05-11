@@ -10,6 +10,6 @@ import java.util.UUID;
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmail(String email);
-    Optional<User> findByKeycloakSub(String keycloakSub);
+    Optional<User> findByAuthId(String authId);
 }
 

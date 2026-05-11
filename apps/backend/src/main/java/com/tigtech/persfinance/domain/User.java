@@ -18,8 +18,8 @@ public class User {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "keycloak_sub", nullable = false, unique = true)
-    private String keycloakSub;
+    @Column(name = "auth_id", nullable = false, unique = true)
+    private String authId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

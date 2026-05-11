@@ -62,7 +62,7 @@ class DefaultCategoryBootstrapServiceIT {
         User owner = User.builder()
                 .displayName("Bootstrap Owner")
                 .email("bootstrap-owner@example.com")
-                .keycloakSub("bootstrap-owner-sub")
+                .authId("bootstrap-owner-sub")
                 .status(UserStatus.ACTIVE)
                 .build();
         owner = userRepository.save(owner);

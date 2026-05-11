@@ -65,7 +65,7 @@ class CategoryServiceImplIT {
         user = userRepository.save(User.builder()
                 .displayName("Category Owner")
                 .email("category-owner@example.com")
-                .keycloakSub("category-owner-sub")
+                .authId("category-owner-sub")
                 .status(UserStatus.ACTIVE)
                 .build());
 

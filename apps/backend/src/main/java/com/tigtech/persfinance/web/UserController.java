@@ -2,7 +2,6 @@ package com.tigtech.persfinance.web;
 
 import com.tigtech.persfinance.domain.User;
 import com.tigtech.persfinance.repository.UserRepository;
-import com.tigtech.persfinance.service.KeycloakAdminService;
 import com.tigtech.persfinance.storage.StorageService;
 import com.tigtech.persfinance.web.dto.ProfileUpdateRequest;
 import com.tigtech.persfinance.web.dto.UserResponse;
@@ -26,12 +25,10 @@ public class UserController {
 
     private final UserRepository userRepository;
     private final StorageService storageService;
-    private final KeycloakAdminService keycloakAdminService;
 
-    public UserController(UserRepository userRepository, StorageService storageService, KeycloakAdminService keycloakAdminService) {
+    public UserController(UserRepository userRepository, StorageService storageService) {
         this.userRepository = userRepository;
         this.storageService = storageService;
-        this.keycloakAdminService = keycloakAdminService;
     }
 
     @GetMapping
@@ -67,12 +64,18 @@ public class UserController {
             boolean isAdmin = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
             
-            if (!isAdmin && !user.getKeycloakSub().equals(authentication.getName())) {
+            if (!isAdmin && !user.getAuthId().equals(authentication.getName())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).<Void>build();
             }
 
-            // Update Keycloak
-            keycloakAdminService.updateUserProfile(user.getKeycloakSub(), request);
+            // Update local user profile
+            if (request.getFirstName() != null || request.getLastName() != null) {
+                String fullName = (request.getFirstName() != null ? request.getFirstName() : "") + " " + 
+                                  (request.getLastName() != null ? request.getLastName() : "");
+                user.setDisplayName(fullName.trim());
+                userRepository.save(user);
+            }
+            
             return ResponseEntity.noContent().<Void>build();
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }

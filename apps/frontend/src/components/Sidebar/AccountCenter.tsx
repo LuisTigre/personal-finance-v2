@@ -56,8 +56,8 @@ export default function AccountCenter() {
 
   if (!user) return null;
 
-  const userInitial = user.firstName?.charAt(0) || user.username?.charAt(0) || 'A';
-  const userName = user.firstName || user.username || 'Alice';
+  const userInitial = user.displayName?.charAt(0) || user.email?.charAt(0) || '?';
+  const userName = user.displayName || user.email || 'User';
 
   return (
     <div className="relative w-full" ref={menuRef}>
