@@ -63,7 +63,7 @@
   }
 
   body {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Public Sans', 'Inter', sans-serif;
     font-size: 1rem;
     color: var(--text-main);
     background-color: var(--bg-main);
@@ -78,6 +78,10 @@
 
   .font-manrope {
     font-family: 'Manrope', sans-serif;
+  }
+  
+  .font-public-sans {
+    font-family: 'Public Sans', sans-serif;
   }
 }
 

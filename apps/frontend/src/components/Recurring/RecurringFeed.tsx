@@ -51,20 +51,22 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
     .sort((a, b) => b.nextDate.localeCompare(a.nextDate));
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#010810] border-r border-white/[0.05]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#010810] border-r border-white/[0.05] font-public-sans">
       <div className="flex-1 overflow-y-auto no-scrollbar">
-        <div className="p-8 space-y-10">
+        <div className="p-4 md:p-8 space-y-8 md:space-y-10">
 
           {/* Summary Card */}
-          <RecurringSummaryCard
-            currencyCode={currencyCode}
-            leftToPay={upcoming.reduce((s, e) => s + e.amount, 0)}
-            paidSoFar={overdue.reduce((s, e) => s + e.amount, 0)}
-          />
+          <div className="px-1">
+            <RecurringSummaryCard
+              currencyCode={currencyCode}
+              leftToPay={upcoming.reduce((s, e) => s + e.amount, 0)}
+              paidSoFar={overdue.reduce((s, e) => s + e.amount, 0)}
+            />
+          </div>
 
           {/* Monthly estimate */}
           {events.length > 0 && (
-            <div className="flex items-center gap-2 -mt-4">
+            <div className="flex items-center gap-2 px-1 -mt-4">
               <span className="text-[11px] text-[#4e617d]">Estimated monthly spend</span>
               <span className="text-[11px] font-extrabold text-[#5b96f1] tabular-nums">{fmt(totalPerMonth)}</span>
             </div>
@@ -72,11 +74,11 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
 
           {/* Upcoming */}
           {upcoming.length > 0 && (
-            <div className="space-y-1">
-              <div className="table-header-condensed bg-transparent px-0 border-none">
-                <span className="table-text-header">Upcoming</span>
+            <div className="space-y-2">
+              <div className="table-header-condensed bg-transparent px-1 border-none">
+                <span className="text-[11px] font-bold text-[#4e617d] uppercase tracking-widest">Upcoming</span>
               </div>
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 {upcoming.map(event => (
                   <EventRow key={event.id} event={event} isSelected={selectedId === event.id} onSelect={onSelect} fmt={fmt} onEdit={onEdit} onRemove={onRemove} />
                 ))}
@@ -86,11 +88,11 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
 
           {/* Overdue */}
           {overdue.length > 0 && (
-            <div className="space-y-1">
-              <div className="table-header-condensed bg-transparent px-0 border-none">
-                <span className="table-text-header text-orange-400/70">Overdue</span>
+            <div className="space-y-2">
+              <div className="table-header-condensed bg-transparent px-1 border-none">
+                <span className="text-[11px] font-bold text-orange-400/70 uppercase tracking-widest">Overdue</span>
               </div>
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 {overdue.map(event => (
                   <EventRow key={event.id} event={event} isSelected={selectedId === event.id} onSelect={onSelect} fmt={fmt} overdue onEdit={onEdit} onRemove={onRemove} />
                 ))}
@@ -112,13 +114,13 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
       </div>
 
       {/* Add new event button */}
-      <div className="px-8 py-4 border-t border-white/[0.05] shrink-0">
+      <div className="px-6 md:px-8 py-4 border-t border-white/[0.05] shrink-0">
         <button
           ref={newBtnRef}
           onClick={() => onNewEvent(newBtnRef.current?.getBoundingClientRect() ?? null)}
-          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed border-white/10 text-[12px] font-bold text-[#4e617d] hover:text-[#5b96f1] hover:border-[#5b96f1]/30 hover:bg-[#5b96f1]/5 transition-all"
+          className="w-full flex items-center justify-center gap-2 py-3 md:py-2.5 rounded-xl border border-dashed border-white/10 text-[13px] md:text-[12px] font-bold text-[#4e617d] hover:text-[#5b96f1] hover:border-[#5b96f1]/30 hover:bg-[#5b96f1]/5 transition-all"
         >
-          <span className="material-symbols-outlined text-[16px]">add</span>
+          <span className="material-symbols-outlined text-[18px] md:text-[16px]">add</span>
           New Recurring Event
         </button>
       </div>
@@ -152,66 +154,62 @@ function EventRow({
   return (
     <div
       onClick={() => onSelect(event.id)}
-      className={`table-row-condensed border-none cursor-pointer group ${isSelected ? 'is-selected' : ''}`}
+      className={`flex items-center min-h-[56px] px-3 md:px-4 py-2 rounded-xl border border-transparent transition-all cursor-pointer group ${isSelected ? 'bg-white/[0.08] border-white/10 shadow-lg' : 'hover:bg-white/[0.03]'}`}
     >
-      <div className="flex items-center gap-4 flex-1 min-w-0">
-        <div className={`w-8 text-[10px] font-bold whitespace-nowrap ${overdue ? 'text-orange-400/70' : 'text-[#4e617d]'}`}>
+      <div className="flex items-center gap-3 md:gap-4 flex-1 min-w-0">
+        <div className={`w-8 text-[10px] md:text-[11px] font-bold whitespace-nowrap ${overdue ? 'text-orange-400/70' : 'text-[#4e617d]'}`}>
           {formatDate(event.nextDate)}
         </div>
-        <div className="w-8 h-8 rounded-lg bg-white/[0.03] border border-white/5 flex items-center justify-center text-[16px] shrink-0">
+        <div className="w-9 h-9 md:w-8 md:h-8 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-[18px] md:text-[16px] shrink-0 shadow-inner">
           {event.icon}
         </div>
-        <div className="flex flex-col min-w-0 ml-1">
-          <span className="table-text-primary truncate">{event.name}</span>
-          <span className="table-text-secondary !text-[9px] uppercase tracking-[0.5px]">
+        <div className="flex flex-col min-w-0">
+          <span className="text-[14px] font-bold text-white truncate">{event.name}</span>
+          <span className="text-[9px] font-extrabold text-[#4e617d] uppercase tracking-[1px]">
             {FREQ_LABEL[event.frequency] ?? event.frequency}
           </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-4 shrink-0">
-        <div className={`table-tag-condensed ${event.categoryClass} !px-2 !py-0.5 !text-[8px]`}>
+      <div className="flex items-center gap-3 md:gap-4 shrink-0">
+        <div className={`hidden sm:flex table-tag-condensed ${event.categoryClass} !px-2 !py-0.5 !text-[8px]`}>
           <span>{event.categoryEmoji}</span>
           {event.category}
         </div>
-        <div className="w-20 text-right">
-          <span className="table-text-amount !font-bold !text-[13px]">{fmt(event.amount)}</span>
+        <div className="w-16 md:w-20 text-right">
+          <span className="text-[14px] md:text-[13px] font-bold text-[#5b96f1] tabular-nums">{fmt(event.amount)}</span>
         </div>
 
         {/* More menu button */}
         <button
           ref={btnRef}
           onClick={handleMenuOpen}
-          className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors"
+          className="w-8 h-8 md:w-7 md:h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-lg transition-colors"
         >
-          <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">more_horiz</span>
+          <span className="material-symbols-outlined text-[18px] md:text-[16px] text-[#8a94a6]">more_horiz</span>
         </button>
       </div>
 
-      {/* Dropdown portalled to body to escape transform stacking context */}
+      {/* Dropdown portalled to body */}
       {menuPos && createPortal(
         <>
-          {/* Backdrop — clicking anywhere outside closes the menu */}
-          <div
-            className="fixed inset-0 z-[299]"
-            onMouseDown={() => setMenuPos(null)}
-          />
+          <div className="fixed inset-0 z-[299]" onMouseDown={() => setMenuPos(null)} />
           <div
             style={{ top: menuPos.top, right: menuPos.right }}
-            className="fixed z-[300] w-36 bg-[#0d1b30] border border-white/10 rounded-xl py-1 shadow-xl"
+            className="fixed z-[300] w-40 bg-[#0d1b30] border border-white/10 rounded-2xl py-1 shadow-2xl"
           >
             <button
               onClick={(e) => { e.stopPropagation(); setMenuPos(null); onEdit(event); }}
-              className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-semibold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
+              className="w-full flex items-center gap-3 px-4 py-3 text-[13px] font-semibold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
             >
-              <span className="material-symbols-outlined text-[14px]">edit</span>
+              <span className="material-symbols-outlined text-[16px]">edit</span>
               Edit
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); setMenuPos(null); onRemove(event.id); }}
-              className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-semibold text-red-400/70 hover:text-red-400 hover:bg-red-400/5 transition-all"
+              className="w-full flex items-center gap-3 px-4 py-3 text-[13px] font-semibold text-red-400/70 hover:text-red-400 hover:bg-red-400/5 transition-all"
             >
-              <span className="material-symbols-outlined text-[14px]">delete</span>
+              <span className="material-symbols-outlined text-[16px]">delete</span>
               Remove
             </button>
           </div>

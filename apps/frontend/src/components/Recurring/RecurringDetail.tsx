@@ -10,6 +10,7 @@ interface RecurringDetailProps {
   onMarkOccurred: (id: string, amount?: number) => void;
   onUnmarkOccurrence: (eventId: string, occurrenceId: string) => void;
   onRemove: (id: string) => void;
+  onClose?: () => void;
 }
 
 const FREQ_LABEL: Record<string, string> = {
@@ -25,12 +26,12 @@ function formatDate(isoDate: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-export default function RecurringDetail({ event, currencyCode, onMarkOccurred, onUnmarkOccurrence, onRemove }: RecurringDetailProps) {
+export default function RecurringDetail({ event, currencyCode, onMarkOccurred, onUnmarkOccurrence, onRemove, onClose }: RecurringDetailProps) {
   const [markAmount, setMarkAmount] = useState('');
   const [confirming, setConfirming] = useState(false);
 
   if (!event) return (
-    <div className="flex-1 flex items-center justify-center text-[#4e617d] font-bold uppercase tracking-widest animate-pulse">
+    <div className="flex-1 flex items-center justify-center text-[#4e617d] font-bold uppercase tracking-widest animate-pulse font-public-sans">
       Select a recurring event
     </div>
   );
@@ -88,33 +89,44 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-y-auto no-scrollbar bg-[#020914]/30">
-      <div className="p-12 space-y-12">
+    <div className="flex-1 flex flex-col h-full overflow-y-auto no-scrollbar bg-[#020914]/30 font-public-sans">
+      <div className="p-6 md:p-12 space-y-8 md:space-y-12">
 
         {/* Header */}
-        <div className="flex justify-between items-start">
-          <div className="space-y-6 flex-1">
-            <div className="flex items-center gap-2">
-              <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-[1px] uppercase ${event.categoryClass} border border-white/5`}>
-                {event.categoryEmoji} {event.category}
-              </span>
-              {event.source === 'manual' && (
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-[1px] uppercase bg-white/[0.03] text-[#4e617d] border border-white/5">
-                  Manual
+        <div className="flex flex-col md:flex-row md:justify-between items-start gap-6">
+          <div className="space-y-6 flex-1 w-full">
+            <div className="flex items-center justify-between md:justify-start gap-2">
+              <div className="flex items-center gap-2">
+                <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-[1px] uppercase ${event.categoryClass} border border-white/5`}>
+                  {event.categoryEmoji} {event.category}
                 </span>
+                {event.source === 'manual' && (
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-[1px] uppercase bg-white/[0.03] text-[#4e617d] border border-white/5">
+                    Manual
+                  </span>
+                )}
+              </div>
+              
+              {onClose && (
+                <button
+                  onClick={onClose}
+                  className="md:hidden w-10 h-10 flex items-center justify-center rounded-full bg-white/5 text-[#8a94a6]"
+                >
+                  <span className="material-symbols-outlined">close</span>
+                </button>
               )}
             </div>
-            <div className="flex items-center gap-6">
-              <div className="w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-[36px] shadow-lg">
+            <div className="flex items-center gap-4 md:gap-6">
+              <div className="w-12 h-12 md:w-16 md:h-16 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-[24px] md:text-[36px] shadow-lg">
                 {event.icon}
               </div>
-              <h2 className="app-text-title !text-[28px]">{event.name}</h2>
+              <h2 className="app-text-title !text-[20px] md:!text-[28px]">{event.name}</h2>
             </div>
           </div>
 
-          <div className="text-right space-y-1">
+          <div className="text-left md:text-right space-y-1 w-full md:w-auto">
             <p className="app-text-label">Next occurrence</p>
-            <h3 className="app-text-title !text-[32px] tabular-nums">{fmt(event.amount)}</h3>
+            <h3 className="app-text-title !text-[24px] md:!text-[32px] tabular-nums">{fmt(event.amount)}</h3>
             <p className="app-text-data text-[#8a94a6]">{formatDate(event.nextDate)}</p>
           </div>
         </div>
@@ -173,27 +185,29 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
           <RecurringLineChart data={chartData} />
 
           <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
-            <div className="grid grid-cols-3 px-5 py-3 border-b border-white/[0.06]">
+            <div className="grid grid-cols-2 md:grid-cols-3 px-5 py-3 border-b border-white/[0.06]">
               <p className="text-[12px] font-extrabold text-white">Key metrics</p>
-              <p className="text-[12px] font-semibold text-[#8a94a6] text-right">Spent per year</p>
+              <p className="hidden md:block text-[12px] font-semibold text-[#8a94a6] text-right">Spent per year</p>
               <p className="text-[12px] font-semibold text-[#8a94a6] text-right">Avg transaction</p>
             </div>
 
             <div className="divide-y divide-white/[0.05]">
               {yearlyMetrics.map((row) => (
-                <div key={row.year} className="grid grid-cols-3 px-5 py-2.5">
+                <div key={row.year} className="grid grid-cols-2 md:grid-cols-3 px-5 py-2.5">
                   <p className="text-[12px] text-[#8a94a6]">{row.year}</p>
-                  <p className="text-[12px] text-white tabular-nums text-right">{fmt(row.spentPerYear)}</p>
+                  <p className="hidden md:block text-[12px] text-white tabular-nums text-right">{fmt(row.spentPerYear)}</p>
                   <p className="text-[12px] text-white tabular-nums text-right">{fmt(row.avgTransaction)}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
             <StatCard label="Total spent" value={fmt(totalSpent)} />
             <StatCard label="Avg occurrence" value={fmt(avgAmount)} />
-            <StatCard label="Occurrences" value={String(event.occurrences.length)} />
+            <div className="col-span-2 md:col-span-1">
+              <StatCard label="Occurrences" value={String(event.occurrences.length)} />
+            </div>
           </div>
         </div>
 
@@ -203,22 +217,22 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
           {event.occurrences.length === 0 ? (
             <p className="text-[13px] text-[#2e3f54]">No occurrences recorded yet. Use "Mark as Occurred" when the event happens.</p>
           ) : (
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {event.occurrences.map(occ => (
-                <div key={occ.id} className="flex items-center justify-between p-4 rounded-xl hover:bg-white/[0.02] transition-all group">
-                  <div className="flex items-center gap-4">
-                    <div className="w-24 text-[12px] font-bold text-[#4e617d]">{formatDate(occ.date)}</div>
+                <div key={occ.id} className="flex items-center justify-between p-3 md:p-4 rounded-xl hover:bg-white/[0.02] transition-all group">
+                  <div className="flex items-center gap-3 md:gap-4">
+                    <div className="w-20 md:w-24 text-[11px] md:text-[12px] font-bold text-[#4e617d]">{formatDate(occ.date)}</div>
                     <span className="material-symbols-outlined text-[14px] text-[#22c55e]">check_circle</span>
-                    <span className="text-[13px] font-semibold text-[#8a94a6]">Occurred</span>
+                    <span className="hidden md:inline text-[13px] font-semibold text-[#8a94a6]">Occurred</span>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-[14px] font-bold text-white tabular-nums">{fmt(occ.amount)}</span>
                     <button
                       onClick={() => onUnmarkOccurrence(event.id, occ.id)}
                       title="Remove this occurrence"
-                      className="opacity-0 group-hover:opacity-100 w-6 h-6 flex items-center justify-center rounded-lg text-[#4e617d] hover:text-red-400 hover:bg-red-400/10 transition-all"
+                      className="opacity-100 md:opacity-0 group-hover:opacity-100 w-8 h-8 md:w-6 md:h-6 flex items-center justify-center rounded-lg text-[#4e617d] hover:text-red-400 hover:bg-red-400/10 transition-all"
                     >
-                      <span className="material-symbols-outlined text-[14px]">close</span>
+                      <span className="material-symbols-outlined text-[14px] md:text-[12px]">close</span>
                     </button>
                   </div>
                 </div>
