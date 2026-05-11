@@ -106,7 +106,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           </div>
           
           <p className="mt-8 text-[12px] text-[#4e617d] uppercase tracking-[2px] font-bold">
-            Secure Authentication Via Keycloak
+            Secure Authentication Via Keycloak (Build: 2026-05-10 23:51)
           </p>
         </div>
       </div>

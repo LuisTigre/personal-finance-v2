@@ -986,8 +986,8 @@ export default function Transactions() {
     const tx = groups.flatMap(g => g.items).find(item => item.id === id);
     if (tx?.recurringEventId && tx.recurringOccurrenceId) {
       unmarkOccurrence(tx.recurringEventId, tx.recurringOccurrenceId);
-      setActiveId(prev => (prev === id ? null : prev));
-      setSelectedItem(prev => (prev && prev.parentId === id ? null : prev));
+      if (activeId === id) setActiveId(null);
+      if (selectedItem?.parentId === id) setSelectedItem(null);
       setSelectedIds(prev => {
         if (!prev.has(id)) return prev;
         const next = new Set(prev);
@@ -1000,8 +1000,8 @@ export default function Transactions() {
     }
 
     await removeTransaction(id);
-    setActiveId(prev => (prev === id ? null : prev));
-    setSelectedItem(prev => (prev && prev.parentId === id ? null : prev));
+    if (activeId === id) setActiveId(null);
+    if (selectedItem?.parentId === id) setSelectedItem(null);
     setSelectedIds(prev => {
       if (!prev.has(id)) return prev;
       const next = new Set(prev);
@@ -1010,7 +1010,7 @@ export default function Transactions() {
       return next;
     });
     pushToast({ message: 'Transaction deleted', action: () => { void reloadTransactions(); } });
-  }, [groups, unmarkOccurrence, removeTransaction, reloadTransactions, pushToast]);
+  }, [groups, unmarkOccurrence, removeTransaction, reloadTransactions, pushToast, activeId, setActiveId, selectedItem, setSelectedItem]);
 
   const handleBulkDelete = useCallback(async () => {
     const selected = Array.from(selectedIdsRef.current);

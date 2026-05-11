@@ -8,9 +8,12 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       KC_HTTP_ENABLED: "true"
-      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT: "true"
       KC_HOSTNAME_STRICT_HTTPS: "false"
       KC_PROXY_HEADERS: "xforwarded"
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_URL: http://localhost:5173
+      KC_HOSTNAME_ADMIN_URL: http://localhost:5173
       KC_HEALTH_ENABLED: "true"
       # Automatic Import / Sync Strategy
       KC_MIGRATION_STRATEGY: "OVERWRITE_EXISTING"
@@ -66,7 +69,7 @@ services:
       - KEYCLOAK_REALM=PersonalFinance
       - KEYCLOAK_ADMIN_CLIENT_ID=personalfinance-admin
       - KEYCLOAK_ADMIN_CLIENT_SECRET=personalfinance-admin-secret
-      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/PersonalFinance
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:5173/realms/PersonalFinance
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://persfinance-keycloak:8080/realms/PersonalFinance/protocol/openid-connect/certs
       - RECEIPTS_AI_ENABLED=true
       - RECEIPTS_AI_BASE_URL=http://receipts-api:8000

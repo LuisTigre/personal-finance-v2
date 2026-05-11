@@ -39,12 +39,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isInitialized.current) return;
     isInitialized.current = true;
 
-    keycloak.init({ 
-      onLoad: 'check-sso',
+    console.log("Initializing Keycloak with config:", keycloakConfig);
+    const initPromise = keycloak.init({ 
       pkceMethod: 'S256',
       checkLoginIframe: false,
-      silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html'
-    }).then(authenticated => {
+      enableLogging: true
+    });
+    
+    console.log("Keycloak.init() promise created. Waiting...");
+    
+    initPromise.then(authenticated => {
+      console.log("Keycloak initialized. Authenticated:", authenticated);
       setIsAuthenticated(authenticated);
       if (authenticated) {
         setToken(keycloak.token);
