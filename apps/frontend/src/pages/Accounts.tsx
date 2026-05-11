@@ -9,6 +9,7 @@ import AccountTransactionFeed from '../components/Accounts/AccountTransactionFee
 import type { AccountRecord, AccountTransaction, AccountSummaryData } from '../types/accounts';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { fetchAccounts } from '../api/accountService';
 import {
   getTransactionDetails,
@@ -120,6 +121,7 @@ export default function Accounts() {
   const navigate = useNavigate();
   const { setOnAddAccount } = useHeaderSetters();
   const { currentEnvironmentId, currentEnvironment } = useEnvironment();
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const selectedId = id || '';
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
 
@@ -215,13 +217,11 @@ export default function Accounts() {
 
       setAccounts(updatedAccounts);
       setTransactions(txResponse.items || []);
-      if (updatedAccounts.length > 0) {
-        setSelectedId(updatedAccounts[0].id);
-      }
-
+      
       window.dispatchEvent(new Event('accounts:updated'));
       setIsEditOpen(false);
       setEditAccount(null);
+      setSelectedId('');
     } catch (err: any) {
       console.error('Failed to delete account:', err);
       const status = err?.response?.status;
@@ -252,9 +252,6 @@ export default function Accounts() {
         ]);
         setAccounts(data);
         setTransactions(txResponse.items || []);
-        if (data.length > 0 && !id) {
-          setSelectedId(data[0].id);
-        }
       } catch (error) {
         console.error('Failed to load accounts:', error);
         setAccounts([]);
@@ -651,7 +648,7 @@ export default function Accounts() {
         
         <div className="flex-1 overflow-y-auto no-scrollbar pt-10">
           {/* Net Worth Summary Chart */}
-          <div className="px-8 mb-12">
+          <div className="px-4 md:px-8 mb-12">
             <NetWorthChartCard
               data={summaryData}
               currency={currentEnvironment?.baseCurrency ?? selectedAccount?.currency ?? 'PLN'}
@@ -663,7 +660,7 @@ export default function Accounts() {
           {/* Account Lists grouped by section */}
           <div className="pb-32">
             {computedAccounts.length === 0 ? (
-              <div className="px-8 py-6 text-[#4e617d] text-sm text-center">
+              <div className="px-4 md:px-8 py-6 text-[#4e617d] text-sm text-center">
                 {loading ? 'Loading accounts...' : 'No accounts yet. Click "Add Account" to get started.'}
               </div>
             ) : (
@@ -675,7 +672,7 @@ export default function Accounts() {
                 return (
                   <div key={cat} className="mb-8">
                     <div
-                      className="px-8 py-3 flex items-center gap-2 group cursor-pointer select-none"
+                      className="px-4 md:px-8 py-3 flex items-center gap-2 group cursor-pointer select-none"
                       onClick={() => setCollapsed(prev => ({ ...prev, [cat]: !prev[cat] }))}
                     >
                       <span

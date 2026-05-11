@@ -15,14 +15,14 @@ export default function NetWorthChartCard({ data, currency, activeRange, onRange
   const fmt = (num: number) => formatMoney(num, currency, { maximumFractionDigits: 0 });
 
   return (
-    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-6 text-white relative flex flex-col">
+    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl px-4 py-6 md:p-6 text-white relative flex flex-col">
       {/* Settings Icon (Benchmark Detail) */}
-      <div className="absolute top-5 right-6 text-[#4e617d] hover:text-white transition-colors cursor-pointer">
+      <div className="absolute top-4 right-4 sm:top-5 sm:right-6 text-[#4e617d] hover:text-white transition-colors cursor-pointer z-10">
         <span className="material-symbols-outlined text-[20px]">settings</span>
       </div>
 
       {/* Summary Header: Assets & Debt */}
-      <div className="flex justify-center gap-20 mb-8 mt-2">
+      <div className="flex justify-center gap-12 sm:gap-20 mb-8 mt-2">
         {/* Assets Column */}
         <div className="text-center">
           <div className="flex items-center justify-center gap-2 mb-2">
@@ -51,8 +51,8 @@ export default function NetWorthChartCard({ data, currency, activeRange, onRange
       </div>
 
       {/* Dual line Chart */}
-      <div className="w-full h-32 relative mb-6">
-        <svg className="w-full h-full overflow-visible" viewBox="0 0 400 120" preserveAspectRatio="none">
+      <div className="w-[90vw] md:w-full h-32 relative mb-6 self-center">
+        <svg className="w-full h-full overflow-visible" viewBox="-10 0 420 120" preserveAspectRatio="none">
           <defs>
             <linearGradient id="assetGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#5b96f1" stopOpacity="0.1" />
@@ -77,12 +77,12 @@ export default function NetWorthChartCard({ data, currency, activeRange, onRange
       </div>
 
       {/* Time Selector */}
-      <div className="flex justify-center gap-3">
+      <div className="flex justify-between sm:justify-center sm:gap-3 w-full">
           {ranges.map(range => (
           <button
             key={range}
               onClick={() => onRangeChange(range)}
-            className={`app-text-label px-4 py-1.5 rounded-full transition-all ${
+            className={`app-text-label px-2.5 sm:px-4 py-1.5 rounded-full transition-all text-[11px] sm:text-xs font-bold ${
               activeRange === range 
                 ? 'bg-[#1e293b]/80 text-white shadow-lg shadow-[#000]/40' 
                 : '!text-[#4e617d] hover:!text-white'

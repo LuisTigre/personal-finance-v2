@@ -152,7 +152,7 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
           </button>
         </div>
 
-        <div className="p-6 md:p-8 space-y-6 overflow-y-auto no-scrollbar">
+        <div className="flex-1 min-h-0 p-6 md:p-8 space-y-6 overflow-y-auto no-scrollbar">
 
           {/* Icon + Name Section */}
           <div className="space-y-3">
@@ -342,9 +342,11 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
               className="w-full bg-white/[0.02] border border-white/5 rounded-2xl px-5 py-3 text-[13px] text-white placeholder:text-[#2e3f54] focus:outline-none focus:border-[#5b96f1]/50 focus:bg-white/[0.04] transition-all resize-none"
             />
           </div>
+        </div>
 
-          {/* Actions */}
-          <div className="flex gap-3 pt-4 pb-2">
+        {/* Sticky Actions */}
+        <div className="shrink-0 p-6 md:p-8 pt-4 pb-6 border-t border-white/[0.04]">
+          <div className="flex gap-3">
             <button
               onClick={onClose}
               className="flex-1 py-4 rounded-2xl text-[13px] font-bold text-[#4e617d] hover:text-white hover:bg-white/[0.04] transition-all"
