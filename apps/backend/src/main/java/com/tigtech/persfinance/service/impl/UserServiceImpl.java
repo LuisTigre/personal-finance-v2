@@ -35,6 +35,7 @@ public class UserServiceImpl implements UserService {
     private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     /**
      * Per-user lock used to serialize "ensure personal workspace" on first login,
@@ -205,6 +206,14 @@ public class UserServiceImpl implements UserService {
             environmentDataService.deleteEnvironmentCompletely(env);
         }
         userRepository.delete(user);
+        
+        // Also delete from Supabase auth.users to free up the email completely
+        try {
+            jdbcTemplate.update("DELETE FROM auth.users WHERE id = ?::uuid", user.getAuthId());
+        } catch (Exception e) {
+            System.err.println("Failed to delete user from auth.users: " + e.getMessage());
+        }
+        
         return true;
     }
 }
