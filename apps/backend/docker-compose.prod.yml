@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: persfinance-backend
+    restart: always
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - DB_HOST=${PROD_DB_HOST}
+      - DB_PORT=${PROD_DB_PORT:-5432}
+      - DB_NAME=${PROD_DB_NAME}
+      - DB_USER=${PROD_DB_USER}
+      - DB_PASS=${PROD_DB_PASS}
+      - SUPABASE_URL=${PROD_SUPABASE_URL}
+      - SUPABASE_JWT_SECRET=${PROD_SUPABASE_JWT_SECRET}
+    ports:
+      - "8081:8081"
+    deploy:
+      resources:
+        limits:
+          memory: 850M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

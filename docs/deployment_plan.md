@@ -1,6 +1,6 @@
-# 🚀 OCI Deployment Plan: 2-Node Lean Cluster (Supabase Auth)
+# 🚀 OCI Deployment Plan: 2-Node Fixed-Resource Cluster (Supabase Auth)
 
-This document defines the production deployment strategy for the Personal Finance V2 backend ecosystem on Oracle Cloud Infrastructure (OCI), optimized for the "Always Free" AMD Micro tier.
+This document defines the production deployment strategy for the Personal Finance V2 backend ecosystem on Oracle Cloud Infrastructure (OCI), strictly optimized for the "Always Free" AMD Micro tier with a **Zero-Scale, Zero-Cost** guarantee.
 
 ## 1. System Architecture (2-Node Model)
 
@@ -10,8 +10,18 @@ We are deploying a containerized backend cluster across two `VM.Standard.E2.1.Mi
 
 | Node ID | Service | Instance Type | Memory Cap | Base Image | Roles |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Node-01** | `nginx` + `python-ai` | E2.1.Micro (AMD) | 1 GB | `nginx:alpine` / `python:3.11-slim` | Gateway, SSL, Receipt Service, Orchestrator |
+| **Node-01** | `nginx` + `python-ai` | E2.1.Micro (AMD) | 1 GB | `nginx:alpine` / `python:3.11-slim` | Gateway, SSL, Receipt Service |
 | **Node-02** | `spring-backend` | E2.1.Micro (AMD) | 1 GB | `eclipse-temurin:17-jdk-alpine` | Business Logic, Supabase JWT Validation |
+
+---
+
+## 2. Resource Management & Cost Control
+
+### 🛡️ Zero-Scale Policy
+To prevent unexpected costs, this deployment explicitly disables all auto-scaling features. The infrastructure is capped at the two physical AMD Micro nodes provided by the OCI Free Tier.
+
+### 💾 Swap Management
+Each node is configured with a **2GB Swap File**. This is the hard limit for memory overflow. If services exceed Physical RAM + Swap, they will be restarted rather than scaling out to paid instances.
 
 ---
 
@@ -45,9 +55,9 @@ We are removing Keycloak to save ~400MB of RAM.
 
 ---
 
-## 4. Memory Optimization Strategy
+## 5. Strict Resource Budgeting
 
-To ensure stability on 1GB RAM nodes, we implement strict resource budgeting.
+To ensure stability on 1GB RAM nodes and maintain $0 cost, we implement strict resource budgeting.
 
 ### ☕ Node-02: Spring Boot Optimization
 - **JVM Flags**:
@@ -84,8 +94,12 @@ services:
 
 ## 5. External Managed Services
 
-- **Frontend**: Vercel.
-- **Authentication**: Supabase Auth.
-- **Database**: Supabase Postgres.
-- **Storage**: Supabase Storage.
-- **DNS**: Cloudflare.
+- **Frontend**: Vercel (Free Tier).
+- **Authentication**: Supabase Auth (Free Tier).
+- **Database**: Supabase Postgres (Free Tier).
+- **Storage**: Supabase Storage (Free Tier).
+- **DNS**: Cloudflare (Free Tier).
+
+## 7. Monitoring for Cost Drift
+- **OCI Budgets**: Set a hard alert at $0.01 to catch any unintentional resource usage immediately.
+- **Auto-Stop**: If the trial period ends or free credits are exhausted, the instances must remain on the "Always Free" shapes to avoid conversion to paid accounts.

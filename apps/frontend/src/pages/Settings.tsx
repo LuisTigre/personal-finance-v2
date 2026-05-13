@@ -522,6 +522,41 @@ function WorkspacesPanel({
         )}
       </div>
 
+      {/* Mobile Invitation Sheet */}
+      {isMobile && (
+        <MobileBottomSheet
+          isOpen={!!invitingWorkspace}
+          onClose={() => setInvitingWorkspace(null)}
+          title="Invite Members"
+        >
+          {invitingWorkspace && (
+            <InvitePanel environmentId={invitingWorkspace.id} onClose={() => setInvitingWorkspace(null)} />
+          )}
+        </MobileBottomSheet>
+      )}
+
+      {/* Desktop Invitation Modal */}
+      {!isMobile && !!invitingWorkspace && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-in fade-in duration-300">
+          <div 
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
+            onClick={() => setInvitingWorkspace(null)}
+          />
+          <div className="relative w-full max-w-lg bg-[#080b14] border border-white/10 rounded-[32px] p-8 shadow-2xl animate-in zoom-in-95 duration-300">
+            <div className="flex items-center justify-between mb-8">
+              <h3 className="text-[18px] font-black uppercase tracking-widest text-white">Invite Members</h3>
+              <button 
+                onClick={() => setInvitingWorkspace(null)}
+                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:text-white transition-all"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+            <InvitePanel environmentId={invitingWorkspace.id} onClose={() => setInvitingWorkspace(null)} />
+          </div>
+        </div>
+      )}
+
       {isMobile && (
         <>
           <MobileBottomSheet
@@ -575,16 +610,6 @@ function WorkspacesPanel({
               </button>
             </div>
           </MobileBottomSheet>
-
-          <MobileBottomSheet
-            isOpen={!!invitingWorkspace}
-            onClose={() => setInvitingWorkspace(null)}
-            title="Invite Members"
-          >
-            {invitingWorkspace && (
-              <InvitePanel environmentId={invitingWorkspace.id} onClose={() => setInvitingWorkspace(null)} />
-            )}
-          </MobileBottomSheet>
         </>
       )}
     </div>
@@ -623,8 +648,16 @@ function InvitePanel({ environmentId, onClose }: { environmentId: string; onClos
       setEmail('');
       setSuccess(`Invitation sent to ${trimmed}`);
     } catch (e: any) {
+      const status = e?.response?.status;
       const raw = e?.response?.data?.message ?? e?.response?.data;
-      setError(typeof raw === 'string' ? raw : 'Failed to send invitation.');
+      
+      if (status === 404) {
+        setError(`User "${trimmed}" was not found. They must sign in to the app at least once before they can be invited.`);
+      } else if (status === 409) {
+        setError('This user already has a pending invitation or is already a member.');
+      } else {
+        setError(typeof raw === 'string' ? raw : 'Failed to send invitation. Please try again.');
+      }
     } finally {
       setSending(false);
     }
