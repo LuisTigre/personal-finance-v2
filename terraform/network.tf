@@ -62,13 +62,23 @@ resource "oci_core_security_list" "pf_sl" {
     }
   }
 
-  # Internal Communication (Backend API)
+  # External Communication (Backend API)
   ingress_security_rules {
     protocol = "6"
-    source   = "10.0.0.0/16"
+    source   = "0.0.0.0/0"
     tcp_options {
       min = 8081
       max = 8081
+    }
+  }
+
+  # Inbound ICMP (Ping)
+  ingress_security_rules {
+    protocol = "1" # ICMP
+    source   = "0.0.0.0/0"
+    icmp_options {
+      type = 8
+      code = 0
     }
   }
 }
