@@ -741,10 +741,10 @@ export default function Accounts() {
       {/* ── INSTITUTION PICKER MODAL ── */}
       {isInstOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
           onClick={(e) => { if (e.target === e.currentTarget) closeAll(); }}
         >
-          <div className="bg-[#0a1425] border-t md:border border-white/10 rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-lg max-h-[72vh] md:max-h-[85vh] overflow-y-auto shadow-2xl">
+          <div className="bg-[#0a1425] border-t md:border border-white/10 rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[85vh] md:max-h-[72vh] overflow-y-auto shadow-2xl pb-[max(env(safe-area-inset-bottom),80px)] md:pb-8">
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
               <p className="text-[11px] font-semibold tracking-[0.15em] text-[#486e9e] uppercase">
@@ -790,10 +790,10 @@ export default function Accounts() {
       {/* ── ACCOUNT TYPE PICKER MODAL ── */}
       {isTypeOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
           onClick={(e) => { if (e.target === e.currentTarget) closeAll(); }}
         >
-          <div className="bg-[#0a1425] border-t md:border border-white/10 rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[72vh] overflow-y-auto shadow-2xl">
+          <div className="bg-[#0a1425] border-t md:border border-white/10 rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[85vh] md:max-h-[72vh] overflow-y-auto shadow-2xl pb-[max(env(safe-area-inset-bottom),80px)] md:pb-8">
             <div className="flex items-center justify-between mb-2">
               <p className="text-[11px] font-semibold tracking-[0.15em] text-[#486e9e] uppercase">
                 Account Type
@@ -841,10 +841,10 @@ export default function Accounts() {
       {/* ── MANUAL ACCOUNT MODAL ── */}
       {isManualOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
           onClick={(e) => { if (e.target === e.currentTarget) closeAll(); }}
         >
-          <div className="bg-[#0a1425] border-t md:border border-white/10 rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[72vh] overflow-y-auto shadow-2xl">
+          <div className="bg-[#0a1425] border-t md:border border-white/10 rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[85vh] md:max-h-[72vh] overflow-y-auto shadow-2xl pb-[max(env(safe-area-inset-bottom),80px)] md:pb-8">
             <div className="flex items-center justify-between mb-6">
               <p className="text-[11px] font-semibold tracking-[0.15em] text-[#486e9e] uppercase">
                 Add Account Manually
@@ -954,10 +954,10 @@ export default function Accounts() {
       {/* ── EDIT ACCOUNT MODAL ── */}
       {isEditOpen && editAccount && (
         <div
-          className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
           onClick={(e) => { if (e.target === e.currentTarget) setIsEditOpen(false); }}
         >
-          <div className="bg-[#0a1425] border-t md:border border-white/10 rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[72vh] overflow-y-auto shadow-2xl">
+          <div className="bg-[#0a1425] border-t md:border border-white/10 rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[85vh] md:max-h-[72vh] overflow-y-auto shadow-2xl pb-[max(env(safe-area-inset-bottom),80px)] md:pb-8">
             <div className="flex items-center justify-between mb-6">
               <p className="text-[11px] font-semibold tracking-[0.15em] text-[#486e9e] uppercase">Edit Account</p>
               <button onClick={() => setIsEditOpen(false)} className="text-[#486e9e] hover:text-white transition-colors">
