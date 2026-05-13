@@ -1,17 +1,25 @@
 # 🚀 OCI Deployment Plan: 2-Node Fixed-Resource Cluster (Supabase Auth)
 
-This document defines the production deployment strategy for the Personal Finance V2 backend ecosystem on Oracle Cloud Infrastructure (OCI), strictly optimized for the "Always Free" AMD Micro tier with a **Zero-Scale, Zero-Cost** guarantee.
+This document defines the production deployment strategy for the Personal Finance V2 backend ecosystem on Oracle Cloud Infrastructure (OCI), utilizing the **two** "Always Free" AMD Micro instances allowed by OCI.
 
 ## 1. System Architecture (2-Node Model)
 
-We are deploying a containerized backend cluster across two `VM.Standard.E2.1.Micro` instances. Authentication is externalized to Supabase Auth to minimize memory usage on the OCI nodes.
-
-### Node Distribution
+We are deploying a containerized backend cluster across two `VM.Standard.E2.1.Micro` instances. Authentication is externalized to Supabase Auth to minimize local memory overhead.
 
 | Node ID | Service | Instance Type | Memory Cap | Base Image | Roles |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Node-01** | `nginx` + `python-ai` | E2.1.Micro (AMD) | 1 GB | `nginx:alpine` / `python:3.11-slim` | Gateway, SSL, Receipt Service |
-| **Node-02** | `spring-backend` | E2.1.Micro (AMD) | 1 GB | `eclipse-temurin:17-jdk-alpine` | Business Logic, Supabase JWT Validation |
+| **Node-02** | `spring-backend` | E2.1.Micro (AMD) | 1 GB | `eclipse-temurin:17-jdk-alpine` | Business Logic, JWT Validation |
+
+---
+
+## 2. Resource Management & Cost Control
+
+### 🛡️ Zero-Scale Policy
+This deployment is strictly capped at these two physical AMD Micro nodes. No auto-scaling or paid resources will be provisioned.
+
+### 💾 Memory & Swap Strategy
+Each node is configured with a **2GB Swap File** as a mandatory safety net. This ensures stability on 1GB RAM instances.
 
 ---
 
@@ -40,7 +48,26 @@ Each node is configured with a **2GB Swap File**. This is the hard limit for mem
 - **Image**: Oracle Linux 9.
 - **Cloud-init**:
     - Installs Docker Engine & Compose.
-    - Configures a **2GB Swap File** on each node for stability.
+    - Configures a **2GB Swap File** for stability.
+    - Sets `vm.swappiness=10` to prioritize physical RAM.
+
+---
+
+## 3. Lean CI/CD Pipeline (GitHub Actions)
+
+To maintain a $0 footprint, we use a simple build-and-push pipeline:
+1.  **Build**: GitHub Actions builds the Docker images for Backend and Python AI.
+2.  **Push**: Images are pushed to **Docker Hub (Private Repositories)**.
+3.  **Deploy**: A `deploy.sh` script on the OCI nodes pulls the latest images and restarts containers via `docker-compose up -d`.
+
+---
+
+## 4. SSL & Security (Node-01)
+
+- **SSL**: Let's Encrypt certificates managed via `certbot` in a separate container or as a cron job on the host.
+- **Firewall**: 
+    - `ufw` on the host to lock down everything except 80, 443, and restricted 22.
+    - OCI Security List as the secondary (cloud-level) layer.
 
 ---
 
@@ -57,7 +84,7 @@ We are removing Keycloak to save ~400MB of RAM.
 
 ## 5. Strict Resource Budgeting
 
-To ensure stability on 1GB RAM nodes and maintain $0 cost, we implement strict resource budgeting.
+To ensure stability on 1GB RAM nodes, we implement strict resource budgeting.
 
 ### ☕ Node-02: Spring Boot Optimization
 - **JVM Flags**:
@@ -100,6 +127,11 @@ services:
 - **Storage**: Supabase Storage (Free Tier).
 - **DNS**: Cloudflare (Free Tier).
 
-## 7. Monitoring for Cost Drift
+## 7. Monitoring & Stability
+
+### 🛠️ Self-Healing
+Containers are configured with `restart: always`. If the Spring Boot JVM crashes due to memory pressure, Docker will immediately restart it. The 2GB Swap ensures the OS doesn't kill the process prematurely.
+
+### 📈 Cost Monitoring
 - **OCI Budgets**: Set a hard alert at $0.01 to catch any unintentional resource usage immediately.
 - **Auto-Stop**: If the trial period ends or free credits are exhausted, the instances must remain on the "Always Free" shapes to avoid conversion to paid accounts.

@@ -1,0 +1,24 @@
+#cloud-config
+runcmd:
+  # 1. Setup 2GB Swap file
+  - fallocate -l 2G /swapfile
+  - chmod 600 /swapfile
+  - mkswap /swapfile
+  - swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' | tee -a /etc/fstab
+  
+  # 2. Optimize Swappiness
+  - sysctl vm.swappiness=10
+  - echo 'vm.swappiness=10' | tee -a /etc/sysctl.conf
+
+  # 3. Install Docker
+  - dnf config-manager --add-repo=https://download.docker.com/linux/centos/docker-ce.repo
+  - dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  - systemctl enable --now docker
+  - usermod -aG docker opc
+
+  # 4. Install Docker Compose (v2) standalone if needed
+  - curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+  - chmod +x /usr/local/bin/docker-compose
+
+final_message: "The system is finally up, after $UPTIME seconds"

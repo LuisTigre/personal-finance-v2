@@ -48,3 +48,15 @@ apps/receipts/output_json_optimized/
 apps/receipts/processed_images/
 apps/receipts/receipt_images/
 apps/receipts/output/
+
+# OCI sensitive files
+*.pem
+oci_api_key_clean.pem
+
+# Terraform binaries and state
+tf
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+terraform.tfvars
