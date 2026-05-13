@@ -130,8 +130,8 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
         </div>
       </div>
 
-      {/* Floating Action / Bottom Bar */}
-      <div className="px-6 md:px-8 pt-6 pb-24 md:pb-6 border-t border-white/[0.05] bg-[#010810]/80 backdrop-blur-xl shrink-0">
+      {/* Floating Action / Bottom Bar — mobile only */}
+      <div className="md:hidden px-6 pt-6 pb-24 border-t border-white/[0.05] bg-[#010810]/80 backdrop-blur-xl shrink-0">
         <button
           ref={newBtnRef}
           onClick={() => onNewEvent(newBtnRef.current?.getBoundingClientRect() ?? null)}

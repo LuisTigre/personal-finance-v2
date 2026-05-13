@@ -25,6 +25,9 @@ These rules dictate when the AI coding assistant should automatically trigger th
 ## 5. Micro-Adjustments & Precision Polishing
 **Trigger Condition:** The user provides exact HTML snippets, requests a specific Tailwind class change (e.g., `text-slate-500`), or points out a minor color/hex discrepancy against a benchmark.
 **Action:** Do NOT run expensive Stitch agent generations for tiny, precise, pixel-or-color-level fixes. The agent MUST use local tools like `multi_replace_file_content` or `replace_file_content` to surgically inject the correct classes or inline styles directly into the codebase. 
+## 6. Stability & Commitment
+**Trigger Condition:** Any logic or schema modification is performed.
+**Action:** The agent MUST run the full End-to-End (E2E) API test suite. A commit should ONLY be performed after verifying that all tests pass. This is a mandatory safety guard for every modification.
 
 ## General Enforcement
 Whenever a task overlaps with purely visual/frontend scaffolding, the agent MUST prefer leveraging the `google-labs-code/stitch-skills` toolchain over writing unguided, generic, boilerplate HTML/CSS. If benchmark photos are placed in `layout_benchmarks/`, the agent should use them as visual context for `stitch-design`. For pixel-perfect refinement, the agent will shift to direct DOM manipulation as outlined in Rule 5.

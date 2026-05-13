@@ -51,6 +51,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneralException(Exception ex) {
+        // Log the full stack trace for debugging
+        ex.printStackTrace();
+        
         Map<String, Object> body = new HashMap<>();
         body.put("message", "An unexpected error occurred: " + ex.getMessage());
         body.put("status", HttpStatus.INTERNAL_SERVER_ERROR.value());

@@ -14,9 +14,9 @@ export default function NetWorthCard({ data }: NetWorthCardProps) {
   const ranges = ['1W', '1M', '3M', 'YTD', '1Y', 'ALL'];
 
   return (
-    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-8 text-white flex flex-col h-full overflow-hidden">
+    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-5 lg:p-6 text-white flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="flex justify-end mb-6">
+      <div className="flex justify-end mb-3 shrink-0">
         <Link 
           to="/accounts" 
           className="app-text-label !text-[#8a94a6] hover:text-white transition-colors flex items-center gap-1"
@@ -27,13 +27,13 @@ export default function NetWorthCard({ data }: NetWorthCardProps) {
       </div>
 
       {/* Stats Grid */}
-      <div className="flex justify-center gap-12 mb-10 text-center">
+      <div className="flex justify-center gap-8 mb-4 text-center shrink-0">
         <StatGroup stat={data.assets} fmt={fmt} />
         <StatGroup stat={data.debt} fmt={fmt} />
       </div>
 
-      {/* Chart Stage */}
-      <div className="relative h-32 w-full mb-8">
+      {/* Chart Stage — fills remaining space */}
+      <div className="relative flex-1 min-h-0 mb-3">
         <svg className="w-full h-full overflow-visible" viewBox="0 0 500 100" preserveAspectRatio="none">
           <defs>
              <filter id="asset-glow" x="-20%" y="-20%" width="140%" height="140%">

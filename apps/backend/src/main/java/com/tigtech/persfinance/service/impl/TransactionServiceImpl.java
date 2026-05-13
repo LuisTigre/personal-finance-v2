@@ -231,6 +231,7 @@ public class TransactionServiceImpl implements TransactionService {
                 : new HashSet<>();
 
         tx.setTagIds(nextTags);
+        tx.setUpdatedBy(user);
         tx = transactionRepository.save(tx);
         return toResponse(tx);
     }
@@ -254,6 +255,7 @@ public class TransactionServiceImpl implements TransactionService {
             tx.setCategory(cat);
         }
 
+        tx.setUpdatedBy(user);
         tx = transactionRepository.save(tx);
         return toResponse(tx);
     }
@@ -270,6 +272,7 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         tx.setReviewed(isReviewed);
+        tx.setUpdatedBy(user);
         tx = transactionRepository.save(tx);
         
         if (tx.isItemized()) {
@@ -317,6 +320,7 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction tx = Transaction.builder()
                 .environment(env)
                 .createdBy(user)
+                .updatedBy(user)
                 .type(TransactionType.EXPENSE)
                 .status(TransactionStatus.POSTED)
                 .amount(request.getAmount())
@@ -340,6 +344,7 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction tx = Transaction.builder()
                 .environment(env)
                 .createdBy(user)
+                .updatedBy(user)
                 .type(TransactionType.INCOME)
                 .status(TransactionStatus.POSTED)
                 .amount(request.getAmount())
@@ -365,6 +370,7 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction tx = Transaction.builder()
                 .environment(env)
                 .createdBy(user)
+                .updatedBy(user)
                 .type(TransactionType.TRANSFER)
                 .status(TransactionStatus.POSTED)
                 .amount(request.getAmount())
@@ -451,6 +457,8 @@ public class TransactionServiceImpl implements TransactionService {
                 .toAccountId(t.getToAccount() != null ? t.getToAccount().getId() : null)
                 .toAccountName(t.getToAccount() != null ? t.getToAccount().getName() : null)
                 .toAccountProvider(t.getToAccount() != null ? t.getToAccount().getProvider() : null)
+                .authorName(t.getCreatedBy() != null ? t.getCreatedBy().getDisplayName() : null)
+                .updatedByName(t.getUpdatedBy() != null ? t.getUpdatedBy().getDisplayName() : null)
                 .build();
     }
 

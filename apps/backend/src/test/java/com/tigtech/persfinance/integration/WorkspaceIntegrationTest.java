@@ -172,6 +172,124 @@ public class WorkspaceIntegrationTest {
                 .andExpect(jsonPath("$.message", containsString("Admin role required")));
     }
 
+    @Test
+    void shouldPreventDuplicateCardInDifferentWorkspaces() throws Exception {
+        // 1. Create first account with maskedNumber 1234
+        Map<String, Object> accountRequest = Map.of(
+                "name", "Card One",
+                "currency", "EUR",
+                "accountType", "CREDIT_CARD",
+                "category", "CREDIT_CARDS",
+                "maskedNumber", "1234",
+                "initialBalance", 100
+        );
+
+        String content = mockMvc.perform(get("/api/v1/environments")
+                        .header("Authorization", "Bearer admin-user"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        String personalId = objectMapper.readTree(content).get(0).get("id").asText();
+
+        mockMvc.perform(post("/api/v1/environments/" + personalId + "/accounts")
+                        .header("Authorization", "Bearer admin-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(accountRequest)))
+                .andExpect(status().isCreated());
+
+        // 2. Attempt to create another account with same maskedNumber in a different workspace
+        Map<String, Object> workspaceRequest = Map.of(
+                "name", "Shared Project",
+                "type", "SHARED",
+                "baseCurrency", "EUR"
+        );
+
+        String workspaceContent = mockMvc.perform(post("/api/v1/environments")
+                        .header("Authorization", "Bearer admin-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(workspaceRequest)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        String secondWorkspaceId = objectMapper.readTree(workspaceContent).get("id").asText();
+
+        mockMvc.perform(post("/api/v1/environments/" + secondWorkspaceId + "/accounts")
+                        .header("Authorization", "Bearer admin-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(accountRequest)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("already in use in another workspace")));
+    }
+
+    @Test
+    void shouldTrackOwnershipInSharedWorkspace() throws Exception {
+        // 1. Admin creates account
+        Map<String, Object> accountRequest = Map.of(
+                "name", "Shared Card",
+                "currency", "EUR",
+                "accountType", "CREDIT_CARD",
+                "category", "CREDIT_CARDS",
+                "initialBalance", 0
+        );
+
+        // Create Shared Workspace
+        Map<String, Object> workspaceRequest = Map.of(
+                "name", "Audit Project",
+                "type", "SHARED",
+                "baseCurrency", "EUR"
+        );
+        String workspaceContent = mockMvc.perform(post("/api/v1/environments")
+                        .header("Authorization", "Bearer admin-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(workspaceRequest)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String workspaceId = objectMapper.readTree(workspaceContent).get("id").asText();
+
+        Environment auditEnv = environmentRepository.findById(UUID.fromString(workspaceId)).orElseThrow();
+        
+        // Admin creates account
+        String accountContent = mockMvc.perform(post("/api/v1/environments/" + workspaceId + "/accounts")
+                        .header("Authorization", "Bearer admin-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(accountRequest)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.authorName", containsString("Admin")))
+                .andReturn().getResponse().getContentAsString();
+        
+        String accountId = objectMapper.readTree(accountContent).get("id").asText();
+
+        // 2. Setup another Admin user to update it
+        User secondAdmin = userRepository.save(User.builder()
+                .authId("second-admin-sub")
+                .email("second@example.com")
+                .displayName("Second Admin")
+                .status(UserStatus.ACTIVE)
+                .build());
+
+        environmentMemberRepository.save(EnvironmentMember.builder()
+                .user(secondAdmin)
+                .environment(auditEnv)
+                .role(EnvironmentRole.ADMIN)
+                .build());
+
+        // Second Admin updates account
+        Map<String, Object> updateRequest = Map.of(
+                "name", "Updated Shared Card",
+                "currency", "EUR",
+                "accountType", "CREDIT_CARD",
+                "category", "CREDIT_CARDS"
+        );
+
+        mockMvc.perform(put("/api/v1/environments/" + workspaceId + "/accounts/" + accountId)
+                        .header("Authorization", "Bearer second-admin")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.authorName", containsString("Admin")))
+                .andExpect(jsonPath("$.updatedByName", containsString("Second Admin")));
+    }
+
     @TestConfiguration
     static class TestConfig {
         @Bean
@@ -181,13 +299,20 @@ public class WorkspaceIntegrationTest {
                 Map<String, Object> claims = new HashMap<>();
                 claims.put("sub", token + "-sub");
                 claims.put("email", token + "@example.com");
+                claims.put("name", "Test User");
                 
                 if ("admin-user".equals(token)) {
                     claims.put("sub", "admin-sub");
                     claims.put("email", "admin@example.com");
+                    claims.put("name", "Admin User");
                 } else if ("reader-user".equals(token)) {
                     claims.put("sub", "reader-sub");
                     claims.put("email", "reader@example.com");
+                    claims.put("name", "Reader User");
+                } else if ("second-admin".equals(token)) {
+                    claims.put("sub", "second-admin-sub");
+                    claims.put("email", "second@example.com");
+                    claims.put("name", "Second Admin");
                 } else if ("new-user".equals(token)) {
                     claims.put("sub", "new-sub");
                     claims.put("email", "new@example.com");

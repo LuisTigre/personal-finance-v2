@@ -412,27 +412,45 @@ export default function Dashboard() {
   }, [currentEnvironmentId, baseCurrency]);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#010810] px-3 py-3 pb-24 font-manrope md:px-6 md:py-6 md:pb-6 lg:px-10 lg:py-10">
-      <div className="mx-auto max-w-[1400px] space-y-4 md:space-y-6 lg:space-y-8">
+    /* Mobile: scrollable. Desktop (lg+): fills viewport, no scroll */
+    <div className="flex-1 min-h-0 bg-[#010810] font-manrope
+                    overflow-y-auto lg:overflow-hidden
+                    flex flex-col
+                    px-3 py-3 pb-24
+                    md:px-5 md:py-4 md:pb-4
+                    lg:px-5 lg:py-4 lg:pb-4">
 
-        {/* TOP ROW: Spending & Net Worth */}
-        <div className="grid grid-cols-12 gap-4 md:gap-6 lg:gap-8">
+      <div className="mx-auto max-w-[1400px] w-full
+                      flex-1 min-h-0 flex flex-col
+                      gap-3 lg:gap-3">
+
+        {/* TOP ROW: Follow the Line + Net Worth  (40% of available height on desktop) */}
+        <div className="grid grid-cols-12 gap-3
+                        min-h-[190px]
+                        lg:flex-none lg:h-[40%]">
 
           {/* Monthly Spending (Follow the Line) */}
-          <div className="col-span-12 lg:col-span-7 min-h-[280px] lg:h-[360px]">
+          <div className="col-span-12 lg:col-span-7 h-full">
             <FollowTheLineCard data={followTheLineData} />
           </div>
 
           {/* Net Worth */}
-          <div className="col-span-12 lg:col-span-5 min-h-[280px] lg:h-[360px]">
+          <div className="col-span-12 lg:col-span-5 h-full">
             <NetWorthCard data={netWorthData} />
           </div>
         </div>
 
-        {/* MIDDLE ROW: Reviews & Categories */}
-        <div className="grid grid-cols-12 gap-4 md:gap-6 lg:gap-8">
-          <div className="col-span-12 lg:col-span-7 rounded-2xl border border-[#1e293b] bg-[#080b14] p-4 md:p-6 lg:p-8">
-            <div className="mb-6 flex items-center justify-between md:mb-10">
+        {/* BOTTOM ROW: Reviews + Categories/CashFlow  (fills remaining height) */}
+        <div className="grid grid-cols-12 gap-3
+                        flex-1 min-h-0
+                        min-h-[400px] lg:min-h-0 lg:overflow-hidden">
+
+          {/* Transactions to review */}
+          <div className="col-span-12 lg:col-span-7
+                          rounded-2xl border border-[#1e293b] bg-[#080b14]
+                          p-4 lg:p-5
+                          flex flex-col min-h-0 h-full overflow-hidden">
+            <div className="mb-3 flex items-center justify-between shrink-0">
               <h3 className="app-text-title">Transactions to review</h3>
               <Link
                 to="/transactions"
@@ -443,12 +461,14 @@ export default function Dashboard() {
                 <span className="material-symbols-outlined text-[18px]">chevron_right</span>
               </Link>
             </div>
-            <TransactionsReviewWidget
-              items={reviewItems}
-              dateLabel={reviewDateLabel}
-              loading={transactionsLoading || reviewLoading}
-            />
-            <div className="mt-6 flex justify-end border-t border-white/[0.03] pt-4 md:mt-10 md:pt-6">
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <TransactionsReviewWidget
+                items={reviewItems}
+                dateLabel={reviewDateLabel}
+                loading={transactionsLoading || reviewLoading}
+              />
+            </div>
+            <div className="mt-3 flex justify-end border-t border-white/[0.03] pt-3 shrink-0">
               <button
                 onClick={handleMarkReview}
                 disabled={reviewCount === 0}
@@ -459,12 +479,15 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="col-span-12 flex flex-col gap-4 lg:col-span-5 lg:gap-8">
-            {/* Top Categories Card */}
-            <TopCategoriesCard categories={topCategories} />
+          {/* Right column: Top Categories + Net Cash Flow */}
+          <div className="col-span-12 flex flex-col gap-3 lg:col-span-5 min-h-0 h-full">
+            {/* Top Categories Card — fixed-content height */}
+            <div className="shrink-0">
+              <TopCategoriesCard categories={topCategories} />
+            </div>
 
-            {/* Net Cash Flow Card (High-Fidelity Build) */}
-            <div className="min-h-[320px] lg:h-[480px]">
+            {/* Net Cash Flow Card — fills remaining space */}
+            <div className="flex-1 min-h-[200px] min-h-0">
               <NetCashFlowCard />
             </div>
           </div>

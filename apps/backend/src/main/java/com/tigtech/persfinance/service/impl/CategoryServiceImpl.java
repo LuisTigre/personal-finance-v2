@@ -236,6 +236,8 @@ public class CategoryServiceImpl implements CategoryService {
             matchingCategory.setColorClass(request.getColorClass());
             matchingCategory.setRecurring(Boolean.TRUE.equals(request.getRecurring()));
             matchingCategory.setParentCategory(parentCategory);
+            matchingCategory.setCreatedBy(user);
+            matchingCategory.setUpdatedBy(user);
 
             matchingCategory = categoryRepository.save(matchingCategory);
             upsertCategoryBudget(environment, matchingCategory, request.getBudget());
@@ -250,6 +252,8 @@ public class CategoryServiceImpl implements CategoryService {
                 .recurring(Boolean.TRUE.equals(request.getRecurring()))
                 .environment(environment)
                 .parentCategory(parentCategory)
+                .createdBy(user)
+                .updatedBy(user)
                 .build();
 
         category = categoryRepository.save(category);
@@ -288,6 +292,7 @@ public class CategoryServiceImpl implements CategoryService {
             category.setType(request.getType());
         }
 
+        category.setUpdatedBy(user);
         category = categoryRepository.save(category);
         upsertCategoryBudget(category.getEnvironment(), category, request.getBudget());
         return mapToResponse(category, loadBudgetLookup(environmentId));

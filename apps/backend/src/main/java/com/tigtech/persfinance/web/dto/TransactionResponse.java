@@ -42,4 +42,7 @@ public class TransactionResponse {
     private UUID toAccountId;
     private String toAccountName;
     private String toAccountProvider;
+
+    private String authorName;
+    private String updatedByName;
 }

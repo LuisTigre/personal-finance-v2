@@ -42,6 +42,16 @@ public class AccountServiceImpl implements AccountService {
         // Resolve the account currency (validate and normalize)
         String accountCurrency = resolveAndValidateCurrency(request.getCurrency(), "PLN");
 
+        // Card Uniqueness Constraint
+        if (request.getMaskedNumber() != null && !request.getMaskedNumber().isBlank()) {
+            if (accountRepository.existsByMaskedNumberAndActiveTrue(request.getMaskedNumber())) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Unfortunately, this card is already in use in another workspace."
+                );
+            }
+        }
+
         // Bootstrap missing workspace data before saving the account.
         // This also repairs older broken personal workspaces that have accounts but no categories.
         if (env.getType() == EnvironmentType.PERSONAL) {
@@ -65,6 +75,8 @@ public class AccountServiceImpl implements AccountService {
                 .accountType(request.getAccountType())
                 .category(request.getCategory())
                 .environment(env)
+                .createdBy(user)
+                .updatedBy(user)
                 .build();
 
         account = accountRepository.save(account);
@@ -108,6 +120,7 @@ public class AccountServiceImpl implements AccountService {
         account.setMaskedNumber(request.getMaskedNumber());
         account.setAccountType(request.getAccountType());
         account.setCategory(request.getCategory());
+        account.setUpdatedBy(user);
 
         return mapToResponse(accountRepository.save(account));
     }
@@ -152,6 +165,8 @@ public class AccountServiceImpl implements AccountService {
                 .accountType(account.getAccountType())
                 .category(account.getCategory())
                 .createdAt(account.getCreatedAt())
+                .authorName(account.getCreatedBy() != null ? account.getCreatedBy().getDisplayName() : null)
+                .updatedByName(account.getUpdatedBy() != null ? account.getUpdatedBy().getDisplayName() : null)
                 .build();
     }
 

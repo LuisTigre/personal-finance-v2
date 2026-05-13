@@ -11,7 +11,7 @@ export default function TopCategoriesCard({ categories }: TopCategoriesCardProps
   const { fmt } = useCurrency();
 
   return (
-    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-4 md:p-8 text-white h-full flex flex-col">
+    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-4 md:p-6 text-white h-full flex flex-col">
       {/* Header */}
       <div className="flex justify-between items-center mb-4 md:mb-6 gap-2">
         <h3 className="app-text-title">Top categories</h3>

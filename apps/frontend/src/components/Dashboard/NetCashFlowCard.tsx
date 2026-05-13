@@ -143,12 +143,12 @@ export default function NetCashFlowCard() {
   }, [transactions]);
 
   return (
-    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-8 text-white flex flex-col h-full relative overflow-hidden">
-      <div className="flex items-center justify-between mb-8">
+    <div className="bg-[#050b14] border border-white/[0.05] rounded-2xl p-5 text-white flex flex-col h-full relative overflow-hidden">
+      <div className="flex items-center justify-between mb-3 shrink-0">
         <div>
-          <p className="app-text-label mb-4 opacity-70">Net income</p>
-          <p className="app-text-data !text-[#8a94a6] mb-1 !text-[12px]">{cardData.rangeLabel}</p>
-          <h3 className={`app-text-title !text-[36px] font-black ${cardData.currentNet >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
+          <p className="app-text-label mb-2 opacity-70">Net income</p>
+          <p className="app-text-data !text-[#8a94a6] mb-1 !text-[11px]">{cardData.rangeLabel}</p>
+          <h3 className={`app-text-title !text-[28px] font-black ${cardData.currentNet >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
             {fmt(cardData.currentNet)}
           </h3>
           
@@ -172,7 +172,7 @@ export default function NetCashFlowCard() {
         </button>
       </div>
 
-      <div className="h-48 flex items-end justify-between relative px-2 mt-auto">
+      <div className="flex-1 min-h-0 flex items-end justify-between relative px-2 mt-2">
         {/* Background Grid Lines */}
         <div className="absolute inset-0 flex flex-col justify-between py-2 pointer-events-none">
           <div className="border-t border-white/[0.03] w-full" />

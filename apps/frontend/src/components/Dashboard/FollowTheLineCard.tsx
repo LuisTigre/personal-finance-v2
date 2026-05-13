@@ -7,15 +7,15 @@ interface FollowTheLineCardProps {
 
 export default function FollowTheLineCard({ data }: FollowTheLineCardProps) {
   return (
-    <div className="bg-[#050b14] border border-white/[0.05] rounded-[32px] p-10 text-white flex flex-col h-full relative overflow-visible">
+    <div className="bg-[#050b14] border border-white/[0.05] rounded-[22px] p-5 lg:p-6 text-white flex flex-col h-full relative overflow-hidden">
       {/* Title & Description */}
-      <h2 className="app-text-title !text-[28px] mb-3">{data.title}</h2>
-      <p className="app-text-data !text-[#718096] !font-medium leading-relaxed mb-12 max-w-[90%]">
+      <h2 className="app-text-title !text-[18px] mb-1 shrink-0">{data.title}</h2>
+      <p className="app-text-data !text-[#718096] !font-medium leading-relaxed mb-3 max-w-[90%] shrink-0 text-[12px]">
         {data.description}
       </p>
 
-      {/* Chart Stage */}
-      <div className="relative w-full h-32 mt-4">
+      {/* Chart Stage — fills remaining height */}
+      <div className="relative flex-1 min-h-0 mt-1">
         {/* Tooltip Badge */}
         <div className="absolute right-0 top-[-20px] bg-[#00d68f] text-black font-extrabold text-[12px] px-3 py-1.5 rounded-lg z-10 shadow-lg after:content-[''] after:absolute after:bottom-[-6px] after:right-3 after:border-l-[6px] after:border-l-transparent after:border-r-[6px] after:border-r-transparent after:border-top-[6px] after:border-top-[#00d68f]">
           {data.statusText}

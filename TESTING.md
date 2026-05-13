@@ -51,6 +51,7 @@ To ensure the AI doesn't "break things" during refactoring, the workflow for any
 2. **Logic Guard:** Write **JUnit** tests for the specific service methods.
 3. **Agent Execution:** Let the AI agent write/refactor the code.
 4. **Verification:** Run the test suite. If the tests pass, the code is "safe."
+5. **Mandatory Commitment:** Every modification MUST be committed ONLY after passing all End-to-End (E2E) API tests. This ensures the codebase remains stable and functional at all times.
 
 ---
 

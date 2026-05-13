@@ -22,4 +22,6 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
 
     @Query("SELECT COALESCE(SUM(a.balance), 0) FROM Account a WHERE a.environment.id = :environmentId AND a.active = true")
     BigDecimal sumTotalBalanceByEnvironment(@Param("environmentId") UUID environmentId);
+
+    boolean existsByMaskedNumberAndActiveTrue(String maskedNumber);
 }

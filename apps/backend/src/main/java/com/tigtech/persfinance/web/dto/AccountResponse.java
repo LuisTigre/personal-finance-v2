@@ -21,4 +21,6 @@ public class AccountResponse {
     private AccountType accountType;
     private AccountCategory category;
     private Instant createdAt;
+    private String authorName;
+    private String updatedByName;
 }
