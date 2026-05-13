@@ -3,6 +3,7 @@ package com.tigtech.persfinance.service;
 import com.tigtech.persfinance.domain.User;
 import org.springframework.security.oauth2.jwt.Jwt;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface UserService {
@@ -21,4 +22,5 @@ public interface UserService {
      * @return true if permanently deleted, false if soft-deleted
      */
     boolean deleteOwnAccount(User user);
+    Optional<User> findByEmail(String email);
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -21,8 +21,16 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
+
+  // Clear messages when auth state changes
+  useEffect(() => {
+    setSuccess(null);
+    setError(null);
+  }, [isAuthenticated]);
 
   if (loading) {
     return (
@@ -39,7 +47,15 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     const handleAuth = async (e: React.FormEvent) => {
       e.preventDefault();
       setError(null);
+      setSuccess(null);
       setAuthLoading(true);
+
+      if (isSignup && password !== confirmPassword) {
+        setError('Passwords do not match.');
+        setAuthLoading(false);
+        return;
+      }
+
       try {
         const { error: authError } = isSignup 
           ? await register(email, password, fullName) 
@@ -53,6 +69,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           } else {
             setError(authError.message);
           }
+        } else if (isSignup) {
+          setSuccess('Account created successfully! Please check your email to confirm (if applicable) and sign in.');
+          setIsSignup(false);
+          setPassword('');
+          setConfirmPassword('');
         }
       } catch (err: any) {
         setError('An unexpected error occurred.');
@@ -137,7 +158,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
                   </button>
                   
                   <button
-                    onClick={() => { setIsEmailView(true); setIsSignup(true); }}
+                    onClick={() => { setIsEmailView(true); setIsSignup(true); setError(null); setSuccess(null); }}
                     className="w-full py-4 rounded-xl font-bold text-base bg-blue-600/20 border border-blue-500/20 text-blue-400 hover:bg-blue-600/30 hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-3"
                   >
                     <span className="material-symbols-outlined text-[20px]">person_add</span>
@@ -185,6 +206,26 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
                     placeholder="••••••••"
                   />
                 </div>
+
+                {isSignup && (
+                  <div className="text-left space-y-1.5 animate-in slide-in-from-top duration-300">
+                    <label className="text-[10px] font-black uppercase tracking-[2px] text-[#64748b] ml-1">Confirm Password</label>
+                    <input
+                      type="password"
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full bg-[#0f172a]/50 border border-white/[0.08] rounded-xl px-5 py-3.5 text-white focus:outline-none focus:border-blue-500/50 focus:bg-blue-500/[0.02] transition-all placeholder:text-[#475569]"
+                      placeholder="••••••••"
+                    />
+                  </div>
+                )}
+
+                {success && (
+                  <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-bold animate-in fade-in zoom-in duration-300">
+                    {success}
+                  </div>
+                )}
 
                 {error && (
                   <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-bold animate-shake">

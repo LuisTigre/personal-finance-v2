@@ -207,6 +207,13 @@ public class EnvironmentController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot invite yourself");
         }
 
+        // Only allow inviting existing users
+        if (userService.findByEmail(email).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, 
+                    "User with email " + email + " does not have an account yet. " +
+                    "They must sign in once before they can be invited to a workspace.");
+        }
+
         // Check whether this email already has a pending invite or is already a member
         environmentInvitationRepository
                 .findByEnvironmentIdAndInvitedEmailIgnoreCase(environmentId, email)

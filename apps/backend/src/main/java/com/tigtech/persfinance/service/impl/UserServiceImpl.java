@@ -2,6 +2,7 @@ package com.tigtech.persfinance.service.impl;
 
 import com.tigtech.persfinance.domain.*;
 import com.tigtech.persfinance.repository.AccountRepository;
+import com.tigtech.persfinance.repository.EnvironmentInvitationRepository;
 import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.repository.EnvironmentRepository;
 import com.tigtech.persfinance.repository.TransactionRepository;
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -31,6 +33,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
+    private final EnvironmentInvitationRepository invitationRepository;
     private final EnvironmentDataService environmentDataService;
     private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
     private final AccountRepository accountRepository;
@@ -76,7 +79,7 @@ public class UserServiceImpl implements UserService {
                             .build();
                     newUser = userRepository.save(newUser);
 
-                            ensurePersonalWorkspace(newUser);
+                    ensurePersonalWorkspace(newUser);
 
                     return newUser;
                 });
@@ -215,5 +218,10 @@ public class UserServiceImpl implements UserService {
         }
         
         return true;
+    }
+
+    @Override
+    public Optional<User> findByEmail(String email) {
+        return userRepository.findByEmail(email);
     }
 }
