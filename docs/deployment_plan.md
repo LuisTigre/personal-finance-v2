@@ -34,9 +34,9 @@ To ensure stability on Render's efficient instances, the backend is optimized fo
 
 The deployment pipeline is triggered on every push to the `main` branch.
 
-1.  **Build & Push**: GitHub builds two Docker images (Backend and Frontend) and pushes them to Docker Hub.
+1.  **Build & Push**: GitHub builds two Docker images (Backend and Frontend) and pushes them to **GitHub Container Registry (ghcr.io)**.
 2.  **Render Trigger**: The workflow sends a `GET` request to Render's **Deploy Hooks**.
-3.  **Zero-Downtime Deploy**: Render performs a rolling update, pulling the new images and swapping the traffic once healthy.
+3.  **Zero-Downtime Deploy**: Render performs a rolling update, pulling the new images from GHCR and swapping the traffic once healthy.
 
 ---
 
@@ -47,14 +47,13 @@ To maintain a zero-cost or low-cost footprint, we utilize specialized managed se
 - **Authentication**: Supabase Auth (Free Tier).
 - **Database**: Supabase Postgres (Free Tier).
 - **Storage**: Supabase Storage (Free Tier).
-- **AI Processing**: Ollama (Self-hosted or Render-attached) accessible via `OLLAMA_API_URL`.
+- **AI Processing**: Google Gemini API (via `GEMINI_API_KEY`).
 
 ---
 
 ## 5. Environment Configuration
 
 ### Required Secrets (GitHub)
-- `DOCKER_HUB_USERNAME` / `DOCKER_HUB_TOKEN`
 - `RENDER_BACKEND_DEPLOY_HOOK`
 - `RENDER_FRONTEND_DEPLOY_HOOK`
 
@@ -62,5 +61,4 @@ To maintain a zero-cost or low-cost footprint, we utilize specialized managed se
 - `SPRING_PROFILES_ACTIVE=prod`
 - `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASS`
 - `JWT_ISSUER` (Supabase Project URL)
-- `OLLAMA_API_URL`
-- `OLLAMA_MODEL=llama3.2-vision`
+- `GEMINI_API_KEY`
