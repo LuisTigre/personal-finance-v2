@@ -25,20 +25,11 @@ ssh -i $SSH_KEY opc@$NODE02_IP << EOF
     $DOCKER_USER/personal-finance-backend:latest
 EOF
 
-# --- Node-01: Gateway + AI ---
-echo "🌐 Deploying Gateway & AI to Node-01 ($NODE01_IP)..."
+# --- Node-01: Gateway ---
+echo "🌐 Deploying Gateway to Node-01 ($NODE01_IP)..."
 ssh -i $SSH_KEY opc@$NODE01_IP << EOF
   # Pull images
   docker pull $DOCKER_USER/personal-finance-gateway:latest
-  docker pull $DOCKER_USER/personal-finance-ai:latest
-
-  # Restart AI Service
-  docker stop pf-ai || true
-  docker rm pf-ai || true
-  docker run -d --name pf-ai \
-    --restart always \
-    -m 256m --memory-swap 512m \
-    $DOCKER_USER/personal-finance-ai:latest
 
   # Restart Gateway (Nginx)
   docker stop pf-gateway || true

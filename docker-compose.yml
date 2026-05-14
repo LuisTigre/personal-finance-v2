@@ -18,10 +18,8 @@ services:
       - DB_SSL_MODE=disable
       - JWT_SECRET=super-secret-jwt-token-with-at-least-32-characters-long
       - JWT_ISSUER=http://supabase_auth_personal-finance-v2:9999/auth/v1
-      - RECEIPTS_AI_ENABLED=true
-      - RECEIPTS_AI_BASE_URL=http://receipts-api:8000
-      - RECEIPTS_AI_TIMEOUT_MS=120000
-      - RECEIPTS_AI_POLL_INTERVAL_MS=1500
+      - OLLAMA_API_URL=${OLLAMA_API_URL:-http://localhost:11434/api/chat}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2-vision}
     networks:
       - default
       - supabase_network
@@ -37,38 +35,6 @@ services:
     depends_on:
       - persfinance-backend
 
-  # ─── RECEIPTS API (PYTHON) ───────────────────────────────────────────
-  receipts-api:
-    build: ./apps/receipts
-    container_name: receipts_api
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./apps/receipts/receipt_images:/app/receipt_images
-      - ./apps/receipts/output_json:/app/output_json
-      - ./apps/receipts/processed_images:/app/processed_images
-      - ./apps/receipts/receipts.db:/data/receipts.db
-    command: uvicorn api:app --host 0.0.0.0 --port 8000
-    environment:
-      - OLLAMA_API_KEY=${OLLAMA_API_KEY}
-      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2-vision}
-      - RECEIPTS_DB_PATH=/data/receipts.db
-
-  # ─── RECEIPTS WORKER (PYTHON) ────────────────────────────────────────
-  receipts-worker:
-    build: ./apps/receipts
-    container_name: receipts_worker
-    volumes:
-      - ./apps/receipts/receipt_images:/app/receipt_images
-      - ./apps/receipts/output_json:/app/output_json
-      - ./apps/receipts/processed_images:/app/processed_images
-      - ./apps/receipts/receipts.db:/data/receipts.db
-    command: python worker.py
-    environment:
-      - OLLAMA_API_KEY=${OLLAMA_API_KEY}
-      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2-vision}
-      - RECEIPTS_DB_PATH=/data/receipts.db
-      - WORKER_POLL_INTERVAL=5
 networks:
   default:
     name: personal-finance-v2_default

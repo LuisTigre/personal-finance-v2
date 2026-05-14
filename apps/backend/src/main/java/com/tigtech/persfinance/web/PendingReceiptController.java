@@ -2,13 +2,15 @@ package com.tigtech.persfinance.web;
 
 import com.tigtech.persfinance.domain.PendingReceipt;
 import com.tigtech.persfinance.service.PendingReceiptService;
+import com.tigtech.persfinance.storage.StorageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -16,12 +18,10 @@ import java.util.UUID;
 @RequestMapping("/api/v1/environments/{environmentId}/receipts/pending")
 @Tag(name = "Pending Receipts", description = "Draft receipt queue for deferred processing")
 @SecurityRequirement(name = "bearerAuth")
+@RequiredArgsConstructor
 public class PendingReceiptController {
     private final PendingReceiptService service;
-
-    public PendingReceiptController(PendingReceiptService service) {
-        this.service = service;
-    }
+    private final StorageService storageService;
 
     @GetMapping
     @Operation(summary = "List pending receipts for environment")
@@ -41,6 +41,18 @@ public class PendingReceiptController {
     ) {
         PendingReceipt draft = service.createDraft(environmentId, imageFilename, retailer);
         return ResponseEntity.ok(draft);
+    }
+
+    @PostMapping("/submit")
+    @Operation(summary = "Upload and submit receipt for processing")
+    public ResponseEntity<PendingReceipt> submitReceipt(
+        @PathVariable UUID environmentId,
+        @RequestParam("file") MultipartFile file,
+        @RequestParam(required = false) String taxonomyJson
+    ) throws Exception {
+        String filename = storageService.storeReceipt(file);
+        PendingReceipt receipt = service.submitReceipt(environmentId, filename, taxonomyJson);
+        return ResponseEntity.ok(receipt);
     }
 
     @GetMapping("/{draftId}")

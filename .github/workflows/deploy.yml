@@ -1,4 +1,4 @@
-name: Build and Deploy to OCI
+name: Build and Deploy to Render
 
 on:
   push:
@@ -41,30 +41,14 @@ jobs:
           cache-from: type=gha
           cache-to: type=inline
 
-      # 3. Build and push Receipts (API + Worker share the same image)
-      - name: Build and push Receipts
-        uses: docker/build-push-action@v5
-        with:
-          context: ./apps/receipts
-          push: true
-          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/personal-finance-receipts:latest
-          cache-from: type=gha
-          cache-to: type=inline
-
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Deploy to OCI Nodes
+      - name: Deploy Backend to Render
         run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.OCI_SSH_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          
-          # Run the deployment script
-          bash deploy/deploy.sh ${{ secrets.OCI_NODE_01_IP }} ${{ secrets.OCI_NODE_02_IP }}
-        env:
-          DOCKER_HUB_USER: ${{ secrets.DOCKER_HUB_USERNAME }}
+          curl -X GET "${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}"
+      
+      - name: Deploy Frontend to Render
+        run: |
+          curl -X GET "${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}"

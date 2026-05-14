@@ -51,6 +51,9 @@ public class ReceiptController {
             @RequestParam("file") MultipartFile file,
             @AuthenticationPrincipal Jwt jwt) {
 
+        log.info("Received scan request: filename={}, size={}, content_type={}", 
+            file.getOriginalFilename(), file.getSize(), file.getContentType());
+            
         userService.getOrCreateUser(jwt); // Ensure user exists
 
         try {

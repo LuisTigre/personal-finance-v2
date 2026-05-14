@@ -98,6 +98,7 @@ public class SecurityConfig {
             .requestMatchers("/admin/**").hasRole("ADMIN")
             // Ensure /api/me requires a valid token (prevents NPE in controller if auth fails silently)
             .requestMatchers("/api/me").authenticated()
+            .requestMatchers("/api/v1/environments/*/receipts/scan").permitAll()
             .requestMatchers("/api/**").authenticated()
             .anyRequest().denyAll()
         );

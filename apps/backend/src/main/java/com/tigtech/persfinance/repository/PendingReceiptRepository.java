@@ -20,4 +20,7 @@ public interface PendingReceiptRepository extends JpaRepository<PendingReceipt, 
 
     @Query("SELECT pr FROM PendingReceipt pr WHERE pr.expiresAt < :now")
     List<PendingReceipt> findExpired(@Param("now") LocalDateTime now);
+
+    @Query("SELECT pr FROM PendingReceipt pr WHERE pr.status = 'QUEUED' ORDER BY pr.createdAt ASC")
+    List<PendingReceipt> findQueuedJobs();
 }

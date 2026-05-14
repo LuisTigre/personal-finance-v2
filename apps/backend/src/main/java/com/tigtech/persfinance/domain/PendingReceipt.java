@@ -37,16 +37,28 @@ public class PendingReceipt {
     private String ocrResult;
 
     @Column(name = "status", length = 50)
-    private String status = "DRAFT";
+    private String status = "QUEUED"; // Initial state for processing
+
+    @Column(name = "error_message", columnDefinition = "TEXT")
+    private String errorMessage;
+
+    @Column(name = "taxonomy_json", columnDefinition = "TEXT")
+    private String taxonomyJson;
 
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
+
+    @Column(name = "processed_at")
+    private LocalDateTime processedAt;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt = LocalDateTime.now();
+
+    @OneToMany(mappedBy = "pendingReceipt", cascade = CascadeType.ALL, orphanRemoval = true)
+    private java.util.List<PendingReceiptItem> items = new java.util.ArrayList<>();
 
     // Constructors
     public PendingReceipt() {}
@@ -91,12 +103,29 @@ public class PendingReceipt {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
+    public String getErrorMessage() { return errorMessage; }
+    public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
+
+    public String getTaxonomyJson() { return taxonomyJson; }
+    public void setTaxonomyJson(String taxonomyJson) { this.taxonomyJson = taxonomyJson; }
+
     public LocalDateTime getExpiresAt() { return expiresAt; }
     public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }
+
+    public LocalDateTime getProcessedAt() { return processedAt; }
+    public void setProcessedAt(LocalDateTime processedAt) { this.processedAt = processedAt; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public java.util.List<PendingReceiptItem> getItems() { return items; }
+    public void setItems(java.util.List<PendingReceiptItem> items) { this.items = items; }
+
+    public void addItem(PendingReceiptItem item) {
+        items.add(item);
+        item.setPendingReceipt(this);
+    }
 }

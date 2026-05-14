@@ -1,137 +1,66 @@
-# 🚀 OCI Deployment Plan: 2-Node Fixed-Resource Cluster (Supabase Auth)
+# 🚀 Render Deployment Plan: Consolidated Architecture
 
-This document defines the production deployment strategy for the Personal Finance V2 backend ecosystem on Oracle Cloud Infrastructure (OCI), utilizing the **two** "Always Free" AMD Micro instances allowed by OCI.
+This document defines the production deployment strategy for the Personal Finance V2 ecosystem on **Render**, focusing on resource efficiency and a simplified "consolidated" backend.
 
-## 1. System Architecture (2-Node Model)
+## 1. System Architecture
 
-We are deploying a containerized backend cluster across two `VM.Standard.E2.1.Micro` instances. Authentication is externalized to Supabase Auth to minimize local memory overhead.
+The application is deployed as two distinct Render services. All business logic, including receipt AI processing, is consolidated into the Java backend to minimize inter-service overhead.
 
-| Node ID | Service | Instance Type | Memory Cap | Base Image | Roles |
+| Service | Type | Plan | Memory Limit | Base Image | Roles |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Node-01** | `nginx` + `python-ai` | E2.1.Micro (AMD) | 1 GB | `nginx:alpine` / `python:3.11-slim` | Gateway, SSL, Receipt Service |
-| **Node-02** | `spring-backend` | E2.1.Micro (AMD) | 1 GB | `eclipse-temurin:17-jdk-alpine` | Business Logic, JWT Validation |
+| **Backend** | Web Service | Starter | 512MB - 1GB | `jre-alpine` | API, DB Migrations, AI Processing (OCR) |
+| **Frontend** | Web Service | Static/Starter | 512MB | `nginx:alpine` | React UI, Routing |
 
 ---
 
-## 2. Resource Management & Cost Control
+## 2. Resource Optimization (Java Backend)
 
-### 🛡️ Zero-Scale Policy
-This deployment is strictly capped at these two physical AMD Micro nodes. No auto-scaling or paid resources will be provisioned.
+To ensure stability on Render's efficient instances, the backend is optimized for a small memory footprint.
 
-### 💾 Memory & Swap Strategy
-Each node is configured with a **2GB Swap File** as a mandatory safety net. This ensures stability on 1GB RAM instances.
+### 🛡️ JVM Strategy
+- **Garbage Collector**: Switched to `SerialGC` (`-XX:+UseSerialGC`). This is highly optimized for heaps under 2GB and reduces the memory overhead of the GC threads themselves.
+- **Thread Stack**: Reduced to 256k (`-Xss256k`) to save memory for high-concurrency scenarios.
+- **Metaspace**: Capped at 128MB (`-XX:MaxMetaspaceSize=128m`) to prevent fragmentation.
+- **Container Awareness**: Configured to use 80% of container RAM (`-XX:MaxRAMPercentage=80.0`).
 
----
-
-## 2. Resource Management & Cost Control
-
-### 🛡️ Zero-Scale Policy
-To prevent unexpected costs, this deployment explicitly disables all auto-scaling features. The infrastructure is capped at the two physical AMD Micro nodes provided by the OCI Free Tier.
-
-### 💾 Swap Management
-Each node is configured with a **2GB Swap File**. This is the hard limit for memory overflow. If services exceed Physical RAM + Swap, they will be restarted rather than scaling out to paid instances.
+### 💾 Application Thinning
+- **JMX Disabled**: Saves ~20-30MB of RAM by removing runtime monitoring overhead.
+- **Logging**: Set to `INFO` level in production to reduce string buffering and memory usage.
+- **Flyway**: Migrations run on startup, ensuring the database is always in sync with the code.
 
 ---
 
-## 2. Infrastructure Layer (Terraform)
+## 3. Simplified CI/CD (GitHub Actions)
 
-### Network Topology
-- **VCN**: `vcn-personal-finance` (10.0.0.0/16)
-- **Subnet**: Single Public Subnet in `US-ASHBURN-AD-3` (Standard AMD AD).
-- **Security Lists**:
-    - **Port 80/443**: Inbound from Internet to Node-01.
-    - **Port 22**: Inbound for SSH (Restricted).
-    - **Internal**: Node-01 can reach Node-02 on Port 8081 (Backend).
+The deployment pipeline is triggered on every push to the `main` branch.
 
-### Provisioning
-- **Shape**: `VM.Standard.E2.1.Micro`.
-- **Image**: Oracle Linux 9.
-- **Cloud-init**:
-    - Installs Docker Engine & Compose.
-    - Configures a **2GB Swap File** for stability.
-    - Sets `vm.swappiness=10` to prioritize physical RAM.
+1.  **Build & Push**: GitHub builds two Docker images (Backend and Frontend) and pushes them to Docker Hub.
+2.  **Render Trigger**: The workflow sends a `GET` request to Render's **Deploy Hooks**.
+3.  **Zero-Downtime Deploy**: Render performs a rolling update, pulling the new images and swapping the traffic once healthy.
 
 ---
 
-## 3. Lean CI/CD Pipeline (GitHub Actions)
+## 4. External Managed Services
 
-To maintain a $0 footprint, we use a simple build-and-push pipeline:
-1.  **Build**: GitHub Actions builds the Docker images for Backend and Python AI.
-2.  **Push**: Images are pushed to **Docker Hub (Private Repositories)**.
-3.  **Deploy**: A `deploy.sh` script on the OCI nodes pulls the latest images and restarts containers via `docker-compose up -d`.
+To maintain a zero-cost or low-cost footprint, we utilize specialized managed services:
 
----
-
-## 4. SSL & Security (Node-01)
-
-- **SSL**: Let's Encrypt certificates managed via `certbot` in a separate container or as a cron job on the host.
-- **Firewall**: 
-    - `ufw` on the host to lock down everything except 80, 443, and restricted 22.
-    - OCI Security List as the secondary (cloud-level) layer.
-
----
-
-## 3. Authentication Migration (COMPLETED)
-
-We are removing Keycloak to save ~400MB of RAM. 
-
-### Implementation Strategy
-1.  **Frontend**: Replace `@keycloak/keycloak-js` with `@supabase/supabase-js`.
-2.  **Backend**: Replace Keycloak Spring Security Adapter with a standard JWT Resource Server configured for Supabase.
-3.  **JWT Validation**: The Spring Boot backend will validate tokens using the Supabase JWT Secret.
-
----
-
-## 5. Strict Resource Budgeting
-
-To ensure stability on 1GB RAM nodes, we implement strict resource budgeting.
-
-### ☕ Node-02: Spring Boot Optimization
-- **JVM Flags**:
-  ```bash
-  -XX:+UseG1GC \
-  -XX:MaxRAMPercentage=75.0 \
-  -XX:InitialRAMPercentage=50.0 \
-  -Xss512k
-  ```
-- **Rationale**: Dedicating Node-02 entirely to the JVM allows it to use ~750MB of physical RAM safely.
-
-### 🐍 Node-01: Python + Nginx Optimization
-- **Nginx**: Alpine-based to keep footprint under 50MB.
-- **Python**: 
-  - `PYTHONDONTWRITEBYTECODE=1`
-  - Limited to 2 Gunicorn workers to keep memory under 300MB.
-
-### 🐳 Docker Constraints
-```yaml
-services:
-  backend:
-    deploy:
-      resources:
-        limits:
-          memory: 850M
-  python-ai:
-    deploy:
-      resources:
-        limits:
-          memory: 400M
-```
-
----
-
-## 5. External Managed Services
-
-- **Frontend**: Vercel (Free Tier).
 - **Authentication**: Supabase Auth (Free Tier).
 - **Database**: Supabase Postgres (Free Tier).
 - **Storage**: Supabase Storage (Free Tier).
-- **DNS**: Cloudflare (Free Tier).
+- **AI Processing**: Ollama (Self-hosted or Render-attached) accessible via `OLLAMA_API_URL`.
 
-## 7. Monitoring & Stability
+---
 
-### 🛠️ Self-Healing
-Containers are configured with `restart: always`. If the Spring Boot JVM crashes due to memory pressure, Docker will immediately restart it. The 2GB Swap ensures the OS doesn't kill the process prematurely.
+## 5. Environment Configuration
 
-### 📈 Cost Monitoring
-- **OCI Budgets**: Set a hard alert at $0.01 to catch any unintentional resource usage immediately.
-- **Auto-Stop**: If the trial period ends or free credits are exhausted, the instances must remain on the "Always Free" shapes to avoid conversion to paid accounts.
+### Required Secrets (GitHub)
+- `DOCKER_HUB_USERNAME` / `DOCKER_HUB_TOKEN`
+- `RENDER_BACKEND_DEPLOY_HOOK`
+- `RENDER_FRONTEND_DEPLOY_HOOK`
+
+### Backend Environment Variables (Render)
+- `SPRING_PROFILES_ACTIVE=prod`
+- `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASS`
+- `JWT_ISSUER` (Supabase Project URL)
+- `OLLAMA_API_URL`
+- `OLLAMA_MODEL=llama3.2-vision`

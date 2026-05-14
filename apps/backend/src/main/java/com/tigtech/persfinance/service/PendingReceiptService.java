@@ -6,6 +6,7 @@ import java.util.UUID;
 
 public interface PendingReceiptService {
     PendingReceipt createDraft(UUID environmentId, String imageFilename, String retailer);
+    PendingReceipt submitReceipt(UUID environmentId, String imageFilename, String taxonomyJson);
     PendingReceipt updateDraft(UUID id, String retailer, String ocrResult);
     List<PendingReceipt> listDraftsByEnvironment(UUID environmentId);
     List<PendingReceipt> listAllByEnvironment(UUID environmentId);

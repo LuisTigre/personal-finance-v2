@@ -4,7 +4,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,12 +31,33 @@ public class LocalStorageService implements StorageService {
         Path userDir = baseDir.resolve("users").resolve(userId);
         if (!Files.exists(userDir)) Files.createDirectories(userDir);
         Path target = userDir.resolve(safeFileName);
-        try {
-            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to store file", e);
-        }
+        Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
         return "/uploads/users/" + userId + "/" + safeFileName;
+    }
+
+    @Override
+    public String storeReceipt(MultipartFile file) throws Exception {
+        return storeReceipt(file.getInputStream(), file.getOriginalFilename());
+    }
+
+    @Override
+    public String storeReceipt(java.io.InputStream inputStream, String originalFilename) throws Exception {
+        String suffix = "";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
+        }
+        String safeFileName = java.util.UUID.randomUUID().toString() + suffix;
+        Path receiptsDir = baseDir.resolve("receipts");
+        if (!Files.exists(receiptsDir)) Files.createDirectories(receiptsDir);
+        Path target = receiptsDir.resolve(safeFileName);
+        Files.copy(inputStream, target, StandardCopyOption.REPLACE_EXISTING);
+        return "receipts/" + safeFileName;
+    }
+
+    @Override
+    public Path resolve(String relativePath) {
+        if (relativePath == null) return null;
+        return baseDir.resolve(relativePath);
     }
 
     @Override
@@ -45,8 +65,7 @@ public class LocalStorageService implements StorageService {
         if (pathOrUrl == null) return;
         if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) return;
         Path p = baseDir.resolve(pathOrUrl.replaceFirst("^/", ""));
-        File f = p.toFile();
-        if (f.exists()) f.delete();
+        Files.deleteIfExists(p);
     }
 }
 
