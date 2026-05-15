@@ -40,7 +40,9 @@ public class SecurityConfig {
         configuration.setAllowedOriginPatterns(List.of(
                 "http://localhost:*", "https://localhost:*",
                 "http://127.0.0.1:*", "https://127.0.0.1:*",
-                "http://192.168.8.157:*", "https://192.168.8.157:*"
+                "http://192.168.8.157:*", "https://192.168.8.157:*",
+                "https://*.vercel.app",
+                "https://personal-finance-v2-eosin.vercel.app"
         ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("*"));
