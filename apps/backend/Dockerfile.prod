@@ -1,8 +1,7 @@
 # Build stage
-FROM maven:3.9.6-eclipse-temurin-17-alpine AS build
+FROM maven:3.9.6-eclipse-temurin-17 AS build
 WORKDIR /app
 COPY pom.xml .
-# Download dependencies first (cached layer)
 RUN mvn dependency:go-offline
 COPY src ./src
 RUN mvn clean package -DskipTests
@@ -12,12 +11,12 @@ FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 
-# Memory optimization for Render / low RAM (512MB - 1GB)
-# - UseSerialGC: more efficient for small heaps
-# - Xss256k: reduced thread stack size
-# - MaxRAMPercentage: utilize container RAM safely
-# - MaxMetaspaceSize: cap metaspace
-ENV JAVA_OPTS="-XX:+UseSerialGC -XX:MaxRAMPercentage=80.0 -XX:InitialRAMPercentage=40.0 -Xss256k -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom -Dspring.jmx.enabled=false"
+# JVM Tuning for Render Free Tier (512MB RAM)
+# -Xms128m -Xmx384m: Explicit memory limits
+# -Djava.net.preferIPv4Stack=true: Fix "Network unreachable" issues
+# -Djava.security.egd=file:/dev/./urandom: Speed up startup
+ENV JAVA_OPTS="-Xms128m -Xmx384m -Djava.net.preferIPv4Stack=true -Djava.security.egd=file:/dev/./urandom -XX:+UseSerialGC"
 
-EXPOSE 8081
+EXPOSE 8080
+
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
