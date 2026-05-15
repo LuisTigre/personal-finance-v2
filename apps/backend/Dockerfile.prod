@@ -13,9 +13,9 @@ COPY --from=build /app/target/*.jar app.jar
 
 # JVM Tuning for Render Free Tier (512MB RAM)
 # -Xms128m -Xmx384m: Explicit memory limits
-# -Djava.net.preferIPv4Stack=true: Fix "Network unreachable" issues
+# -Djava.net.preferIPv4Stack=true -Djava.net.preferIPv6Addresses=false: Force IPv4 for DNS
 # -Djava.security.egd=file:/dev/./urandom: Speed up startup
-ENV JAVA_OPTS="-Xms128m -Xmx384m -Djava.net.preferIPv4Stack=true -Djava.security.egd=file:/dev/./urandom -XX:+UseSerialGC"
+ENV JAVA_OPTS="-Xms128m -Xmx384m -Djava.net.preferIPv4Stack=true -Djava.net.preferIPv6Addresses=false -Djava.security.egd=file:/dev/./urandom -XX:+UseSerialGC"
 
 EXPOSE 8080
 
