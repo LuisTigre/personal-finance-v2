@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "http://150.136.4.124:8081/api/:path*"
+      "destination": "https://backend-latest-w3m0.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
