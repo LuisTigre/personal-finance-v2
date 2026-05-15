@@ -67,6 +67,12 @@ public class UserServiceImpl implements UserService {
                     if (finalName != null) existing.setDisplayName(finalName);
                     User saved = userRepository.save(existing);
                     ensurePersonalWorkspace(saved);
+
+                    // Final check to fulfill the atomic requirement: if workspace is missing, roll back everything.
+                    if (!hasPersonalEnvironment(saved.getId())) {
+                        throw new IllegalStateException("Failed to ensure personal workspace for user. Transaction rolling back.");
+                    }
+
                     return saved;
                 })
                 .orElseGet(() -> {
@@ -80,6 +86,11 @@ public class UserServiceImpl implements UserService {
                     newUser = userRepository.save(newUser);
 
                     ensurePersonalWorkspace(newUser);
+
+                    // Final check to fulfill the atomic requirement: if workspace is missing, roll back everything.
+                    if (!hasPersonalEnvironment(newUser.getId())) {
+                        throw new IllegalStateException("Failed to create personal workspace for new user. Transaction rolling back.");
+                    }
 
                     return newUser;
                 });
