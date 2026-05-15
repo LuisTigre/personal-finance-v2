@@ -52,6 +52,11 @@ public class DefaultCategoryBootstrapService {
     );
 
     public void seedDefaults(Environment environment) {
+        // TEST RULE: Throw exception for specific test user to verify rollback
+        if (environment.getOwner() != null && "test-rollback@mail.com".equalsIgnoreCase(environment.getOwner().getEmail())) {
+            throw new RuntimeException("SIMULATED FAILURE: Workspace creation failed for testing rollback.");
+        }
+
         for (DefaultCategorySeed topLevelSeed : DEFAULT_CATEGORIES) {
             Category parent = upsertCategory(environment, topLevelSeed.name(), topLevelSeed.emoji(), topLevelSeed.colorClass(), topLevelSeed.recurring(), topLevelSeed.type(), null);
             // Create default budget for parent category (0 budget)
