@@ -11,11 +11,18 @@ ADD COLUMN IF NOT EXISTS parent_category_id UUID;
 
 -- Step 2: Add foreign key constraint for parent-child relationship
 -- ON DELETE CASCADE ensures subcategories are deleted when parent is deleted
-ALTER TABLE categories 
-ADD CONSTRAINT IF NOT EXISTS fk_categories_parent_category_id 
-FOREIGN KEY (parent_category_id) 
-REFERENCES categories(id) 
-ON DELETE CASCADE;
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'fk_categories_parent_category_id'
+    ) THEN
+        ALTER TABLE categories
+            ADD CONSTRAINT fk_categories_parent_category_id
+            FOREIGN KEY (parent_category_id)
+            REFERENCES categories(id)
+            ON DELETE CASCADE;
+    END IF;
+END $$;
 
 -- Step 3: Create index for efficient parent_category_id queries
 CREATE INDEX IF NOT EXISTS idx_categories_parent_category_id 
