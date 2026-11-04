@@ -1,130 +1,111 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { supabase } from '../lib/supabase';
 import api, { setAuthToken } from '../api/client';
-import type { Session, User } from '@supabase/supabase-js';
+
+const AUTH_TOKEN_STORAGE_KEY = 'pf_auth_token';
+
+interface AuthResult {
+  error: { message: string } | null;
+}
 
 interface AuthContextType {
   isAuthenticated: boolean;
   user: any;
   token: string | undefined;
-  login: (email?: string, password?: string) => Promise<any>;
-  register: (email: string, password: string, fullName?: string) => Promise<any>;
-  loginWithGoogle: () => Promise<any>;
+  login: (email?: string, password?: string) => Promise<AuthResult>;
+  register: (email: string, password: string, fullName?: string) => Promise<AuthResult>;
+  loginWithGoogle: () => Promise<AuthResult>;
   logout: () => void;
   loading: boolean;
-  session: Session | null;
+  session: { access_token: string } | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function errorMessage(err: any, fallback: string) {
+  return err?.response?.data?.message || fallback;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [token, setToken] = useState<string | undefined>(undefined);
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
+  const loadProfile = async (accessToken: string) => {
+    setAuthToken(accessToken);
+    setToken(accessToken);
+    const res = await api.get('/api/me');
+    const { id, firstName, lastName, email, photoUrl, environments } = res.data;
+    setUser({
+      id,
+      email,
+      firstName,
+      lastName,
+      displayName: firstName || email,
+      profilePictureUrl: photoUrl,
+      environments,
+    });
+  };
+
   useEffect(() => {
-    // Initial session check
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session) {
-        handleUserSession(session);
-      } else {
-        setLoading(false);
-      }
-    });
+    const stored = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    if (!stored) {
+      setLoading(false);
+      return;
+    }
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      if (session) {
-        handleUserSession(session);
-      } else {
-        setUser(null);
+    loadProfile(stored)
+      .catch(() => {
         setAuthToken(undefined);
-        setLoading(false);
-      }
-    });
-
-    return () => subscription.unsubscribe();
+        setToken(undefined);
+        setUser(null);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  const handleUserSession = async (session: Session) => {
-    const token = session.access_token;
-    setAuthToken(token);
-
-    const { user: sbUser } = session;
-    
-    // Provision/Get user from backend
+  const login = async (email?: string, password?: string): Promise<AuthResult> => {
+    if (!email || !password) {
+      return { error: { message: 'Email and password are required.' } };
+    }
     try {
-      const res = await api.get('/api/me');
-      const { firstName, lastName, photoUrl, environments } = res.data;
-      
-      setUser({
-        id: sbUser.id,
-        email: sbUser.email,
-        firstName,
-        lastName,
-        displayName: firstName || sbUser.user_metadata?.full_name || sbUser.email,
-        profilePictureUrl: photoUrl || sbUser.user_metadata?.avatar_url,
-        environments
-      });
-    } catch (err) {
-      console.error("User provisioning failed", err);
-      // Fallback to local metadata if backend fails
-      const fullName = sbUser.user_metadata?.full_name || sbUser.email;
-      setUser({
-        id: sbUser.id,
-        email: sbUser.email,
-        displayName: fullName,
-        firstName: fullName.split(' ')[0],
-        profilePictureUrl: sbUser.user_metadata?.avatar_url
-      });
-    } finally {
-      setLoading(false);
+      const res = await api.post('/api/auth/login', { email, password });
+      await loadProfile(res.data.token);
+      return { error: null };
+    } catch (err: any) {
+      return { error: { message: errorMessage(err, 'Invalid login credentials') } };
     }
   };
 
-  const login = async (email?: string, password?: string) => {
-    if (!email || !password) return;
-    return await supabase.auth.signInWithPassword({ email, password });
+  const register = async (email: string, password: string, fullName?: string): Promise<AuthResult> => {
+    try {
+      const res = await api.post('/api/auth/register', { email, password, fullName });
+      await loadProfile(res.data.token);
+      return { error: null };
+    } catch (err: any) {
+      return { error: { message: errorMessage(err, 'Could not create the account.') } };
+    }
   };
 
-  const register = async (email: string, password: string, fullName?: string) => {
-    return await supabase.auth.signUp({ 
-      email, 
-      password,
-      options: {
-        data: {
-          full_name: fullName
-        }
-      }
-    });
+  const loginWithGoogle = async (): Promise<AuthResult> => {
+    return { error: { message: 'Google sign-in is not available. Use email and password.' } };
   };
 
-  const loginWithGoogle = async () => {
-    return await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: window.location.origin
-      }
-    });
-  };
-
-  const logout = async () => {
-    await supabase.auth.signOut();
+  const logout = () => {
+    setAuthToken(undefined);
+    setToken(undefined);
+    setUser(null);
   };
 
   const value = {
-    isAuthenticated: !!session,
+    isAuthenticated: !!token && !!user,
     user,
-    token: session?.access_token,
+    token,
     login,
     register,
     loginWithGoogle,
     logout,
     loading,
-    session
+    session: token ? { access_token: token } : null,
   };
 
   return (

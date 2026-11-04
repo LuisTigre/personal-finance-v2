@@ -29,6 +29,9 @@ public class User {
     @Column(name = "email")
     private String email;
 
+    @Column(name = "password_hash")
+    private String passwordHash;
+
     @Column(name = "display_name")
     private String displayName;
 

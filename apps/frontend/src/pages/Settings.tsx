@@ -256,6 +256,7 @@ function WorkspacesPanel({
   const [showForm, setShowForm] = useState(false);
   const [editingWorkspace, setEditingWorkspace] = useState<any | null>(null);
   const [invitingWorkspace, setInvitingWorkspace] = useState<any | null>(null);
+  const [myInvites, setMyInvites] = useState<PendingInvitation[]>([]);
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<'PERSONAL' | 'SHARED'>('SHARED');
   const [busy, setBusy] = useState(false);
@@ -289,6 +290,12 @@ function WorkspacesPanel({
     };
   };
 
+  useEffect(() => {
+    getMyInvitations()
+      .then(setMyInvites)
+      .catch(() => setMyInvites([]));
+  }, []);
+
   const handleAdd = async () => {
     if (!newName.trim()) return;
     setBusy(true);
@@ -318,6 +325,19 @@ function WorkspacesPanel({
         <h2 className="text-[28px] font-black text-white tracking-[-0.03em] font-public-sans leading-tight">Workspaces</h2>
         <p className="text-[11px] font-bold uppercase tracking-[1px] text-[#486e9e] mt-1">Manage your environments</p>
       </div>
+
+      {myInvites.length > 0 && (
+        <div className="grid gap-3 mb-4">
+          {myInvites.map((invite) => (
+            <MyInviteRow
+              key={invite.token}
+              invite={invite}
+              onAccepted={() => setMyInvites((prev) => prev.filter((item) => item.token !== invite.token))}
+              onDeclined={() => setMyInvites((prev) => prev.filter((item) => item.token !== invite.token))}
+            />
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-3 md:gap-4">
         {environments.map((ws, idx) => {

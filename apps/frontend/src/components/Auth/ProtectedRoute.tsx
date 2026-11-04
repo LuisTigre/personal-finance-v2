@@ -69,11 +69,6 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           } else {
             setError(authError.message);
           }
-        } else if (isSignup) {
-          setSuccess('Account created successfully! Please check your email to confirm (if applicable) and sign in.');
-          setIsSignup(false);
-          setPassword('');
-          setConfirmPassword('');
         }
       } catch (err: any) {
         setError('An unexpected error occurred.');
@@ -87,11 +82,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
       try {
         const { error: authError } = await loginWithGoogle();
         if (authError) {
-          if (authError.message.includes('provider is not enabled')) {
-            setError('Google login is not yet configured in Supabase.');
-          } else {
-            setError(authError.message);
-          }
+          setError(authError.message);
         }
       } catch (err: any) {
         setError('Google login failed.');
@@ -283,7 +274,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           <div className="mt-10 flex items-center gap-3 px-5 py-2 bg-white/[0.02] border border-white/[0.05] rounded-full">
             <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse shadow-[0_0_12px_rgba(34,197,94,0.6)]" />
             <p className="text-[10px] text-[#475569] uppercase tracking-[2.5px] font-black">
-              SUPABASE SECURE AUTH
+              APP SECURE AUTH
             </p>
           </div>
         </div>

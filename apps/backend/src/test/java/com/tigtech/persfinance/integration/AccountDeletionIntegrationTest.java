@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppC
  * Integration tests for the account deletion flow.
  *
  * Business rules under test:
- *  1. Personal-only user → hard-delete: all data + public.users row removed, auth.users best-effort.
+ *  1. Personal-only user → hard-delete: all data + public.users row removed.
  *  2. Member (READ) of a shared workspace → soft-delete: status=DELETED, membership removed, data kept.
  *  3. Admin of a shared workspace → rejected with 409 Conflict.
  */

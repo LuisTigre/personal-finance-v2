@@ -18,6 +18,13 @@ public class DbInitConfig {
                  Statement stmt = conn.createStatement()) {
                 
                 System.out.println("Running manual schema update...");
+
+                try {
+                    stmt.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)");
+                    System.out.println("users.password_hash column ensured.");
+                } catch (Exception e) {
+                    System.out.println("Note: Could not add users.password_hash: " + e.getMessage());
+                }
                 
                 // Add columns to pending_receipts if they don't exist
                 try {

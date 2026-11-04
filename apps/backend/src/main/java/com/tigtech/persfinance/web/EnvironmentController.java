@@ -214,23 +214,23 @@ public class EnvironmentController {
                     "They must sign in once before they can be invited to a workspace.");
         }
 
-        // Check whether this email already has a pending invite or is already a member
-        environmentInvitationRepository
+        EnvironmentRole role = request.role() != null ? request.role() : EnvironmentRole.WRITE;
+        EnvironmentInvitation existing = environmentInvitationRepository
                 .findByEnvironmentIdAndInvitedEmailIgnoreCase(environmentId, email)
-                .ifPresent(existing -> {
-                    if (existing.getStatus() == EnvironmentInvitationStatus.PENDING && existing.getExpiresAt().isAfter(Instant.now())) {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "An active invitation already exists for this email");
-                    }
-                    // Revoke old invite so a fresh one can be created
-                    existing.setStatus(EnvironmentInvitationStatus.REVOKED);
-                    environmentInvitationRepository.save(existing);
-                });
+                .orElse(null);
+        if (existing != null) {
+            existing.setStatus(EnvironmentInvitationStatus.PENDING);
+            existing.setRole(role);
+            existing.setInvitedBy(actor);
+            existing.setExpiresAt(Instant.now().plusSeconds(7L * 24 * 60 * 60));
+            return InvitationView.from(environmentInvitationRepository.save(existing));
+        }
 
         EnvironmentInvitation invitation = EnvironmentInvitation.builder()
                 .environment(membership.getEnvironment())
                 .invitedBy(actor)
                 .invitedEmail(email)
-                .role(request.role() != null ? request.role() : EnvironmentRole.WRITE)
+                .role(role)
                 .build();
         EnvironmentInvitation saved = environmentInvitationRepository.save(invitation);
         return InvitationView.from(saved);

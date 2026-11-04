@@ -10,6 +10,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -30,9 +32,11 @@ public class SecurityConfig {
      */
     interface AuthoritiesConverter extends Converter<Map<String, Object>, Collection<GrantedAuthority>> {}
 
-    /**
-     * Extracts roles from Supabase JWT claims and converts them to Spring Security authorities.
-     */
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
@@ -57,7 +61,7 @@ public class SecurityConfig {
     @Bean
     AuthoritiesConverter supabaseAuthoritiesConverter() {
         return claims -> {
-            // Supabase JWTs usually have a "role" claim (default "authenticated")
+            // App JWTs carry a single "role" claim (default "authenticated").
             Object roleObj = claims.get("role");
             if (roleObj instanceof String role) {
                 return List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()));
@@ -95,6 +99,7 @@ public class SecurityConfig {
 
         http.authorizeHttpRequests(auth -> auth
             .requestMatchers("/error").permitAll()
+            .requestMatchers("/api/auth/**").permitAll()
             .requestMatchers("/actuator/health", "/actuator/info", "/q/health/**").permitAll()
             .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-resources/**", "/webjars/**").permitAll()
             .requestMatchers("/admin/**").hasRole("ADMIN")
