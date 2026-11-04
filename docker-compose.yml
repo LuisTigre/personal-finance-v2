@@ -10,19 +10,17 @@ services:
     environment:
       - JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true
       - SERVER_PORT=8081
-      - DB_HOST=supabase_db_personal-finance-v2
-      - DB_PORT=5432
-      - DB_NAME=postgres
+      - FINAL_DB_URL=jdbc:postgresql://host.docker.internal:54322/postgres
       - DB_USER=postgres
-      - DB_PASS=postgres
+      - DB_PASSWORD=postgres
       - DB_SSL_MODE=disable
       - JWT_SECRET=super-secret-jwt-token-with-at-least-32-characters-long
-      - JWT_ISSUER=http://supabase_auth_personal-finance-v2:9999/auth/v1
       - OLLAMA_API_URL=${OLLAMA_API_URL:-http://localhost:11434/api/chat}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2-vision}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - default
-      - supabase_network
     volumes:
       - ./apps/backend/uploads:/app/uploads
 
@@ -38,6 +36,3 @@ services:
 networks:
   default:
     name: personal-finance-v2_default
-  supabase_network:
-    external: true
-    name: supabase_network_personal-finance-v2

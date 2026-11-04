@@ -58,4 +58,4 @@ Verify that merchant-based auto-categorization works.
 
 ## 7. Verification Methods
 - **Automated**: JUnit tests in the backend for lifecycle logic. Vitest/Playwright for UI color verification.
-- **Manual**: Exploratory testing using the local Supabase dashboard and the React frontend.
+- **Manual**: Exploratory testing using the React frontend.

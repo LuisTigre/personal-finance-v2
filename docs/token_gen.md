@@ -1,7 +1,6 @@
-curl -X POST 'https://pmtsbscmlzfoqxhhvkrj.supabase.co/auth/v1/token?grant_type=password' \
--H "apikey: $VITE_SUPABASE_ANON_KEY" \
+curl -X POST 'http://127.0.0.1:8081/api/auth/login' \
 -H "Content-Type: application/json" \
 -d '{
   "email": "luis@example.com",
   "password": "YOUR_PASSWORD"
-}' | jq -r '.access_token'
+}' | jq -r '.token'

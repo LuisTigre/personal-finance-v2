@@ -14,8 +14,6 @@ services:
       - DB_NAME=${PROD_DB_NAME}
       - DB_USER=${PROD_DB_USER}
       - DB_PASS=${PROD_DB_PASS}
-      - SUPABASE_URL=${PROD_SUPABASE_URL}
-      - SUPABASE_JWT_SECRET=${PROD_SUPABASE_JWT_SECRET}
     ports:
       - "8081:8081"
     deploy:

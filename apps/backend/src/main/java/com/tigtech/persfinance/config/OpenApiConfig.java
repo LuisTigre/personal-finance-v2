@@ -17,13 +17,13 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("Personal Finance API")
                         .version("v1")
-                        .description("API for managing personal finances with multi-environment support. Authenticate using Supabase JWT tokens."))
+                        .description("API for managing personal finances with multi-environment support. Authenticate with an app-issued JWT."))
                 .components(new Components()
                         .addSecuritySchemes("bearerAuth", new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
                                 .bearerFormat("JWT")
-                                .description("Paste your Supabase access token (JWT) here.")))
+                                .description("Paste the JWT from /api/auth/login here.")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
     }
 }

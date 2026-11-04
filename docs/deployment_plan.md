@@ -44,9 +44,9 @@ The deployment pipeline is triggered on every push to the `main` branch.
 
 To maintain a zero-cost or low-cost footprint, we utilize specialized managed services:
 
-- **Authentication**: Supabase Auth (Free Tier).
-- **Database**: Supabase Postgres (Free Tier).
-- **Storage**: Supabase Storage (Free Tier).
+- **Authentication**: App-issued email and password JWTs.
+- **Database**: Postgres.
+- **Storage**: Local file storage.
 - **AI Processing**: Google Gemini API (via `GEMINI_API_KEY`).
 
 ---
@@ -60,5 +60,5 @@ To maintain a zero-cost or low-cost footprint, we utilize specialized managed se
 ### Backend Environment Variables (Render)
 - `SPRING_PROFILES_ACTIVE=prod`
 - `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASS`
-- `JWT_ISSUER` (Supabase Project URL)
+- `JWT_SECRET`
 - `GEMINI_API_KEY`

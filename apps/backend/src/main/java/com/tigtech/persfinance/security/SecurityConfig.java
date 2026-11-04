@@ -59,7 +59,7 @@ public class SecurityConfig {
 
 
     @Bean
-    AuthoritiesConverter supabaseAuthoritiesConverter() {
+    AuthoritiesConverter jwtAuthoritiesConverter() {
         return claims -> {
             // App JWTs carry a single "role" claim (default "authenticated").
             Object roleObj = claims.get("role");

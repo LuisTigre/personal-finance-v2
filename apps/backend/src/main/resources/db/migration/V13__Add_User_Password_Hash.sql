@@ -1,3 +1,2 @@
--- Local email/password credentials. Null means the row has no app password yet
--- (for example a user created earlier through Supabase Auth).
+-- Local email/password credentials. Null means the row has no app password yet.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255);
