@@ -3,6 +3,7 @@ package com.tigtech.persfinance.service.impl;
 import com.tigtech.persfinance.domain.*;
 import com.tigtech.persfinance.repository.*;
 import com.tigtech.persfinance.service.ReceiptConfirmService;
+import com.tigtech.persfinance.storage.ReceiptObjectKeys;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptItem;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptRequest;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptResponse;
@@ -67,6 +68,15 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
                 .createdBy(user)
                 .build();
 
+        if (request.getReceiptObjectKey() != null && !request.getReceiptObjectKey().isBlank()) {
+            try {
+                ReceiptObjectKeys.requireOwned(environmentId, request.getReceiptObjectKey());
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+            }
+            tx.setReceiptObjectKey(request.getReceiptObjectKey());
+        }
+
         tx = transactionRepository.save(tx);
         
         // 4. Create items
@@ -98,6 +108,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
 
         return ConfirmReceiptResponse.builder()
                 .transactionId(tx.getId())
+                .receiptObjectKey(tx.getReceiptObjectKey())
                 .build();
     }
 

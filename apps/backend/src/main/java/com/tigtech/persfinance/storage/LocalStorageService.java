@@ -17,9 +17,13 @@ import java.nio.file.StandardCopyOption;
 public class LocalStorageService implements StorageService {
 
     private final Path baseDir;
+    private final LocalReceiptFallbackStore receiptFallback;
 
-    public LocalStorageService(@Value("${app.upload-dir:uploads}") String uploadDir) throws IOException {
+    public LocalStorageService(
+            @Value("${app.upload-dir:uploads}") String uploadDir,
+            LocalReceiptFallbackStore receiptFallback) throws IOException {
         this.baseDir = Path.of(uploadDir).toAbsolutePath();
+        this.receiptFallback = receiptFallback;
         if (!Files.exists(baseDir)) {
             Files.createDirectories(baseDir);
         }
@@ -42,16 +46,9 @@ public class LocalStorageService implements StorageService {
 
     @Override
     public String storeReceipt(java.io.InputStream inputStream, String originalFilename) throws Exception {
-        String suffix = "";
-        if (originalFilename != null && originalFilename.contains(".")) {
-            suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
-        }
-        String safeFileName = java.util.UUID.randomUUID().toString() + suffix;
-        Path receiptsDir = baseDir.resolve("receipts");
-        if (!Files.exists(receiptsDir)) Files.createDirectories(receiptsDir);
-        Path target = receiptsDir.resolve(safeFileName);
-        Files.copy(inputStream, target, StandardCopyOption.REPLACE_EXISTING);
-        return "receipts/" + safeFileName;
+        String fileName = ReceiptObjectKeys.newFileName(originalFilename);
+        receiptFallback.write(fileName, inputStream.readAllBytes());
+        return "receipts/" + fileName;
     }
 
     @Override

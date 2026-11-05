@@ -30,6 +30,7 @@ export interface ReceiptAiDraftResponse {
   fileType?: string;
   pdfPageCount?: number;
   status?: string;
+  objectKey?: string;
   needsReview?: boolean;
   computedTotal?: number;
   detectedTotal?: number;
@@ -49,11 +50,30 @@ export interface ConfirmReceiptPayload {
   description?: string;
   totalAmount: number;
   currency?: string;
+  receiptObjectKey?: string;
   items: ConfirmReceiptItemPayload[];
 }
 
 export interface ConfirmReceiptResponse {
   transactionId: string;
+  receiptObjectKey?: string;
+}
+
+export function receiptFileName(objectKey: string): string {
+  const fileName = objectKey.split('/').pop() || '';
+  if (!fileName || fileName.includes('..')) {
+    throw new Error('Invalid receipt file name');
+  }
+  return fileName;
+}
+
+export async function fetchReceiptFileBlob(environmentId: string, objectKey: string): Promise<Blob> {
+  const fileName = receiptFileName(objectKey);
+  const response = await api.get<Blob>(
+    `/api/v1/environments/${environmentId}/receipts/files/${encodeURIComponent(fileName)}`,
+    { responseType: 'blob' },
+  );
+  return response.data;
 }
 
 export interface ReceiptDuplicateCheckPayload {

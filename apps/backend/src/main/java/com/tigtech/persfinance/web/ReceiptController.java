@@ -1,10 +1,15 @@
 package com.tigtech.persfinance.web;
 
 import com.tigtech.persfinance.domain.User;
+import com.tigtech.persfinance.repository.EnvironmentMemberRepository;
 import com.tigtech.persfinance.service.ReceiptConfirmService;
 import com.tigtech.persfinance.service.ReceiptDuplicateService;
 import com.tigtech.persfinance.service.ReceiptHistoryService;
 import com.tigtech.persfinance.service.UserService;
+import com.tigtech.persfinance.storage.ReceiptBytes;
+import com.tigtech.persfinance.storage.ReceiptNotFoundException;
+import com.tigtech.persfinance.storage.ReceiptObjectKeys;
+import com.tigtech.persfinance.storage.ReceiptObjectStorage;
 import com.tigtech.persfinance.service.impl.ReceiptAiExtractionService;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptRequest;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptResponse;
@@ -17,6 +22,8 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -42,6 +49,8 @@ public class ReceiptController {
     private final ReceiptConfirmService receiptConfirmService;
     private final ReceiptDuplicateService receiptDuplicateService;
     private final ReceiptHistoryService receiptHistoryService;
+    private final ReceiptObjectStorage receiptObjectStorage;
+    private final EnvironmentMemberRepository environmentMemberRepository;
     private final UserService userService;
 
     @PostMapping(value = "/scan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -98,6 +107,41 @@ public class ReceiptController {
             @Valid @RequestBody ReceiptDuplicateCheckRequest request) {
         userService.getOrCreateUser(jwt);
         return receiptDuplicateService.findPossibleDuplicates(environmentId, request);
+    }
+
+    @GetMapping(value = "/files/{fileName}", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    @Operation(summary = "View a receipt file", description = "Streams a private receipt from storage for a member of the environment")
+    public ResponseEntity<byte[]> receiptFile(
+            @PathVariable UUID environmentId,
+            @PathVariable String fileName,
+            @AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
+        }
+        User user = userService.getOrCreateUser(jwt);
+        environmentMemberRepository.findByEnvironmentIdAndUserId(environmentId, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment"));
+        try {
+            ReceiptObjectKeys.requireFileName(fileName);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+        try {
+            ReceiptBytes stored = receiptObjectStorage.open(environmentId, fileName);
+            MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
+            try {
+                mediaType = MediaType.parseMediaType(stored.contentType());
+            } catch (Exception ignored) {
+                mediaType = MediaType.APPLICATION_OCTET_STREAM;
+            }
+            return ResponseEntity.ok()
+                    .contentType(mediaType)
+                    .cacheControl(CacheControl.noStore())
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + stored.fileName() + "\"")
+                    .body(stored.bytes());
+        } catch (ReceiptNotFoundException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
+        }
     }
 
     @GetMapping("/history")

@@ -8,7 +8,7 @@ import com.tigtech.persfinance.repository.CategoryRepository;
 import com.tigtech.persfinance.repository.PendingReceiptRepository;
 import com.tigtech.persfinance.service.OllamaService;
 import com.tigtech.persfinance.service.PendingReceiptService;
-import com.tigtech.persfinance.storage.StorageService;
+import com.tigtech.persfinance.storage.ReceiptObjectStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -30,7 +30,7 @@ public class PendingReceiptServiceImpl implements PendingReceiptService {
     private final PendingReceiptRepository repository;
     private final CategoryRepository categoryRepository;
     private final OllamaService ollamaService;
-    private final StorageService storageService;
+    private final ReceiptObjectStorage receiptObjectStorage;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -70,8 +70,13 @@ public class PendingReceiptServiceImpl implements PendingReceiptService {
             receipt.setStatus("PROCESSING");
             repository.save(receipt);
 
-            java.nio.file.Path imagePath = storageService.resolve(receipt.getImageFilename());
-            Map<String, Object> data = ollamaService.extractReceiptData(imagePath);
+            java.nio.file.Path imagePath = receiptObjectStorage.materialize(receipt.getImageFilename());
+            Map<String, Object> data;
+            try {
+                data = ollamaService.extractReceiptData(imagePath);
+            } finally {
+                receiptObjectStorage.release(imagePath);
+            }
 
             if (data == null) {
                 throw new RuntimeException("Ollama failed to extract data");

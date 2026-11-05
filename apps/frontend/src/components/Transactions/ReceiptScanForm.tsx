@@ -5,6 +5,7 @@ import categoryService from '../../api/categoryService';
 import {
   checkReceiptDuplicate,
   confirmReceipt,
+  fetchReceiptFileBlob,
   type ReceiptAiDraftResponse,
   type ReceiptDuplicateCheckResponse,
 } from '../../api/receiptService';
@@ -14,7 +15,7 @@ import {
   type CategoryOption,
 } from '../../lib/categoryOptions';
 
-type Step = 'upload' | 'review';
+type Step = 'upload' | 'review' | 'saved';
 
 interface EditableItem {
   id: string;
@@ -40,6 +41,7 @@ interface EditableItem {
 interface ReceiptScanFormProps {
   environmentId: string;
   onSaved: () => void | Promise<void>;
+  onPersisted?: () => void | Promise<void>;
   onCancel: () => void;
   onOpenTransaction?: (transactionId: string) => void;
   onProcessInBackground?: (file: File, accountId: string) => void;
@@ -126,6 +128,7 @@ function findCategoryIdBySuggestion(options: CategoryOption[], suggestion?: stri
 export default function ReceiptScanForm({
   environmentId,
   onSaved,
+  onPersisted,
   onCancel,
   onOpenTransaction,
   onProcessInBackground,
@@ -147,6 +150,36 @@ export default function ReceiptScanForm({
   const [duplicateAcknowledged, setDuplicateAcknowledged] = useState(false);
   const uploading = backgroundStatus === 'processing';
 
+  const handleViewReceipt = async () => {
+    if (!receiptObjectKey) {
+      return;
+    }
+    setViewingReceipt(true);
+    setError(null);
+    try {
+      const blob = await fetchReceiptFileBlob(environmentId, receiptObjectKey);
+      const url = URL.createObjectURL(blob);
+      setPreviewUrl((previous) => {
+        if (previous) {
+          URL.revokeObjectURL(previous);
+        }
+        return url;
+      });
+      if (blob.type.startsWith('image/')) {
+        setPreviewKind('image');
+      } else if (blob.type === 'application/pdf') {
+        setPreviewKind('pdf');
+      } else {
+        setPreviewKind('other');
+      }
+    } catch (viewError) {
+      console.error('Could not open receipt file:', viewError);
+      setError('Could not open this receipt.');
+    } finally {
+      setViewingReceipt(false);
+    }
+  };
+
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
 
@@ -156,6 +189,19 @@ export default function ReceiptScanForm({
   const [totalAmount, setTotalAmount] = useState('0.00');
   const [accountId, setAccountId] = useState('');
   const [items, setItems] = useState<EditableItem[]>([]);
+  const [receiptObjectKey, setReceiptObjectKey] = useState<string | null>(null);
+  const [savedTransactionId, setSavedTransactionId] = useState<string | null>(null);
+  const [viewingReceipt, setViewingReceipt] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewKind, setPreviewKind] = useState<'image' | 'pdf' | 'other' | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   // State for creating new category
   const [creatingCategoryFor, setCreatingCategoryFor] = useState<string | null>(null);
@@ -308,6 +354,7 @@ export default function ReceiptScanForm({
     const nextMerchant = draft.merchant || (fallbackFileName || 'Receipt Upload').replace(/\.[^.]+$/, '');
     const draftDate = formatAsDateInput(draft.receiptDate);
 
+    setReceiptObjectKey(draft.objectKey || null);
     setMerchant(nextMerchant);
     setDescription(`Receipt from ${nextMerchant}`);
     setTotalAmount(round2(extractedTotal).toFixed(2));
@@ -602,17 +649,23 @@ export default function ReceiptScanForm({
     setError(null);
 
     try {
-      await confirmReceipt(environmentId, {
+      const saved = await confirmReceipt(environmentId, {
         accountId,
         transactionDate: new Date(`${transactionDate}T12:00:00`).toISOString(),
         merchant: merchant.trim() || 'Receipt Upload',
         description: description.trim() || 'Created from receipt scan',
         totalAmount: totalNumeric,
         currency: accounts.find((account) => account.id === accountId)?.currency || 'PLN',
+        receiptObjectKey: receiptObjectKey || undefined,
         items: normalizedItems,
       });
 
-      await onSaved();
+      setSavedTransactionId(saved.transactionId);
+      if (saved.receiptObjectKey) {
+        setReceiptObjectKey(saved.receiptObjectKey);
+      }
+      setStep('saved');
+      await onPersisted?.();
     } catch (confirmError) {
       console.error('Receipt confirmation failed:', confirmError);
       const apiMessage = (confirmError as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -621,6 +674,64 @@ export default function ReceiptScanForm({
       setSaving(false);
     }
   };
+
+  const receiptPreview = previewUrl ? (
+    <div className="overflow-hidden rounded-xl border border-white/10 bg-black/30">
+      {previewKind === 'image' && (
+        <img src={previewUrl} alt="Uploaded receipt" className="max-h-[420px] w-full object-contain" />
+      )}
+      {previewKind === 'pdf' && (
+        <iframe title="Uploaded receipt" src={previewUrl} className="h-[420px] w-full bg-white" />
+      )}
+      {previewKind === 'other' && (
+        <a href={previewUrl} target="_blank" rel="noreferrer" className="block px-4 py-3 text-[13px] font-semibold text-[#9ec4ff]">
+          Open receipt
+        </a>
+      )}
+    </div>
+  ) : null;
+
+  if (step === 'saved') {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-xl border border-[#10b981]/30 bg-[#10b981]/10 px-4 py-3 text-[13px] font-semibold text-[#86efac]">
+          Receipt saved. The file is stored privately and can be opened from here.
+        </div>
+        {receiptPreview}
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => void handleViewReceipt()}
+            disabled={!receiptObjectKey || viewingReceipt}
+            className="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-extrabold tracking-tight transition-all disabled:opacity-50"
+          >
+            {viewingReceipt ? 'Opening...' : 'View receipt'}
+          </button>
+          <button
+            type="button"
+            onClick={() => void onSaved()}
+            className="flex-1 py-3 rounded-xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight transition-all"
+          >
+            Done
+          </button>
+        </div>
+        {savedTransactionId && onOpenTransaction && (
+          <button
+            type="button"
+            onClick={() => onOpenTransaction(savedTransactionId)}
+            className="w-full text-[12px] font-semibold text-[#9ec4ff]"
+          >
+            Open the transaction
+          </button>
+        )}
+        {error && (
+          <div className="rounded-xl border border-[#ef4444]/20 bg-[#ef4444]/10 px-4 py-2 text-[11px] font-semibold text-[#ffb4b4]">
+            {error}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (step === 'upload') {
     return (
@@ -729,6 +840,20 @@ export default function ReceiptScanForm({
 
   return (
     <div className="space-y-4">
+      {receiptObjectKey && (
+        <div className="rounded-xl border border-[#10b981]/30 bg-[#10b981]/10 px-4 py-3 space-y-3">
+          <p className="text-[13px] font-semibold text-[#86efac]">Receipt uploaded.</p>
+          <button
+            type="button"
+            onClick={() => void handleViewReceipt()}
+            disabled={viewingReceipt}
+            className="py-2 px-4 rounded-lg bg-white/10 hover:bg-white/15 text-[12px] font-bold text-white transition-all disabled:opacity-50"
+          >
+            {viewingReceipt ? 'Opening...' : 'View receipt'}
+          </button>
+          {receiptPreview}
+        </div>
+      )}
       <div className="grid gap-3 md:grid-cols-3">
         <div>
           <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Wallet</label>

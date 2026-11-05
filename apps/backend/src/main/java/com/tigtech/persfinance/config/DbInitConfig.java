@@ -66,6 +66,9 @@ public class DbInitConfig {
                 stmt.execute(createTable);
                 stmt.execute("CREATE INDEX IF NOT EXISTS idx_pending_receipt_items_receipt_id ON pending_receipt_items(pending_receipt_id)");
                 System.out.println("pending_receipt_items table ensured.");
+
+                stmt.execute("ALTER TABLE transactions ADD COLUMN IF NOT EXISTS receipt_object_key VARCHAR(500)");
+                System.out.println("transactions.receipt_object_key column ensured.");
                 
             } catch (Exception e) {
                 System.err.println("Failed to run manual schema update: " + e.getMessage());

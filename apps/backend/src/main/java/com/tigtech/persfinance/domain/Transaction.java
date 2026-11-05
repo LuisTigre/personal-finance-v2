@@ -59,6 +59,9 @@ public class Transaction {
     @Column(length = 120)
     private String merchant;
 
+    @Column(name = "receipt_object_key", length = 500)
+    private String receiptObjectKey;
+
     @Column(name = "is_reviewed", nullable = false)
     @Builder.Default
     private boolean isReviewed = false;

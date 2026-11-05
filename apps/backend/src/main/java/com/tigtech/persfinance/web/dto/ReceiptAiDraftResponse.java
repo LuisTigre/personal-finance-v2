@@ -24,6 +24,7 @@ public class ReceiptAiDraftResponse {
     private List<String> warnings;
 
     // Metadata
+    private String objectKey;
     private String fileType;
     private Integer pdfPageCount;
     private String status;

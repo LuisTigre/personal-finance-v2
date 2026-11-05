@@ -444,6 +444,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .categoryEmoji(t.getCategory() != null ? t.getCategory().getEmoji() : null)
                 .description(t.getDescription())
                 .merchant(t.getMerchant())
+                .receiptObjectKey(t.getReceiptObjectKey())
                 .isReviewed(t.isReviewed())
                 .tagIds(t.getTagIds())
                 .isItemized(t.isItemized())

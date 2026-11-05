@@ -1626,6 +1626,7 @@ export default function Transactions() {
             backgroundStatus={backgroundReceiptScan.status}
             backgroundError={backgroundReceiptScan.error}
             onProcessInBackground={handleProcessInBackground}
+            onPersisted={() => reloadTransactions()}
             onSaved={async () => {
               await reloadTransactions();
               resetBackgroundReceiptScan();

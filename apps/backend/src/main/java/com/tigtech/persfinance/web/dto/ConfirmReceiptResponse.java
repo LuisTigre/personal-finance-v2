@@ -9,4 +9,5 @@ import java.util.UUID;
 @Builder
 public class ConfirmReceiptResponse {
     private UUID transactionId;
+    private String receiptObjectKey;
 }

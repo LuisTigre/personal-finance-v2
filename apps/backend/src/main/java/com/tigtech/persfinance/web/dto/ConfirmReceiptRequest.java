@@ -35,6 +35,8 @@ public class ConfirmReceiptRequest {
     
     @Builder.Default
     private String currency = "PLN";
+
+    private String receiptObjectKey;
     
     @NotEmpty(message = "At least one item is required")
     @Valid

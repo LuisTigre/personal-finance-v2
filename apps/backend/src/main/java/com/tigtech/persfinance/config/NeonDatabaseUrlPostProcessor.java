@@ -1,6 +1,6 @@
 package com.tigtech.persfinance.config;
 
-import org.springframework.boot.EnvironmentPostProcessor;
+import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
@@ -14,7 +14,7 @@ import java.util.Map;
  * plus separate credentials. The PostgreSQL driver reads the first colon as
  * host:port, so credentials cannot stay inside the JDBC URL.
  */
-public class NeonDatabaseUrlPostProcessor implements EnvironmentPostProcessor {
+public class NeonDatabaseUrlPostProcessor implements EnvironmentPostProcessor, org.springframework.boot.EnvironmentPostProcessor {
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {

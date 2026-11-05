@@ -25,7 +25,7 @@ import java.util.UUID;
 public class ReceiptAiExtractionService {
 
     private final List<com.tigtech.persfinance.service.AiService> aiServices;
-    private final com.tigtech.persfinance.storage.StorageService storageService;
+    private final com.tigtech.persfinance.storage.ReceiptObjectStorage receiptObjectStorage;
     private final CategoryRepository categoryRepository;
 
     @org.springframework.beans.factory.annotation.Value("${ai.provider:ollama}")
@@ -33,11 +33,11 @@ public class ReceiptAiExtractionService {
 
     public ReceiptAiExtractionService(
             List<com.tigtech.persfinance.service.AiService> aiServices,
-            com.tigtech.persfinance.storage.StorageService storageService,
+            com.tigtech.persfinance.storage.ReceiptObjectStorage receiptObjectStorage,
             CategoryRepository categoryRepository
     ) {
         this.aiServices = aiServices;
-        this.storageService = storageService;
+        this.receiptObjectStorage = receiptObjectStorage;
         this.categoryRepository = categoryRepository;
     }
 
@@ -60,25 +60,33 @@ public class ReceiptAiExtractionService {
             file.getOriginalFilename(), file.getSize());
 
         log.info("Attempting to store receipt file...");
-        String relativePath;
+        String objectKey;
         try {
-            relativePath = storageService.storeReceipt(file);
-            log.info("File stored successfully at: {}", relativePath);
+            objectKey = receiptObjectStorage.store(environmentId, file);
+            log.info("File stored successfully at: {}", objectKey);
         } catch (Exception e) {
             log.error("Failed to store receipt file: {}", e.getMessage(), e);
             throw new IOException("Failed to store receipt file", e);
         }
-        
-        java.nio.file.Path imagePath = storageService.resolve(relativePath);
-        log.info("Resolved image path: {}", imagePath);
-        
-        com.tigtech.persfinance.service.AiService activeService = getActiveService();
-        log.info("Using AI service: {}", activeService.getClass().getSimpleName());
 
-        Map<String, Object> data = activeService.extractReceiptData(imagePath);
+        java.nio.file.Path imagePath = null;
+        Map<String, Object> data;
+        com.tigtech.persfinance.service.AiService activeService;
+        try {
+            activeService = getActiveService();
+            log.info("Using AI service: {}", activeService.getClass().getSimpleName());
+            imagePath = receiptObjectStorage.materialize(objectKey);
+            log.info("Resolved image path: {}", imagePath);
+            data = activeService.extractReceiptData(imagePath);
+        } catch (Exception e) {
+            log.warn("AI receipt scan failed after the file was stored: {}", e.getMessage());
+            return storedDraft(objectKey, file, "The receipt file was stored, but AI could not read it.");
+        } finally {
+            receiptObjectStorage.release(imagePath);
+        }
         if (data == null) {
             log.error("Extraction failed: activeService returned null");
-            throw new IllegalStateException("AI service failed to extract data from receipt image.");
+            return storedDraft(objectKey, file, "The receipt file was stored, but AI could not read it.");
         }
         log.info("Extraction successful. Received data keys: {}", data.keySet());
 
@@ -158,9 +166,23 @@ public class ReceiptAiExtractionService {
                 .currency("PLN")
                 .items(items)
                 .warnings(warnings)
+                .objectKey(objectKey)
                 .fileType(fileType)
                 .pdfPageCount(isPdf(file) ? 1 : null)
                 .status("SUCCESS")
+                .build();
+    }
+
+    private ReceiptAiDraftResponse storedDraft(String objectKey, MultipartFile file, String warning) {
+        return ReceiptAiDraftResponse.builder()
+                .objectKey(objectKey)
+                .merchant(file.getOriginalFilename())
+                .currency("PLN")
+                .items(new ArrayList<>())
+                .warnings(List.of(warning))
+                .fileType(isPdf(file) ? "PDF" : "IMAGE")
+                .status("STORED")
+                .needsReview(true)
                 .build();
     }
 

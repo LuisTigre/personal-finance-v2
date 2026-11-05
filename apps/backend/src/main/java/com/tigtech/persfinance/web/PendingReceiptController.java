@@ -2,7 +2,7 @@ package com.tigtech.persfinance.web;
 
 import com.tigtech.persfinance.domain.PendingReceipt;
 import com.tigtech.persfinance.service.PendingReceiptService;
-import com.tigtech.persfinance.storage.StorageService;
+import com.tigtech.persfinance.storage.ReceiptObjectStorage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,7 +21,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PendingReceiptController {
     private final PendingReceiptService service;
-    private final StorageService storageService;
+    private final ReceiptObjectStorage receiptObjectStorage;
 
     @GetMapping
     @Operation(summary = "List pending receipts for environment")
@@ -50,7 +50,7 @@ public class PendingReceiptController {
         @RequestParam("file") MultipartFile file,
         @RequestParam(required = false) String taxonomyJson
     ) throws Exception {
-        String filename = storageService.storeReceipt(file);
+        String filename = receiptObjectStorage.store(environmentId, file);
         PendingReceipt receipt = service.submitReceipt(environmentId, filename, taxonomyJson);
         return ResponseEntity.ok(receipt);
     }
