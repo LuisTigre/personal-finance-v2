@@ -13,7 +13,7 @@ import { useTransactions } from '../contexts/TransactionsContext';
 import type { Transaction, TransactionGroup } from '../data/transactions';
 import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
 import { useEnvironment } from '../contexts/EnvironmentContext';
-import { createTransaction, getTransactionDetails, replaceTransactionTags, type CreateTransactionPayload } from '../api/transactionService';
+import { createTransaction, getTransactionDetails, replaceTransactionItems, replaceTransactionTags, updateTransactionCategory, type CreateTransactionPayload } from '../api/transactionService';
 import { consumePendingRetryReceipt, clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 import { useRecurringEvents } from '../contexts/RecurringEventsContext';
@@ -87,6 +87,7 @@ export default function Transactions() {
   const [itemChildrenLoading, setItemChildrenLoading] = useState(false);
   const [ghostIds, setGhostIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [bulkCategorySaving, setBulkCategorySaving] = useState(false);
   const { state: backgroundReceiptScan, start: startBackgroundReceiptScan, reset: resetBackgroundReceiptScan, notifyMinimized: notifyBackgroundMinimized } = useBackgroundReceiptScan();
   const toastTimeout = useRef<NodeJS.Timeout | null>(null);
 
@@ -733,32 +734,137 @@ export default function Transactions() {
     }
   }, [filteredGroups, itemModeGroups, viewMode]);
 
-  const handleCategoryChange = useCallback((id: string, category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => {
-    const targetTransactionId = id.includes('::') ? id.split('::')[0] : id;
+  const applyItemCategoryLocally = useCallback((
+    ids: string[],
+    category: string,
+    categoryEmoji: string,
+    categoryClass: string,
+    categoryId: string,
+  ) => {
+    const idSet = new Set(ids);
+    setItemModeGroups((prev) => prev.map((group) => ({
+      ...group,
+      items: group.items.map((item) => idSet.has(item.id)
+        ? { ...item, category, categoryEmoji, categoryClass, categoryId, isReviewed: true }
+        : item),
+    })));
+    setItemChildrenByParent((prev) => {
+      const next = { ...prev };
+      ids.forEach((syntheticId) => {
+        const [parentId, childId] = syntheticId.split('::');
+        const rows = next[parentId];
+        if (!rows) return;
+        next[parentId] = rows.map((row) => row.id === childId
+          ? { ...row, categoryId, categoryLabel: category, categoryEmoji, categoryClass }
+          : row);
+      });
+      return next;
+    });
+  }, []);
 
-    if (id.includes('::')) {
-      setItemModeGroups((prev) => prev.map((group) => ({
-        ...group,
-        items: group.items.map((item) => item.id === id
-          ? { ...item, category, categoryEmoji, categoryClass, isReviewed: true }
-          : item),
-      })));
+  const persistCategorySelection = useCallback(async (
+    ids: string[],
+    categoryId: string,
+  ) => {
+    if (!currentEnvironmentId) {
+      throw new Error('No active workspace');
     }
 
-    updateTransaction(targetTransactionId, {
-      category,
-      categoryEmoji,
-      categoryClass,
-      ...(categoryId !== undefined ? { categoryId } : {}),
-    });
-  }, [updateTransaction]);
+    const lineItems = ids.filter((id) => id.includes('::') && !id.startsWith('rec:'));
+    const transactions = ids.filter((id) => !id.includes('::') && !id.startsWith('rec:'));
+    const byParent = new Map<string, Set<string>>();
 
-  const handleBulkCategoryChange = useCallback((category: string, categoryEmoji: string, categoryClass: string) => {
-    const selected = Array.from(selectedIdsRef.current);
+    lineItems.forEach((syntheticId) => {
+      const [parentId, childId] = syntheticId.split('::');
+      const rows = itemChildrenByParent[parentId];
+      if (!rows?.some((row) => row.id === childId)) {
+        transactions.push(parentId);
+        return;
+      }
+      const children = byParent.get(parentId) ?? new Set<string>();
+      children.add(childId);
+      byParent.set(parentId, children);
+    });
+
+    await Promise.all([
+      ...transactions.map((id) => updateTransactionCategory(currentEnvironmentId, id, categoryId)),
+      ...Array.from(byParent.entries()).map(([parentId, childIds]) => {
+        const rows = itemChildrenByParent[parentId] || [];
+        return replaceTransactionItems(currentEnvironmentId, parentId, {
+          items: rows.map((row) => ({
+            name: row.name,
+            categoryId: childIds.has(row.id) ? categoryId : (row.categoryId || undefined),
+            amount: row.amount,
+            note: row.note || undefined,
+          })),
+        });
+      }),
+    ]);
+  }, [currentEnvironmentId, itemChildrenByParent]);
+
+  const handleCategoryChange = useCallback((id: string, category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => {
+    const targetTransactionId = id.includes('::') ? id.split('::')[0] : id;
+    const isLineItem = id.includes('::')
+      && !!itemChildrenByParent[targetTransactionId]?.some((row) => row.id === id.split('::')[1]);
+
+    if (id.includes('::')) {
+      if (categoryId) {
+        applyItemCategoryLocally([id], category, categoryEmoji, categoryClass, categoryId);
+      } else {
+        setItemModeGroups((prev) => prev.map((group) => ({
+          ...group,
+          items: group.items.map((item) => item.id === id
+            ? { ...item, category, categoryEmoji, categoryClass, isReviewed: true }
+            : item),
+        })));
+      }
+    }
+
+    const localUpdate = isLineItem
+      ? Promise.resolve()
+      : updateTransaction(targetTransactionId, {
+        category,
+        categoryEmoji,
+        categoryClass,
+        ...(categoryId !== undefined ? { categoryId } : {}),
+      });
+
+    if (!categoryId || !currentEnvironmentId || id.startsWith('rec:')) return;
+
+    const isMobile = window.innerWidth < 768;
+    if (isMobile) {
+      setBulkCategorySaving(true);
+      pushToast({ message: 'Saving category…', action: () => setToast(null), actionLabel: 'Dismiss' });
+    }
+    const save = isLineItem ? persistCategorySelection([id], categoryId) : localUpdate;
+    void save
+      .then(async () => {
+        if (isMobile) {
+          await reloadTransactions({ silent: true });
+          pushToast({ message: 'Category saved', action: () => setToast(null), actionLabel: 'Dismiss' });
+        }
+      })
+      .catch((saveError) => {
+        console.error('Failed to persist category from the activity sheet:', saveError);
+        if (isMobile) {
+          pushToast({ message: 'Could not save category', action: () => setToast(null), actionLabel: 'Dismiss' });
+          return reloadTransactions({ silent: true });
+        }
+        return undefined;
+      })
+      .finally(() => {
+        if (isMobile) setBulkCategorySaving(false);
+      });
+  }, [applyItemCategoryLocally, currentEnvironmentId, itemChildrenByParent, persistCategorySelection, pushToast, reloadTransactions, updateTransaction]);
+
+  const handleBulkCategoryChange = useCallback((category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => {
+    const selected = Array.from(selectedIdsRef.current).filter((id) => !id.startsWith('rec:'));
     const syntheticIds = selected.filter((id) => id.includes('::'));
     const normalIds = selected.filter((id) => !id.includes('::'));
 
-    if (syntheticIds.length > 0) {
+    if (categoryId && syntheticIds.length > 0) {
+      applyItemCategoryLocally(syntheticIds, category, categoryEmoji, categoryClass, categoryId);
+    } else if (syntheticIds.length > 0) {
       const syntheticSet = new Set(syntheticIds);
       setItemModeGroups((prev) => prev.map((group) => ({
         ...group,
@@ -771,7 +877,33 @@ export default function Transactions() {
     if (normalIds.length > 0) {
       bulkUpdateTransactions(normalIds, { category, categoryEmoji, categoryClass });
     }
-  }, [bulkUpdateTransactions]);
+
+    if (!categoryId || !currentEnvironmentId || selected.length === 0) return;
+
+    const isMobile = window.innerWidth < 768;
+    if (isMobile) {
+      setBulkCategorySaving(true);
+      pushToast({ message: 'Saving category…', action: () => setToast(null), actionLabel: 'Dismiss' });
+    }
+    void persistCategorySelection(selected, categoryId)
+      .then(async () => {
+        if (isMobile) {
+          await reloadTransactions({ silent: true });
+          pushToast({ message: 'Category saved', action: () => setToast(null), actionLabel: 'Dismiss' });
+        }
+      })
+      .catch((saveError) => {
+        console.error('Failed to persist bulk category:', saveError);
+        if (isMobile) {
+          pushToast({ message: 'Could not save category', action: () => setToast(null), actionLabel: 'Dismiss' });
+          return reloadTransactions({ silent: true });
+        }
+        return undefined;
+      })
+      .finally(() => {
+        if (isMobile) setBulkCategorySaving(false);
+      });
+  }, [applyItemCategoryLocally, bulkUpdateTransactions, currentEnvironmentId, persistCategorySelection, pushToast, reloadTransactions]);
 
   const syncParentTagsFromItemGroups = useCallback((
     nextGroups: TransactionGroup[],
@@ -1239,6 +1371,7 @@ export default function Transactions() {
           onRemoveFilter={handleRemoveFilter}
           onAddFilterClick={onOpenFilterMenu}
           onCategoryChange={handleCategoryChange}
+          bulkCategorySaving={bulkCategorySaving}
           onTagsChange={handleTagsChange}
           onItemSelect={handleItemSelect}
           activeItemId={selectedItem?.item.id ?? null}

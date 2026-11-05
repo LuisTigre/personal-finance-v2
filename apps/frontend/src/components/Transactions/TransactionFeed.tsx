@@ -32,7 +32,8 @@ interface Props {
   onOpen?: (id: string) => void;
   onToggleSelect: (id: string) => void;
   onSelectAll: (toggle: boolean) => void;
-  onBulkCategoryChange: (category: string, emoji: string, cls: string) => void;
+  onBulkCategoryChange: (category: string, emoji: string, cls: string, categoryId?: string) => void;
+  bulkCategorySaving?: boolean;
   onBulkTagToggle: (tagId: string) => void;
   onBulkClearTags: () => void;
   onBulkGoalChange: (goalId: string | undefined) => void;
@@ -68,6 +69,7 @@ export default function TransactionFeed({
   onToggleSelect,
   onSelectAll,
   onBulkCategoryChange,
+  bulkCategorySaving = false,
   onBulkTagToggle,
   onBulkClearTags,
   onBulkGoalChange,
@@ -365,14 +367,17 @@ export default function TransactionFeed({
               <div className="grid grid-cols-3 md:flex md:items-center gap-2 md:gap-0.5 relative w-full md:w-auto">
                 <div className="relative" ref={bulkCategoryRef}>
                   <BulkAction 
-                    icon="pie_chart" 
-                    label="Category" 
-                    onClick={handleToggleBulkPicker} 
+                    icon={bulkCategorySaving ? 'progress_activity' : 'pie_chart'}
+                    label={bulkCategorySaving ? 'Saving…' : 'Category'}
+                    onClick={bulkCategorySaving ? undefined : handleToggleBulkPicker}
                   />
                   {bulkPickerOpen && (
                      <CategoryPicker
                        anchorRect={bulkAnchorRect}
-                       onSelect={(l, e, c) => { onBulkCategoryChange(l, e, c); setBulkPickerOpen(false); }}
+                       onSelect={(label, emoji, cls, categoryId) => {
+                         onBulkCategoryChange(label, emoji, cls, categoryId);
+                         setBulkPickerOpen(false);
+                       }}
                        onClose={() => setBulkPickerOpen(false)}
                      />
                   )}
@@ -599,8 +604,6 @@ function ItemViewRow({
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [tagAnchorRect, setTagAnchorRect] = useState<DOMRect | null>(null);
   const tagRef = useRef<HTMLDivElement>(null);
-  const lastTagTapRef = useRef<number>(0);
-  const lastCategoryTapRef = useRef<number>(0);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggeredRef = useRef(false);
   const lastTapRef = useRef<number>(0);
@@ -610,30 +613,12 @@ function ItemViewRow({
 
   const handleOpenCatPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    if (isMobile) {
-      const now = Date.now();
-      if (now - lastCategoryTapRef.current >= 300) {
-        lastCategoryTapRef.current = now;
-        return;
-      }
-      lastCategoryTapRef.current = 0;
-    }
     if (catRef.current) setAnchorRect(catRef.current.getBoundingClientRect());
     setPickerOpen(true);
   };
 
   const handleOpenTagPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    if (isMobile) {
-      const now = Date.now();
-      if (now - lastTagTapRef.current >= 300) {
-        lastTagTapRef.current = now;
-        return;
-      }
-      lastTagTapRef.current = 0;
-    }
     if (tagRef.current) setTagAnchorRect(tagRef.current.getBoundingClientRect());
     setTagPickerOpen(true);
   };

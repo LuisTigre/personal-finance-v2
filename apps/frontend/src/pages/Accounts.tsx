@@ -646,7 +646,7 @@ export default function Accounts() {
         md:w-1/2
       `}>
         
-        <div className="flex-1 overflow-y-auto no-scrollbar pt-10">
+        <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto no-scrollbar pt-10">
           {/* Net Worth Summary Chart */}
           <div className="px-4 md:px-8 mb-12">
             <NetWorthChartCard

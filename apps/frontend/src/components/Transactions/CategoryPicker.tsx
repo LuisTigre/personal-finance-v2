@@ -85,7 +85,7 @@ export function CategoryPicker({
       const items = await categoryService.listCategories(currentEnvironmentId);
       setCategories(flattenCategoryOptions(items));
       setShowCreateModal(false);
-      onSelect(created.name, created.emoji || '', '');
+      onSelect(created.name, created.emoji || '', created.colorClass || '', created.id);
     } catch (err) {
       console.error('Failed to create category:', err);
     }

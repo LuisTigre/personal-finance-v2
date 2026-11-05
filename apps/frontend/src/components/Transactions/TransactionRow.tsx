@@ -90,8 +90,6 @@ function TransactionRow({
   const catRef = useRef<HTMLButtonElement>(null);
 
   const tagRef = useRef<HTMLDivElement>(null);
-  const lastTagTapRef = useRef<number>(0);
-  const lastCategoryTapRef = useRef<number>(0);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggeredRef = useRef(false);
   const lastTapRef = useRef<number>(0);
@@ -198,15 +196,6 @@ function TransactionRow({
 
   const handleOpenCatPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    if (isMobile) {
-      const now = Date.now();
-      if (now - lastCategoryTapRef.current >= 300) {
-        lastCategoryTapRef.current = now;
-        return;
-      }
-      lastCategoryTapRef.current = 0;
-    }
     if (catRef.current) {
       setAnchorRect(catRef.current.getBoundingClientRect());
     }
@@ -215,15 +204,6 @@ function TransactionRow({
 
   const handleOpenTagPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    if (isMobile) {
-      const now = Date.now();
-      if (now - lastTagTapRef.current >= 300) {
-        lastTagTapRef.current = now;
-        return;
-      }
-      lastTagTapRef.current = 0;
-    }
     if (tagRef.current) {
       setTagAnchorRect(tagRef.current.getBoundingClientRect());
     }

@@ -71,8 +71,8 @@ interface TransactionsContextType {
   loading: boolean;
   error: string | null;
   totals: TransactionTotalsResponse | null;
-  reloadTransactions: () => Promise<void>;
-  updateTransaction: (id: string, updates: Partial<Transaction>) => void;
+  reloadTransactions: (options?: { silent?: boolean }) => Promise<void>;
+  updateTransaction: (id: string, updates: Partial<Transaction>) => Promise<void>;
   bulkUpdateTransactions: (ids: string[], updates: Partial<Transaction>) => void;
   toggleReview: (id: string) => void;
   reapplyRules: () => void;
@@ -112,7 +112,7 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
     };
   }, [totals, recurringSyntheticTransactions]);
 
-  const loadTransactions = useCallback(async () => {
+  const loadTransactions = useCallback(async (options?: { silent?: boolean }) => {
     if (authLoading) {
       return;
     }
@@ -133,7 +133,9 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
       return;
     }
 
-    setLoading(true);
+    if (!options?.silent) {
+      setLoading(true);
+    }
     setError(null);
 
     try {
@@ -185,24 +187,30 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
     };
   }, [loadTransactions]);
 
-  const updateTransaction = useCallback((id: string, updates: Partial<Transaction>) => {
+  const updateTransaction = useCallback((id: string, updates: Partial<Transaction>): Promise<void> => {
     setGroups(prev => prev.map(group => ({
       ...group,
       items: group.items.map(item => item.id === id ? { ...item, ...updates } : item)
     })));
 
+    const writes: Promise<unknown>[] = [];
+
     if (currentEnvironmentId && Object.prototype.hasOwnProperty.call(updates, 'tagIds')) {
-      void replaceTransactionTags(currentEnvironmentId, id, updates.tagIds || [])
-        .catch((saveError) => {
-          console.error('Failed to persist transaction tags:', saveError);
-        });
+      const tagsWrite = replaceTransactionTags(currentEnvironmentId, id, updates.tagIds || []);
+      tagsWrite.catch((saveError) => {
+        console.error('Failed to persist transaction tags:', saveError);
+      });
+      writes.push(tagsWrite);
     }
     if (currentEnvironmentId && Object.prototype.hasOwnProperty.call(updates, 'categoryId') && updates.categoryId !== undefined) {
-      void updateTransactionCategory(currentEnvironmentId, id, updates.categoryId || null)
-        .catch((saveError) => {
-          console.error('Failed to persist transaction category:', saveError);
-        });
+      const categoryWrite = updateTransactionCategory(currentEnvironmentId, id, updates.categoryId || null);
+      categoryWrite.catch((saveError) => {
+        console.error('Failed to persist transaction category:', saveError);
+      });
+      writes.push(categoryWrite);
     }
+
+    return Promise.all(writes).then(() => undefined);
   }, [currentEnvironmentId]);
 
   const bulkUpdateTransactions = useCallback((ids: string[], updates: Partial<Transaction>) => {
