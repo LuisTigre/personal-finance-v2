@@ -18,7 +18,8 @@ public interface TransactionService {
                                             Instant to,
                                             String type,
                                             String q,
-                                            String status);
+                                            String status,
+                                            String view);
 
     TransactionResponse softDeleteTransaction(UUID environmentId, UUID transactionId);
 

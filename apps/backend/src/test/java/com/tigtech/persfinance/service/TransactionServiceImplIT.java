@@ -131,11 +131,24 @@ class TransactionServiceImplIT {
                 null,
                 null,
                 null,
-                "POSTED"
+                "POSTED",
+                "transaction"
         );
 
         assertThat(list.getItems()).hasSize(1);
         assertThat(list.getItems().get(0).getId()).isEqualTo(created.getId());
+
+        ListTransactionsResponse itemView = transactionService.listTransactions(
+                environment.getId(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                "POSTED",
+                "item"
+        );
+        assertThat(itemView.getItems()).extracting(TransactionResponse::getId).containsExactly(created.getId());
         assertThat(list.getItems().get(0).getParentId()).isNull();
 
         UpdateTransactionTagsRequest tagsRequest = new UpdateTransactionTagsRequest();
@@ -188,7 +201,7 @@ class TransactionServiceImplIT {
 
         TransactionDetailsResponse details = transactionService.getTransactionDetails(environment.getId(), parent.getId());
         assertThat(details.getItems()).hasSize(2);
-        assertThat(details.getItems()).extracting("name").containsExactlyInAnyOrder("Fruits", "Snacks");
+        assertThat(details.getItems()).extracting("name").containsExactlyInAnyOrder("Fruits - Apples", "Snacks - Chips");
 
         // List endpoint should still show only parent rows (children have parent_id set).
         ListTransactionsResponse list = transactionService.listTransactions(
@@ -198,10 +211,25 @@ class TransactionServiceImplIT {
                 null,
                 null,
                 null,
-                "POSTED"
+                "POSTED",
+                "transaction"
         );
         assertThat(list.getItems()).hasSize(1);
         assertThat(list.getItems().get(0).getId()).isEqualTo(parent.getId());
+
+        ListTransactionsResponse itemView = transactionService.listTransactions(
+                environment.getId(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                "POSTED",
+                "item"
+        );
+        assertThat(itemView.getItems()).extracting(TransactionResponse::getId).doesNotContain(parent.getId());
+        assertThat(itemView.getItems()).extracting(TransactionResponse::getDescription)
+                .containsExactlyInAnyOrder("Fruits - Apples", "Snacks - Chips");
 
                 var children = transactionRepository.findAllByParentId(parent.getId());
                 assertThat(children).hasSize(2);

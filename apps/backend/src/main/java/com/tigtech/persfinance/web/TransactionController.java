@@ -49,9 +49,10 @@ public class TransactionController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String q,
-            @RequestParam(required = false, defaultValue = "POSTED") String status) {
+            @RequestParam(required = false, defaultValue = "POSTED") String status,
+            @RequestParam(required = false, defaultValue = "transaction") String view) {
         User user = userService.getOrCreateUser(jwt);
-        return transactionService.listTransactions(environmentId, accountId, from, to, type, q, status);
+        return transactionService.listTransactions(environmentId, accountId, from, to, type, q, status, view);
     }
 
     @GetMapping("/history")

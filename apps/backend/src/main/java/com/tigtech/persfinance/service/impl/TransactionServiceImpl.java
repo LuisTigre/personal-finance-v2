@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.List;
@@ -61,7 +62,8 @@ public class TransactionServiceImpl implements TransactionService {
                                                     Instant to,
                                                     String type,
                                                     String q,
-                                                    String status) {
+                                                    String status,
+                                                    String view) {
         TransactionStatus parsedStatus = parseStatus(status);
         Instant fromDate = (from != null) ? from : Instant.EPOCH;
         Instant toDate = (to != null) ? to : Instant.ofEpochSecond(253402300799L);
@@ -81,17 +83,21 @@ public class TransactionServiceImpl implements TransactionService {
             txs = txs.stream().filter(t -> t.getType() == tType).collect(Collectors.toList());
         }
 
+        List<TransactionResponse> rows = isItemView(view)
+                ? expandItemView(txs)
+                : txs.stream().map(this::toResponse).toList();
+
         BigDecimal totalIncome = BigDecimal.ZERO;
         BigDecimal totalExpense = BigDecimal.ZERO;
 
-        for (Transaction t : txs) {
-            if (t.getStatus() != TransactionStatus.POSTED) continue;
-            if (t.getType() == TransactionType.INCOME) totalIncome = totalIncome.add(t.getAmount());
-            if (t.getType() == TransactionType.EXPENSE) totalExpense = totalExpense.add(t.getAmount());
+        for (TransactionResponse row : rows) {
+            if (row.getStatus() != TransactionStatus.POSTED) continue;
+            if (row.getType() == TransactionType.INCOME) totalIncome = totalIncome.add(row.getAmount());
+            if (row.getType() == TransactionType.EXPENSE) totalExpense = totalExpense.add(row.getAmount());
         }
 
         return ListTransactionsResponse.builder()
-            .items(txs.stream().map(this::toResponse).toList())
+            .items(rows)
             .totals(ListTransactionsResponse.Totals.builder()
                 .totalIncome(totalIncome)
                 .totalExpense(totalExpense)
@@ -463,6 +469,43 @@ public class TransactionServiceImpl implements TransactionService {
                 .authorName(t.getCreatedBy() != null ? t.getCreatedBy().getDisplayName() : null)
                 .updatedByName(t.getUpdatedBy() != null ? t.getUpdatedBy().getDisplayName() : null)
                 .build();
+    }
+
+    private boolean isItemView(String view) {
+        if (view == null || view.isBlank() || "transaction".equalsIgnoreCase(view)) {
+            return false;
+        }
+        if ("item".equalsIgnoreCase(view)) {
+            return true;
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "view must be transaction or item");
+    }
+
+    private List<TransactionResponse> expandItemView(List<Transaction> parents) {
+        List<TransactionResponse> rows = new ArrayList<>();
+        for (Transaction parent : parents) {
+            List<Transaction> children = transactionRepository.findAllByParentId(parent.getId());
+            if (children.isEmpty()) {
+                rows.add(toResponse(parent));
+                continue;
+            }
+            for (Transaction child : children) {
+                rows.add(toItemViewResponse(child, parent));
+            }
+        }
+        return rows;
+    }
+
+    private TransactionResponse toItemViewResponse(Transaction child, Transaction parent) {
+        TransactionResponse response = toResponse(child);
+        response.setDescription(lineItemName(child));
+        if (parent.getMerchant() != null && !parent.getMerchant().isBlank()) {
+            response.setMerchant(parent.getMerchant());
+        }
+        response.setParentId(parent.getId());
+        response.setItemized(false);
+        response.setItemCount(0);
+        return response;
     }
 
     private TransactionItemDto toItemDto(Transaction i) {
