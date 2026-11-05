@@ -1310,7 +1310,7 @@ export default function Transactions() {
       // Ignore them briefly to avoid a hide/show blink loop near the bottom.
       ignoreScrollUntilRef.current = Date.now() + 450;
       switcherHideTimerRef.current = null;
-    }, 90000);
+    }, 3000);
   }, []);
 
   const handleFeedScrollActivity = useCallback(() => {
@@ -1391,8 +1391,18 @@ export default function Transactions() {
 
       {/* Mobile bottom controls: replace nav area while visible */}
       <div className="md:hidden">
-        {isMobileSwitcherVisible ? (
-          <div className="fixed bottom-0 left-0 right-0 z-[95] border-t border-white/[0.07] bg-[#050b14] pb-[max(env(safe-area-inset-bottom),6px)] pt-2 px-3">
+        <div
+          className={`fixed bottom-0 left-0 right-0 z-[95] border-t border-white/[0.07] bg-[#050b14] pb-[max(env(safe-area-inset-bottom),6px)] pt-2 px-3 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isMobileSwitcherVisible
+              ? 'translate-y-0 opacity-100'
+              : 'translate-y-full opacity-0 pointer-events-none'
+          }`}
+          aria-hidden={!isMobileSwitcherVisible}
+          onPointerDown={() => {
+            if (!isMobileSwitcherVisible) return;
+            scheduleHideMobileSwitcher();
+          }}
+        >
             <div className="mx-auto flex w-full max-w-[340px] items-center gap-2">
               <div className="relative h-9 flex-1 rounded-full border border-white/10 bg-[linear-gradient(180deg,#0d1a2e_0%,#0a1424_100%)] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_14px_rgba(0,0,0,0.42)]">
                 <span
@@ -1440,7 +1450,6 @@ export default function Transactions() {
               </button>
             </div>
           </div>
-        ) : null}
 
         {!selectedTransaction && (
           <div className="fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none bottom-[calc(max(env(safe-area-inset-bottom),6px)+48px)]">
