@@ -22,7 +22,7 @@ interface Props {
   transaction: Transaction | null;
   itemContext?: { parentMerchant: string; parentAmount: string; parentDateLabel: string; itemCount: number } | null;
   itemChildrenByParent?: Record<string, TransactionRowItem[]>;
-  onTagsChange?: (tagIds: string[]) => void;
+  onTagsChange?: (tagIds: string[]) => void | Promise<void>;
   onGoalChange?: (goalId: string | undefined) => void;
   onToggleReview?: () => void;
   onMerchantClick?: (merchant: string) => void;
@@ -239,6 +239,7 @@ export default function TransactionDetail({
   onMerchantClick,
 }: Props) {
   const [categorySaveState, setCategorySaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [tagSaveState, setTagSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const { getTagById } = useTags();
   const { groups: allGroups, updateTransaction } = useTransactions();
   const { currentEnvironment } = useEnvironment();
@@ -252,6 +253,7 @@ export default function TransactionDetail({
 
   useEffect(() => {
     setCategorySaveState('idle');
+    setTagSaveState('idle');
   }, [transaction?.id]);
 
   useEffect(() => {
@@ -854,7 +856,14 @@ export default function TransactionDetail({
           {/* Tags inline */}
           <div className="h-px bg-white/[0.06] md:hidden -mx-4" />
           <div className="flex flex-col gap-2 md:hidden">
-            <label className="text-[10px] font-extrabold text-[#6f8db8] uppercase tracking-[0.9px]">Tags</label>
+            <label className="text-[10px] font-extrabold text-[#6f8db8] uppercase tracking-[0.9px] inline-flex items-center gap-2">
+              Tags
+              {tagSaveState !== 'idle' && (
+                <span className={`text-[10px] font-bold uppercase tracking-[0.6px] ${tagSaveState === 'error' ? 'text-[#ef4444]' : 'text-[#8fb6ee]'}`}>
+                  {tagSaveState === 'saving' ? 'Saving' : tagSaveState === 'saved' ? 'Saved' : 'Not saved'}
+                </span>
+              )}
+            </label>
             <div className="flex flex-wrap gap-2">
               {(transaction?.tagIds || []).map((tagId: string) => {
                 const tag = getTagById(tagId);
@@ -945,10 +954,13 @@ export default function TransactionDetail({
             selectedTagIds={transaction?.tagIds || []}
             onToggle={(tagId: string) => {
               const current = transaction?.tagIds || [];
-              const next = current.includes(tagId) 
+              const next = current.includes(tagId)
                 ? current.filter((id: string) => id !== tagId)
                 : [...current, tagId];
-              onTagsChange?.(next);
+              setTagSaveState('saving');
+              void Promise.resolve(onTagsChange?.(next))
+                .then(() => setTagSaveState('saved'))
+                .catch(() => setTagSaveState('error'));
             }}
             onClose={() => setIsAddingTag(false)}
           />

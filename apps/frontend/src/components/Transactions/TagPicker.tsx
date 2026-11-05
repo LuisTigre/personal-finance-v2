@@ -74,7 +74,6 @@ export function TagPicker({
 
   if (!isMobile && !anchorRect) return null;
   const anchor = anchorRect;
-  if (!anchor) return null;
 
   const filtered = tags.filter(t => 
     t.label.toLowerCase().includes(searchTerm.toLowerCase())
@@ -266,10 +265,21 @@ export function TagPicker({
                 const isSelected = selectedTagIds.includes(t.id);
                 const isPartial = partialTagIds.includes(t.id);
                 return (
-                  <button
+                  <div
                     key={t.id}
-                    type="button"
-                    onClick={() => onToggle(t.id)}
+                    role="button"
+                    tabIndex={0}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onToggle(t.id);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onToggle(t.id);
+                      }
+                    }}
                     className={`w-full h-10 px-3 rounded-lg flex items-center justify-between gap-3 text-left ${isSelected || isPartial ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]'}`}
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -295,7 +305,7 @@ export function TagPicker({
                         <span className="material-symbols-outlined text-[14px] leading-none">edit</span>
                       </button>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
 
@@ -408,6 +418,8 @@ export function TagPicker({
       document.body,
     );
   }
+
+  if (!anchor) return null;
 
   const showAbove = anchor.bottom + (isAdvanced ? 520 : 400) > window.innerHeight;
   const top = showAbove ? anchor.top - 8 : anchor.bottom + 8;

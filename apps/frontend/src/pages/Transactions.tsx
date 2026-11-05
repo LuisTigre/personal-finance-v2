@@ -952,15 +952,19 @@ export default function Transactions() {
 
         // 3. Persist to API directly — do NOT call updateTransaction so groups
         //    state is never touched and itemChildrenByParent reload is avoided
-        if (currentEnvironmentId) {
-          void replaceTransactionTags(currentEnvironmentId, childId, tagIds)
-            .catch((err) => console.error('Failed to persist item tags:', err));
-        }
+        if (!currentEnvironmentId) return Promise.resolve();
+        const itemWrite = replaceTransactionTags(currentEnvironmentId, childId, tagIds);
+        itemWrite.catch((err) => console.error('Failed to persist item tags:', err));
+        return itemWrite.then(() => undefined);
       }
-      return;
+      return Promise.resolve();
     }
-    updateTransaction(id, { tagIds });
-  }, [currentEnvironmentId, updateTransaction]);
+    const write = updateTransaction(id, { tagIds });
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      return write.then(() => reloadTransactions({ silent: true }));
+    }
+    return write;
+  }, [currentEnvironmentId, reloadTransactions, updateTransaction]);
 
   const handleGoalChange = useCallback((id: string, goalId: string | undefined) => {
     updateTransaction(id, { goalId });
@@ -1496,7 +1500,10 @@ export default function Transactions() {
           transaction={selectedTransaction}
           itemContext={itemContext}
           itemChildrenByParent={itemChildrenByParent}
-          onTagsChange={viewMode === 'item' ? ((tagIds) => selectedTransaction && handleTagsChange(selectedTransaction.id.split('::')[0], tagIds)) : undefined}
+          onTagsChange={(tagIds) => {
+            if (!selectedTransaction) return Promise.resolve();
+            return handleTagsChange(selectedTransaction.id.split('::')[0], tagIds);
+          }}
           onGoalChange={(goalId) => selectedTransaction && handleGoalChange(selectedTransaction.id.split('::')[0], goalId)}
           onToggleReview={() => selectedTransaction && handleToggleReview(selectedTransaction.id.split('::')[0])}
         />
