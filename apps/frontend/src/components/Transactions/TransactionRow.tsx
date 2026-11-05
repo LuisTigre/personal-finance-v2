@@ -28,6 +28,8 @@ interface ItemRowState {
   categoryEmoji: string;
   categoryClass: string;
   amount: number;
+  quantity?: number | null;
+  unitPrice?: number | null;
   note: string;
   tagIds?: string[];
 }
@@ -43,6 +45,8 @@ function mapItemToRow(item: ApiTransactionItemResponse): ItemRowState {
     categoryEmoji: '',
     categoryClass: 'bg-white/[0.05] text-white/80',
     amount: Number(item.amount || 0),
+    quantity: item.quantity,
+    unitPrice: item.unitPrice,
     note: item.note || '',
     tagIds: item.tagIds || [],
   };
@@ -155,6 +159,8 @@ function TransactionRow({
             name: it.name,
             categoryId: it.categoryId || undefined,
             amount: it.amount,
+            quantity: it.quantity ?? undefined,
+            unitPrice: it.unitPrice ?? undefined,
             note: it.note || undefined,
           })),
         });
@@ -517,6 +523,12 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
           </div>
           <div className="w-2.5 h-px bg-white/[0.07] shrink-0" />
           <span className="text-[0.75em] text-white/70 truncate">{item.name || 'Unnamed item'}</span>
+          {(item.quantity != null || item.unitPrice != null) && (
+            <span className="shrink-0 text-[0.7em] text-white/40 tabular-nums">
+              {item.quantity != null ? item.quantity : ''}
+              {item.unitPrice != null ? ` × ${item.unitPrice}` : ''}
+            </span>
+          )}
         </div>
       }
       tags={<div />}

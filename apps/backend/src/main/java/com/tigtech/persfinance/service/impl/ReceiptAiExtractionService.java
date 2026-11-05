@@ -100,11 +100,11 @@ public class ReceiptAiExtractionService {
 
         List<ReceiptDraftItem> items = new ArrayList<>();
         for (Map<String, Object> itemMap : categorizedItems) {
-            BigDecimal quantity = toBigDecimal((Number) itemMap.get("quantity"));
-            BigDecimal unitPrice = toBigDecimal((Number) itemMap.get("unit_price"));
-            BigDecimal amount = toBigDecimal((Number) itemMap.get("final_total"));
+            BigDecimal quantity = toBigDecimal(itemMap.get("quantity"));
+            BigDecimal unitPrice = toBigDecimal(itemMap.get("unit_price"));
+            BigDecimal amount = toBigDecimal(itemMap.get("final_total"));
             if (amount == null) {
-                amount = toBigDecimal((Number) itemMap.get("total"));
+                amount = toBigDecimal(itemMap.get("total"));
             }
             if (amount == null && quantity != null && unitPrice != null) {
                 amount = quantity.multiply(unitPrice);
@@ -113,13 +113,20 @@ public class ReceiptAiExtractionService {
                 amount = BigDecimal.ZERO;
             }
 
-            String name = firstNonBlank((String) itemMap.get("product_en"), (String) itemMap.get("product_pl"), "Uncategorized item");
+            String printedName = (String) itemMap.get("product_pl");
+            String englishName = (String) itemMap.get("product_en");
+            String name = firstNonBlank(englishName, printedName, "Uncategorized item");
+            Category matched = matchExpenseCategory(
+                    environmentId,
+                    (String) itemMap.get("category"),
+                    (String) itemMap.get("subcategory"));
 
             items.add(ReceiptDraftItem.builder()
                     .name(name)
                     .amount(amount)
-                    .category((String) itemMap.get("category"))
+                    .category(matched != null ? matched.getName() : null)
                     .subcategory((String) itemMap.get("subcategory"))
+                    .categoryId(matched != null ? matched.getId() : null)
                     .quantity(quantity)
                     .unitPrice(unitPrice)
                     .categoryConfidence((Integer) itemMap.get("category_confidence"))
@@ -135,7 +142,7 @@ public class ReceiptAiExtractionService {
                     .build());
         }
 
-        BigDecimal detectedTotal = toBigDecimal((Number) data.get("total_paid"));
+        BigDecimal detectedTotal = toBigDecimal(data.get("total_paid"));
         BigDecimal computedTotal = items.stream()
                 .map(ReceiptDraftItem::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -187,9 +194,9 @@ public class ReceiptAiExtractionService {
     }
 
     private String buildTaxonomyString(UUID environmentId) {
-        List<Category> categories = categoryRepository.findAllByEnvironmentId(environmentId);
+        List<Category> categories = expenseCategories(environmentId);
         return categories.stream()
-                .filter(c -> c.isActive() && c.getParentCategory() == null)
+                .filter(c -> c.getParentCategory() == null)
                 .map(c -> {
                     String subcats = categories.stream()
                             .filter(sc -> sc.isActive() && sc.getParentCategory() != null && sc.getParentCategory().getId().equals(c.getId()))
@@ -200,11 +207,55 @@ public class ReceiptAiExtractionService {
                 .collect(java.util.stream.Collectors.joining("\n"));
     }
 
-    private static BigDecimal toBigDecimal(Number value) {
+    private Category matchExpenseCategory(UUID environmentId, String categoryName, String subcategoryName) {
+        List<Category> categories = expenseCategories(environmentId);
+        Category subcategory = findByExactName(categories, subcategoryName);
+        Category category = findByExactName(categories, categoryName);
+        if (subcategory != null && (category == null || subcategory.getParentCategory() == null
+                || subcategory.getParentCategory().getId().equals(category.getId()))) {
+            return subcategory;
+        }
+        return category;
+    }
+
+    private List<Category> expenseCategories(UUID environmentId) {
+        return categoryRepository.findAllByEnvironmentId(environmentId).stream()
+                .filter(category -> category.isActive() && category.getType() == com.tigtech.persfinance.domain.TransactionType.EXPENSE)
+                .toList();
+    }
+
+    private static Category findByExactName(List<Category> categories, String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        String target = name.trim().toLowerCase(Locale.ROOT);
+        for (Category category : categories) {
+            if (category.getName() != null && category.getName().trim().toLowerCase(Locale.ROOT).equals(target)) {
+                return category;
+            }
+        }
+        return null;
+    }
+
+    private static BigDecimal toBigDecimal(Object value) {
         if (value == null) {
             return null;
         }
-        return new BigDecimal(String.valueOf(value));
+        if (value instanceof BigDecimal decimal) {
+            return decimal;
+        }
+        if (value instanceof Number number) {
+            return new BigDecimal(String.valueOf(number));
+        }
+        String text = String.valueOf(value).trim().replace(',', '.');
+        if (text.isEmpty()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(text);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private static String firstNonBlank(String... values) {

@@ -183,6 +183,8 @@ public class TransactionServiceImpl implements TransactionService {
                 .category(cat)
                 .description(itemReq.getName() + (itemReq.getNote() != null && !itemReq.getNote().isBlank() ? " - " + itemReq.getNote() : ""))
                 .merchant(tx.getMerchant())
+                .quantity(itemReq.getQuantity())
+                .unitPrice(itemReq.getUnitPrice())
                 .account(tx.getAccount())
                 .fromAccount(tx.getFromAccount())
                 .toAccount(tx.getToAccount())
@@ -466,14 +468,29 @@ public class TransactionServiceImpl implements TransactionService {
     private TransactionItemDto toItemDto(Transaction i) {
         return TransactionItemDto.builder()
                 .id(i.getId())
-                .name(i.getDescription())
+                .name(lineItemName(i))
                 .categoryId(i.getCategory() != null ? i.getCategory().getId() : null)
                 .categoryName(i.getCategory() != null ? i.getCategory().getName() : null)
                 .categoryEmoji(i.getCategory() != null ? i.getCategory().getEmoji() : null)
                 .amount(i.getAmount())
-                .note(null) // merged into description during creation
+                .quantity(i.getQuantity())
+                .unitPrice(i.getUnitPrice())
+                .note(null)
                 .tagIds(new HashSet<>(i.getTagIds()))
                 .build();
+    }
+
+    private static String lineItemName(Transaction item) {
+        String description = item.getDescription();
+        String merchant = item.getMerchant();
+        if (description != null && description.toLowerCase(Locale.ROOT).startsWith("receipt from")
+                && merchant != null && !merchant.isBlank()) {
+            return merchant;
+        }
+        if (description != null && !description.isBlank()) {
+            return description;
+        }
+        return merchant;
     }
 
     private String resolveAndValidateCurrency(String rawCurrency, String fallbackCurrency) {

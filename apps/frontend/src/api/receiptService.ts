@@ -5,6 +5,7 @@ export interface ReceiptDraftItemResponse {
   amount: number;
   category?: string;
   subcategory?: string;
+  categoryId?: string;
   quantity?: number;
   unitPrice?: number;
   categoryConfidence?: number;
@@ -41,6 +42,8 @@ export interface ConfirmReceiptItemPayload {
   name: string;
   categoryId: string;
   amount: number;
+  quantity?: number;
+  unitPrice?: number;
 }
 
 export interface ConfirmReceiptPayload {

@@ -43,6 +43,12 @@ public class Transaction {
     @Column(nullable = false, precision = 38, scale = 2)
     private BigDecimal amount;
 
+    @Column(precision = 12, scale = 3)
+    private BigDecimal quantity;
+
+    @Column(name = "unit_price", precision = 19, scale = 4)
+    private BigDecimal unitPrice;
+
     @Column(nullable = false, length = 3)
     private String currency;
 

@@ -68,6 +68,8 @@ public class DbInitConfig {
                 System.out.println("pending_receipt_items table ensured.");
 
                 stmt.execute("ALTER TABLE transactions ADD COLUMN IF NOT EXISTS receipt_object_key VARCHAR(500)");
+                stmt.execute("ALTER TABLE transactions ADD COLUMN IF NOT EXISTS quantity NUMERIC(12, 3)");
+                stmt.execute("ALTER TABLE transactions ADD COLUMN IF NOT EXISTS unit_price NUMERIC(19, 4)");
                 System.out.println("transactions.receipt_object_key column ensured.");
                 
             } catch (Exception e) {

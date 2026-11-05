@@ -70,6 +70,8 @@ export interface ApiTransactionItemResponse {
   categoryName?: string | null;
   categoryEmoji?: string | null;
   amount: number;
+  quantity?: number | null;
+  unitPrice?: number | null;
   note?: string | null;
   tagIds?: string[] | null;
 }
@@ -84,6 +86,8 @@ export interface ReplaceTransactionItemsPayload {
     name: string;
     categoryId?: string;
     amount: number;
+    quantity?: number;
+    unitPrice?: number;
     note?: string;
   }>;
 }

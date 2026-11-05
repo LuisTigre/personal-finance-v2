@@ -93,10 +93,12 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
                     .currency(request.getCurrency())
                     .transactionDate(request.getTransactionDate())
                     .account(account)
-                    .merchant(itemDto.getName())
-                    .description(request.getDescription())
+                    .merchant(request.getMerchant())
+                    .description(itemDto.getName())
                     .category(cat)
                     .amount(itemDto.getAmount())
+                    .quantity(itemDto.getQuantity())
+                    .unitPrice(itemDto.getUnitPrice())
                     .build();
             transactionRepository.save(child);
         }

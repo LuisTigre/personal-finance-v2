@@ -47,7 +47,7 @@ public class OllamaServiceImpl implements OllamaService {
         - The quantity column is labeled "Ilosc", unit price is "Cena", total is "Wartosc"
         - Some products have a discount line "Rabat" below them - subtract it and store as final_total
         - The grand total is labeled "Suma PLN" - read it exactly
-        - Translate each product name to English in product_en
+        - Put the exact name printed on the receipt in product_pl, then translate it to English in product_en
         - Do NOT invent or hallucinate products - only extract what is visibly printed
         - CRITICAL: Find the transaction date and time at the bottom/top of receipt (format is usually DD MM YYYY HH:MM)
         - IMPORTANT: Use the FULL 4-digit YEAR (e.g., 2026, NOT 26)
@@ -62,7 +62,7 @@ public class OllamaServiceImpl implements OllamaService {
             "total_paid": 0.00,
             "items": [
                 {
-                    "product_pl": "exact Polish name from receipt",
+                    "product_pl": "exact name printed on the receipt",
                     "product_en": "English translation",
                     "quantity": 1.0,
                     "unit_price": 0.00,
@@ -163,19 +163,18 @@ public class OllamaServiceImpl implements OllamaService {
         String prompt = String.format("""
             You are a purchase classifier. For each item, choose the best (category, subcategory) pair.
             
-            You have two taxonomies:
-            A) USER taxonomy (the user's existing categories — preferred when a good match exists):
+            The only allowed categories are the user's existing expense categories. Copy the names exactly:
             %s
             
-            B) CANONICAL reference taxonomy (use as a baseline for semantic accuracy):
+            Reference examples, not allowed as saved categories:
             %s
             
             Rules:
-            - Pick the PRIMARY suggestion from the USER taxonomy when a category fits well.
-            - If the USER taxonomy has no good match, pick the PRIMARY from the CANONICAL taxonomy.
-            - 'Other', 'Misc', 'Miscellaneous', 'General', 'Unknown' are FORBIDDEN as a primary category.
-            - ALTERNATIVE suggestion: if a different (canonical or invented) category would also be a strong fit and would help the user organize better, propose it. Otherwise leave alt fields empty.
-            - Subcategories must come from the chosen taxonomy when possible.
+            - The category and subcategory must be copied exactly from the user's list.
+            - Prefer the matching subcategory when the list has one, such as Groceries under Food.
+            - If nothing in the user's list fits, leave the category and subcategory empty.
+            - Do not invent a category and do not use the reference list as the saved category.
+            - Leave the alternative fields empty.
             
             Items:
             %s

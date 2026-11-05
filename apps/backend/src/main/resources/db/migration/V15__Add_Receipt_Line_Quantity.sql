@@ -1,0 +1,2 @@
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS quantity NUMERIC(12, 3);
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS unit_price NUMERIC(19, 4);

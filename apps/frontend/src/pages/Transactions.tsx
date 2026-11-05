@@ -392,7 +392,9 @@ export default function Transactions() {
                 categoryEmoji: item.categoryEmoji || tx.categoryEmoji || resolveCategoryEmoji(itemCategory),
                 categoryClass: resolveCategoryClass(itemCategory) || tx.categoryClass,
                 amount: Math.abs(Number(item.amount || 0)),
-                note: item.note || tx.description || '',
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                note: item.note || '',
                 tagIds: item.tagIds ?? [],
               };
             });

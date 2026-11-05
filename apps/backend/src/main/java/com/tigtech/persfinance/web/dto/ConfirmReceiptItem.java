@@ -25,4 +25,8 @@ public class ConfirmReceiptItem {
     @NotNull
     @DecimalMin(value = "0.01", message = "Amount must be positive")
     private BigDecimal amount;
+
+    private BigDecimal quantity;
+
+    private BigDecimal unitPrice;
 }

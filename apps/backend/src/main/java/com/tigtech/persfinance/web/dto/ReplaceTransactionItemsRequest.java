@@ -15,6 +15,8 @@ public class ReplaceTransactionItemsRequest {
         private String name;
         private UUID categoryId;
         private BigDecimal amount;
+        private BigDecimal quantity;
+        private BigDecimal unitPrice;
         private String note;
     }
 }

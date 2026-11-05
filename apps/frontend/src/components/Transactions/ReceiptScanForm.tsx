@@ -411,7 +411,7 @@ export default function ReceiptScanForm({
             ? amount / quantity
             : amount;
 
-      const categoryId = findCategoryIdBySuggestion(categories, item.category);
+      const categoryId = item.categoryId || findCategoryIdBySuggestion(categories, item.category);
       const altCategoryId = item.categoryAlt ? findCategoryIdBySuggestion(categories, item.categoryAlt) : '';
 
       // Always show the suggestion card when the AI returned a category, so
@@ -633,6 +633,8 @@ export default function ReceiptScanForm({
       name: item.name.trim() || `Item ${index + 1}`,
       amount: parseNumber(item.amount),
       categoryId: item.categoryId,
+      quantity: parseNumber(item.quantity),
+      unitPrice: parseNumber(item.unitPrice),
     }));
 
     if (normalizedItems.some((item) => item.amount <= 0)) {
