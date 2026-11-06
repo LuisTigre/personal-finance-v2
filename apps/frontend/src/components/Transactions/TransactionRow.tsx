@@ -15,6 +15,7 @@ import {
 import categoryService from '../../api/categoryService';
 import { flattenCategoryOptions, type CategoryOption } from '../../lib/categoryOptions';
 import { resolveCategoryVisual } from '../../lib/categoryColor';
+import { resolveReceiptLineName } from '../../lib/itemView';
 import { splitCurrencyParts, getNumericAmount } from '../../lib/transactions';
 import { formatMoney } from '../../lib/currency';
 
@@ -122,15 +123,16 @@ function TransactionRow({
       setCategoryOptions(options);
       const optionsByLabel = new Map(options.map((o) => [o.label.toUpperCase(), o]));
       setItems(
-        (details.items || []).map((item) => {
+        await Promise.all((details.items || []).map(async (item) => {
           const row = mapItemToRow(item);
+          row.name = await resolveReceiptLineName(currentEnvironmentId, item);
           const opt = optionsByLabel.get(row.categoryLabel);
           if (opt) {
             row.categoryEmoji = opt.emoji;
             row.categoryClass = opt.cls;
           }
           return row;
-        }),
+        })),
       );
     } catch (loadError) {
       console.error('Failed to load transaction items:', loadError);

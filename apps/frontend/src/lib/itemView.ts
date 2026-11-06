@@ -25,6 +25,24 @@ export function presentLineItem(description?: string | null, merchant?: string |
   return { title: desc || merchantValue, store: merchantValue };
 }
 
+export async function resolveReceiptLineName(
+  environmentId: string,
+  item: { id?: string; name?: string | null; merchant?: string | null },
+): Promise<string> {
+  let title = presentLineItem(item.name, item.merchant).title;
+  if (isGenericReceiptLabel(title) && item.id) {
+    try {
+      const child = await getTransactionDetails(environmentId, item.id);
+      const source = child.transaction;
+      const resolved = presentLineItem(source?.description, source?.merchant).title;
+      if (!isGenericReceiptLabel(resolved)) title = resolved;
+    } catch (error) {
+      console.error('Failed to read a receipt line name:', error);
+    }
+  }
+  return title || item.name || 'Unnamed item';
+}
+
 function presentGroups(groups: TransactionGroup[]): TransactionGroup[] {
   return groups.map((group) => ({
     ...group,
@@ -59,16 +77,7 @@ async function expandParents(environmentId: string, response: ListTransactionsRe
     }
 
     const named = await Promise.all(children.map(async (item) => {
-      let title = presentLineItem(item.name, item.merchant).title;
-      if (isGenericReceiptLabel(title) && item.id) {
-        try {
-          const child = await getTransactionDetails(environmentId, item.id);
-          const source = child.transaction;
-          title = presentLineItem(source?.description, source?.merchant).title;
-        } catch (error) {
-          console.error('Failed to read a receipt line name:', error);
-        }
-      }
+      const title = await resolveReceiptLineName(environmentId, item);
       return {
         ...parent,
         id: item.id,

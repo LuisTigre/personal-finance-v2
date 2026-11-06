@@ -11,7 +11,7 @@ import ReceiptScanForm from '../components/Transactions/ReceiptScanForm';
 import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useTransactions } from '../contexts/TransactionsContext';
 import type { Transaction, TransactionGroup } from '../data/transactions';
-import { loadItemViewGroups } from '../lib/itemView';
+import { loadItemViewGroups, resolveReceiptLineName } from '../lib/itemView';
 import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { createTransaction, getTransactionDetails, replaceTransactionItems, replaceTransactionTags, updateTransactionCategory, type CreateTransactionPayload } from '../api/transactionService';
@@ -384,11 +384,11 @@ export default function Transactions() {
         const loaded = await Promise.all(
           itemizedParents.map(async (tx) => {
             const details = await getTransactionDetails(currentEnvironmentId, tx.id);
-            const rows: TransactionRowItem[] = (details.items || []).map((item, idx) => {
+            const rows: TransactionRowItem[] = await Promise.all((details.items || []).map(async (item, idx) => {
               const itemCategory = (item.categoryName || tx.category || '').toUpperCase();
               return {
                 id: item.id || `${idx}`,
-                name: (item.name || 'Unnamed item').trim(),
+                name: await resolveReceiptLineName(currentEnvironmentId, item),
                 categoryId: item.categoryId || tx.categoryId || '',
                 categoryLabel: itemCategory,
                 categoryEmoji: item.categoryEmoji || tx.categoryEmoji || resolveCategoryEmoji(itemCategory),
@@ -399,7 +399,7 @@ export default function Transactions() {
                 note: item.note || '',
                 tagIds: item.tagIds ?? [],
               };
-            });
+            }));
             return { parentId: tx.id, rows };
           }),
         );
