@@ -297,15 +297,6 @@ export default function Categories() {
     });
   };
 
-  const capSubcategoryBudget = (parent: Category, subcategoryId: string, requestedBudget: number): number => {
-    const subcategories = parent.subcategories ?? [];
-    const otherBudget = subcategories
-      .filter((sub) => sub.id !== subcategoryId)
-      .reduce((sum, sub) => sum + Math.max(0, sub.budget), 0);
-    const maxAllowed = Math.max(0, roundToCents(parent.budget - otherBudget));
-    return roundToCents(Math.min(Math.max(0, requestedBudget), maxAllowed));
-  };
-
   const applyCategoryUpdateLocally = (list: Category[], updated: Category): Category[] => {
     return list.map((item) => {
       if (item.id === updated.id) {
@@ -333,8 +324,7 @@ export default function Categories() {
         return item;
       }
 
-      const constrainedBudget = capSubcategoryBudget(item, updated.id, updated.budget);
-
+      const nextBudget = roundToCents(updated.budget);
       const nextSubs = item.subcategories.map((sub) =>
         sub.id === updated.id
           ? {
@@ -342,13 +332,19 @@ export default function Categories() {
               label: updated.label,
               emoji: updated.emoji,
               color: updated.color,
-              budget: constrainedBudget,
+              budget: nextBudget,
             }
           : sub
       );
 
       const spent = nextSubs.reduce((sum, sub) => sum + sub.spent, 0);
-      return { ...item, subcategories: nextSubs, spent };
+      const childBudget = nextSubs.reduce((sum, sub) => sum + Math.max(0, sub.budget), 0);
+      return {
+        ...item,
+        subcategories: nextSubs,
+        spent,
+        budget: roundToCents(Math.max(item.budget, childBudget)),
+      };
     });
   };
 
@@ -439,7 +435,7 @@ export default function Categories() {
     if (!existingSubcategory) return;
 
     const nextBudget = typeof payload.budget === 'number'
-      ? capSubcategoryBudget(parent, subId, payload.budget)
+      ? roundToCents(payload.budget)
       : existingSubcategory.budget;
 
     const updatedSubcategory: Category = {

@@ -325,7 +325,10 @@ export default function CategoriesList({
           </div>
           
           <div className="w-20 text-right text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] shrink-0">{amountLabel}</div>
-          
+          {isMobile && (
+            <div className="w-20 text-right text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] shrink-0">{limitLabel}</div>
+          )}
+
           {!isMobile && (
             <>
               <div className="flex-1 mx-8 text-center text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d]">Progress</div>
@@ -380,6 +383,11 @@ export default function CategoriesList({
                             {fmt(cat.spent, currencyCode)}
                           </div>
                         )}
+                        {isMobile && (
+                          <div className="w-20 shrink-0 text-right text-[13px] font-semibold tabular-nums text-white/60">
+                            {fmt(cat.budget, currencyCode)}
+                          </div>
+                        )}
                       </div>
                       {isMobile && (
                         <div className="mt-2 ml-7">
@@ -425,6 +433,9 @@ export default function CategoriesList({
                                 </div>
                               </div>
                               <div className="w-20 text-right shrink-0 font-semibold text-[12px] tabular-nums text-white/70">{fmt(sub.spent, currencyCode)}</div>
+                              {isMobile && (
+                                <div className="w-20 shrink-0 text-right text-[12px] font-semibold tabular-nums text-white/45">{fmt(sub.budget, currencyCode)}</div>
+                              )}
                               {!isMobile && (
                                 <>
                                   <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={sub.spent} budget={sub.budget} color={sub.color} recurring={sub.isRecurring} /></div>
