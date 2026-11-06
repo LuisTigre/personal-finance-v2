@@ -34,6 +34,7 @@ interface CategorySheetProps {
   saveTrigger?: number;
   currencyCode?: string;
   onClose?: () => void;
+  onToggleEdit?: () => void;
 }
 
 // Mock category transactions in shared format for CategoryHistoryRow, matched to Benchmark Date Groups
@@ -157,7 +158,8 @@ export default function CategorySheet({
   isEditing = false,
   saveTrigger = 0,
   currencyCode = 'PLN',
-  onClose
+  onClose,
+  onToggleEdit,
 }: CategorySheetProps) {
   const [isMobile, setIsMobile] = useState(false);
 
@@ -343,6 +345,21 @@ export default function CategorySheet({
       )}
 
       <div className="px-4 md:px-6 py-6 flex flex-col gap-8 md:gap-6">
+         {category && (
+           <div className="md:hidden flex items-center justify-between gap-2">
+             <button
+               type="button"
+               onClick={onToggleEdit}
+               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-[#7faef755] bg-[#1c3f78] text-[13px] font-bold text-white"
+             >
+               <span className="material-symbols-outlined text-[16px] leading-none">{isEditing ? 'save_alt' : 'edit'}</span>
+               {isEditing ? 'Save' : 'Edit'}
+             </button>
+             <p className="text-[11px] font-semibold text-[#6f8db8] text-right">
+               {isEditing ? 'Change the name, icon, color, and budget' : 'Tap Edit to change this category'}
+             </p>
+           </div>
+         )}
          
          {/* ── IDENTITY SECTION (DYNAMIC EDIT) ── */}
          <div className={`flex ${isMobile ? 'flex-col gap-8' : 'justify-between items-start'}`}>
@@ -501,6 +518,24 @@ export default function CategorySheet({
                     <p className="text-[13px] font-bold text-[#486e9e] opacity-80 tabular-nums">
                       {fmt(category ? ((isEditing ? (edited?.budget || 0) : category.budget) - category.spent) : (0), currencyCode)} left
                     </p>
+                  )}
+                  {isEditing && category && (
+                    <label className="md:hidden block pt-2">
+                      <span className="text-[10px] font-extrabold uppercase tracking-[0.8px] text-[#6f8db8]">Budget</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="0.01"
+                        value={edited?.budget ?? category.budget}
+                        onChange={(event) => {
+                          const next = Number(event.target.value);
+                          setEdited((prev) => (prev ? { ...prev, budget: Number.isFinite(next) ? Math.max(0, next) : 0 } : prev));
+                        }}
+                        aria-label="Category budget"
+                        className="mt-1 h-10 w-32 rounded-xl border border-white/15 bg-white/[0.04] px-3 text-[16px] font-bold text-white outline-none focus:border-[#5b96f1]"
+                      />
+                    </label>
                   )}
                </div>
             </div>

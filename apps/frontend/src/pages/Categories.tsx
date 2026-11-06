@@ -566,7 +566,17 @@ export default function Categories() {
           isEditing={isEditing}
           saveTrigger={saveTrigger}
           currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
-          onClose={() => setSelectedCategoryId(null)}
+          onClose={() => {
+            setIsEditing(false);
+            setSelectedCategoryId(null);
+          }}
+          onToggleEdit={() => {
+            if (isEditing) {
+              setSaveTrigger((prev) => prev + 1);
+            } else {
+              setIsEditing(true);
+            }
+          }}
         />
       </div>
 
