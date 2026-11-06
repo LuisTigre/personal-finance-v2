@@ -526,14 +526,32 @@ public class TransactionServiceImpl implements TransactionService {
     private static String lineItemName(Transaction item) {
         String description = item.getDescription();
         String merchant = item.getMerchant();
-        if (description != null && description.toLowerCase(Locale.ROOT).startsWith("receipt from")
-                && merchant != null && !merchant.isBlank()) {
-            return merchant;
+        if (isGenericReceiptLabel(description) && merchant != null && !merchant.isBlank()
+                && !isGenericReceiptLabel(merchant) && !merchantIsReceiptStore(description, merchant)) {
+            return merchant.trim();
         }
         if (description != null && !description.isBlank()) {
             return description;
         }
         return merchant;
+    }
+
+    private static boolean isGenericReceiptLabel(String value) {
+        if (value == null) {
+            return false;
+        }
+        String text = value.trim().toLowerCase(Locale.ROOT);
+        return text.startsWith("receipt from")
+                || text.equals("receipt scan")
+                || text.startsWith("created from receipt");
+    }
+
+    private static boolean merchantIsReceiptStore(String description, String merchant) {
+        if (description == null) {
+            return false;
+        }
+        String tail = description.trim().replaceFirst("(?i)^receipt from\\s+", "").trim();
+        return !tail.isEmpty() && tail.equalsIgnoreCase(merchant.trim());
     }
 
     private String resolveAndValidateCurrency(String rawCurrency, String fallbackCurrency) {

@@ -11,9 +11,10 @@ import ReceiptScanForm from '../components/Transactions/ReceiptScanForm';
 import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useTransactions } from '../contexts/TransactionsContext';
 import type { Transaction, TransactionGroup } from '../data/transactions';
-import { buildTransactionsView, getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
+import { loadItemViewGroups } from '../lib/itemView';
+import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
 import { useEnvironment } from '../contexts/EnvironmentContext';
-import { createTransaction, getTransactionDetails, listTransactions, replaceTransactionItems, replaceTransactionTags, updateTransactionCategory, type CreateTransactionPayload } from '../api/transactionService';
+import { createTransaction, getTransactionDetails, replaceTransactionItems, replaceTransactionTags, updateTransactionCategory, type CreateTransactionPayload } from '../api/transactionService';
 import { consumePendingRetryReceipt, clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 import { useRecurringEvents } from '../contexts/RecurringEventsContext';
@@ -445,24 +446,10 @@ export default function Transactions() {
     setItemModeLoading(true);
     setItemModeError(null);
 
-    listTransactions(currentEnvironmentId, { view: 'item' })
-      .then((response) => {
+    loadItemViewGroups(currentEnvironmentId, baseCurrency)
+      .then((groups) => {
         if (cancelled) return;
-        const view = buildTransactionsView(response, baseCurrency);
-        setItemApiGroups(view.groups.map((group) => ({
-          ...group,
-          items: group.items.map((tx) => (
-            tx.parentId
-              ? {
-                ...tx,
-                id: `${tx.parentId}::${tx.id}`,
-                itemStoreName: tx.merchant,
-                isItemized: false,
-                itemCount: 0,
-              }
-              : { ...tx, itemStoreName: tx.merchant }
-          )),
-        })));
+        setItemApiGroups(groups);
       })
       .catch((loadError) => {
         if (cancelled) return;
