@@ -12,6 +12,7 @@ import java.util.UUID;
 public class TransactionItemDto {
     private UUID id;
     private String name;
+    private String merchant;
     private UUID categoryId;
     private String categoryName;
     private String categoryEmoji;

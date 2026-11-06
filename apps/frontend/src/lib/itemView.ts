@@ -59,11 +59,12 @@ async function expandParents(environmentId: string, response: ListTransactionsRe
     }
 
     const named = await Promise.all(children.map(async (item) => {
-      let title = (item.name || '').trim();
-      if (isGenericReceiptLabel(title)) {
+      let title = presentLineItem(item.name, item.merchant).title;
+      if (isGenericReceiptLabel(title) && item.id) {
         try {
           const child = await getTransactionDetails(environmentId, item.id);
-          title = presentLineItem(child.transaction.description, child.transaction.merchant).title;
+          const source = child.transaction;
+          title = presentLineItem(source?.description, source?.merchant).title;
         } catch (error) {
           console.error('Failed to read a receipt line name:', error);
         }

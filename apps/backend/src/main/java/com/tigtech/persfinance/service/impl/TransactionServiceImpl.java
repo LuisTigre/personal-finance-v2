@@ -512,6 +512,7 @@ public class TransactionServiceImpl implements TransactionService {
         return TransactionItemDto.builder()
                 .id(i.getId())
                 .name(lineItemName(i))
+                .merchant(i.getMerchant())
                 .categoryId(i.getCategory() != null ? i.getCategory().getId() : null)
                 .categoryName(i.getCategory() != null ? i.getCategory().getName() : null)
                 .categoryEmoji(i.getCategory() != null ? i.getCategory().getEmoji() : null)

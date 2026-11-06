@@ -67,6 +67,7 @@ export interface CreateTransactionPayload {
 export interface ApiTransactionItemResponse {
   id: string;
   name: string;
+  merchant?: string | null;
   categoryId?: string | null;
   categoryName?: string | null;
   categoryEmoji?: string | null;
