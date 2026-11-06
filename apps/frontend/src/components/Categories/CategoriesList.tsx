@@ -286,13 +286,13 @@ export default function CategoriesList({
     return (
       <div className="flex-1">
         <div
-          className={`flex items-center px-4 md:px-6 py-3 md:py-2 border-b border-white/[0.03] sticky top-0 bg-[#010810]/90 backdrop-blur-md z-20 cursor-pointer hover:bg-white/[0.02] transition-colors ${isMobile ? 'justify-between' : ''}`}
+          className="flex items-center gap-3 px-4 md:px-6 py-2.5 md:py-2 border-b border-white/[0.03] sticky top-0 bg-[#010810]/90 backdrop-blur-md z-20 cursor-pointer hover:bg-white/[0.02] transition-colors"
           onClick={() => {
             onSectionFocus(section);
             onSelect(null);
           }}
         >
-          <div className="flex items-center gap-1.5 text-[10px] uppercase font-black tracking-widest text-[#4e617d] w-40 md:w-52">
+          <div className={`flex items-center gap-1.5 min-w-0 text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] ${isMobile ? 'flex-1' : 'w-40 md:w-52'}`}>
             <button
               type="button"
               className="w-5 h-5 flex items-center justify-center text-white/60 hover:text-white transition-colors"
@@ -309,12 +309,12 @@ export default function CategoriesList({
             {title}
           </div>
           
-          <div className="w-20 text-right text-[10px] uppercase font-black tracking-widest text-[#4e617d] shrink-0">{amountLabel}</div>
+          <div className="w-20 text-right text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] shrink-0">{amountLabel}</div>
           
           {!isMobile && (
             <>
-              <div className="flex-1 mx-8 text-center text-[10px] uppercase font-black tracking-widest text-[#4e617d]">Progress</div>
-              <div className="w-20 text-right text-[10px] uppercase font-black tracking-widest text-[#4e617d] shrink-0">{limitLabel}</div>
+              <div className="flex-1 mx-8 text-center text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d]">Progress</div>
+              <div className="w-20 text-right text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] shrink-0">{limitLabel}</div>
             </>
           )}
         </div>
@@ -333,13 +333,13 @@ export default function CategoriesList({
                 return (
                   <div key={cat.id}>
                     <div
-                      className={`flex items-center px-4 md:px-6 py-4 md:py-2 cursor-pointer transition-all duration-300 min-h-[52px] md:min-h-0 relative ${isParentSelected ? 'bg-white/[0.05] border-l-2 border-blue-500/50' : 'hover:bg-white/[0.02] border-l-2 border-transparent'}`}
+                      className={`px-4 md:px-6 py-3 md:py-2 cursor-pointer transition-all duration-300 relative ${isMobile ? '' : 'flex items-center'} ${isParentSelected ? 'bg-white/[0.05] border-l-2 border-blue-500/50' : 'hover:bg-white/[0.02] border-l-2 border-transparent'}`}
                       onClick={() => {
                         onSectionFocus(section);
                         onSelect(cat.id);
                       }}
                     >
-                      <div className="flex items-center gap-3 w-40 md:w-52 shrink-0">
+                      <div className={`flex items-center gap-3 min-w-0 ${isMobile ? '' : 'w-40 md:w-52 shrink-0'}`}>
                         <div className="w-4 h-4 flex items-center justify-center shrink-0">
                           {hasSubcategories ? (
                             <button
@@ -356,16 +356,25 @@ export default function CategoriesList({
                             </button>
                           ) : null}
                         </div>
-                        <span className="text-[15px] md:text-[13px]">{cat.emoji}</span>
-                        <div className="flex flex-col min-w-0">
-                          <span className="text-[13px] font-bold text-white tracking-tight truncate">{cat.label}</span>
-                          {isMobile && <ProgressBar spent={cat.spent} budget={cat.budget} color={cat.color} recurring={cat.isRecurring} />}
-                        </div>
+                        <span className="text-[16px] md:text-[13px] leading-none shrink-0">{cat.emoji}</span>
+                        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight text-white">{cat.label}</span>
+                        {isMobile && (
+                          <div className="w-20 shrink-0 text-right text-[13px] font-semibold tabular-nums text-white">
+                            {fmt(cat.spent, currencyCode)}
+                          </div>
+                        )}
                       </div>
-                      
-                      <div className="w-20 text-right shrink-0 font-black text-[14px] md:text-[12px] tabular-nums text-white">
+                      {isMobile && (
+                        <div className="mt-2 ml-7">
+                          <ProgressBar spent={cat.spent} budget={cat.budget} color={cat.color} recurring={cat.isRecurring} />
+                        </div>
+                      )}
+
+                      {!isMobile && (
+                      <div className="w-20 text-right shrink-0 font-black text-[12px] tabular-nums text-white">
                         {fmt(cat.spent, currencyCode)}
                       </div>
+                      )}
 
                       {!isMobile && (
                         <>
@@ -382,23 +391,23 @@ export default function CategoriesList({
                           return (
                             <div
                               key={sub.id}
-                              className={`flex items-center px-4 md:px-6 py-3 md:py-1.5 cursor-pointer transition-all duration-300 min-h-[44px] md:min-h-0 ${selectedCategoryId === sub.id ? 'bg-white/[0.08]' : 'hover:bg-white/[0.02]'}`}
+                              className={`flex items-center gap-3 px-4 md:px-6 py-2.5 md:py-1.5 cursor-pointer transition-all duration-300 ${selectedCategoryId === sub.id ? 'bg-white/[0.08]' : 'hover:bg-white/[0.02]'}`}
                               onClick={() => {
                                 onSectionFocus(section);
                                 onSelect(sub.id);
                               }}
                             >
-                              <div className="flex items-center w-40 md:w-52 shrink-0 self-stretch">
+                              <div className={`flex items-center min-w-0 self-stretch ${isMobile ? 'flex-1' : 'w-40 md:w-52 shrink-0'}`}>
                                 <div className="w-4 shrink-0 self-stretch flex flex-col items-center">
                                   <div className={`w-px bg-white/[0.07] ${isLast ? 'h-1/2' : 'h-full'}`} />
                                 </div>
                                 <div className="w-3 h-px bg-white/[0.07] shrink-0" />
                                 <div className="flex items-center gap-2 ml-1 min-w-0">
-                                  <span className="text-[14px] md:text-[12px] opacity-60 shrink-0">{sub.emoji}</span>
-                                  <span className="text-[13px] md:text-[12px] text-white/50 font-medium tracking-tight truncate">{sub.label}</span>
+                                  <span className="text-[14px] leading-none opacity-60 shrink-0">{sub.emoji}</span>
+                                  <span className="text-[12px] text-white/60 font-medium tracking-tight truncate">{sub.label}</span>
                                 </div>
                               </div>
-                              <div className="w-20 text-right shrink-0 font-bold text-[12px] md:text-[11px] tabular-nums text-white/60">{fmt(sub.spent, currencyCode)}</div>
+                              <div className="w-20 text-right shrink-0 font-semibold text-[12px] tabular-nums text-white/70">{fmt(sub.spent, currencyCode)}</div>
                               {!isMobile && (
                                 <>
                                   <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={sub.spent} budget={sub.budget} color={sub.color} recurring={sub.isRecurring} /></div>
@@ -429,8 +438,8 @@ export default function CategoriesList({
         >
           <div className="bg-[#050b14]/50 border border-white/5 rounded-2xl p-4 md:p-5 flex items-center justify-between group-hover:bg-white/[0.02] transition-all duration-500 shadow-2xl">
             <div className="flex-1 min-w-0">
-              <div className="text-[24px] md:text-[28px] font-black text-white leading-none mb-1 truncate">{fmt(totalSpent, currencyCode)}</div>
-              <div className="text-[10px] font-black text-[#4e617d] uppercase tracking-[0.2em]">spent in {new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date())}</div>
+              <div className="text-[20px] md:text-[28px] font-bold text-white leading-none mb-1 truncate">{fmt(totalSpent, currencyCode)}</div>
+              <div className="text-[10px] font-semibold text-[#4e617d] uppercase tracking-[0.12em]">spent in {new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date())}</div>
             </div>
 
             <div className={`${isMobile ? 'scale-75 -mx-8' : 'scale-90'} transition-transform duration-500 shrink-0`}>
@@ -438,8 +447,8 @@ export default function CategoriesList({
             </div>
 
             <div className="flex-1 text-right min-w-0">
-              <div className="text-[24px] md:text-[28px] font-black text-white/40 leading-none mb-1 truncate">{fmt(totalBudget, currencyCode)}</div>
-              <div className="text-[10px] font-black text-[#4e617d] uppercase tracking-[0.2em] opacity-60">budgeted</div>
+              <div className="text-[20px] md:text-[28px] font-bold text-white/40 leading-none mb-1 truncate">{fmt(totalBudget, currencyCode)}</div>
+              <div className="text-[10px] font-semibold text-[#4e617d] uppercase tracking-[0.12em] opacity-60">budgeted</div>
             </div>
           </div>
         </div>

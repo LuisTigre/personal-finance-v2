@@ -368,7 +368,7 @@ export default function CategorySheet({
          </div>
          
          {/* ── IDENTITY SECTION (DYNAMIC EDIT) ── */}
-         <div className={`flex ${isMobile ? 'flex-col gap-8' : 'justify-between items-start'}`}>
+         <div className={`flex ${isMobile ? 'flex-col gap-4' : 'justify-between items-start'}`}>
             <div className={`space-y-6 flex-1 ${isMobile ? 'pr-0' : 'pr-12'}`}>
                    {category ? (
                       <div className="flex-1 flex items-center gap-4">
@@ -437,7 +437,7 @@ export default function CategorySheet({
                            <div className="relative group">
                               <button 
                                 disabled={!isEditing}
-                                className={`w-10 h-10 rounded-xl flex items-center justify-center text-[22px] transition-all ${isEditing ? 'bg-[#5b96f1]/10 border border-[#5b96f1]/30 hover:bg-[#5b96f1]/20 scale-105' : 'bg-transparent'}`}
+                                className={`w-8 h-8 md:w-10 md:h-10 rounded-xl flex items-center justify-center text-[18px] md:text-[22px] transition-all ${isEditing ? 'bg-[#5b96f1]/10 border border-[#5b96f1]/30 hover:bg-[#5b96f1]/20 scale-105' : 'bg-transparent'}`}
                                 onClick={() => {
                                   setIsEmojiPickerOpen(!isEmojiPickerOpen);
                                   setIsColorPickerOpen(false);
@@ -465,12 +465,12 @@ export default function CategorySheet({
                                   type="text"
                                   value={edited?.label || ''}
                                   onChange={(e) => setEdited(prev => prev ? { ...prev, label: e.target.value } : null)}
-                                  className="bg-transparent border-none p-0 text-[20px] md:text-[24px] font-black text-white focus:ring-0 focus:outline-none w-full tracking-tighter"
+                                  className="bg-transparent border-none p-0 text-[17px] md:text-[24px] font-bold text-white focus:ring-0 focus:outline-none w-full tracking-tight"
                                   autoFocus
                                 />
                               </div>
                            ) : (
-                              <h3 className="text-[22px] md:text-[28px] font-black text-white tracking-tighter break-words leading-tight">
+                              <h3 className="text-[17px] md:text-[28px] font-bold text-white tracking-tight break-words leading-tight">
                                 {category.label}
                               </h3>
                            )}
@@ -498,7 +498,7 @@ export default function CategorySheet({
                              +{Math.max(0, categories.length - 3)}
                           </div>
                        </div>
-                       <h3 className="text-[22px] md:text-[32px] font-extrabold text-white tracking-tighter leading-tight">
+                       <h3 className="text-[17px] md:text-[32px] font-bold text-white tracking-tight leading-tight">
                          {isIncomeContext ? 'All income categories' : 'All regular categories'}
                        </h3>
                     </div>
@@ -508,12 +508,12 @@ export default function CategorySheet({
             <div className={`${isMobile ? 'text-left' : 'text-right'} space-y-3`}>
                {/* Spent Summary Data match Image benchmarks */}
                <div className="space-y-0.5">
-                  <p className="text-[14px] font-bold text-white tracking-tight">{isIncomeContext ? `Earned in ${summaryPeriodLabel}` : `Spent in ${summaryPeriodLabel}`}</p>
-                  <h4 className="text-[24px] md:text-[28px] font-black text-white tracking-tighter leading-tight tabular-nums whitespace-nowrap">
+                  <p className="text-[12px] md:text-[14px] font-semibold text-white/80 tracking-tight">{isIncomeContext ? `Earned in ${summaryPeriodLabel}` : `Spent in ${summaryPeriodLabel}`}</p>
+                  <h4 className="text-[20px] md:text-[28px] font-bold text-white tracking-tight leading-tight tabular-nums whitespace-nowrap">
                     {fmt(summaryAmount, currencyCode)}
                   </h4>
                   {isIncomeContext ? (
-                    <p className="text-[13px] font-bold text-[#86efac] opacity-90 tabular-nums whitespace-nowrap">
+                    <p className="text-[12px] font-semibold text-[#86efac] tabular-nums whitespace-nowrap">
                       {summaryTarget > 0
                         ? (remainingToTarget > 0
                             ? `${fmt(remainingToTarget, currencyCode)} to target`
@@ -521,7 +521,7 @@ export default function CategorySheet({
                         : 'No target set'}
                     </p>
                   ) : (
-                    <p className="text-[13px] font-bold text-[#486e9e] opacity-80 tabular-nums">
+                    <p className="text-[12px] font-semibold text-[#486e9e] tabular-nums">
                       {fmt(category ? ((isEditing ? (edited?.budget || 0) : category.budget) - category.spent) : (0), currencyCode)} left
                     </p>
                   )}
@@ -682,27 +682,27 @@ export default function CategorySheet({
          {/* Metrics Grid */}
          <section>
             <div className="flex items-center gap-2 mb-4 px-4">
-               <h4 className="text-[15px] font-extrabold text-white">Key metrics</h4>
+               <h4 className="text-[13px] font-semibold text-white">Key metrics</h4>
                <span className="material-symbols-outlined text-[16px] text-[#486e9e]/50 cursor-help">help</span>
             </div>
             <div className="space-y-0 text-[#8a94a6]">
-                <div className="flex items-center px-4 md:px-6 py-2 text-[10px] font-extrabold text-[#486e9e]/60 uppercase tracking-[1.5px] border-b border-white/[0.03] mb-1">
-                   <span className="w-20">Year</span>
+                <div className="flex items-center px-4 md:px-6 py-2 text-[10px] font-semibold text-[#486e9e]/70 uppercase tracking-[0.06em] border-b border-white/[0.03] mb-1">
+                   <span className="w-16 md:w-20">Year</span>
                    {isIncomeContext ? (
                      <>
                        <span className="flex-1 text-right">Earned</span>
-                       <span className={`text-right ${isMobile ? 'w-24' : 'w-32'}`}>Avg earned</span>
+                       <span className={`text-right ${isMobile ? 'w-24' : 'w-32'}`}>Avg</span>
                      </>
                    ) : (
                      <>
-                       <span className="flex-1 text-right">Spent per year</span>
-                       <span className={`text-right ${isMobile ? 'w-24' : 'w-32'}`}>Avg monthly spend</span>
+                       <span className="flex-1 text-right">Spent</span>
+                       <span className={`text-right ${isMobile ? 'w-24' : 'w-32'}`}>Monthly avg</span>
                      </>
                    )}
                 </div>
               {yearlyMetricRows.map(row => (
-                    <div key={row.year} className="flex h-12 md:h-10 items-center px-4 md:px-6 rounded-lg hover:bg-white/[0.02] border-b border-white/[0.01] transition-all group">
-                       <div className="w-20 text-[13px] font-bold text-white/40 group-hover:text-white transition-colors">{row.year}</div>
+                    <div key={row.year} className="flex h-10 items-center px-4 md:px-6 rounded-lg hover:bg-white/[0.02] border-b border-white/[0.01] transition-all group">
+                       <div className="w-16 md:w-20 text-[13px] font-semibold text-white/50 group-hover:text-white transition-colors">{row.year}</div>
                        {isIncomeContext ? (
                          <>
                            <div className="flex-1 text-right text-[13px] font-extrabold text-[#86efac] group-hover:text-[#bbf7d0] tabular-nums">{row.earned}</div>
@@ -723,7 +723,7 @@ export default function CategorySheet({
          {/* Bottom Content Area */}
           <section className="pb-10">
             <div className="flex items-center justify-between mb-3 px-2">
-               <h4 className="text-[14px] font-extrabold text-white">Transactions</h4>
+               <h4 className="text-[13px] font-semibold text-white">Transactions</h4>
                <button className="text-[11px] font-bold text-[#5b96f1] hover:text-white transition-colors">View all</button>
             </div>
 
@@ -786,7 +786,7 @@ export default function CategorySheet({
               <div className="relative z-10">
                 <div className="flex justify-between items-start mb-10">
                    <div className="space-y-1">
-                      <h2 className="text-[28px] md:text-[24px] font-black text-white tracking-tighter">Adjust your goal</h2>
+                      <h2 className="text-[18px] md:text-[24px] font-bold text-white tracking-tight">Adjust your goal</h2>
                       <p className="text-[13px] font-medium text-[#8a94a6] leading-relaxed">
                         Use the slider to see how much you could save by reducing your budget.
                       </p>
