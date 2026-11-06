@@ -142,6 +142,10 @@ function TransactionRow({
     }
   }, [currentEnvironmentId, items, tx.id]);
 
+  const stopRowGesture = (e: React.SyntheticEvent) => {
+    e.stopPropagation();
+  };
+
   const handleToggleExpand = (e: React.MouseEvent) => {
     e.stopPropagation();
     const next = !expanded;
@@ -299,6 +303,8 @@ function TransactionRow({
             <button
               type="button"
               className="absolute right-full mr-1 top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center text-white/30 hover:text-white/70 transition-colors"
+              onPointerDown={stopRowGesture}
+              onPointerUp={stopRowGesture}
               onClick={handleToggleExpand}
               title={expanded ? 'Collapse items' : 'Expand items'}
             >
@@ -376,6 +382,8 @@ function TransactionRow({
           {hasItems ? (
             <button
               type="button"
+              onPointerDown={stopRowGesture}
+              onPointerUp={stopRowGesture}
               onClick={handleToggleExpand}
               title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
               className="flex items-center px-2.5 h-5 rounded-full bg-white/[0.04] border border-white/10 text-[0.5625em] font-extrabold text-white/60 hover:bg-white/[0.08] hover:text-white transition-all"
