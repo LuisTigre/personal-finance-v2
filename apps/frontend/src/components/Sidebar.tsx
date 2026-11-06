@@ -42,18 +42,11 @@ export const NAV_ITEMS = [
     ),
   },
   {
-    to: '/goals', label: 'Goals', end: false,
+    to: '/categories', label: 'Categories', end: false,
     icon: (
       <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21a2 2 0 010 4H3m0-1v13z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
-      </svg>
-    ),
-  },
-  {
-    to: '/cashflow', label: 'Cash flow', end: false,
-    icon: (
-      <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0121 9.414V19a2 2 0 01-2 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
+        <path d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
+        <path d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
       </svg>
     ),
   },
@@ -66,11 +59,10 @@ export const NAV_ITEMS = [
     ),
   },
   {
-    to: '/categories', label: 'Categories', end: false,
+    to: '/goals', label: 'Goals', end: false,
     icon: (
       <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
-        <path d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
+        <path d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21a2 2 0 010 4H3m0-1v13z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
       </svg>
     ),
   },
@@ -79,6 +71,14 @@ export const NAV_ITEMS = [
     icon: (
       <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
+      </svg>
+    ),
+  },
+  {
+    to: '/cashflow', label: 'Cash flow', end: false,
+    icon: (
+      <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0121 9.414V19a2 2 0 01-2 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
       </svg>
     ),
   },
