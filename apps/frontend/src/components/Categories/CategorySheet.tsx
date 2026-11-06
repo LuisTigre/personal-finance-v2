@@ -465,12 +465,12 @@ export default function CategorySheet({
                                   type="text"
                                   value={edited?.label || ''}
                                   onChange={(e) => setEdited(prev => prev ? { ...prev, label: e.target.value } : null)}
-                                  className="bg-transparent border-none p-0 text-[28px] md:text-[24px] font-black text-white focus:ring-0 focus:outline-none w-full tracking-tighter"
+                                  className="bg-transparent border-none p-0 text-[20px] md:text-[24px] font-black text-white focus:ring-0 focus:outline-none w-full tracking-tighter"
                                   autoFocus
                                 />
                               </div>
                            ) : (
-                              <h3 className="text-[32px] md:text-[28px] font-black text-white tracking-tighter truncate leading-tight">
+                              <h3 className="text-[22px] md:text-[28px] font-black text-white tracking-tighter break-words leading-tight">
                                 {category.label}
                               </h3>
                            )}
@@ -498,7 +498,7 @@ export default function CategorySheet({
                              +{Math.max(0, categories.length - 3)}
                           </div>
                        </div>
-                       <h3 className="text-[32px] font-extrabold text-white tracking-tighter leading-tight">
+                       <h3 className="text-[22px] md:text-[32px] font-extrabold text-white tracking-tighter leading-tight">
                          {isIncomeContext ? 'All income categories' : 'All regular categories'}
                        </h3>
                     </div>
@@ -509,7 +509,7 @@ export default function CategorySheet({
                {/* Spent Summary Data match Image benchmarks */}
                <div className="space-y-0.5">
                   <p className="text-[14px] font-bold text-white tracking-tight">{isIncomeContext ? `Earned in ${summaryPeriodLabel}` : `Spent in ${summaryPeriodLabel}`}</p>
-                  <h4 className="text-[32px] md:text-[28px] font-black text-white tracking-tighter leading-tight tabular-nums whitespace-nowrap">
+                  <h4 className="text-[24px] md:text-[28px] font-black text-white tracking-tighter leading-tight tabular-nums whitespace-nowrap">
                     {fmt(summaryAmount, currencyCode)}
                   </h4>
                   {isIncomeContext ? (

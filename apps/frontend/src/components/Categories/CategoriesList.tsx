@@ -356,9 +356,9 @@ export default function CategoriesList({
                             </button>
                           ) : null}
                         </div>
-                        <span className="text-[18px] md:text-[13px]">{cat.emoji}</span>
+                        <span className="text-[15px] md:text-[13px]">{cat.emoji}</span>
                         <div className="flex flex-col min-w-0">
-                          <span className="text-[14px] md:text-[13px] font-bold text-white tracking-tight truncate">{cat.label}</span>
+                          <span className="text-[13px] font-bold text-white tracking-tight truncate">{cat.label}</span>
                           {isMobile && <ProgressBar spent={cat.spent} budget={cat.budget} color={cat.color} recurring={cat.isRecurring} />}
                         </div>
                       </div>

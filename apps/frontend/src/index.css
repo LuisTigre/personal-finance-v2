@@ -85,6 +85,14 @@
   }
 }
 
+@media (max-width: 767px) {
+  :root {
+    --font-size-app-title: 0.6875rem;
+    --font-size-app-body: 0.625rem;
+    --font-size-app-label: 0.5rem;
+  }
+}
+
 /* ── Standardized 3-Tier Typography Classes ── */
 
 @utility app-text-label {

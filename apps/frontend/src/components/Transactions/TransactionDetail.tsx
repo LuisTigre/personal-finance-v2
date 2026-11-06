@@ -257,12 +257,14 @@ export default function TransactionDetail({
   const [logoAccent, setLogoAccent] = useState<RgbColor | null>(null);
   const [draftName, setDraftName] = useState<string | null>(null);
   const [draftAmount, setDraftAmount] = useState<string | null>(null);
+  const [mobileEditing, setMobileEditing] = useState(false);
   const [identitySaving, setIdentitySaving] = useState(false);
   const [identityError, setIdentityError] = useState<string | null>(null);
 
   useEffect(() => {
     setDraftName(null);
     setDraftAmount(null);
+    setMobileEditing(false);
     setIdentityError(null);
   }, [transaction?.id]);
 
@@ -281,6 +283,7 @@ export default function TransactionDetail({
       });
       setDraftName(null);
       setDraftAmount(null);
+      setMobileEditing(false);
     } catch (error) {
       console.error('Failed to update transaction details:', error);
       setIdentityError('Could not save this change.');
@@ -749,7 +752,7 @@ export default function TransactionDetail({
         <section
           className="relative mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427] md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5 sticky md:relative top-0 md:top-auto z-20 md:z-auto order-1 md:order-none"
         >
-          <div className="md:hidden flex items-center justify-between mb-2">
+          <div className="md:hidden flex items-center justify-between gap-2 mb-2">
             <button
               type="button"
               onClick={onClose}
@@ -758,6 +761,39 @@ export default function TransactionDetail({
             >
               <span className="material-symbols-outlined text-[18px] leading-none">arrow_back</span>
               Transactions
+            </button>
+            <button
+              type="button"
+              disabled={identitySaving}
+              onClick={() => {
+                if (!mobileEditing) {
+                  setIdentityError(null);
+                  setDraftName(transaction.description || transaction.merchant || '');
+                  setDraftAmount(transaction.isItemized ? null : String(transaction.amountValue ?? ''));
+                  setMobileEditing(true);
+                  return;
+                }
+                const name = (draftName ?? '').trim();
+                if (!name) {
+                  setIdentityError('Enter a name.');
+                  return;
+                }
+                const patch: { description: string; amount?: number } = { description: name };
+                if (!transaction.isItemized && draftAmount != null) {
+                  const cleaned = draftAmount.replace(/\s/g, '').replace(/[^\d,.-]/g, '').replace(',', '.');
+                  const value = Number(cleaned);
+                  if (!Number.isFinite(value) || value <= 0) {
+                    setIdentityError('Enter a price greater than zero.');
+                    return;
+                  }
+                  patch.amount = Math.round(value * 100) / 100;
+                }
+                void saveIdentity(patch);
+              }}
+              className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full bg-white/[0.06] border border-white/10 text-[13px] font-bold text-white disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[16px] leading-none">{mobileEditing ? 'save_alt' : 'edit'}</span>
+              {mobileEditing ? 'Save' : 'Edit'}
             </button>
           </div>
 
@@ -778,47 +814,18 @@ export default function TransactionDetail({
               <h1 className="hidden md:block text-[17px] font-extrabold text-white tracking-tight leading-[1.1] max-w-[280px]">
                 {transaction.description || transaction.merchant || 'Unnamed Transaction'}
               </h1>
-              {draftName === null ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraftAmount(null);
-                    setIdentityError(null);
-                    setDraftName(transaction.description || transaction.merchant || '');
-                  }}
-                  aria-label="Edit name"
-                  className="md:hidden flex items-start gap-1.5 text-left"
-                >
-                  <span className="text-[20px] font-extrabold text-white tracking-tight leading-[1.05]">
-                    {transaction.description || transaction.merchant || 'Unnamed Transaction'}
-                  </span>
-                  <span className="material-symbols-outlined text-[16px] text-[#8fb6ee] mt-1 shrink-0">edit</span>
-                </button>
+              {mobileEditing ? (
+                <input
+                  autoFocus
+                  value={draftName ?? ''}
+                  onChange={(event) => setDraftName(event.target.value)}
+                  aria-label="Item name"
+                  className="md:hidden w-full h-10 rounded-xl border border-white/15 bg-white/[0.04] px-3 text-[15px] font-bold text-white outline-none focus:border-[#5b96f1]"
+                />
               ) : (
-                <form
-                  className="md:hidden flex flex-col gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const name = draftName.trim();
-                    if (!name) {
-                      setIdentityError('Enter a name.');
-                      return;
-                    }
-                    void saveIdentity({ description: name });
-                  }}
-                >
-                  <input
-                    autoFocus
-                    value={draftName}
-                    onChange={(event) => setDraftName(event.target.value)}
-                    aria-label="Item name"
-                    className="w-full h-10 rounded-xl border border-white/15 bg-white/[0.04] px-3 text-[16px] font-bold text-white outline-none focus:border-[#5b96f1]"
-                  />
-                  <div className="flex gap-2">
-                    <button type="submit" disabled={identitySaving} className="h-8 px-3 rounded-lg bg-[#5b96f1] text-[12px] font-bold text-white disabled:opacity-50">Save</button>
-                    <button type="button" onClick={() => { setDraftName(null); setIdentityError(null); }} className="h-8 px-3 rounded-lg bg-white/10 text-[12px] font-bold text-white">Cancel</button>
-                  </div>
-                </form>
+                <h1 className="md:hidden text-[16px] font-extrabold text-white tracking-tight leading-tight break-words">
+                  {transaction.description || transaction.merchant || 'Unnamed Transaction'}
+                </h1>
               )}
               {transaction.description && transaction.merchant && (
                 <p className="text-[11px] md:text-[10px] font-bold text-[#6f8db8] uppercase tracking-wide mt-0.5">
@@ -830,53 +837,18 @@ export default function TransactionDetail({
               <h2 className={`hidden md:block text-[22px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
                 {transaction.income ? '+' : ''}{transaction.amount}
               </h2>
-              {transaction.isItemized ? (
-                <h2 className={`md:hidden text-[24px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
+              {mobileEditing && !transaction.isItemized ? (
+                <input
+                  inputMode="decimal"
+                  value={draftAmount ?? ''}
+                  onChange={(event) => setDraftAmount(event.target.value)}
+                  aria-label="Price"
+                  className="md:hidden w-24 h-10 rounded-xl border border-white/15 bg-white/[0.04] px-3 text-right text-[15px] font-bold text-white outline-none focus:border-[#5b96f1]"
+                />
+              ) : (
+                <h2 className={`md:hidden text-[18px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
                   {transaction.income ? '+' : ''}{transaction.amount}
                 </h2>
-              ) : draftAmount === null ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraftName(null);
-                    setIdentityError(null);
-                    setDraftAmount(String(transaction.amountValue ?? ''));
-                  }}
-                  aria-label="Edit price"
-                  className="md:hidden inline-flex items-center gap-1"
-                >
-                  <span className={`text-[24px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
-                    {transaction.income ? '+' : ''}{transaction.amount}
-                  </span>
-                  <span className="material-symbols-outlined text-[16px] text-[#8fb6ee]">edit</span>
-                </button>
-              ) : (
-                <form
-                  className="md:hidden flex flex-col items-end gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const cleaned = draftAmount.replace(/\s/g, '').replace(/[^\d,.-]/g, '').replace(',', '.');
-                    const value = Number(cleaned);
-                    if (!Number.isFinite(value) || value <= 0) {
-                      setIdentityError('Enter a price greater than zero.');
-                      return;
-                    }
-                    void saveIdentity({ amount: Math.round(value * 100) / 100 });
-                  }}
-                >
-                  <input
-                    autoFocus
-                    inputMode="decimal"
-                    value={draftAmount}
-                    onChange={(event) => setDraftAmount(event.target.value)}
-                    aria-label="Price"
-                    className="w-28 h-10 rounded-xl border border-white/15 bg-white/[0.04] px-3 text-right text-[16px] font-bold text-white outline-none focus:border-[#5b96f1]"
-                  />
-                  <div className="flex gap-2">
-                    <button type="submit" disabled={identitySaving} className="h-8 px-3 rounded-lg bg-[#5b96f1] text-[12px] font-bold text-white disabled:opacity-50">Save</button>
-                    <button type="button" onClick={() => { setDraftAmount(null); setIdentityError(null); }} className="h-8 px-3 rounded-lg bg-white/10 text-[12px] font-bold text-white">Cancel</button>
-                  </div>
-                </form>
               )}
             </div>
           </div>
@@ -903,7 +875,7 @@ export default function TransactionDetail({
                     setAnchorRect(categoryButtonRef.current?.getBoundingClientRect() || null);
                     setIsAddingCategory(true);
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-xl text-[10px] font-extrabold uppercase tracking-[0.6px] border border-white/10 shadow-sm ${categoryVisual.chipClassName || 'bg-white/5 text-white'}`}
+                  className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-xl text-[10px] font-extrabold uppercase tracking-[0.6px] border border-white/10 shadow-sm ${categoryVisual.chipClassName || 'bg-white/5 text-white'} ${mobileEditing ? '' : 'max-md:pointer-events-none'}`}
                   style={categoryVisual.chipStyle}
                 >
                   <div
@@ -912,7 +884,9 @@ export default function TransactionDetail({
                   />
                     <span className="text-[13px]">{transaction.categoryEmoji}</span>
                   {transaction.category || 'UNCATEGORIZED'}
-                  <span className="material-symbols-outlined text-[14px] text-current/70 md:hidden">{categorySaveState === 'saving' ? 'progress_activity' : 'expand_more'}</span>
+                  {mobileEditing && (
+                    <span className="material-symbols-outlined text-[14px] text-current/70 md:hidden">{categorySaveState === 'saving' ? 'progress_activity' : 'expand_more'}</span>
+                  )}
                 </button>
                 {categorySaveState !== 'idle' && (
                   <span className={`md:hidden text-[10px] font-bold uppercase tracking-[0.6px] ${categorySaveState === 'error' ? 'text-[#ef4444]' : 'text-[#8fb6ee]'}`}>
@@ -937,7 +911,7 @@ export default function TransactionDetail({
                   setAccountAnchorRect(accountButtonRef.current?.getBoundingClientRect() ?? null);
                   setIsChangingAccount(true);
                 }}
-                className="flex items-center gap-2.5 px-3 h-9 rounded-xl border text-white hover:brightness-110 hover:-translate-y-0.5 transition-all whitespace-nowrap self-start group"
+                className={`flex items-center gap-2.5 px-3 h-9 rounded-xl border text-white hover:brightness-110 hover:-translate-y-0.5 transition-all whitespace-nowrap self-start group ${mobileEditing ? '' : 'max-md:pointer-events-none max-md:hover:brightness-100 max-md:hover:translate-y-0'}`}
                 style={accountChipStyle}
               >
                 {institution ? (
@@ -953,7 +927,9 @@ export default function TransactionDetail({
                   </div>
                 )}
                 <span className="text-[10px] font-extrabold truncate max-w-[170px] tracking-tight">{transaction.account}</span>
-                <span className="material-symbols-outlined text-[14px] text-white/50 md:hidden">expand_more</span>
+                {mobileEditing && (
+                  <span className="material-symbols-outlined text-[14px] text-white/50 md:hidden">expand_more</span>
+                )}
               </button>
             </div>
           </div>
@@ -972,26 +948,44 @@ export default function TransactionDetail({
                       setAnchorRect(goalButtonRef.current?.getBoundingClientRect() || null);
                       setIsAddingGoal(true);
                     }}
-                    className="flex items-center gap-2 px-3 h-9 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] hover:bg-[#ef4444]/20 transition-all group self-start"
+                    className={`flex items-center gap-2 px-3 h-9 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] hover:bg-[#ef4444]/20 transition-all group self-start ${mobileEditing ? '' : 'max-md:pointer-events-none'}`}
                   >
                     <span className="text-[14px]">{goal.emoji ?? '🎯'}</span>
                     <span className="text-[11px] font-extrabold uppercase tracking-tight">{goal.name}</span>
-                    <span className="material-symbols-outlined text-[14px] text-current/70 md:hidden">expand_more</span>
+                    {mobileEditing && (
+                      <span className="material-symbols-outlined text-[14px] text-current/70 md:hidden">expand_more</span>
+                    )}
                   </button>
                 );
               })() : (
-                <button
-                  ref={goalButtonRef}
-                  onClick={() => {
-                    setAnchorRect(goalButtonRef.current?.getBoundingClientRect() || null);
-                    setIsAddingGoal(true);
-                  }}
-                  className="flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white/[0.03] border border-white/10 text-[11px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
-                >
-                  <span className="material-symbols-outlined text-[16px]">add</span>
-                  <span>Add Goal</span>
-                  <span className="material-symbols-outlined text-[14px] md:hidden">expand_more</span>
-                </button>
+                <>
+                  <button
+                    ref={goalButtonRef}
+                    onClick={() => {
+                      setAnchorRect(goalButtonRef.current?.getBoundingClientRect() || null);
+                      setIsAddingGoal(true);
+                    }}
+                    className="hidden md:flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white/[0.03] border border-white/10 text-[11px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">add</span>
+                    <span>Add Goal</span>
+                  </button>
+                  {mobileEditing ? (
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        setAnchorRect(event.currentTarget.getBoundingClientRect());
+                        setIsAddingGoal(true);
+                      }}
+                      className="md:hidden flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white/[0.03] border border-white/10 text-[11px] font-bold text-[#486e9e] self-start"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">add</span>
+                      <span>Add Goal</span>
+                    </button>
+                  ) : (
+                    <span className="md:hidden text-[12px] font-bold text-[#486e9e]">None</span>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -1018,27 +1012,32 @@ export default function TransactionDetail({
                     style={tag.hex ? { backgroundColor: `${tag.hex}22`, color: tag.hex, borderColor: `${tag.hex}44` } : {}}
                   >
                     {tag.label}
-                    <button
-                      onClick={() => onTagsChange?.(transaction!.tagIds!.filter((id: string) => id !== tagId))}
-                      className="w-5 h-5 rounded-full hover:bg-black/10 flex items-center justify-center transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[12px]">close</span>
-                    </button>
+                    {mobileEditing && (
+                      <button
+                        onClick={() => onTagsChange?.(transaction!.tagIds!.filter((id: string) => id !== tagId))}
+                        className="w-5 h-5 rounded-full hover:bg-black/10 flex items-center justify-center transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[12px]">close</span>
+                      </button>
+                    )}
                   </span>
                 );
               })}
-              <button
-                ref={tagButtonRef}
-                onClick={() => {
-                  setAnchorRect(tagButtonRef.current?.getBoundingClientRect() || null);
-                  setIsAddingTag(true);
-                }}
-                className="flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white/[0.03] border border-white/10 text-[11px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
-              >
-                <span className="material-symbols-outlined text-[16px]">sell</span>
-                <span>Add tag</span>
-                <span className="material-symbols-outlined text-[14px] md:hidden">expand_more</span>
-              </button>
+              {mobileEditing ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    setAnchorRect(event.currentTarget.getBoundingClientRect());
+                    setIsAddingTag(true);
+                  }}
+                  className="flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white/[0.03] border border-white/10 text-[11px] font-bold text-[#486e9e] hover:text-white transition-all group self-start"
+                >
+                  <span className="material-symbols-outlined text-[16px]">sell</span>
+                  <span>Add tag</span>
+                </button>
+              ) : (transaction?.tagIds || []).length === 0 ? (
+                <span className="text-[12px] font-bold text-[#486e9e]">None</span>
+              ) : null}
             </div>
           </div>
         </section>
@@ -1293,13 +1292,13 @@ export default function TransactionDetail({
         {/* ── Notes (last element, docked at bottom in edit mode) ── */}
         {!isEditingNote ? (
           <div
-            className={`flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none order-8 md:order-none`}
-            style={{ cursor: 'pointer' }}
-            onClick={() => setIsEditingNote(true)}
+            className={`flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none order-8 md:order-none ${mobileEditing ? 'cursor-pointer' : 'cursor-default md:cursor-pointer'}`}
+            onClick={() => {
+              if (window.innerWidth >= 768 || mobileEditing) setIsEditingNote(true);
+            }}
           >
             <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px] inline-flex items-center gap-1">
               Notes
-              <span className="material-symbols-outlined text-[12px] md:hidden">edit</span>
             </label>
             <div className="min-h-[48px] text-[13px] font-semibold text-white/80 whitespace-pre-line break-words">
               {note ? note : <span className="text-white/30">Add details about this transaction...</span>}
