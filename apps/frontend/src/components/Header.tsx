@@ -123,7 +123,7 @@ export default function Header() {
   };
 
   const path = location.pathname;
-  const isTransactions = path === '/transactions';
+  const isTransactions = path === '/transactions' || path.startsWith('/transactions/');
   const isGoals        = path === '/goals';
   const isCashFlow     = path === '/cashflow';
   const isAccounts     = path === '/accounts';

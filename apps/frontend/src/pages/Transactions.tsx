@@ -685,10 +685,17 @@ export default function Transactions() {
   }, []);
 
   const handleRowClick = useCallback((id: string) => {
-    // Single click only selects the row.
-    const next = new Set([id]);
-    selectedIdsRef.current = next;
-    setSelectedIds(next);
+    // A second click on the only selected row clears it and hides the action bar.
+    setSelectedIds((prev) => {
+      if (prev.size === 1 && prev.has(id)) {
+        const next = new Set<string>();
+        selectedIdsRef.current = next;
+        return next;
+      }
+      const next = new Set([id]);
+      selectedIdsRef.current = next;
+      return next;
+    });
   }, []);
 
   const handleRowOpen = useCallback((id: string) => {
@@ -1319,6 +1326,12 @@ export default function Transactions() {
 
   const handleFeedEmptyAreaTap = useCallback(() => {
     if (isMobileSwitcherVisible) {
+      if (switcherHideTimerRef.current) {
+        clearTimeout(switcherHideTimerRef.current);
+        switcherHideTimerRef.current = null;
+      }
+      ignoreScrollUntilRef.current = Date.now() + 450;
+      setIsMobileSwitcherVisible(false);
       return;
     }
     setIsMobileSwitcherVisible(true);

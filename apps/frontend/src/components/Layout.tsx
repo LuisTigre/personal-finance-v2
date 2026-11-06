@@ -10,11 +10,11 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { onAddGoal, onAddAccount, onAddCategory, onAddRecurring } = useHeaderActions();
 
   const pageTitle = useMemo(() => {
-    switch (location.pathname) {
+    const path = location.pathname;
+    if (path === '/transactions' || path.startsWith('/transactions/')) return 'Transactions';
+    switch (path) {
       case '/':
         return 'Dashboard';
-      case '/transactions':
-        return 'Transactions';
       case '/goals':
         return 'Goals';
       case '/cashflow':
