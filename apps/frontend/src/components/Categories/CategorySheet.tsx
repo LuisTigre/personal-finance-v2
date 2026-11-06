@@ -338,28 +338,34 @@ export default function CategorySheet({
       {onClose && (
         <button 
           onClick={onClose}
-          className="absolute top-4 right-4 z-[80] w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all lg:hidden"
+          className="absolute top-4 right-4 z-[80] hidden md:flex lg:hidden w-10 h-10 rounded-full bg-white/5 items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all"
         >
           <span className="material-symbols-outlined">close</span>
         </button>
       )}
 
       <div className="px-4 md:px-6 py-6 flex flex-col gap-8 md:gap-6">
-         {category && (
-           <div className="md:hidden flex items-center justify-between gap-2">
+         <div className="md:hidden flex items-center justify-between gap-2">
+           <button
+             type="button"
+             onClick={onClose}
+             aria-label="Back to categories"
+             className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full bg-white/[0.06] border border-white/10 text-[13px] font-bold text-white"
+           >
+             <span className="material-symbols-outlined text-[18px] leading-none">arrow_back</span>
+             Categories
+           </button>
+           {category && (
              <button
                type="button"
                onClick={onToggleEdit}
-               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-[#7faef755] bg-[#1c3f78] text-[13px] font-bold text-white"
+               className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full bg-white/[0.06] border border-white/10 text-[13px] font-bold text-white"
              >
                <span className="material-symbols-outlined text-[16px] leading-none">{isEditing ? 'save_alt' : 'edit'}</span>
                {isEditing ? 'Save' : 'Edit'}
              </button>
-             <p className="text-[11px] font-semibold text-[#6f8db8] text-right">
-               {isEditing ? 'Change the name, icon, color, and budget' : 'Tap Edit to change this category'}
-             </p>
-           </div>
-         )}
+           )}
+         </div>
          
          {/* ── IDENTITY SECTION (DYNAMIC EDIT) ── */}
          <div className={`flex ${isMobile ? 'flex-col gap-8' : 'justify-between items-start'}`}>

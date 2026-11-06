@@ -551,7 +551,7 @@ export default function Categories() {
 
       {/* ── DETAIL PANEL ── */}
       <div className={`
-        flex-1 flex flex-col overflow-hidden bg-[#020914]/30 pt-10
+        flex-1 flex flex-col overflow-hidden bg-[#020914]/30 pt-3 md:pt-10 pb-24 md:pb-0
         ${!selectedCategoryId ? 'hidden md:flex' : 'flex'}
         md:w-1/2
       `}>
@@ -578,6 +578,28 @@ export default function Categories() {
             }
           }}
         />
+        {selectedCategoryId && (
+          <div className="md:hidden fixed left-0 right-0 bottom-0 z-[110] border-t border-white/5 bg-[#050b14]/95 backdrop-blur-sm pb-[max(env(safe-area-inset-bottom),16px)] pt-3 px-4 grid grid-cols-3 items-center">
+            <div />
+            <div className="flex justify-center">
+              <span className="text-[13px] font-bold tracking-wide text-white whitespace-nowrap">Category detail</span>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditing(false);
+                  setSelectedCategoryId(null);
+                }}
+                aria-label="Back to categories"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#101a2b] border border-white/10 shadow-[0_2px_8px_rgba(0,0,0,0.18)] text-[14px] font-semibold text-[#8a94a6] hover:text-white hover:bg-[#18243a] active:scale-95 transition-all"
+              >
+                <span className="material-symbols-outlined text-[18px] leading-none">arrow_back</span>
+                <span>Back</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <TransactionModal 
