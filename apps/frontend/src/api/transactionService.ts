@@ -48,6 +48,7 @@ export interface ListTransactionsParams {
   type?: ApiTransactionType;
   q?: string;
   status?: string;
+  view?: 'transaction' | 'item';
 }
 
 export interface CreateTransactionPayload {
@@ -104,6 +105,7 @@ export async function listTransactions(
   if (params?.type) query.set('type', params.type);
   if (params?.q) query.set('q', params.q);
   if (params?.status) query.set('status', params.status);
+  if (params?.view) query.set('view', params.view);
 
   const suffix = query.toString() ? `?${query.toString()}` : '';
   const response = await api.get<ListTransactionsResponse>(

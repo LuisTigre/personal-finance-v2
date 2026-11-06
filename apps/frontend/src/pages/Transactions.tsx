@@ -11,9 +11,9 @@ import ReceiptScanForm from '../components/Transactions/ReceiptScanForm';
 import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useTransactions } from '../contexts/TransactionsContext';
 import type { Transaction, TransactionGroup } from '../data/transactions';
-import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
+import { buildTransactionsView, getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
 import { useEnvironment } from '../contexts/EnvironmentContext';
-import { createTransaction, getTransactionDetails, replaceTransactionItems, replaceTransactionTags, updateTransactionCategory, type CreateTransactionPayload } from '../api/transactionService';
+import { createTransaction, getTransactionDetails, listTransactions, replaceTransactionItems, replaceTransactionTags, updateTransactionCategory, type CreateTransactionPayload } from '../api/transactionService';
 import { consumePendingRetryReceipt, clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 import { useRecurringEvents } from '../contexts/RecurringEventsContext';
@@ -83,6 +83,7 @@ export default function Transactions() {
   }, []);
   const [itemModeLoading, setItemModeLoading] = useState(false);
   const [itemModeError, setItemModeError] = useState<string | null>(null);
+  const [itemApiGroups, setItemApiGroups] = useState<TransactionGroup[]>([]);
   const [itemChildrenByParent, setItemChildrenByParent] = useState<Record<string, TransactionRowItem[]>>({});
   const [itemChildrenLoading, setItemChildrenLoading] = useState(false);
   const [ghostIds, setGhostIds] = useState<Set<string>>(new Set());
@@ -429,70 +430,78 @@ export default function Transactions() {
     };
   }, [currentEnvironmentId, groups]);
 
-  // Build Item View data from parent transactions and preloaded child rows.
+  // Item view comes from the backend line-item list. Rebuilding it from parent
+  // receipts falls back to the receipt row when child details are missing.
+  useEffect(() => {
+    if (viewMode !== 'item') return;
+    if (!currentEnvironmentId) {
+      setItemApiGroups([]);
+      setItemModeError('No active environment selected.');
+      setItemModeLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setItemModeLoading(true);
+    setItemModeError(null);
+
+    listTransactions(currentEnvironmentId, { view: 'item' })
+      .then((response) => {
+        if (cancelled) return;
+        const view = buildTransactionsView(response, baseCurrency);
+        setItemApiGroups(view.groups.map((group) => ({
+          ...group,
+          items: group.items.map((tx) => (
+            tx.parentId
+              ? {
+                ...tx,
+                id: `${tx.parentId}::${tx.id}`,
+                itemStoreName: tx.merchant,
+                isItemized: false,
+                itemCount: 0,
+              }
+              : { ...tx, itemStoreName: tx.merchant }
+          )),
+        })));
+      })
+      .catch((loadError) => {
+        if (cancelled) return;
+        console.error('Failed to load item view:', loadError);
+        setItemApiGroups([]);
+        setItemModeError('Unable to load line items.');
+      })
+      .finally(() => {
+        if (!cancelled) setItemModeLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [viewMode, currentEnvironmentId, baseCurrency]);
+
+  // Build Item View data from the line-item list.
   useEffect(() => {
     if (viewMode !== 'item') return;
     if (!currentEnvironmentId) {
       setItemModeGroups([]);
-      setItemModeError('No active environment selected.');
       return;
     }
 
-    setItemModeLoading(itemChildrenLoading);
-    setItemModeError(null);
-
-    const sourceTxs = groups.flatMap((g) => g.items);
+    const sourceTxs = itemApiGroups.flatMap((g) => g.items);
     const itemRows: Array<Transaction & { dateLabel: string }> = [];
 
     sourceTxs.forEach((tx) => {
       const dateLabel = (tx as Transaction & { dateLabel?: string }).dateLabel
-        || groups.find(g => g.items.some(i => i.id === tx.id))?.dateLabel
+        || itemApiGroups.find(g => g.items.some(i => i.id === tx.id))?.dateLabel
         || tx.date
         || 'Other';
 
-      const childRows = itemChildrenByParent[tx.id];
-      const sourceItems: TransactionRowItem[] = childRows && childRows.length > 0
-        ? childRows
-        : [
-          {
-            id: tx.id,
-            name: tx.merchant,
-            categoryId: tx.categoryId || '',
-            categoryLabel: (tx.category || '').toUpperCase(),
-            categoryEmoji: tx.categoryEmoji || resolveCategoryEmoji(tx.category || ''),
-            categoryClass: tx.categoryClass || resolveCategoryClass(tx.category || ''),
-            amount: tx.amountValue ?? getNumericAmount(tx),
-            note: tx.description || '',
-          },
-        ];
-
-      sourceItems.forEach((item, idx) => {
-        const amountValue = Math.abs(Number(item.amount || 0));
-        const currency = tx.currency || baseCurrency;
-        const amount = formatMoney(amountValue, currency, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
-        const syntheticId = `${tx.id}::${item.id || idx}`;
-
-        itemRows.push({
-          ...tx,
-          id: syntheticId,
-          merchant: tx.merchant,
-          itemStoreName: tx.merchant,
-          amount,
-          amountValue,
-          category: item.categoryLabel,
-          categoryEmoji: item.categoryEmoji,
-          categoryClass: item.categoryClass,
-          categoryId: item.categoryId || tx.categoryId,
-          description: item.name || tx.description,
-          isItemized: false,
-          itemCount: 0,
-          isReviewed: tx.isReviewed,
-          tagIds: item.tagIds ?? [],
-          dateLabel,
-        });
+      itemRows.push({
+        ...tx,
+        itemStoreName: tx.itemStoreName || tx.merchant,
+        isItemized: false,
+        itemCount: 0,
+        dateLabel,
       });
     });
 
@@ -500,6 +509,7 @@ export default function Transactions() {
       const matchesSearch = !searchQuery
         || tx.merchant.toLowerCase().includes(searchQuery.toLowerCase())
         || tx.category.toLowerCase().includes(searchQuery.toLowerCase())
+        || (tx.description || '').toLowerCase().includes(searchQuery.toLowerCase())
         || (tx.itemStoreName || '').toLowerCase().includes(searchQuery.toLowerCase());
 
       if (!matchesSearch) return false;
@@ -572,13 +582,10 @@ export default function Transactions() {
     }
 
     setItemModeGroups(groupsBuilt);
-    setItemModeLoading(false);
   }, [
     viewMode,
     currentEnvironmentId,
-    groups,
-    itemChildrenByParent,
-    itemChildrenLoading,
+    itemApiGroups,
     activeFilters,
     searchQuery,
     sortConfig,
@@ -595,7 +602,7 @@ export default function Transactions() {
           parentId,
           item: {
             id: itemId,
-            name: tx.merchant,
+            name: tx.description || tx.merchant,
             categoryId: tx.categoryId || '',
             categoryLabel: tx.category || '',
             categoryEmoji: tx.categoryEmoji || '',
