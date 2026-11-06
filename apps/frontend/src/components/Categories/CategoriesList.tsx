@@ -34,6 +34,21 @@ function fmt(num: number, currencyCode: string) {
   });
 }
 
+function transactionCount(item: { merchants?: Array<{ transactionCount: number }> }) {
+  return (item.merchants ?? []).reduce((sum, merchant) => sum + (merchant.transactionCount || 0), 0);
+}
+
+/** Used categories first, largest amount first. Unused ones stay below, by name. */
+function compareByActivity<T extends { spent: number; label: string; merchants?: Array<{ transactionCount: number }> }>(a: T, b: T) {
+  const aUsed = a.spent > 0 || transactionCount(a) > 0;
+  const bUsed = b.spent > 0 || transactionCount(b) > 0;
+  if (aUsed !== bUsed) return aUsed ? -1 : 1;
+  if (a.spent !== b.spent) return b.spent - a.spent;
+  const countDiff = transactionCount(b) - transactionCount(a);
+  if (countDiff !== 0) return countDiff;
+  return a.label.localeCompare(b.label);
+}
+
 function ProgressBar({ spent, budget, color, recurring = false }: { spent: number; budget: number; color: string; recurring?: boolean }) {
   if (budget <= 0) return <div className="flex-1 h-[6px] bg-[#151d29] rounded-full" />;
   const rawPct = (spent / budget) * 100;
@@ -323,8 +338,10 @@ export default function CategoriesList({
           <div className="pb-8">
             {sectionCategories
               .filter(cat => cat.label.toLowerCase().includes(search.toLowerCase()))
+              .slice()
+              .sort(compareByActivity)
               .map(cat => {
-                const subcategories = cat.subcategories ?? [];
+                const subcategories = [...(cat.subcategories ?? [])].sort(compareByActivity);
                 const hasSubcategories = subcategories.length > 0;
                 const isExpanded = expandedIds.has(scopedKey(section, cat.id));
                 const isParentSelected = selectedCategoryId === cat.id;
