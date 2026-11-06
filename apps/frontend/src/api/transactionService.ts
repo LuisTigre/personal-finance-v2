@@ -200,6 +200,18 @@ export async function updateTransactionCategory(
   return response.data;
 }
 
+export async function updateTransactionDetails(
+  environmentId: string,
+  transactionId: string,
+  payload: { description?: string; amount?: number },
+): Promise<ApiTransactionResponse> {
+  const response = await api.put<ApiTransactionResponse>(
+    `/api/v1/environments/${environmentId}/transactions/${transactionId}/details`,
+    payload,
+  );
+  return response.data;
+}
+
 export async function updateTransactionReviewStatus(
   environmentId: string,
   transactionId: string,

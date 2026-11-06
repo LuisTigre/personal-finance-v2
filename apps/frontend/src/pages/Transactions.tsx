@@ -723,6 +723,49 @@ export default function Transactions() {
     setSelectedItem({ parentId: parentTx.id, item });
   }, []);
 
+  const handleIdentityChange = useCallback((id: string, patch: { description?: string; amountValue?: number }) => {
+    const money = (value: number, currency?: string) => formatMoney(value, currency || baseCurrency, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+    if (id.includes('::')) {
+      const [parentId, childId] = id.split('::');
+      const applyRow = (item: Transaction): Transaction => {
+        if (item.id !== id) return item;
+        return {
+          ...item,
+          ...(patch.description != null ? { description: patch.description } : {}),
+          ...(patch.amountValue != null ? { amountValue: patch.amountValue, amount: money(patch.amountValue, item.currency) } : {}),
+        };
+      };
+      setItemModeGroups((prev) => prev.map((group) => ({ ...group, items: group.items.map(applyRow) })));
+      setItemApiGroups((prev) => prev.map((group) => ({ ...group, items: group.items.map(applyRow) })));
+      setItemChildrenByParent((prev) => {
+        const rows = prev[parentId];
+        if (!rows) return prev;
+        return {
+          ...prev,
+          [parentId]: rows.map((row) => row.id === childId
+            ? { ...row, name: patch.description ?? row.name, amount: patch.amountValue ?? row.amount }
+            : row),
+        };
+      });
+      if (patch.amountValue != null) {
+        const rows = itemChildrenByParent[parentId] || [];
+        const total = rows.reduce((sum, row) => sum + Math.abs(row.id === childId ? patch.amountValue! : row.amount), 0);
+        const parent = allUnfilteredTransactions.find((item) => item.id === parentId);
+        updateTransaction(parentId, { amountValue: total, amount: money(total, parent?.currency) });
+      }
+      return;
+    }
+
+    updateTransaction(id, {
+      ...(patch.description != null ? { description: patch.description } : {}),
+      ...(patch.amountValue != null ? { amountValue: patch.amountValue, amount: money(patch.amountValue) } : {}),
+    });
+  }, [allUnfilteredTransactions, baseCurrency, itemChildrenByParent, updateTransaction]);
+
   const handleSelectAll = useCallback((isSelect: boolean) => {
     if (isSelect) {
       const sourceGroups = viewMode === 'item' ? itemModeGroups : filteredGroups;
@@ -1491,7 +1534,7 @@ export default function Transactions() {
         ${!selectedTransaction ? 'hidden md:flex' : 'flex'}
         md:w-1/2
       `}>
-        <div id="tx-detail-back-bar" className="md:hidden fixed left-0 right-0 bottom-0 z-20 border-t border-white/5 bg-[#050b14]/95 backdrop-blur-sm pb-[max(env(safe-area-inset-bottom),16px)] pt-3 px-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] grid grid-cols-3 items-center">
+        <div id="tx-detail-back-bar" className="md:hidden fixed left-0 right-0 bottom-0 z-[110] border-t border-white/5 bg-[#050b14]/95 backdrop-blur-sm pb-[max(env(safe-area-inset-bottom),16px)] pt-3 px-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] grid grid-cols-3 items-center">
           <div className="col-span-1"></div>
           <div className="col-span-1 flex justify-center">
             <span className="text-[13px] font-bold tracking-wide text-white whitespace-nowrap">Transaction detail</span>
@@ -1524,6 +1567,14 @@ export default function Transactions() {
           }}
           onGoalChange={(goalId) => selectedTransaction && handleGoalChange(selectedTransaction.id.split('::')[0], goalId)}
           onToggleReview={() => selectedTransaction && handleToggleReview(selectedTransaction.id.split('::')[0])}
+          onClose={() => {
+            setActiveId(null);
+            setSelectedItem(null);
+            const next = new Set<string>();
+            selectedIdsRef.current = next;
+            setSelectedIds(next);
+          }}
+          onIdentityChange={handleIdentityChange}
         />
       </div>
 

@@ -125,6 +125,17 @@ public class TransactionController {
         return transactionService.updateTransactionCategory(environmentId, transactionId, user, request);
     }
 
+    @PutMapping("/{transactionId}/details")
+    @Operation(summary = "Update a transaction name or amount")
+    public TransactionResponse updateDetails(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID transactionId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody UpdateTransactionDetailsRequest request) {
+        User user = userService.getOrCreateUser(jwt);
+        return transactionService.updateTransactionDetails(environmentId, transactionId, user, request);
+    }
+
     @PutMapping("/{transactionId}/review")
     @Operation(summary = "Update transaction review status")
     public TransactionResponse updateReviewStatus(

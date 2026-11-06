@@ -17,6 +17,7 @@ import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { formatMoney, getCurrencySymbol } from '../../lib/currency';
 import { getInstitutionByProvider, BankMark } from '../../lib/bankInstitutions';
 import { mapApiTransactionToTransaction } from '../../lib/transactions';
+import { updateTransactionDetails } from '../../api/transactionService';
 
 interface Props {
   transaction: Transaction | null;
@@ -26,6 +27,8 @@ interface Props {
   onGoalChange?: (goalId: string | undefined) => void;
   onToggleReview?: () => void;
   onMerchantClick?: (merchant: string) => void;
+  onClose?: () => void;
+  onIdentityChange?: (id: string, patch: { description?: string; amountValue?: number }) => void;
 }
 
 // ─── Similar-transaction types (computed live from user's transactions) ──────
@@ -237,6 +240,8 @@ export default function TransactionDetail({
   onGoalChange, 
   onToggleReview,
   onMerchantClick,
+  onClose,
+  onIdentityChange,
 }: Props) {
   const [categorySaveState, setCategorySaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [tagSaveState, setTagSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -250,6 +255,39 @@ export default function TransactionDetail({
     [transaction?.accountProvider],
   );
   const [logoAccent, setLogoAccent] = useState<RgbColor | null>(null);
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [draftAmount, setDraftAmount] = useState<string | null>(null);
+  const [identitySaving, setIdentitySaving] = useState(false);
+  const [identityError, setIdentityError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraftName(null);
+    setDraftAmount(null);
+    setIdentityError(null);
+  }, [transaction?.id]);
+
+  const saveIdentity = async (patch: { description?: string; amount?: number }) => {
+    if (!transaction || !currentEnvironment?.id) return;
+    const realId = transaction.id.includes('::')
+      ? transaction.id.split('::')[1]
+      : transaction.id.split('::')[0];
+    setIdentitySaving(true);
+    setIdentityError(null);
+    try {
+      await updateTransactionDetails(currentEnvironment.id, realId, patch);
+      onIdentityChange?.(transaction.id, {
+        description: patch.description,
+        amountValue: patch.amount,
+      });
+      setDraftName(null);
+      setDraftAmount(null);
+    } catch (error) {
+      console.error('Failed to update transaction details:', error);
+      setIdentityError('Could not save this change.');
+    } finally {
+      setIdentitySaving(false);
+    }
+  };
 
   useEffect(() => {
     setCategorySaveState('idle');
@@ -704,13 +742,25 @@ export default function TransactionDetail({
 
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto no-scrollbar pt-4 md:pt-3 pb-10 md:pb-8 space-y-5 md:space-y-4 flex flex-col md:flex-col"
+        className="flex-1 overflow-y-auto no-scrollbar pt-4 md:pt-3 pb-28 md:pb-8 space-y-5 md:space-y-4 flex flex-col md:flex-col"
       >
 
         {/* Transaction Identity Section */}
         <section
           className="relative mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427] md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5 sticky md:relative top-0 md:top-auto z-20 md:z-auto order-1 md:order-none"
         >
+          <div className="md:hidden flex items-center justify-between mb-2">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Back to transactions"
+              className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full bg-white/[0.06] border border-white/10 text-[13px] font-bold text-white"
+            >
+              <span className="material-symbols-outlined text-[18px] leading-none">arrow_back</span>
+              Transactions
+            </button>
+          </div>
+
           {/* Top Row: Date | Pending */}
           <div className="flex justify-between items-center mb-1">
             <div className="flex items-center gap-1.5 text-[#4e617d]">
@@ -724,22 +774,115 @@ export default function TransactionDetail({
 
           {/* Bottom Row: Merchant | Amount */}
           <div className="flex justify-between items-end gap-3">
-            <div className="flex flex-col gap-1 min-w-0">
-              <h1 className="text-[20px] md:text-[17px] font-extrabold text-white tracking-tight leading-[1.05] md:leading-[1.1] max-w-[300px] md:max-w-[280px]">
+            <div className="flex flex-col gap-1 min-w-0 flex-1">
+              <h1 className="hidden md:block text-[17px] font-extrabold text-white tracking-tight leading-[1.1] max-w-[280px]">
                 {transaction.description || transaction.merchant || 'Unnamed Transaction'}
               </h1>
+              {draftName === null ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftAmount(null);
+                    setIdentityError(null);
+                    setDraftName(transaction.description || transaction.merchant || '');
+                  }}
+                  aria-label="Edit name"
+                  className="md:hidden flex items-start gap-1.5 text-left"
+                >
+                  <span className="text-[20px] font-extrabold text-white tracking-tight leading-[1.05]">
+                    {transaction.description || transaction.merchant || 'Unnamed Transaction'}
+                  </span>
+                  <span className="material-symbols-outlined text-[16px] text-[#8fb6ee] mt-1 shrink-0">edit</span>
+                </button>
+              ) : (
+                <form
+                  className="md:hidden flex flex-col gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const name = draftName.trim();
+                    if (!name) {
+                      setIdentityError('Enter a name.');
+                      return;
+                    }
+                    void saveIdentity({ description: name });
+                  }}
+                >
+                  <input
+                    autoFocus
+                    value={draftName}
+                    onChange={(event) => setDraftName(event.target.value)}
+                    aria-label="Item name"
+                    className="w-full h-10 rounded-xl border border-white/15 bg-white/[0.04] px-3 text-[16px] font-bold text-white outline-none focus:border-[#5b96f1]"
+                  />
+                  <div className="flex gap-2">
+                    <button type="submit" disabled={identitySaving} className="h-8 px-3 rounded-lg bg-[#5b96f1] text-[12px] font-bold text-white disabled:opacity-50">Save</button>
+                    <button type="button" onClick={() => { setDraftName(null); setIdentityError(null); }} className="h-8 px-3 rounded-lg bg-white/10 text-[12px] font-bold text-white">Cancel</button>
+                  </div>
+                </form>
+              )}
               {transaction.description && transaction.merchant && (
                 <p className="text-[11px] md:text-[10px] font-bold text-[#6f8db8] uppercase tracking-wide mt-0.5">
                   {transaction.merchant}
                 </p>
               )}
             </div>
-              <div className="text-right flex items-baseline shrink-0">
-                <h2 className={`text-[24px] md:text-[22px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
+            <div className="text-right flex flex-col items-end shrink-0">
+              <h2 className={`hidden md:block text-[22px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
                 {transaction.income ? '+' : ''}{transaction.amount}
               </h2>
+              {transaction.isItemized ? (
+                <h2 className={`md:hidden text-[24px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
+                  {transaction.income ? '+' : ''}{transaction.amount}
+                </h2>
+              ) : draftAmount === null ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftName(null);
+                    setIdentityError(null);
+                    setDraftAmount(String(transaction.amountValue ?? ''));
+                  }}
+                  aria-label="Edit price"
+                  className="md:hidden inline-flex items-center gap-1"
+                >
+                  <span className={`text-[24px] font-extrabold tracking-tighter tabular-nums leading-none ${transaction.income ? '!text-[#22c55e]' : 'text-white'}`}>
+                    {transaction.income ? '+' : ''}{transaction.amount}
+                  </span>
+                  <span className="material-symbols-outlined text-[16px] text-[#8fb6ee]">edit</span>
+                </button>
+              ) : (
+                <form
+                  className="md:hidden flex flex-col items-end gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const cleaned = draftAmount.replace(/\s/g, '').replace(/[^\d,.-]/g, '').replace(',', '.');
+                    const value = Number(cleaned);
+                    if (!Number.isFinite(value) || value <= 0) {
+                      setIdentityError('Enter a price greater than zero.');
+                      return;
+                    }
+                    void saveIdentity({ amount: Math.round(value * 100) / 100 });
+                  }}
+                >
+                  <input
+                    autoFocus
+                    inputMode="decimal"
+                    value={draftAmount}
+                    onChange={(event) => setDraftAmount(event.target.value)}
+                    aria-label="Price"
+                    className="w-28 h-10 rounded-xl border border-white/15 bg-white/[0.04] px-3 text-right text-[16px] font-bold text-white outline-none focus:border-[#5b96f1]"
+                  />
+                  <div className="flex gap-2">
+                    <button type="submit" disabled={identitySaving} className="h-8 px-3 rounded-lg bg-[#5b96f1] text-[12px] font-bold text-white disabled:opacity-50">Save</button>
+                    <button type="button" onClick={() => { setDraftAmount(null); setIdentityError(null); }} className="h-8 px-3 rounded-lg bg-white/10 text-[12px] font-bold text-white">Cancel</button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
+          {identityError && (
+            <p className="md:hidden mt-2 text-[12px] font-semibold text-[#ef4444]">{identityError}</p>
+          )}
         </section>
 
 

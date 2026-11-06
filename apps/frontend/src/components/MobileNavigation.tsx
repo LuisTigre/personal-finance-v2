@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { NAV_ITEMS } from './Sidebar';
 
 const MOBILE_ITEMS = [
@@ -17,6 +17,11 @@ const MOBILE_ITEMS = [
 ];
 
 export default function MobileNavigation() {
+  const location = useLocation();
+  if (/^\/transactions\/.+/.test(location.pathname)) {
+    return null;
+  }
+
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 z-[90] border-t border-white/[0.08] bg-[#050b14]/95 backdrop-blur-md pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5">
       <nav className="overflow-x-auto no-scrollbar px-1.5">

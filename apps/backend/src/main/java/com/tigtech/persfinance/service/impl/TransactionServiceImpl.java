@@ -269,6 +269,57 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
+    public TransactionResponse updateTransactionDetails(UUID environmentId, UUID transactionId, User user, UpdateTransactionDetailsRequest request) {
+        requireWriteAccess(environmentId, user.getId());
+
+        Transaction tx = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+
+        if (!tx.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
+        }
+
+        boolean changed = false;
+        if (request != null && request.getDescription() != null) {
+            String name = request.getDescription().trim();
+            if (name.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name is required");
+            }
+            if (name.length() > 240) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name is too long");
+            }
+            tx.setDescription(name);
+            changed = true;
+        }
+        if (request != null && request.getAmount() != null) {
+            BigDecimal magnitude = request.getAmount().abs();
+            validateAmount(magnitude);
+            BigDecimal signed = tx.getAmount() != null && tx.getAmount().signum() < 0 ? magnitude.negate() : magnitude;
+            tx.setAmount(signed);
+            changed = true;
+        }
+        if (!changed) {
+            return toResponse(tx);
+        }
+
+        tx.setUpdatedBy(user);
+        tx = transactionRepository.save(tx);
+
+        Transaction parent = tx.getParent();
+        if (parent != null && request.getAmount() != null) {
+            BigDecimal total = transactionRepository.findAllByParentId(parent.getId()).stream()
+                    .map(Transaction::getAmount)
+                    .filter(amount -> amount != null)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            parent.setAmount(total);
+            parent.setUpdatedBy(user);
+            transactionRepository.save(parent);
+        }
+
+        return toResponse(tx);
+    }
+
+    @Override
     public TransactionResponse updateTransactionReviewStatus(UUID environmentId, UUID transactionId, User user, boolean isReviewed) {
         requireWriteAccess(environmentId, user.getId());
 
