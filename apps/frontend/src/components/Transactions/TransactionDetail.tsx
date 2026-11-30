@@ -17,6 +17,7 @@ import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { formatMoney, getCurrencySymbol } from '../../lib/currency';
 import { getInstitutionByProvider, BankMark } from '../../lib/bankInstitutions';
 import { mapApiTransactionToTransaction } from '../../lib/transactions';
+import { presentLineItem } from '../../lib/itemView';
 import { updateTransactionDetails } from '../../api/transactionService';
 
 interface Props {
@@ -409,7 +410,7 @@ export default function TransactionDetail({
     return () => { isMounted = false; };
   }, [transaction?.id, currentEnvironment?.id, transaction?.categoryId, transaction?.merchant, itemContext]);
 
-  const buildSimilarGroups = (matches: Transaction[]) => {
+  const buildSimilarGroups = (matches: Transaction[], nameOf: (t: Transaction) => string) => {
     if (matches.length === 0) return [];
 
     const byMonth = new Map<string, Transaction[]>();
@@ -452,7 +453,7 @@ export default function TransactionDetail({
           .map<SimilarItem>(t => ({
             day: dayLabel(t),
             id: t.id,
-            name: t.description || t.merchant,
+            name: nameOf(t),
             amount: t.amount,
             amountValue: t.amountValue || 0,
             account: t.account,
@@ -470,7 +471,10 @@ export default function TransactionDetail({
     const realId = transaction.id.split('::')[0];
 
     if (itemContext) {
-      return buildSimilarGroups(itemNameMatches);
+      return buildSimilarGroups(itemNameMatches, (t) => {
+        const store = presentLineItem(t.description, t.merchant).store.trim();
+        return store || t.merchant || t.description;
+      });
     }
 
     const target = normalizeMerchant(transaction.merchant);
@@ -482,7 +486,7 @@ export default function TransactionDetail({
       return keys.some((candidate) => isMerchantRelated(target, candidate));
     });
 
-    return buildSimilarGroups(matches);
+    return buildSimilarGroups(matches, (t) => t.description || t.merchant);
   }, [transaction, itemContext, historyTransactions, itemNameMatches]);
 
 
@@ -1215,7 +1219,8 @@ export default function TransactionDetail({
                     const txItem: Transaction = {
                       ...item,
                       id: `similar-${i}-${item.day}`,
-                      merchant: item.name,
+                      description: itemContext ? item.name : undefined,
+                      merchant: itemContext ? '' : item.name,
                       date: item.day,
                       income: false,
                       amountValue: item.amountValue,
