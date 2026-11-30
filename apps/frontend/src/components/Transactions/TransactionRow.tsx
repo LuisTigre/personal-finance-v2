@@ -275,7 +275,7 @@ function TransactionRow({
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = () => {
     const moved = pressMovedRef.current;
     clearLongPress();
     pressOriginRef.current = null;
@@ -296,16 +296,9 @@ function TransactionRow({
       return;
     }
 
-    if (e.detail === 2) {
-      e.stopPropagation();
-      onOpen?.(tx.id);
-      return;
-    }
-
-    if (e.detail === 1) {
-      onOpen?.(tx.id);
-      onSelect?.(tx.id);
-    }
+    // pointerup detail is always 0 on desktop, so a click-count check never opens.
+    onOpen?.(tx.id);
+    onSelect?.(tx.id);
   };
 
   return (
