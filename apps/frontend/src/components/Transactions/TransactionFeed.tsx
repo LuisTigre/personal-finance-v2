@@ -432,7 +432,7 @@ export default function TransactionFeed({
                      />
                   )}
                 </div>
-                <div className={`relative order-6 md:order-none ${isItemMode ? '' : 'md:hidden'}`} ref={bulkTagRef}>
+                <div className={`relative order-7 md:order-none ${isItemMode ? '' : 'md:hidden'}`} ref={bulkTagRef}>
                     <BulkAction 
                       icon="sell" 
                       label="Tags" 
@@ -495,7 +495,7 @@ export default function TransactionFeed({
                     onClick={onBulkRecurringToggle}
                   />
                 </div>
-                <div className="order-7 md:order-none">
+                <div className="order-6 md:order-none">
                   <BulkAction
                     icon="delete"
                     label="Delete Selected"
