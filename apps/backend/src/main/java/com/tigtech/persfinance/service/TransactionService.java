@@ -37,4 +37,6 @@ public interface TransactionService {
     TransactionResponse updateTransactionDetails(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.web.dto.UpdateTransactionDetailsRequest request);
 
     ListTransactionsResponse getTransactionHistory(UUID environmentId, UUID categoryId, String merchant);
+
+    ListTransactionsResponse getSimilarByPurchasedItems(UUID environmentId, UUID transactionId);
 }

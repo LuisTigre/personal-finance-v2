@@ -66,6 +66,16 @@ public class TransactionController {
         return transactionService.getTransactionHistory(environmentId, categoryId, merchant);
     }
 
+    @GetMapping("/{transactionId}/similar")
+    @Operation(summary = "Find line items with the same purchased item name")
+    public ListTransactionsResponse getSimilarByPurchasedItems(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID transactionId,
+            @AuthenticationPrincipal Jwt jwt) {
+        userService.getOrCreateUser(jwt);
+        return transactionService.getSimilarByPurchasedItems(environmentId, transactionId);
+    }
+
     @GetMapping("/{transactionId}")
     @Operation(summary = "Get transaction details")
     public TransactionDetailsResponse getTransactionDetails(

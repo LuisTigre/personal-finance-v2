@@ -236,4 +236,33 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             @Param("envId") UUID envId,
             @Param("categoryId") UUID categoryId,
             @Param("merchant") String merchant);
+
+    /**
+     * Posted line items whose name matches this item, at any store.
+     * Case and surrounding spaces are ignored. A name of at least five
+     * characters also matches when one name contains the other.
+     * The open line item is included.
+     */
+    @Query("""
+        SELECT t FROM Transaction t
+        WHERE t.environment.id = :envId
+          AND t.parent IS NOT NULL
+          AND t.status = com.tigtech.persfinance.domain.TransactionStatus.POSTED
+          AND TRIM(COALESCE(:itemName, '')) <> ''
+          AND (
+            LOWER(TRIM(COALESCE(t.description, ''))) = LOWER(TRIM(:itemName))
+            OR (
+              LENGTH(TRIM(:itemName)) >= 5
+              AND LOCATE(LOWER(TRIM(:itemName)), LOWER(TRIM(COALESCE(t.description, '')))) > 0
+            )
+            OR (
+              LENGTH(TRIM(COALESCE(t.description, ''))) >= 5
+              AND LOCATE(LOWER(TRIM(t.description)), LOWER(TRIM(:itemName))) > 0
+            )
+          )
+        ORDER BY t.transactionDate DESC
+        """)
+    List<Transaction> findPostedLineItemsByName(
+            @Param("envId") UUID envId,
+            @Param("itemName") String itemName);
 }

@@ -376,6 +376,7 @@ export default function TransactionDetail({
   );
 
   const [historyTransactions, setHistoryTransactions] = useState<Transaction[]>([]);
+  const [itemNameMatches, setItemNameMatches] = useState<Transaction[]>([]);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
 
   useEffect(() => {
@@ -384,16 +385,21 @@ export default function TransactionDetail({
     let isMounted = true;
     setIsHistoryLoading(true);
 
-    // We fetch history for the current category AND merchant.
-    // For item view, we fetch using the item's category and name.
-    import('../../api/transactionService').then(({ getTransactionHistory }) => {
-      const targetMerchant = itemContext ? transaction.merchant : transaction.merchant;
+    // Transaction view keeps store-name history.
+    // Item view also loads purchases of the same item name, at any store.
+    import('../../api/transactionService').then(({ getTransactionHistory, getSimilarByPurchasedItems }) => {
+      const targetMerchant = transaction.merchant;
+      const historyRequest = getTransactionHistory(currentEnvironment.id, undefined, targetMerchant || undefined);
+      const itemId = transaction.id.includes('::') ? transaction.id.split('::')[1] : null;
+      const itemRequest = itemContext && itemId
+        ? getSimilarByPurchasedItems(currentEnvironment.id, itemId)
+        : Promise.resolve(null);
 
-      getTransactionHistory(currentEnvironment.id, undefined, targetMerchant || undefined)
-        .then(res => {
+      Promise.all([historyRequest, itemRequest])
+        .then(([history, byItem]) => {
           if (!isMounted) return;
-          const mapped = res.items.map(t => mapApiTransactionToTransaction(t, baseCurrency));
-          setHistoryTransactions(mapped);
+          setHistoryTransactions(history.items.map(t => mapApiTransactionToTransaction(t, baseCurrency)));
+          setItemNameMatches(byItem ? byItem.items.map(t => mapApiTransactionToTransaction(t, baseCurrency)) : []);
         })
         .finally(() => {
           if (isMounted) setIsHistoryLoading(false);
@@ -457,25 +463,27 @@ export default function TransactionDetail({
       }));
   };
 
-  // Live "Merchant History": same-merchant transactions from the real backend history
+  // Transaction view: same store name as before, and the open transaction is left out.
+  // Item view: same purchased item name at any store, and the open line stays in the list.
   const similar: SimilarGroup[] = useMemo(() => {
     if (!transaction) return [];
     const realId = transaction.id.split('::')[0];
-    const targetMerchant = itemContext?.parentMerchant || transaction.merchant;
-    const target = normalizeMerchant(targetMerchant);
+
+    if (itemContext) {
+      return buildSimilarGroups(itemNameMatches);
+    }
+
+    const target = normalizeMerchant(transaction.merchant);
     if (!target) return [];
 
-    const excludeCurrentParent = !itemContext;
-
-    // Use the fetched history from the backend!
     const matches = historyTransactions.filter((t) => {
-      if (excludeCurrentParent && t.id === realId) return false;
+      if (t.id === realId) return false;
       const keys = transactionMerchantKeys(t);
       return keys.some((candidate) => isMerchantRelated(target, candidate));
     });
-    
+
     return buildSimilarGroups(matches);
-  }, [transaction, itemContext?.parentMerchant, historyTransactions]);
+  }, [transaction, itemContext, historyTransactions, itemNameMatches]);
 
 
 

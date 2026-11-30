@@ -241,3 +241,13 @@ export async function getTransactionHistory(
 
   return response.data;
 }
+
+export async function getSimilarByPurchasedItems(
+  environmentId: string,
+  transactionId: string,
+): Promise<ListTransactionsResponse> {
+  const response = await api.get<ListTransactionsResponse>(
+    `/api/v1/environments/${environmentId}/transactions/${transactionId}/similar`
+  );
+  return response.data;
+}

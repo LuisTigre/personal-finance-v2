@@ -372,6 +372,38 @@ public class TransactionServiceImpl implements TransactionService {
             .build();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public ListTransactionsResponse getSimilarByPurchasedItems(UUID environmentId, UUID transactionId) {
+        if (!environmentRepository.existsById(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Environment not found");
+        }
+        Transaction current = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+        if (!current.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
+        }
+
+        String itemName = current.getDescription() == null ? "" : current.getDescription().trim();
+        List<Transaction> txs = transactionRepository.findPostedLineItemsByName(environmentId, itemName);
+
+        BigDecimal totalIncome = BigDecimal.ZERO;
+        BigDecimal totalExpense = BigDecimal.ZERO;
+        for (Transaction t : txs) {
+            if (t.getType() == TransactionType.INCOME) totalIncome = totalIncome.add(t.getAmount());
+            if (t.getType() == TransactionType.EXPENSE) totalExpense = totalExpense.add(t.getAmount());
+        }
+
+        return ListTransactionsResponse.builder()
+            .items(txs.stream().map(this::toResponse).toList())
+            .totals(ListTransactionsResponse.Totals.builder()
+                .totalIncome(totalIncome)
+                .totalExpense(totalExpense)
+                .net(totalIncome.subtract(totalExpense))
+                .build())
+            .build();
+    }
+
     private TransactionResponse createExpense(Environment env, User user, Category category, CreateTransactionRequest request) {
         Account account = accountRepository.findByIdAndActiveTrue(request.getAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
