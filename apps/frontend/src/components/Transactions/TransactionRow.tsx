@@ -100,6 +100,8 @@ function TransactionRow({
   const lastTapRef = useRef<number>(0);
   const isTouchRef = useRef(false);
   const pressOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const pressMovedRef = useRef(false);
+  const singleTapTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hasItems = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 1);
   const [expanded, setExpanded] = useState(false);
@@ -239,10 +241,11 @@ function TransactionRow({
     
     // Options menu on touch only after a 75ms press, so a scroll gesture is not a tap.
     longPressTriggeredRef.current = false;
+    pressMovedRef.current = false;
     clearLongPress();
     pressOriginRef.current = { x: e.clientX, y: e.clientY };
     
-    if (isTouchRef.current) {
+    if (isTouchRef.current && !isSelected) {
       longPressTimerRef.current = setTimeout(() => {
         longPressTriggeredRef.current = true;
         onSelect?.(tx.id);
@@ -251,20 +254,26 @@ function TransactionRow({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isTouchRef.current || !pressOriginRef.current || !longPressTimerRef.current) return;
+    if (!isTouchRef.current || !pressOriginRef.current) return;
     const dx = e.clientX - pressOriginRef.current.x;
     const dy = e.clientY - pressOriginRef.current.y;
     if (dx * dx + dy * dy > 100) {
+      pressMovedRef.current = true;
       clearLongPress();
     }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const moved = pressMovedRef.current;
     clearLongPress();
     pressOriginRef.current = null;
     
     if (longPressTriggeredRef.current) {
       longPressTriggeredRef.current = false;
+      return;
+    }
+
+    if (moved) {
       return;
     }
 
@@ -274,6 +283,10 @@ function TransactionRow({
 
     if (isDouble) {
       lastTapRef.current = 0;
+      if (singleTapTimeoutRef.current) {
+        clearTimeout(singleTapTimeoutRef.current);
+        singleTapTimeoutRef.current = null;
+      }
       e.stopPropagation();
       onOpen?.(tx.id);
       return;
@@ -281,8 +294,16 @@ function TransactionRow({
 
     lastTapRef.current = now;
 
-    // A short touch must not open the options bar. Mouse click still selects the row.
+    // A short touch on an already selected row closes the options bar.
+    // A short touch on an unselected row does nothing, so the list can scroll.
     if (isTouchRef.current) {
+      if (isSelected) {
+        if (singleTapTimeoutRef.current) clearTimeout(singleTapTimeoutRef.current);
+        singleTapTimeoutRef.current = setTimeout(() => {
+          onToggleSelect(tx.id);
+          singleTapTimeoutRef.current = null;
+        }, 350);
+      }
       return;
     }
 
