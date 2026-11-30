@@ -42,7 +42,7 @@ export interface ReceiptAiDraftResponse {
 
 export interface ConfirmReceiptItemPayload {
   name: string;
-  categoryId: string;
+  categoryId?: string;
   amount: number;
   quantity?: number;
   unitPrice?: number;
@@ -51,7 +51,7 @@ export interface ConfirmReceiptItemPayload {
 
 export interface ConfirmReceiptDiscountPayload {
   name: string;
-  categoryId: string;
+  categoryId?: string;
   amount: number;
 }
 

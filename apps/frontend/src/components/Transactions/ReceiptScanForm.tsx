@@ -737,14 +737,14 @@ export default function ReceiptScanForm({
     const normalizedItems = items.filter((item) => item.lineType !== 'discount').map((item, index) => ({
       name: item.name.trim() || (item.lineType === 'deposit' ? 'Bottle deposit' : `Item ${index + 1}`),
       amount: round2(parseNumber(item.amount)),
-      categoryId: item.categoryId,
+      ...(item.categoryId ? { categoryId: item.categoryId } : {}),
       quantity: parseNumber(item.quantity),
       unitPrice: parseNumber(item.unitPrice),
       lineType: item.lineType === 'deposit' ? 'deposit' as const : 'item' as const,
     }));
     const discounts = items.filter((item) => item.lineType === 'discount').map((item) => ({
       name: item.name.trim() || 'Discount',
-      categoryId: item.categoryId,
+      ...(item.categoryId ? { categoryId: item.categoryId } : {}),
       amount: round2(Math.abs(parseNumber(item.amount))),
     }));
 
@@ -766,7 +766,10 @@ export default function ReceiptScanForm({
       return;
     }
 
-    if (normalizedItems.some((item) => !item.categoryId) || discounts.some((discount) => !discount.categoryId)) {
+    if (
+      !existingTransactionId
+      && (normalizedItems.some((item) => !item.categoryId) || discounts.some((discount) => !discount.categoryId))
+    ) {
       setError('Every line item must have a category selected.');
       return;
     }
