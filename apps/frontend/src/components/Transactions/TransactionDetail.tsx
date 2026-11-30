@@ -752,7 +752,7 @@ export default function TransactionDetail({
         <section
           className="relative mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427] md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5 sticky md:relative top-0 md:top-auto z-20 md:z-auto order-1 md:order-none"
         >
-          <div className="md:hidden flex items-center justify-between gap-2 mb-2">
+          <div className="md:hidden relative flex items-center justify-between gap-2 mb-2">
             <button
               type="button"
               onClick={onClose}
@@ -761,6 +761,10 @@ export default function TransactionDetail({
             >
               <span className="material-symbols-outlined text-[14px] leading-none">close</span>
             </button>
+            <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 text-[#4e617d] max-w-[70%] pointer-events-none">
+              <span className="material-symbols-outlined text-[14px]">calendar_today</span>
+              <span className="text-[12px] font-bold tracking-tight truncate">{transaction.date}</span>
+            </div>
             <button
               type="button"
               disabled={identitySaving}
@@ -797,7 +801,7 @@ export default function TransactionDetail({
 
           {/* Top Row: Date | Pending */}
           <div className="flex justify-between items-center mb-1">
-            <div className="flex items-center gap-1.5 text-[#4e617d]">
+            <div className="hidden md:flex items-center gap-1.5 text-[#4e617d]">
               <span className="material-symbols-outlined text-[14px]">calendar_today</span>
               <span className="text-[12px] font-bold tracking-tight">{transaction.date}</span>
             </div>
@@ -807,7 +811,7 @@ export default function TransactionDetail({
           </div>
 
           {/* Bottom Row: Merchant | Amount */}
-          <div className="flex justify-between items-end gap-3">
+          <div className="flex justify-between items-start md:items-end gap-3">
             <div className="flex flex-col gap-1 min-w-0 flex-1">
               <h1 className="hidden md:block text-[17px] font-extrabold text-white tracking-tight leading-[1.1] max-w-[280px]">
                 {transaction.description || transaction.merchant || 'Unnamed Transaction'}
