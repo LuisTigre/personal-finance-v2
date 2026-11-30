@@ -6,12 +6,12 @@ interface TransactionMoreMenuProps {
   type: 'more' | 'split';
   onClose: () => void;
   anchorRect?: DOMRect | null;
-  onSplitEvenly?: () => void;
   onCustomSplit?: () => void;
+  onUploadReceipt?: () => void;
   onDelete?: () => void;
 }
 
-export default function TransactionMoreMenu({ type, onClose, anchorRect, onSplitEvenly, onCustomSplit, onDelete }: TransactionMoreMenuProps) {
+export default function TransactionMoreMenu({ type, onClose, anchorRect, onCustomSplit, onUploadReceipt, onDelete }: TransactionMoreMenuProps) {
   const {  } = useHeaderActions();
   const [activeSubMenu, setActiveSubMenu] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState('regular');
@@ -101,24 +101,18 @@ export default function TransactionMoreMenu({ type, onClose, anchorRect, onSplit
           ) : (
             <>
               <MenuItem
-                label="Split evenly"
-                onClick={() => {
-                  onSplitEvenly?.();
-                  onClose();
-                }}
-              />
-              <MenuItem
                 label="Custom split"
                 onClick={() => {
                   onCustomSplit?.();
                   onClose();
                 }}
               />
-              <div className="h-px bg-white/[0.03] my-1" />
-              <MenuItem 
-                label="Transaction type" 
-                showArrow 
-                onHover={() => setActiveSubMenu('transaction-type')}
+              <MenuItem
+                label="Upload receipt"
+                onClick={() => {
+                  onUploadReceipt?.();
+                  onClose();
+                }}
               />
             </>
           )}

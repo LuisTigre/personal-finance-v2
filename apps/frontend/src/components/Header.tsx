@@ -597,8 +597,8 @@ export default function Header() {
                               type="split" 
                               onClose={() => setIsSplitMenuOpen(false)}
                               anchorRect={splitBtnRef.current?.getBoundingClientRect() ?? null}
-                              onSplitEvenly={() => onSplitTransaction?.('even')}
                               onCustomSplit={() => onSplitTransaction?.('custom')}
+                              onUploadReceipt={() => onScanReceipt?.()}
                             />
                           )}
                         </div>
