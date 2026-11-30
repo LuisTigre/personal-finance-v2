@@ -237,7 +237,7 @@ function TransactionRow({
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     isTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
     
-    // Options menu on touch only after a 2s press, so a scroll gesture is not a tap.
+    // Options menu on touch only after a 1s press, so a scroll gesture is not a tap.
     longPressTriggeredRef.current = false;
     clearLongPress();
     pressOriginRef.current = { x: e.clientX, y: e.clientY };
@@ -246,7 +246,7 @@ function TransactionRow({
       longPressTimerRef.current = setTimeout(() => {
         longPressTriggeredRef.current = true;
         onSelect?.(tx.id);
-      }, 2000);
+      }, 1000);
     }
   };
 
