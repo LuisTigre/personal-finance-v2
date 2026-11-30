@@ -303,6 +303,7 @@ function TransactionRow({
     }
 
     if (e.detail === 1) {
+      onOpen?.(tx.id);
       onSelect?.(tx.id);
     }
   };
