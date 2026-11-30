@@ -473,7 +473,7 @@ export default function TransactionDetail({
     if (itemContext) {
       return buildSimilarGroups(itemNameMatches, (t) => {
         const store = presentLineItem(t.description, t.merchant).store.trim();
-        return store || t.merchant || t.description;
+        return store || t.merchant || t.description || '';
       });
     }
 
