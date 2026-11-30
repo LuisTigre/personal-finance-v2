@@ -50,7 +50,6 @@ interface Props {
   activeItemId?: string | null;
   sortConfig?: { key: 'date' | 'amount'; direction: 'asc' | 'desc'; label: string } | null;
   onRemoveSort?: () => void;
-  onScrollActivity?: () => void;
   hideMobileSummary?: boolean;
   suppressFeedStates?: boolean;
   onAddTransactionClick?: () => void;
@@ -86,7 +85,6 @@ export default function TransactionFeed({
   activeItemId = null,
   sortConfig,
   onRemoveSort,
-  onScrollActivity,
   hideMobileSummary = false,
   suppressFeedStates = false,
   onAddTransactionClick,
@@ -148,7 +146,6 @@ export default function TransactionFeed({
     };
 
     const handleScroll = () => {
-      onScrollActivity?.();
       refreshCanScroll();
       const scrollRange = el.scrollHeight - el.clientHeight;
       if (scrollRange > 0) {
@@ -169,7 +166,7 @@ export default function TransactionFeed({
       window.removeEventListener('resize', refreshCanScroll);
       if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
     };
-  }, [groups, onScrollActivity]);
+  }, [groups]);
 
   // Calculate dynamic stats; transfers are neutral and should not inflate spent.
   const allTxs = groups.flatMap(g => g.items);
@@ -638,7 +635,7 @@ function ItemViewRow({
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     isTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
     
-    // Options menu on touch only after a 5s press, so a scroll gesture is not a tap.
+    // Options menu on touch only after a 2s press, so a scroll gesture is not a tap.
     longPressTriggeredRef.current = false;
     clearLongPress();
     pressOriginRef.current = { x: e.clientX, y: e.clientY };
@@ -647,7 +644,7 @@ function ItemViewRow({
       longPressTimerRef.current = setTimeout(() => {
         longPressTriggeredRef.current = true;
         onSelect?.(tx.id);
-      }, 5000);
+      }, 2000);
     }
   };
 

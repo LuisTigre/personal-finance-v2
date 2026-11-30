@@ -1342,9 +1342,8 @@ export default function Transactions() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeId, filteredGroups, itemModeGroups, viewMode, handleToggleReview, handleRowClick]);
 
-  const [isMobileSwitcherVisible, setIsMobileSwitcherVisible] = useState(true);
+  const [isMobileSwitcherVisible, setIsMobileSwitcherVisible] = useState(false);
   const switcherHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ignoreScrollUntilRef = useRef(0);
 
   const scheduleHideMobileSwitcher = useCallback(() => {
     if (switcherHideTimerRef.current) {
@@ -1352,43 +1351,17 @@ export default function Transactions() {
     }
     switcherHideTimerRef.current = setTimeout(() => {
       setIsMobileSwitcherVisible(false);
-      // Layout shifts (summary row reappears) can emit synthetic scroll events.
-      // Ignore them briefly to avoid a hide/show blink loop near the bottom.
-      ignoreScrollUntilRef.current = Date.now() + 450;
       switcherHideTimerRef.current = null;
     }, 3000);
   }, []);
 
-  const handleFeedScrollActivity = useCallback(() => {
-    if (Date.now() < ignoreScrollUntilRef.current) {
-      return;
-    }
-    setIsMobileSwitcherVisible(true);
-    scheduleHideMobileSwitcher();
-  }, [scheduleHideMobileSwitcher]);
-
-  const handleFeedEmptyAreaTap = useCallback(() => {
-    if (isMobileSwitcherVisible) {
-      if (switcherHideTimerRef.current) {
-        clearTimeout(switcherHideTimerRef.current);
-        switcherHideTimerRef.current = null;
-      }
-      ignoreScrollUntilRef.current = Date.now() + 450;
-      setIsMobileSwitcherVisible(false);
-      return;
-    }
-    setIsMobileSwitcherVisible(true);
-    scheduleHideMobileSwitcher();
-  }, [isMobileSwitcherVisible, scheduleHideMobileSwitcher]);
-
   useEffect(() => {
-    scheduleHideMobileSwitcher();
     return () => {
       if (switcherHideTimerRef.current) {
         clearTimeout(switcherHideTimerRef.current);
       }
     };
-  }, [scheduleHideMobileSwitcher]);
+  }, []);
 
   useEffect(() => {
     if (isModalOpen || isReceiptModalOpen) {
@@ -1433,8 +1406,6 @@ export default function Transactions() {
           activeItemId={selectedItem?.item.id ?? null}
           sortConfig={sortConfig}
           onRemoveSort={() => setSortConfig(null)}
-          onScrollActivity={handleFeedScrollActivity}
-          onEmptyAreaTap={handleFeedEmptyAreaTap}
           hideMobileSummary={isMobileSwitcherVisible}
           suppressFeedStates={false}
           onAddTransactionClick={() => setIsMobileAddMenuOpen((open) => !open)}
