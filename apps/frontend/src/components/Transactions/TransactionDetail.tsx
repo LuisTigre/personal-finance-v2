@@ -745,12 +745,12 @@ export default function TransactionDetail({
 
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto no-scrollbar pt-4 md:pt-3 pb-28 md:pb-8 space-y-5 md:space-y-4 flex flex-col md:flex-col"
+        className="flex-1 overflow-y-auto no-scrollbar pt-0 md:pt-3 pb-28 md:pb-8 space-y-5 md:space-y-4 flex flex-col md:flex-col"
       >
 
         {/* Transaction Identity Section */}
         <section
-          className="relative mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427] md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5 sticky md:relative top-0 md:top-auto z-20 md:z-auto order-1 md:order-none"
+          className="relative mx-0 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#091427] md:bg-transparent backdrop-blur-sm px-4 md:px-0 py-3 md:py-0 shadow-[0_10px_24px_rgba(0,0,0,0.25)] md:shadow-none md:space-y-0.5 sticky md:relative top-0 md:top-auto z-20 md:z-auto order-1 md:order-none"
         >
           <div className="md:hidden relative flex items-center justify-between gap-2 mb-2">
             <button
@@ -860,7 +860,7 @@ export default function TransactionDetail({
 
         {/* Meta Section: Category, Account then Goal below. Always visible; desktop layout is unchanged. */}
         <section
-          className="relative order-2 mx-4 space-y-4 rounded-2xl border border-white/[0.06] bg-[#071226] px-4 py-4 shadow-[0_10px_22px_rgba(0,0,0,0.22)] md:order-none md:mx-6 md:space-y-4 md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-1 md:shadow-none"
+          className="relative order-2 mx-0 space-y-4 rounded-2xl border border-white/[0.06] bg-[#071226] px-4 py-4 shadow-[0_10px_22px_rgba(0,0,0,0.22)] md:order-none md:mx-6 md:space-y-4 md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-1 md:shadow-none"
         >
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
@@ -1043,13 +1043,13 @@ export default function TransactionDetail({
         </section>
 
         {transaction.isRecurring && (
-          <div className={`mx-6 mb-4 flex items-center gap-2 rounded-xl border border-[#22c55e]/20 bg-[#22c55e]/10 px-3 py-2 order-4 md:order-none`}>
+          <div className={`mx-0 md:mx-6 mb-4 flex items-center gap-2 rounded-xl border border-[#22c55e]/20 bg-[#22c55e]/10 px-3 py-2 order-4 md:order-none`}>
             <span className="material-symbols-outlined text-[14px] text-[#22c55e]">cached</span>
             <span className="text-[10px] font-extrabold uppercase tracking-[0.8px] text-[#22c55e]">Recurring enabled</span>
           </div>
         )}
 
-        <div className={`h-px bg-white/[0.05] md:bg-white/[0.03] mx-4 md:mx-6 order-4 md:order-none`} />
+        <div className={`h-px bg-white/[0.05] md:bg-white/[0.03] mx-0 md:mx-6 order-4 md:order-none`} />
 
         {/* ── Tags (desktop only — mobile version is inside Meta section above) ── */}
         <div
@@ -1155,9 +1155,9 @@ export default function TransactionDetail({
           />
         )}
 
-        <div className={`h-px bg-white/[0.05] md:bg-white/[0.03] !my-1 md:!my-2 mx-4 md:mx-6 order-5 md:order-none`} />
+        <div className={`h-px bg-white/[0.05] md:bg-white/[0.03] !my-1 md:!my-2 mx-0 md:mx-6 order-5 md:order-none`} />
 
-        <div className="md:hidden order-5 mx-4 flex items-center gap-3 py-1">
+        <div className="md:hidden order-5 mx-0 flex items-center gap-3 py-1">
           <div className="h-px flex-1 bg-white/[0.08]" />
           <div className="flex items-center gap-3">
             <button
@@ -1189,7 +1189,7 @@ export default function TransactionDetail({
         </div>
 
         {/* ── Similar Transactions ── */}
-        <section className={`pb-4 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent pt-4 md:pt-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-6 md:order-none`}>
+        <section className={`pb-4 mx-0 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent pt-4 md:pt-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-6 md:order-none`}>
           <div className="flex items-center justify-between mb-3 md:mb-4 px-4 md:px-6">
             <h3 className="text-[15px] font-extrabold text-white">Similar Transactions</h3>
             <button className="text-[11px] font-bold text-[#5b96f1] hover:text-white transition-colors">See all</button>
@@ -1237,7 +1237,7 @@ export default function TransactionDetail({
         </section>
         {/* ── Per-Item Historical Spending (only when viewing a line item) ── */}
         {itemContext && itemHistory && (
-          <section className={`pb-8 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent px-4 md:px-6 py-4 md:py-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-7 md:order-none`}>
+          <section className={`pb-8 mx-0 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent px-4 md:px-6 py-4 md:py-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-7 md:order-none`}>
             <div className="h-px bg-white/[0.05] !my-1 -mx-4 md:-mx-5" />
             <div className="flex items-center justify-between mt-4 mb-4">
               <div className="flex items-center gap-2">
@@ -1323,7 +1323,7 @@ export default function TransactionDetail({
         {/* ── Notes (last element, docked at bottom in edit mode) ── */}
         {!isEditingNote ? (
           <div
-            className={`flex flex-col gap-2 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none order-8 md:order-none ${mobileEditing ? 'cursor-pointer' : 'cursor-default md:cursor-pointer'}`}
+            className={`flex flex-col gap-2 mx-0 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/70 md:bg-transparent px-4 md:px-0 py-4 md:py-0 shadow-[0_8px_18px_rgba(0,0,0,0.2)] md:shadow-none order-8 md:order-none ${mobileEditing ? 'cursor-pointer' : 'cursor-default md:cursor-pointer'}`}
             onClick={() => {
               if (window.innerWidth >= 768 || mobileEditing) setIsEditingNote(true);
             }}
