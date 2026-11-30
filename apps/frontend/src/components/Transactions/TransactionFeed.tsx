@@ -742,7 +742,7 @@ function ItemViewRow({
       onPointerUp={handlePointerUp}
       onPointerLeave={cancelPress}
       onPointerCancel={cancelPress}
-      className={`${isActive ? 'bg-[#5b96f1]/10' : ''} ${isSelected ? 'is-selected' : ''}`}
+      className={`${isActive ? 'bg-[#5b96f1]/10' : ''} ${isSelected ? 'is-selected' : ''} max-md:!grid-cols-[calc(50%-5px)_minmax(0,1fr)_minmax(0,1fr)_5.5rem]`}
       leading={
         <div
           onClick={(e) => {
