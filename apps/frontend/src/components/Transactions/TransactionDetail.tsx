@@ -757,9 +757,9 @@ export default function TransactionDetail({
               type="button"
               onClick={onClose}
               aria-label="Back to transactions"
-              className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full bg-white/[0.06] border border-white/10 text-[13px] font-bold text-white"
+              className="inline-flex items-center justify-center p-1 text-white"
             >
-              <span className="material-symbols-outlined text-[18px] leading-none">close</span>
+              <span className="material-symbols-outlined text-[14px] leading-none">close</span>
             </button>
             <button
               type="button"
@@ -789,10 +789,9 @@ export default function TransactionDetail({
                 }
                 void saveIdentity(patch);
               }}
-              className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full bg-white/[0.06] border border-white/10 text-[13px] font-bold text-white disabled:opacity-50"
+              className="inline-flex items-center justify-center p-1 text-white disabled:opacity-50"
             >
-              <span className="material-symbols-outlined text-[16px] leading-none">{mobileEditing ? 'save_alt' : 'edit'}</span>
-              {mobileEditing ? 'Save' : 'Edit'}
+              <span className="material-symbols-outlined text-[14px] leading-none">{mobileEditing ? 'save_alt' : 'edit'}</span>
             </button>
           </div>
 
