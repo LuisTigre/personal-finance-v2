@@ -49,6 +49,7 @@ export default function Transactions() {
 
   const setActiveId = useCallback((newId: string | null) => {
     if (newId) {
+      setActiveIdState(newId);
       navigate(`/transactions/${newId}`);
     } else {
       setActiveIdState(null);
