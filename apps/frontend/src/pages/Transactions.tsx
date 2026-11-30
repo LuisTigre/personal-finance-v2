@@ -712,7 +712,9 @@ export default function Transactions() {
       }
     }
     setActiveId(id);
-    setSelectedItem(null);
+    // Clear a line-item selection without setSelectedItem(null), which
+    // navigates back to /transactions and drops the id just opened.
+    setSelectedItemState(null);
     const next = new Set([id]);
     selectedIdsRef.current = next;
     setSelectedIds(next);
