@@ -759,8 +759,7 @@ export default function TransactionDetail({
               aria-label="Back to transactions"
               className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full bg-white/[0.06] border border-white/10 text-[13px] font-bold text-white"
             >
-              <span className="material-symbols-outlined text-[18px] leading-none">arrow_back</span>
-              Transactions
+              <span className="material-symbols-outlined text-[18px] leading-none">close</span>
             </button>
             <button
               type="button"
