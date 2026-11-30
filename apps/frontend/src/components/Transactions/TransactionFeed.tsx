@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import type { SyntheticEvent } from 'react';
 import type { TransactionGroup, Transaction } from '../../data/transactions';
 import TransactionRow, { type TransactionRowItem } from './TransactionRow';
 import { TransactionRowLayout } from './TransactionRowLayout';
@@ -273,9 +274,7 @@ export default function TransactionFeed({
 
         {!loading && !error && !isItemMode && groups.map((group) => (
           <div key={group.dateLabel}>
-            <div className="table-header-condensed">
-              <span className="table-text-header">{group.dateLabel}</span>
-            </div>
+            <DateGroupHeader label={group.dateLabel} />
 
             <div className="px-0">
               {group.items.map((tx) => (
@@ -302,9 +301,7 @@ export default function TransactionFeed({
           <div className="flex flex-col">
             {groups.map((group) => (
               <div key={group.dateLabel}>
-                <div className="table-header-condensed">
-                  <span className="table-text-header">{group.dateLabel}</span>
-                </div>
+                <DateGroupHeader label={group.dateLabel} />
                 {group.items.map((tx) => (
                   <ItemViewRow
                     key={tx.id}
@@ -540,6 +537,26 @@ function MobileSearchBar({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function DateGroupHeader({ label }: { label: string }) {
+  const ignore = (event: SyntheticEvent) => {
+    event.stopPropagation();
+  };
+
+  return (
+    <div
+      className="table-header-condensed select-none max-md:pointer-events-auto max-md:pb-3"
+      onPointerDown={ignore}
+      onPointerMove={ignore}
+      onPointerUp={ignore}
+      onPointerCancel={ignore}
+      onClick={ignore}
+      onContextMenu={ignore}
+    >
+      <span className="table-text-header pointer-events-none">{label}</span>
     </div>
   );
 }
