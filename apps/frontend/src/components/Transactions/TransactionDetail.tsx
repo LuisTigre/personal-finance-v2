@@ -1159,6 +1159,37 @@ export default function TransactionDetail({
 
         <div className={`h-px bg-white/[0.05] md:bg-white/[0.03] !my-1 md:!my-2 mx-4 md:mx-6 order-5 md:order-none`} />
 
+        <div className="md:hidden order-5 mx-4 flex items-center gap-3 py-1">
+          <div className="h-px flex-1 bg-white/[0.08]" />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="View mode"
+              aria-pressed={!mobileEditing}
+              onClick={() => setMobileEditing(false)}
+              className={`inline-flex items-center justify-center ${mobileEditing ? 'text-white/35' : 'text-white'}`}
+            >
+              <span className="material-symbols-outlined text-[18px] leading-none">visibility</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Edit mode"
+              aria-pressed={mobileEditing}
+              onClick={() => {
+                if (mobileEditing) return;
+                setIdentityError(null);
+                setDraftName(transaction.description || transaction.merchant || '');
+                setDraftAmount(transaction.isItemized ? null : String(transaction.amountValue ?? ''));
+                setMobileEditing(true);
+              }}
+              className={`inline-flex items-center justify-center ${mobileEditing ? 'text-white' : 'text-white/35'}`}
+            >
+              <span className="material-symbols-outlined text-[18px] leading-none">edit</span>
+            </button>
+          </div>
+          <div className="h-px flex-1 bg-white/[0.08]" />
+        </div>
+
         {/* ── Similar Transactions ── */}
         <section className={`pb-4 mx-4 md:mx-6 rounded-2xl md:rounded-none border border-white/[0.06] md:border-0 bg-[#071226]/65 md:bg-transparent pt-4 md:pt-0 shadow-[0_8px_20px_rgba(0,0,0,0.18)] md:shadow-none order-6 md:order-none`}>
           <div className="flex items-center justify-between mb-3 md:mb-4 px-4 md:px-6">
