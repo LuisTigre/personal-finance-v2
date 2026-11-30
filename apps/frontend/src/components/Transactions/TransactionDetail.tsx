@@ -765,38 +765,36 @@ export default function TransactionDetail({
               <span className="material-symbols-outlined text-[14px]">calendar_today</span>
               <span className="text-[12px] font-bold tracking-tight truncate">{transaction.date}</span>
             </div>
-            <button
-              type="button"
-              disabled={identitySaving}
-              onClick={() => {
-                if (!mobileEditing) {
-                  setIdentityError(null);
-                  setDraftName(transaction.description || transaction.merchant || '');
-                  setDraftAmount(transaction.isItemized ? null : String(transaction.amountValue ?? ''));
-                  setMobileEditing(true);
-                  return;
-                }
-                const name = (draftName ?? '').trim();
-                if (!name) {
-                  setIdentityError('Enter a name.');
-                  return;
-                }
-                const patch: { description: string; amount?: number } = { description: name };
-                if (!transaction.isItemized && draftAmount != null) {
-                  const cleaned = draftAmount.replace(/\s/g, '').replace(/[^\d,.-]/g, '').replace(',', '.');
-                  const value = Number(cleaned);
-                  if (!Number.isFinite(value) || value <= 0) {
-                    setIdentityError('Enter a price greater than zero.');
+            {mobileEditing ? (
+              <button
+                type="button"
+                disabled={identitySaving}
+                aria-label="Save"
+                onClick={() => {
+                  const name = (draftName ?? '').trim();
+                  if (!name) {
+                    setIdentityError('Enter a name.');
                     return;
                   }
-                  patch.amount = Math.round(value * 100) / 100;
-                }
-                void saveIdentity(patch);
-              }}
-              className="inline-flex items-center justify-center p-1 text-white disabled:opacity-50"
-            >
-              <span className="material-symbols-outlined text-[14px] leading-none">{mobileEditing ? 'save_alt' : 'edit'}</span>
-            </button>
+                  const patch: { description: string; amount?: number } = { description: name };
+                  if (!transaction.isItemized && draftAmount != null) {
+                    const cleaned = draftAmount.replace(/\s/g, '').replace(/[^\d,.-]/g, '').replace(',', '.');
+                    const value = Number(cleaned);
+                    if (!Number.isFinite(value) || value <= 0) {
+                      setIdentityError('Enter a price greater than zero.');
+                      return;
+                    }
+                    patch.amount = Math.round(value * 100) / 100;
+                  }
+                  void saveIdentity(patch);
+                }}
+                className="inline-flex items-center justify-center p-1 text-white disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-[14px] leading-none">save_alt</span>
+              </button>
+            ) : (
+              <span className="w-6" aria-hidden="true" />
+            )}
           </div>
 
           {/* Top Row: Date | Pending */}
