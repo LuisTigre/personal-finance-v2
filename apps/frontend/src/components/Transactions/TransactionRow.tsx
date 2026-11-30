@@ -16,7 +16,7 @@ import categoryService from '../../api/categoryService';
 import { flattenCategoryOptions, type CategoryOption } from '../../lib/categoryOptions';
 import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { resolveReceiptLineName } from '../../lib/itemView';
-import { splitCurrencyParts, getNumericAmount } from '../../lib/transactions';
+import { splitCurrencyParts, getNumericAmount, shortenAccountLabel } from '../../lib/transactions';
 import { formatMoney } from '../../lib/currency';
 
 export { CATEGORIES };
@@ -358,7 +358,8 @@ function TransactionRow({
               {tx.description || tx.merchant || 'Unnamed Transaction'}
             </p>
             <p className="table-text-secondary truncate text-[0.5em] tracking-wide opacity-70">
-              {[tx.merchant, tx.account].filter(Boolean).join(' • ')}
+              <span className="md:hidden">{[tx.merchant, shortenAccountLabel(tx.account)].filter(Boolean).join(' • ')}</span>
+              <span className="hidden md:inline">{[tx.merchant, tx.account].filter(Boolean).join(' • ')}</span>
             </p>
           </div>
         </div>

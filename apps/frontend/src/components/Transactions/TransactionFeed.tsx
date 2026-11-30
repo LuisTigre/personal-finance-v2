@@ -12,7 +12,7 @@ import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
 import FilterBar from './FilterBar';
 import FilterMenu from './FilterMenu';
-import { getNumericAmount, splitCurrencyParts } from '../../lib/transactions';
+import { getNumericAmount, splitCurrencyParts, shortenAccountLabel } from '../../lib/transactions';
 import { useCurrency } from '../../hooks/useCurrency';
 import { useHeaderActions } from '../../contexts/HeaderActionsContext';
 
@@ -762,7 +762,8 @@ function ItemViewRow({
               {tx.description || tx.merchant || 'Unnamed Transaction'}
             </p>
             <p className="table-text-secondary truncate text-[0.5em] tracking-wide opacity-70">
-              {[tx.merchant, tx.account].filter(Boolean).join(' • ')}
+              <span className="md:hidden">{[tx.merchant, shortenAccountLabel(tx.account)].filter(Boolean).join(' • ')}</span>
+              <span className="hidden md:inline">{[tx.merchant, tx.account].filter(Boolean).join(' • ')}</span>
             </p>
           </div>
         </div>

@@ -257,6 +257,16 @@ function formatDateGroupLabel(value: string): string {
     .toUpperCase();
 }
 
+/**
+ * Mobile subtitle limit. "Erste Checking Account" is cut after "Checking"
+ * and before "Account" — 14 characters — and every account uses that length.
+ */
+export function shortenAccountLabel(account: string | undefined | null, limit = 14): string {
+  const name = account?.trim() ?? '';
+  if (name.length <= limit) return name;
+  return `${name.slice(0, limit)}...`;
+}
+
 function stripTime(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
