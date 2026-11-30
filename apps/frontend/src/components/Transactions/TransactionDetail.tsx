@@ -934,9 +934,8 @@ export default function TransactionDetail({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 md:block">
           {/* Goal Interaction */}
-          <div className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex flex-col gap-1.5">
             <label className="text-[10px] md:text-[9px] font-extrabold text-[#6f8db8] md:text-[#4e617d] uppercase tracking-[0.9px] md:tracking-[0.5px]">Goal</label>
             <div className="flex flex-wrap gap-2">
               {transaction.goalId ? (() => {
@@ -992,7 +991,8 @@ export default function TransactionDetail({
           </div>
 
           {/* Tags inline */}
-          <div className="flex flex-col gap-2 md:hidden min-w-0">
+          <div className="h-px bg-white/[0.06] md:hidden -mx-4" />
+          <div className="flex flex-col gap-2 md:hidden">
             <label className="text-[10px] font-extrabold text-[#6f8db8] uppercase tracking-[0.9px] inline-flex items-center gap-2">
               Tags
               {tagSaveState !== 'idle' && (
@@ -1039,7 +1039,6 @@ export default function TransactionDetail({
                 <span className="text-[12px] font-bold text-[#486e9e]">None</span>
               ) : null}
             </div>
-          </div>
           </div>
         </section>
 
