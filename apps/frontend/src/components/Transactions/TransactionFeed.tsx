@@ -362,7 +362,7 @@ export default function TransactionFeed({
                 <div className="order-3 md:order-none md:hidden">
                   <BulkAction
                     icon="article"
-                    label="Open details"
+                    label="Edit details"
                     onClick={selectedIds.size === 1 ? () => {
                       const id = selectedIds.values().next().value;
                       if (id) onOpen?.(id);
