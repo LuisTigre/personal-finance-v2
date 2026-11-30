@@ -842,7 +842,7 @@ function ItemViewRow({
       }
       amount={
         <div className="flex items-center gap-1.5">
-          <div className={`table-text-amount ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums flex items-baseline gap-[0.2em]`}>
+          <div className={`table-text-amount max-md:!text-[0.75rem] ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums flex items-baseline gap-[0.2em]`}>
             {(() => {
               const amountValue = tx.amountValue ?? parseFloat(tx.amount.replace(/[^0-9.-]/g, ''));
               const currency = tx.currency || baseCurrency;

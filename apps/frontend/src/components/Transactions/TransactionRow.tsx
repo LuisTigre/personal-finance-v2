@@ -450,7 +450,7 @@ function TransactionRow({
       }
       amount={
         <div className="flex items-center gap-1.5">
-          <div className={`table-text-amount ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums flex items-baseline gap-[0.2em]`}>
+          <div className={`table-text-amount max-md:!text-[0.75rem] ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums flex items-baseline gap-[0.2em]`}>
             {(() => {
               const amountValue = getNumericAmount(tx);
               const currency = tx.currency || baseCurrency;
@@ -603,7 +603,7 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
         </div>
       }
       amount={
-        <div className="table-text-amount text-white/70 tabular-nums">{formatted}</div>
+        <div className="table-text-amount max-md:!text-[0.75rem] text-white/70 tabular-nums">{formatted}</div>
       }
     />
   );
