@@ -362,6 +362,16 @@ export default function TransactionFeed({
                 </button>
               </div>
               <div className="grid grid-cols-3 md:flex md:items-center gap-2 md:gap-0.5 relative w-full md:w-auto">
+                <div className="md:hidden">
+                  <BulkAction
+                    icon="article"
+                    label="Open details"
+                    onClick={selectedIds.size === 1 ? () => {
+                      const id = selectedIds.values().next().value;
+                      if (id) onOpen?.(id);
+                    } : undefined}
+                  />
+                </div>
                 <div className="relative" ref={bulkCategoryRef}>
                   <BulkAction 
                     icon={bulkCategorySaving ? 'progress_activity' : 'pie_chart'}
@@ -600,12 +610,11 @@ function ItemViewRow({
   const [tagAnchorRect, setTagAnchorRect] = useState<DOMRect | null>(null);
   const tagRef = useRef<HTMLDivElement>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const detailsPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggeredRef = useRef(false);
-  const lastTapRef = useRef<number>(0);
   const isTouchRef = useRef(false);
   const pressOriginRef = useRef<{ x: number; y: number } | null>(null);
   const pressMovedRef = useRef(false);
-  const singleTapTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const categoryVisual = resolveCategoryVisual(tx.categoryClass);
 
   const handleOpenCatPicker = (e: React.MouseEvent) => {
@@ -627,6 +636,10 @@ function ItemViewRow({
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
     }
+    if (detailsPressTimerRef.current) {
+      clearTimeout(detailsPressTimerRef.current);
+      detailsPressTimerRef.current = null;
+    }
   };
 
   const cancelPress = () => {
@@ -637,17 +650,24 @@ function ItemViewRow({
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     isTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
     
-    // Options menu on touch only after a 75ms press, so a scroll gesture is not a tap.
+    // 75ms opens the options menu. Holding about 3s opens the transaction.
+    // Moving the finger cancels both, so a scroll is not a press.
     longPressTriggeredRef.current = false;
     pressMovedRef.current = false;
     clearLongPress();
     pressOriginRef.current = { x: e.clientX, y: e.clientY };
     
-    if (isTouchRef.current && !isSelected) {
-      longPressTimerRef.current = setTimeout(() => {
+    if (isTouchRef.current) {
+      if (!isSelected) {
+        longPressTimerRef.current = setTimeout(() => {
+          longPressTriggeredRef.current = true;
+          onSelect?.(tx.id);
+        }, 75);
+      }
+      detailsPressTimerRef.current = setTimeout(() => {
         longPressTriggeredRef.current = true;
-        onSelect?.(tx.id);
-      }, 75);
+        onOpen?.(tx.id);
+      }, 3000);
     }
   };
 
@@ -675,33 +695,14 @@ function ItemViewRow({
       return;
     }
 
-    const now = Date.now();
-    const timeSinceLastTap = now - lastTapRef.current;
-    const isDouble = e.detail === 2 || (isTouchRef.current && timeSinceLastTap > 40 && timeSinceLastTap < 350);
-
-    if (isDouble) {
-      lastTapRef.current = 0;
-      if (singleTapTimeoutRef.current) {
-        clearTimeout(singleTapTimeoutRef.current);
-        singleTapTimeoutRef.current = null;
-      }
-      e.stopPropagation();
-      onOpen?.(tx.id);
+    if (isTouchRef.current) {
+      if (isSelected) onToggleSelect(tx.id);
       return;
     }
 
-    lastTapRef.current = now;
-
-    // A short touch on an already selected row closes the options bar.
-    // A short touch on an unselected row does nothing, so the list can scroll.
-    if (isTouchRef.current) {
-      if (isSelected) {
-        if (singleTapTimeoutRef.current) clearTimeout(singleTapTimeoutRef.current);
-        singleTapTimeoutRef.current = setTimeout(() => {
-          onToggleSelect(tx.id);
-          singleTapTimeoutRef.current = null;
-        }, 350);
-      }
+    if (e.detail === 2) {
+      e.stopPropagation();
+      onOpen?.(tx.id);
       return;
     }
 
