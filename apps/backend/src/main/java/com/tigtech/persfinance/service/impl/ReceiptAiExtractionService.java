@@ -212,18 +212,23 @@ public class ReceiptAiExtractionService {
                     .build());
         }
 
+        List<String> warnings = new ArrayList<>();
+        BigDecimal goodsTotal = toBigDecimal(data.get("goods_total"));
+        dropDuplicateProduct(items, goodsTotal, warnings);
+
         BigDecimal detectedTotal = toBigDecimal(data.get("total_paid"));
         BigDecimal computedTotal = items.stream()
                 .map(ReceiptDraftItem::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal totalAmount = detectedTotal != null ? detectedTotal : computedTotal;
-        BigDecimal diff = detectedTotal == null ? BigDecimal.ZERO : detectedTotal.subtract(computedTotal);
-        boolean needsReview = detectedTotal != null && diff.abs().compareTo(new BigDecimal("0.01")) > 0;
-
-        List<String> warnings = new ArrayList<>();
+        BigDecimal totalAmount = resolvePaidTotal(goodsTotal, detectedTotal, depositAmount, discountAmount, computedTotal);
+        BigDecimal diff = totalAmount.subtract(computedTotal);
+        boolean needsReview = diff.abs().compareTo(new BigDecimal("0.01")) > 0;
         if (needsReview) {
             warnings.add("Calculated total differs from detected total. Please review line items.");
+        }
+        if (depositAmount.signum() == 0 && goodsTotal != null && detectedTotal != null
+                && money(detectedTotal).compareTo(money(goodsTotal)) == 0) {
+            warnings.add("SUMA PLN was read as the amount paid. Check the bottle deposit under KAUCJA; DO ZAPLATY is usually higher.");
         }
         if (items.isEmpty()) {
             warnings.add("No items were extracted from the receipt.");
@@ -306,6 +311,57 @@ public class ReceiptAiExtractionService {
             }
         }
         return null;
+    }
+
+    private static void dropDuplicateProduct(List<ReceiptDraftItem> items, BigDecimal goodsTotal, List<String> warnings) {
+        if (goodsTotal == null) {
+            return;
+        }
+        BigDecimal productSum = items.stream()
+                .filter(item -> "item".equals(item.getLineType()))
+                .map(ReceiptDraftItem::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal gap = money(productSum.subtract(goodsTotal));
+        if (gap.compareTo(new BigDecimal("0.01")) <= 0) {
+            return;
+        }
+        int matches = 0;
+        ReceiptDraftItem lastMatch = null;
+        for (ReceiptDraftItem item : items) {
+            if ("item".equals(item.getLineType()) && money(item.getAmount()).compareTo(gap) == 0) {
+                matches++;
+                lastMatch = item;
+            }
+        }
+        if (matches >= 2 && lastMatch != null) {
+            items.remove(lastMatch);
+            warnings.add("Removed a duplicated " + gap.toPlainString() + " line so the products match SUMA PLN. That gap is not a discount.");
+        }
+    }
+
+    private static BigDecimal resolvePaidTotal(
+            BigDecimal goodsTotal,
+            BigDecimal paid,
+            BigDecimal deposit,
+            BigDecimal discount,
+            BigDecimal computed
+    ) {
+        if (paid != null && goodsTotal != null
+                && money(paid).compareTo(money(goodsTotal)) == 0
+                && deposit.signum() != 0) {
+            return money(goodsTotal.add(deposit).add(discount));
+        }
+        if (paid != null) {
+            return money(paid);
+        }
+        if (goodsTotal != null) {
+            return money(goodsTotal.add(deposit).add(discount));
+        }
+        return money(computed);
+    }
+
+    private static BigDecimal money(BigDecimal value) {
+        return value.setScale(2, java.math.RoundingMode.HALF_UP);
     }
 
     private static BigDecimal firstAmount(Object preferred, Object fallback) {

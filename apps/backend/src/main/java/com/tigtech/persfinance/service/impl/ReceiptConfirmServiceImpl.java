@@ -56,21 +56,26 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             }
         }
 
-        BigDecimal payableSum = payableLines.stream()
-                .map(item -> item.getAmount().setScale(2, RoundingMode.HALF_UP))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal itemSum = sumAmounts(payableLines.stream()
+                .filter(item -> !"deposit".equalsIgnoreCase(item.getLineType() == null ? "" : item.getLineType()))
+                .toList());
+        BigDecimal depositSum = sumAmounts(payableLines.stream()
+                .filter(item -> "deposit".equalsIgnoreCase(item.getLineType() == null ? "" : item.getLineType()))
+                .toList());
         BigDecimal discountSum = discounts.stream()
                 .map(discount -> discount.getAmount().setScale(2, RoundingMode.HALF_UP))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal net = payableSum.subtract(discountSum).setScale(2, RoundingMode.HALF_UP);
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal net = itemSum.add(depositSum).subtract(discountSum).setScale(2, RoundingMode.HALF_UP);
         BigDecimal total = request.getTotalAmount().setScale(2, RoundingMode.HALF_UP);
-        if (discountSum.compareTo(payableSum) > 0) {
+        if (discountSum.compareTo(itemSum.add(depositSum)) > 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Discounts cannot be larger than the items they apply to.");
         }
         if (net.subtract(total).abs().compareTo(new BigDecimal("0.01")) > 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                String.format("Sum of items (%s) minus discounts (%s) does not match total amount (%s)", payableSum, discountSum, total));
+                String.format("Sum of items (%s) plus deposits (%s) minus discounts (%s) does not match total amount (%s)",
+                        itemSum, depositSum, discountSum, total));
         }
 
         // 2. Validate environment/account access
@@ -166,6 +171,13 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
                 .transactionId(tx.getId())
                 .receiptObjectKey(tx.getReceiptObjectKey())
                 .build();
+    }
+
+    private static BigDecimal sumAmounts(List<ConfirmReceiptItem> lines) {
+        return lines.stream()
+                .map(item -> item.getAmount().setScale(2, RoundingMode.HALF_UP))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private void requireWriteAccess(UUID envId, UUID userId) {

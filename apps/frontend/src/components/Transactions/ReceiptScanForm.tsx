@@ -589,6 +589,19 @@ export default function ReceiptScanForm({
     if (balanced) {
       return;
     }
+    const gap = round2(Math.abs(remaining));
+    if (remaining < 0) {
+      const duplicates = items.filter(
+        (item) => item.lineType === 'item' && round2(parseNumber(item.amount)) === gap,
+      );
+      if (duplicates.length >= 2) {
+        const removeId = duplicates[duplicates.length - 1].id;
+        setItems((previous) => previous.filter((item) => item.id !== removeId));
+        setWarning(`Removed a duplicated ${gap.toFixed(2)} line. That gap is not a discount.`);
+        setError(null);
+        return;
+      }
+    }
     const categoryId = items.find((item) => item.categoryId)?.categoryId || '';
     const signed = remaining;
     const lineType: LineType = signed < 0 ? 'discount' : 'deposit';
@@ -737,6 +750,14 @@ export default function ReceiptScanForm({
 
     if (discounts.some((discount) => discount.amount <= 0)) {
       setError('A discount line cannot be zero.');
+      return;
+    }
+
+    const discountHidesDuplicate = discounts.some((discount) =>
+      normalizedItems.filter((item) => item.lineType === 'item' && item.amount === discount.amount).length >= 2,
+    );
+    if (discountHidesDuplicate) {
+      setError('That discount matches a duplicated product line. Delete the extra product instead of saving a discount.');
       return;
     }
 
