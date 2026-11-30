@@ -362,7 +362,7 @@ export default function TransactionFeed({
                 </button>
               </div>
               <div className="grid grid-cols-3 md:flex md:items-center gap-2 md:gap-0.5 relative w-full md:w-auto">
-                <div className="md:hidden">
+                <div className="order-3 md:order-none md:hidden">
                   <BulkAction
                     icon="article"
                     label="Open details"
@@ -372,7 +372,7 @@ export default function TransactionFeed({
                     } : undefined}
                   />
                 </div>
-                <div className="relative" ref={bulkCategoryRef}>
+                <div className="relative order-2 md:order-none" ref={bulkCategoryRef}>
                   <BulkAction 
                     icon={bulkCategorySaving ? 'progress_activity' : 'pie_chart'}
                     label={bulkCategorySaving ? 'Saving…' : 'Category'}
@@ -389,7 +389,7 @@ export default function TransactionFeed({
                      />
                   )}
                 </div>
-                <div className={`relative ${isItemMode ? '' : 'md:hidden'}`} ref={bulkTagRef}>
+                <div className={`relative order-6 md:order-none ${isItemMode ? '' : 'md:hidden'}`} ref={bulkTagRef}>
                     <BulkAction 
                       icon="sell" 
                       label="Tags" 
@@ -417,7 +417,7 @@ export default function TransactionFeed({
                       );
                     })()}
                   </div>
-                <div className="relative" ref={bulkGoalRef}>
+                <div className="relative order-4 md:order-none" ref={bulkGoalRef}>
                   <BulkAction 
                     icon="flag" 
                     label="Goal" 
@@ -438,22 +438,28 @@ export default function TransactionFeed({
                     );
                   })()}
                 </div>
-                <BulkAction
-                  icon="check_circle"
-                  label="Mark Reviewed"
-                  onClick={onBulkSetReviewed}
-                />
-                <BulkAction
-                  icon="cached"
-                  label={bulkRecurringMode === 'unset' ? 'Unset Recurring' : 'Set Recurring'}
-                  onClick={onBulkRecurringToggle}
-                />
-                <BulkAction
-                  icon="delete"
-                  label="Delete Selected"
-                  onClick={onBulkDelete}
-                  variant="danger"
-                />
+                <div className="order-5 md:order-none">
+                  <BulkAction
+                    icon="check_circle"
+                    label="Mark Reviewed"
+                    onClick={onBulkSetReviewed}
+                  />
+                </div>
+                <div className="order-1 md:order-none">
+                  <BulkAction
+                    icon="cached"
+                    label={bulkRecurringMode === 'unset' ? 'Unset Recurring' : 'Set Recurring'}
+                    onClick={onBulkRecurringToggle}
+                  />
+                </div>
+                <div className="order-7 md:order-none">
+                  <BulkAction
+                    icon="delete"
+                    label="Delete Selected"
+                    onClick={onBulkDelete}
+                    variant="danger"
+                  />
+                </div>
               </div>
             </div>
           </div>
