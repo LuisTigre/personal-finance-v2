@@ -3,6 +3,7 @@ package com.tigtech.persfinance.web;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -26,13 +27,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidationException(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .map(GlobalExceptionHandler::describeFieldError)
                 .collect(Collectors.joining(", "));
 
         Map<String, Object> body = new HashMap<>();
         body.put("message", "Validation failed: " + message);
         body.put("status", HttpStatus.BAD_REQUEST.value());
         return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
+    }
+
+    private static String describeFieldError(FieldError error) {
+        String field = error.getField() == null ? "" : error.getField();
+        String detail = error.getDefaultMessage() == null ? "Invalid value" : error.getDefaultMessage();
+        if (field.matches("items\\[\\d+]\\.amount") && detail.toLowerCase().contains("positive")) {
+            return "A discount cannot be saved as a regular line. Send it as a discount, not as a product.";
+        }
+        if (field.endsWith("amountValidForLineType")) {
+            return detail;
+        }
+        return field + ": " + detail;
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

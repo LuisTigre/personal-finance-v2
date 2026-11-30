@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,4 +42,9 @@ public class ConfirmReceiptRequest {
     @NotEmpty(message = "At least one item is required")
     @Valid
     private List<ConfirmReceiptItem> items;
+
+    /** Discounts as a positive magnitude. They are not product lines. */
+    @Valid
+    @Builder.Default
+    private List<ConfirmReceiptDiscount> discounts = new ArrayList<>();
 }

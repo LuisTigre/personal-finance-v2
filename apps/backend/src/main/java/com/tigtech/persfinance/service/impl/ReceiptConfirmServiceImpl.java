@@ -4,6 +4,7 @@ import com.tigtech.persfinance.domain.*;
 import com.tigtech.persfinance.repository.*;
 import com.tigtech.persfinance.service.ReceiptConfirmService;
 import com.tigtech.persfinance.storage.ReceiptObjectKeys;
+import com.tigtech.persfinance.web.dto.ConfirmReceiptDiscount;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptItem;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptRequest;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptResponse;
@@ -15,6 +16,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -31,29 +34,43 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
     @Transactional
     public ConfirmReceiptResponse confirm(UUID environmentId, User user, ConfirmReceiptRequest request) {
         
-        // 1. Validate line signs and total match (1 cent tolerance).
-        BigDecimal itemsSum = BigDecimal.ZERO;
+        // Products and deposits stay positive. Discounts are a separate deduction.
+        List<ConfirmReceiptItem> payableLines = new ArrayList<>();
+        List<ConfirmReceiptDiscount> discounts = new ArrayList<>();
+        if (request.getDiscounts() != null) {
+            discounts.addAll(request.getDiscounts());
+        }
         for (ConfirmReceiptItem item : request.getItems()) {
             String lineType = item.getLineType() == null ? "item" : item.getLineType().trim().toLowerCase();
-            BigDecimal amount = item.getAmount().setScale(2, RoundingMode.HALF_UP);
-            if ("item".equals(lineType) || "deposit".equals(lineType)) {
-                if (amount.compareTo(new BigDecimal("0.01")) < 0) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                            "Product and deposit amounts must be greater than zero.");
-                }
-            } else if (!"discount".equals(lineType)) {
+            if ("discount".equals(lineType)) {
+                BigDecimal magnitude = item.getAmount().abs().setScale(2, RoundingMode.HALF_UP);
+                discounts.add(ConfirmReceiptDiscount.builder()
+                        .name(item.getName())
+                        .categoryId(item.getCategoryId())
+                        .amount(magnitude)
+                        .build());
+            } else if ("item".equals(lineType) || "deposit".equals(lineType)) {
+                payableLines.add(item);
+            } else {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown line type: " + lineType);
-            } else if (amount.compareTo(BigDecimal.ZERO) == 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "A discount line cannot be zero.");
             }
-            itemsSum = itemsSum.add(amount);
         }
-        itemsSum = itemsSum.setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal payableSum = payableLines.stream()
+                .map(item -> item.getAmount().setScale(2, RoundingMode.HALF_UP))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal discountSum = discounts.stream()
+                .map(discount -> discount.getAmount().setScale(2, RoundingMode.HALF_UP))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal net = payableSum.subtract(discountSum).setScale(2, RoundingMode.HALF_UP);
         BigDecimal total = request.getTotalAmount().setScale(2, RoundingMode.HALF_UP);
-        if (itemsSum.subtract(total).abs().compareTo(new BigDecimal("0.01")) > 0) {
+        if (discountSum.compareTo(payableSum) > 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                String.format("Sum of items (%s) does not match total amount (%s)", itemsSum, total));
+                    "Discounts cannot be larger than the items they apply to.");
+        }
+        if (net.subtract(total).abs().compareTo(new BigDecimal("0.01")) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                String.format("Sum of items (%s) minus discounts (%s) does not match total amount (%s)", payableSum, discountSum, total));
         }
 
         // 2. Validate environment/account access
@@ -95,8 +112,8 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
 
         tx = transactionRepository.save(tx);
         
-        // 4. Create items
-        for (ConfirmReceiptItem itemDto : request.getItems()) {
+        // 4. Create product and deposit lines, then discounts as negative amounts.
+        for (ConfirmReceiptItem itemDto : payableLines) {
             Category cat = categoryRepository.findById(itemDto.getCategoryId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + itemDto.getCategoryId()));
 
@@ -115,6 +132,27 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
                     .amount(itemDto.getAmount())
                     .quantity(itemDto.getQuantity())
                     .unitPrice(itemDto.getUnitPrice())
+                    .build();
+            transactionRepository.save(child);
+        }
+        for (ConfirmReceiptDiscount discount : discounts) {
+            Category cat = categoryRepository.findById(discount.getCategoryId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + discount.getCategoryId()));
+            Transaction child = Transaction.builder()
+                    .environment(env)
+                    .createdBy(user)
+                    .parent(tx)
+                    .type(TransactionType.EXPENSE)
+                    .status(TransactionStatus.POSTED)
+                    .currency(request.getCurrency())
+                    .transactionDate(request.getTransactionDate())
+                    .account(account)
+                    .merchant(request.getMerchant())
+                    .description(discount.getName())
+                    .category(cat)
+                    .amount(discount.getAmount().setScale(2, RoundingMode.HALF_UP).negate())
+                    .quantity(BigDecimal.ONE)
+                    .unitPrice(discount.getAmount().setScale(2, RoundingMode.HALF_UP).negate())
                     .build();
             transactionRepository.save(child);
         }

@@ -46,7 +46,13 @@ export interface ConfirmReceiptItemPayload {
   amount: number;
   quantity?: number;
   unitPrice?: number;
-  lineType?: 'item' | 'deposit' | 'discount';
+  lineType?: 'item' | 'deposit';
+}
+
+export interface ConfirmReceiptDiscountPayload {
+  name: string;
+  categoryId: string;
+  amount: number;
 }
 
 export interface ConfirmReceiptPayload {
@@ -58,6 +64,7 @@ export interface ConfirmReceiptPayload {
   currency?: string;
   receiptObjectKey?: string;
   items: ConfirmReceiptItemPayload[];
+  discounts?: ConfirmReceiptDiscountPayload[];
 }
 
 export interface ConfirmReceiptResponse {

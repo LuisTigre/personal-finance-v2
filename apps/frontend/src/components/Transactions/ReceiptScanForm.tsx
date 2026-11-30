@@ -716,26 +716,31 @@ export default function ReceiptScanForm({
       return;
     }
 
-    const normalizedItems = items.map((item, index) => ({
-      name: item.name.trim() || (item.lineType === 'discount' ? 'Discount' : item.lineType === 'deposit' ? 'Bottle deposit' : `Item ${index + 1}`),
+    const normalizedItems = items.filter((item) => item.lineType !== 'discount').map((item, index) => ({
+      name: item.name.trim() || (item.lineType === 'deposit' ? 'Bottle deposit' : `Item ${index + 1}`),
       amount: round2(parseNumber(item.amount)),
       categoryId: item.categoryId,
       quantity: parseNumber(item.quantity),
       unitPrice: parseNumber(item.unitPrice),
-      lineType: item.lineType,
+      lineType: item.lineType === 'deposit' ? 'deposit' as const : 'item' as const,
+    }));
+    const discounts = items.filter((item) => item.lineType === 'discount').map((item) => ({
+      name: item.name.trim() || 'Discount',
+      categoryId: item.categoryId,
+      amount: round2(Math.abs(parseNumber(item.amount))),
     }));
 
-    if (normalizedItems.some((item) => item.lineType !== 'discount' && item.amount <= 0)) {
+    if (normalizedItems.some((item) => item.amount <= 0)) {
       setError('Product and deposit amounts must be greater than zero.');
       return;
     }
 
-    if (normalizedItems.some((item) => item.lineType === 'discount' && item.amount === 0)) {
+    if (discounts.some((discount) => discount.amount <= 0)) {
       setError('A discount line cannot be zero.');
       return;
     }
 
-    if (normalizedItems.some((item) => !item.categoryId)) {
+    if (normalizedItems.some((item) => !item.categoryId) || discounts.some((discount) => !discount.categoryId)) {
       setError('Every line item must have a category selected.');
       return;
     }
@@ -753,6 +758,7 @@ export default function ReceiptScanForm({
         currency: accounts.find((account) => account.id === accountId)?.currency || 'PLN',
         receiptObjectKey: receiptObjectKey || undefined,
         items: normalizedItems,
+        discounts,
       });
 
       setSavedTransactionId(saved.transactionId);

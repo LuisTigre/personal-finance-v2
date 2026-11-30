@@ -1,5 +1,7 @@
 package com.tigtech.persfinance.web.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -30,4 +32,16 @@ public class ConfirmReceiptItem {
     private BigDecimal quantity;
 
     private BigDecimal unitPrice;
+
+    @JsonIgnore
+    @AssertTrue(message = "Products and deposits must be greater than zero. A discount line must be negative.")
+    public boolean isAmountValidForLineType() {
+        if (amount == null) {
+            return true;
+        }
+        if (lineType != null && lineType.trim().equalsIgnoreCase("discount")) {
+            return amount.signum() < 0;
+        }
+        return amount.compareTo(new BigDecimal("0.01")) >= 0;
+    }
 }
