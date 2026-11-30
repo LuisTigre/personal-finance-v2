@@ -19,7 +19,7 @@ public class ConfirmReceiptDiscount {
     @NotEmpty
     private String name;
 
-    @NotNull
+    /** Optional when confirming onto an existing transaction. */
     private UUID categoryId;
 
     /** Positive amount taken off the receipt. */

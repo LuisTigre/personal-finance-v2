@@ -95,6 +95,8 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             return itemizeExistingTransaction(user, request, account, payableLines, discounts);
         }
 
+        requireCategories(payableLines, discounts);
+
         // 3. Create parent transaction (EXPENSE)
         Transaction tx = Transaction.builder()
                 .environment(env)
@@ -160,6 +162,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         tx.setDescription(request.getDescription());
         tx.setItemized(true);
         tx.setCategory(null);
+        tx.setReviewed(false);
         tx.setUpdatedBy(user);
         if (tx.getType() != TransactionType.TRANSFER) {
             tx.setAccount(account);
@@ -190,8 +193,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             List<ConfirmReceiptItem> payableLines,
             List<ConfirmReceiptDiscount> discounts) {
         for (ConfirmReceiptItem itemDto : payableLines) {
-            Category cat = categoryRepository.findById(itemDto.getCategoryId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + itemDto.getCategoryId()));
+            Category cat = resolveCategory(itemDto.getCategoryId());
 
             Transaction child = Transaction.builder()
                     .environment(tx.getEnvironment())
@@ -205,6 +207,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
                     .merchant(tx.getMerchant())
                     .description(itemDto.getName())
                     .category(cat)
+                    .isReviewed(false)
                     .amount(itemDto.getAmount())
                     .quantity(itemDto.getQuantity())
                     .unitPrice(itemDto.getUnitPrice())
@@ -212,8 +215,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             transactionRepository.save(child);
         }
         for (ConfirmReceiptDiscount discount : discounts) {
-            Category cat = categoryRepository.findById(discount.getCategoryId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + discount.getCategoryId()));
+            Category cat = resolveCategory(discount.getCategoryId());
             BigDecimal magnitude = discount.getAmount().setScale(2, RoundingMode.HALF_UP);
             Transaction child = Transaction.builder()
                     .environment(tx.getEnvironment())
@@ -227,6 +229,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
                     .merchant(tx.getMerchant())
                     .description(discount.getName())
                     .category(cat)
+                    .isReviewed(false)
                     .amount(magnitude.negate())
                     .quantity(BigDecimal.ONE)
                     .unitPrice(magnitude.negate())
@@ -289,6 +292,22 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         BigDecimal current = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
         account.setBalance(current.add(delta));
         accountRepository.save(account);
+    }
+
+    private void requireCategories(List<ConfirmReceiptItem> payableLines, List<ConfirmReceiptDiscount> discounts) {
+        boolean missingItemCategory = payableLines.stream().anyMatch(item -> item.getCategoryId() == null);
+        boolean missingDiscountCategory = discounts.stream().anyMatch(discount -> discount.getCategoryId() == null);
+        if (missingItemCategory || missingDiscountCategory) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Category is required");
+        }
+    }
+
+    private Category resolveCategory(UUID categoryId) {
+        if (categoryId == null) {
+            return null;
+        }
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + categoryId));
     }
 
     private static BigDecimal sumAmounts(List<ConfirmReceiptItem> lines) {

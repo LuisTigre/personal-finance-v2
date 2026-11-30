@@ -19,8 +19,8 @@ import java.util.UUID;
 public class ConfirmReceiptItem {
     @NotEmpty
     private String name;
-    
-    @NotNull
+
+    /** Optional when confirming onto an existing transaction. */
     private UUID categoryId;
 
     /** item (default), tax, or discount. */
