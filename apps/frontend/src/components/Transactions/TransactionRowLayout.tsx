@@ -7,7 +7,10 @@ import React from 'react';
  * variant="row"     — renders a data row using the table-row-condensed utility.
  *
  * Column structure (identical for both variants):
- *   [leading]  [merchant — flex-1]  [tags — fixed 6rem]  [category — fixed 16rem]  [amount — fixed 6rem]
+ *   [leading]  [merchant]  [tags]  [category]  [amount]
+ * Mobile: merchant is about half the row. Tags, category, and amount share
+ * the other half, and the amount stays at least 5.5rem wide. Desktop widths
+ * are unchanged.
  */
 
 interface TransactionRowLayoutProps {
@@ -58,7 +61,7 @@ export function TransactionRowLayout({
 
   const outerClass = isHeader
     ? `hidden md:flex items-center px-6 h-10 gap-3 border-b border-white/[0.08] hover:bg-white/[0.02] transition-colors cursor-pointer group select-none ${className}`
-    : `table-row-condensed group transaction-row select-none touch-manipulation ${className}`;
+    : `table-row-condensed group transaction-row select-none touch-manipulation max-md:!grid max-md:grid-cols-[minmax(0,1fr)_minmax(0,0.25fr)_minmax(0,0.25fr)_minmax(5.5rem,0.5fr)] ${className}`;
 
   return (
     <div
@@ -81,22 +84,22 @@ export function TransactionRowLayout({
       </div>
 
       {/* ── Col 1: Merchant / Master-selection ── */}
-      <div className={`flex-1 min-w-0 overflow-hidden ${isHeader ? 'border-l pl-3' : 'border-l-0 pl-0 md:border-l md:pl-3'} border-white/[0.05] md:max-w-[280px]`}>
+      <div className={`min-w-0 overflow-hidden max-md:w-full md:flex-1 ${isHeader ? 'border-l pl-3' : 'border-l-0 pl-0 md:border-l md:pl-3'} border-white/[0.05] md:max-w-[280px]`}>
         {merchant}
       </div>
 
       {/* ── Col 2: Tags ── */}
-      <div className="flex items-center justify-center shrink-0 w-9 md:w-[46px]" style={{ boxShadow: 'inset 1px 0 0 rgba(255,255,255,0.05)' }}>
+      <div className="flex items-center justify-center min-w-0 overflow-hidden max-md:w-full md:shrink-0 md:w-[46px]" style={{ boxShadow: 'inset 1px 0 0 rgba(255,255,255,0.05)' }}>
         {tags}
       </div>
 
       {/* ── Col 3: Category ── */}
-      <div className="flex-1 min-w-0 overflow-hidden flex items-center justify-end md:flex-none md:w-24 md:shrink-0 md:px-2 border-l border-white/[0.05]">
+      <div className="min-w-0 overflow-hidden flex items-center justify-end max-md:w-full max-md:[&_button]:max-w-full md:flex-none md:w-24 md:shrink-0 md:px-2 border-l border-white/[0.05]">
         {category}
       </div>
 
       {/* ── Col 4: Amount ── */}
-      <div className="w-[5.5rem] md:w-24 shrink-0 flex items-center justify-end border-l border-white/[0.05] pl-3">
+      <div className="w-[5.5rem] max-md:!w-full md:w-24 shrink-0 flex items-center justify-end overflow-hidden border-l border-white/[0.05] pl-2 md:pl-3">
         {amount}
       </div>
 
