@@ -405,7 +405,7 @@ export default function TransactionFeed({
                     onClick={selectedTransactionId ? () => setSplitMenuOpen((open) => !open) : undefined}
                   />
                 </div>
-                <div className="order-3 md:order-none md:hidden">
+                <div className="order-5 md:order-none md:hidden">
                   <BulkAction
                     icon="article"
                     label="Edit details"
@@ -481,7 +481,7 @@ export default function TransactionFeed({
                     );
                   })()}
                 </div>
-                <div className="order-5 md:order-none">
+                <div className="order-3 md:order-none">
                   <BulkAction
                     icon="check_circle"
                     label="Mark Reviewed"
