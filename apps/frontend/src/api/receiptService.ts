@@ -1,6 +1,7 @@
 import api from './client';
 
 export interface ReceiptDraftItemResponse {
+  lineType?: 'item' | 'deposit' | 'discount';
   name: string;
   amount: number;
   category?: string;
@@ -25,6 +26,7 @@ export interface ReceiptAiDraftResponse {
   merchantType?: string;  // supermarket, pharmacy, fuel_station, restaurant, etc.
   receiptDate?: string;
   totalAmount?: number;
+  taxIncluded?: number;
   currency?: string;
   items: ReceiptDraftItemResponse[];
   warnings?: string[];
@@ -44,6 +46,7 @@ export interface ConfirmReceiptItemPayload {
   amount: number;
   quantity?: number;
   unitPrice?: number;
+  lineType?: 'item' | 'deposit' | 'discount';
 }
 
 export interface ConfirmReceiptPayload {

@@ -17,8 +17,11 @@ import {
 
 type Step = 'upload' | 'review' | 'saved';
 
+type LineType = 'item' | 'deposit' | 'discount';
+
 interface EditableItem {
   id: string;
+  lineType: LineType;
   name: string;
   quantity: string;
   unitPrice: string;
@@ -68,7 +71,39 @@ function canonicalize(input?: string): string {
 }
 
 function round2(value: number): number {
-  return Number(value.toFixed(2));
+  return Math.round(value * 100) / 100;
+}
+
+function foldPolish(value: string): string {
+  return value.toLowerCase()
+    .replaceAll('ż', 'z')
+    .replaceAll('ł', 'l')
+    .replaceAll('ó', 'o')
+    .replaceAll('ą', 'a')
+    .replaceAll('ę', 'e')
+    .replaceAll('ś', 's')
+    .replaceAll('ć', 'c')
+    .replaceAll('ń', 'n');
+}
+
+function isVatBreakdown(name: string): boolean {
+  const normalized = foldPolish(name);
+  return /ptu|sprzedaz opodatkowana|suma ptu|\bvat\b/.test(normalized);
+}
+
+function classifyLine(name: string, amount: number, explicit?: string): LineType {
+  const type = (explicit || '').toLowerCase();
+  if (type === 'deposit' || type === 'discount' || type === 'item') {
+    return type;
+  }
+  const normalized = foldPolish(name);
+  if (/kaucj|opakowan|butel|deposit/.test(normalized)) {
+    return 'deposit';
+  }
+  if (/rabat|discount|bonifikat/.test(normalized) || amount < 0) {
+    return 'discount';
+  }
+  return 'item';
 }
 
 function parseNumber(input: string): number {
@@ -190,6 +225,7 @@ export default function ReceiptScanForm({
   const [accountId, setAccountId] = useState('');
   const [items, setItems] = useState<EditableItem[]>([]);
   const [receiptObjectKey, setReceiptObjectKey] = useState<string | null>(null);
+  const [taxIncluded, setTaxIncluded] = useState<number | null>(null);
   const [savedTransactionId, setSavedTransactionId] = useState<string | null>(null);
   const [viewingReceipt, setViewingReceipt] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -249,15 +285,32 @@ export default function ReceiptScanForm({
     };
   }, [environmentId]);
 
-  const allocated = useMemo(
-    () => items.reduce((sum, item) => sum + parseNumber(item.amount), 0),
+  const subtotal = useMemo(
+    () => round2(items.filter((item) => item.lineType === 'item')
+      .reduce((sum, item) => sum + parseNumber(item.amount), 0)),
     [items],
   );
+  const depositTotal = useMemo(
+    () => round2(items.filter((item) => item.lineType === 'deposit')
+      .reduce((sum, item) => sum + parseNumber(item.amount), 0)),
+    [items],
+  );
+  const discountTotal = useMemo(
+    () => round2(items.filter((item) => item.lineType === 'discount')
+      .reduce((sum, item) => sum + parseNumber(item.amount), 0)),
+    [items],
+  );
+  const allocated = useMemo(
+    () => round2(subtotal + depositTotal + discountTotal),
+    [subtotal, depositTotal, discountTotal],
+  );
 
-  const totalNumeric = useMemo(() => parseNumber(totalAmount), [totalAmount]);
-  const itemSum = useMemo(() => round2(allocated), [allocated]);
+  const totalNumeric = useMemo(() => round2(parseNumber(totalAmount)), [totalAmount]);
   const remaining = useMemo(() => round2(totalNumeric - allocated), [totalNumeric, allocated]);
-  const balanced = Math.abs(remaining) < 0.01;
+  const balanced = Math.abs(remaining) <= 0.01;
+  const visibleWarning = warning && balanced
+    ? warning.replace(/Calculated total differs from detected total\.\s*Please review line items\.?/gi, '').trim()
+    : warning;
 
   useEffect(() => {
     if (categories.length === 0) {
@@ -355,6 +408,7 @@ export default function ReceiptScanForm({
     const draftDate = formatAsDateInput(draft.receiptDate);
 
     setReceiptObjectKey(draft.objectKey || null);
+    setTaxIncluded(typeof draft.taxIncluded === 'number' ? round2(draft.taxIncluded) : null);
     setMerchant(nextMerchant);
     setDescription(`Receipt from ${nextMerchant}`);
     setTotalAmount(round2(extractedTotal).toFixed(2));
@@ -401,7 +455,7 @@ export default function ReceiptScanForm({
   }, [initialDraft, initialFileName]);
 
   const setItemsFromDraft = (draft: ReceiptAiDraftResponse) => {
-    const mapped = (draft.items || []).map((item, index) => {
+    const mapped = (draft.items || []).filter((item) => !isVatBreakdown(item.name || '')).map((item, index) => {
       const quantity = item.quantity && item.quantity > 0 ? item.quantity : 1;
       const amount = typeof item.amount === 'number' ? item.amount : 0;
       const unitPrice =
@@ -433,23 +487,33 @@ export default function ReceiptScanForm({
           }
         : null;
 
+      const lineType = classifyLine(item.name || '', amount, item.lineType);
       return {
         id: crypto.randomUUID(),
+        lineType,
         name: item.name || `Item ${index + 1}`,
         quantity: round2(quantity).toFixed(2),
         unitPrice: round2(unitPrice).toFixed(2),
         amount: round2(amount).toFixed(2),
         categoryId,
-        suggestion,
+        suggestion: lineType === 'item' ? suggestion : null,
       } satisfies EditableItem;
     });
 
+    const fallbackCategory = mapped.find((item) => item.lineType === 'item' && item.categoryId)?.categoryId || '';
+    const withCategories = mapped.map((item) => (
+      item.lineType !== 'item' && !item.categoryId
+        ? { ...item, categoryId: fallbackCategory }
+        : item
+    ));
+
     setItems(
-      mapped.length > 0
-        ? mapped
+      withCategories.length > 0
+        ? withCategories
         : [
             {
               id: crypto.randomUUID(),
+              lineType: 'item',
               name: 'Receipt Item',
               quantity: '1.00',
               unitPrice: totalAmount,
@@ -491,7 +555,7 @@ export default function ReceiptScanForm({
         }
 
         const next = { ...item, [key]: value };
-        if (key === 'quantity' || key === 'unitPrice') {
+        if (item.lineType === 'item' && (key === 'quantity' || key === 'unitPrice')) {
           const quantity = parseNumber(key === 'quantity' ? value : next.quantity);
           const unitPrice = parseNumber(key === 'unitPrice' ? value : next.unitPrice);
           next.amount = round2(quantity * unitPrice).toFixed(2);
@@ -507,6 +571,7 @@ export default function ReceiptScanForm({
       ...previous,
       {
         id: crypto.randomUUID(),
+        lineType: 'item',
         name: '',
         quantity: '1.00',
         unitPrice: '0.00',
@@ -518,6 +583,28 @@ export default function ReceiptScanForm({
 
   const removeItem = (id: string) => {
     setItems((previous) => previous.filter((item) => item.id !== id));
+  };
+
+  const autoBalance = () => {
+    if (balanced) {
+      return;
+    }
+    const categoryId = items.find((item) => item.categoryId)?.categoryId || '';
+    const signed = remaining;
+    const lineType: LineType = signed < 0 ? 'discount' : 'deposit';
+    setItems((previous) => [
+      ...previous,
+      {
+        id: crypto.randomUUID(),
+        lineType,
+        name: lineType === 'discount' ? 'Discount' : 'Bottle deposit',
+        quantity: '1.00',
+        unitPrice: round2(signed).toFixed(2),
+        amount: round2(signed).toFixed(2),
+        categoryId,
+      },
+    ]);
+    setError(null);
   };
 
   const acceptSuggestion = (itemId: string) => {
@@ -630,15 +717,21 @@ export default function ReceiptScanForm({
     }
 
     const normalizedItems = items.map((item, index) => ({
-      name: item.name.trim() || `Item ${index + 1}`,
-      amount: parseNumber(item.amount),
+      name: item.name.trim() || (item.lineType === 'discount' ? 'Discount' : item.lineType === 'deposit' ? 'Bottle deposit' : `Item ${index + 1}`),
+      amount: round2(parseNumber(item.amount)),
       categoryId: item.categoryId,
       quantity: parseNumber(item.quantity),
       unitPrice: parseNumber(item.unitPrice),
+      lineType: item.lineType,
     }));
 
-    if (normalizedItems.some((item) => item.amount <= 0)) {
-      setError('Every line item amount must be greater than zero.');
+    if (normalizedItems.some((item) => item.lineType !== 'discount' && item.amount <= 0)) {
+      setError('Product and deposit amounts must be greater than zero.');
+      return;
+    }
+
+    if (normalizedItems.some((item) => item.lineType === 'discount' && item.amount === 0)) {
+      setError('A discount line cannot be zero.');
       return;
     }
 
@@ -912,94 +1005,92 @@ export default function ReceiptScanForm({
         </div>
       </div>
 
-      <div className="rounded-xl bg-white/[0.03] border border-white/10 px-4 py-3 space-y-2">
+      <div className="space-y-2">
         <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-[1px] text-[#486e9e]">
           <span>Items</span>
           <span className="text-[#9ec4ff]">{items.length}</span>
         </div>
-        <div className="flex items-center justify-between text-[11px] font-semibold text-white/80">
-          <span>Sum of items</span>
-          <span className="text-[#22c55e]">{itemSum.toFixed(2)}</span>
-        </div>
-        <div className="flex items-center justify-between text-[11px] font-semibold text-white/80">
-          <span>Remaining to allocate</span>
-          <span className={balanced ? 'text-[#22c55e]' : 'text-[#ef4444]'}>{remaining.toFixed(2)}</span>
-        </div>
-      </div>
+        {items.map((item, index) => (
+          <div key={item.id} className="rounded-xl border border-white/10 bg-[#081224]/65 p-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <input
+                value={item.name}
+                onChange={(event) => updateItem(item.id, 'name', event.target.value)}
+                placeholder={item.lineType === 'discount' ? 'Discount' : item.lineType === 'deposit' ? 'Bottle deposit' : `Item ${index + 1}`}
+                className="min-w-0 flex-1 bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white placeholder:text-white/25 focus:outline-none focus:border-[#5b96f1]"
+              />
+              <button
+                type="button"
+                onClick={() => removeItem(item.id)}
+                disabled={items.length <= 1}
+                className="h-9 shrink-0 px-2 text-[#ef4444] disabled:opacity-30 hover:text-white transition-colors"
+                title="Remove item"
+              >
+                <span className="material-symbols-outlined text-[18px]">delete</span>
+              </button>
+            </div>
 
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden">
-        <div className="grid grid-cols-[2fr_1fr_1.1fr_auto] gap-3 px-4 py-3 border-b border-white/10 text-[11px] font-extrabold uppercase tracking-[1px] text-[#486e9e]">
-          <span>Item</span>
-          <span>Amount</span>
-          <span>Category</span>
-          <span className="text-right">Actions</span>
-        </div>
-
-        <div className="space-y-2 max-h-[300px] overflow-y-auto no-scrollbar p-3">
-          {items.map((item, index) => (
-            <div key={item.id} className="rounded-xl border border-white/10 bg-[#081224]/65 p-3 space-y-2">
-              <div className="grid grid-cols-[2fr_1fr_1.1fr_auto] gap-3 items-center">
-                <input
-                  value={item.name}
-                  onChange={(event) => updateItem(item.id, 'name', event.target.value)}
-                  placeholder={`Item ${index + 1}`}
-                  className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white placeholder:text-white/25 focus:outline-none focus:border-[#5b96f1]"
-                />
-
+            {item.lineType === 'item' ? (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[1px] text-[#486e9e]">Qty</span>
+                  <input
+                    value={item.quantity}
+                    onChange={(event) => updateItem(item.id, 'quantity', event.target.value)}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[1px] text-[#486e9e]">Unit price</span>
+                  <input
+                    value={item.unitPrice}
+                    onChange={(event) => updateItem(item.id, 'unitPrice', event.target.value)}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+                  />
+                </label>
+              </div>
+            ) : null}
+            {item.lineType === 'item' && (
+              <p className="text-[11px] font-semibold text-white/70">
+                Line total <span className="text-white">{round2(parseNumber(item.amount)).toFixed(2)}</span>
+              </p>
+            )}
+            {item.lineType !== 'item' ? (
+              <label className="block">
+                <span className="text-[10px] font-extrabold uppercase tracking-[1px] text-[#486e9e]">
+                  {item.lineType === 'discount' ? 'Discount' : 'Deposit'}
+                </span>
                 <input
                   value={item.amount}
                   onChange={(event) => updateItem(item.id, 'amount', event.target.value)}
                   type="number"
-                  min="0"
                   step="0.01"
-                  placeholder="Amount"
-                  className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+                  className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
                 />
+              </label>
+            ) : null}
 
-                <select
-                  value={item.categoryId}
-                  onChange={(event) => updateItem(item.id, 'categoryId', event.target.value)}
-                  className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
-                >
-                  <option value="">Select category</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.emoji} {getCategoryDisplayLabel(category)}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  onClick={() => removeItem(item.id)}
-                  disabled={items.length <= 1}
-                  className="h-9 px-2 text-[#ef4444] disabled:opacity-30 hover:text-white transition-colors"
-                  title="Remove item"
-                >
-                  <span className="material-symbols-outlined text-[18px]">delete</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  value={item.quantity}
-                  onChange={(event) => updateItem(item.id, 'quantity', event.target.value)}
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="Qty"
-                  className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[12px] text-white focus:outline-none focus:border-[#5b96f1]"
-                />
-                <input
-                  value={item.unitPrice}
-                  onChange={(event) => updateItem(item.id, 'unitPrice', event.target.value)}
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="Unit price"
-                  className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[12px] text-white focus:outline-none focus:border-[#5b96f1]"
-                />
-              </div>
+            <label className="block">
+              <span className="text-[10px] font-extrabold uppercase tracking-[1px] text-[#486e9e]">Category</span>
+              <select
+                value={item.categoryId}
+                onChange={(event) => updateItem(item.id, 'categoryId', event.target.value)}
+                className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
+              >
+                <option value="">Select category</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.emoji} {getCategoryDisplayLabel(category)}
+                  </option>
+                ))}
+              </select>
+            </label>
 
               {item.suggestion && (
                 <div className={`rounded-lg border p-3 space-y-2 ${
@@ -1143,12 +1234,40 @@ export default function ReceiptScanForm({
               )}
             </div>
           ))}
+      </div>
+
+      <div className="rounded-xl bg-white/[0.03] border border-white/10 px-4 py-3 space-y-2">
+        <div className="flex items-center justify-between text-[11px] font-semibold text-white/80">
+          <span>Subtotal</span>
+          <span>{subtotal.toFixed(2)}</span>
+        </div>
+        <div className="flex items-center justify-between text-[11px] font-semibold text-white/80">
+          <span>Deposits</span>
+          <span>{depositTotal.toFixed(2)}</span>
+        </div>
+        <div className="flex items-center justify-between text-[11px] font-semibold text-white/80">
+          <span>Discounts</span>
+          <span className={discountTotal < 0 ? 'text-[#fcd34d]' : 'text-white/80'}>{discountTotal.toFixed(2)}</span>
+        </div>
+        {taxIncluded != null && (
+          <div className="flex items-center justify-between text-[11px] font-semibold text-white/45">
+            <span>VAT included in prices</span>
+            <span>{taxIncluded.toFixed(2)}</span>
+          </div>
+        )}
+        <div className="flex items-center justify-between text-[11px] font-semibold text-white/80">
+          <span>Receipt total</span>
+          <span>{totalNumeric.toFixed(2)}</span>
+        </div>
+        <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-[1px]">
+          <span className="text-[#486e9e]">Remaining</span>
+          <span className={balanced ? 'text-[#22c55e]' : 'text-[#ef4444]'}>{remaining.toFixed(2)}</span>
         </div>
       </div>
 
-      {warning && (
+      {visibleWarning && (
         <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-4 py-2 text-[11px] font-semibold text-[#fcd34d]">
-          {warning}
+          {visibleWarning}
         </div>
       )}
 
@@ -1259,13 +1378,23 @@ export default function ReceiptScanForm({
       )}
 
       <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={addItem}
-          className="py-2 px-4 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-extrabold uppercase tracking-[1px] text-[#5b96f1] hover:text-white transition-colors"
-        >
-          + Add Item
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={addItem}
+            className="py-2 px-4 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-extrabold uppercase tracking-[1px] text-[#5b96f1] hover:text-white transition-colors"
+          >
+            + Add Item
+          </button>
+          <button
+            type="button"
+            onClick={autoBalance}
+            disabled={balanced}
+            className="py-2 px-4 rounded-lg bg-[#f59e0b]/15 hover:bg-[#f59e0b]/25 text-[11px] font-extrabold uppercase tracking-[1px] text-[#fcd34d] transition-colors disabled:opacity-40"
+          >
+            Auto-balance difference
+          </button>
+        </div>
 
         <button
           type="button"

@@ -99,6 +99,11 @@ public class ReceiptAiExtractionService {
         List<Map<String, Object>> categorizedItems = activeService.categorizeItems(itemsRaw, taxonomy);
 
         List<ReceiptDraftItem> items = new ArrayList<>();
+        BigDecimal foldedDiscount = BigDecimal.ZERO;
+        BigDecimal foldedDeposit = BigDecimal.ZERO;
+        BigDecimal foldedTax = BigDecimal.ZERO;
+        boolean sawTaxSummary = false;
+        boolean sawDepositDetail = false;
         for (Map<String, Object> itemMap : categorizedItems) {
             BigDecimal quantity = toBigDecimal(itemMap.get("quantity"));
             BigDecimal unitPrice = toBigDecimal(itemMap.get("unit_price"));
@@ -116,12 +121,45 @@ public class ReceiptAiExtractionService {
             String printedName = (String) itemMap.get("product_pl");
             String englishName = (String) itemMap.get("product_en");
             String name = firstNonBlank(englishName, printedName, "Uncategorized item");
+            if (isSalesBase(name) || isAdvertisement(name)) {
+                continue;
+            }
+            if (isTaxSummary(name)) {
+                foldedTax = amount.abs();
+                sawTaxSummary = true;
+                continue;
+            }
+            if (isTaxName(name)) {
+                if (!sawTaxSummary) {
+                    foldedTax = foldedTax.add(amount.abs());
+                }
+                continue;
+            }
+            if (isDepositName(name)) {
+                if (isSummaryOnly(name)) {
+                    if (!sawDepositDetail) {
+                        foldedDeposit = amount.abs();
+                    }
+                } else {
+                    if (!sawDepositDetail) {
+                        foldedDeposit = BigDecimal.ZERO;
+                    }
+                    sawDepositDetail = true;
+                    foldedDeposit = foldedDeposit.add(amount.abs());
+                }
+                continue;
+            }
+            if (isDiscountName(name) || amount.signum() < 0) {
+                foldedDiscount = foldedDiscount.add(amount.signum() > 0 ? amount.negate() : amount);
+                continue;
+            }
             Category matched = matchExpenseCategory(
                     environmentId,
                     (String) itemMap.get("category"),
                     (String) itemMap.get("subcategory"));
 
             items.add(ReceiptDraftItem.builder()
+                    .lineType("item")
                     .name(name)
                     .amount(amount)
                     .category(matched != null ? matched.getName() : null)
@@ -139,6 +177,38 @@ public class ReceiptAiExtractionService {
                     .categoryAltColor((String) itemMap.get("category_alt_color"))
                     .subcategoryEmoji((String) itemMap.get("subcategory_emoji"))
                     .subcategoryAltEmoji((String) itemMap.get("subcategory_alt_emoji"))
+                    .build());
+        }
+
+        BigDecimal explicitTax = firstAmount(data.get("tax_included"), data.get("tax_amount"));
+        BigDecimal explicitDeposit = toBigDecimal(data.get("deposit_amount"));
+        BigDecimal explicitDiscount = toBigDecimal(data.get("discount_amount"));
+        BigDecimal taxAmount = explicitTax != null && explicitTax.signum() != 0 ? explicitTax.abs() : foldedTax;
+        BigDecimal depositAmount = explicitDeposit != null && explicitDeposit.signum() != 0
+                ? explicitDeposit.abs()
+                : foldedDeposit;
+        BigDecimal discountAmount = explicitDiscount != null && explicitDiscount.signum() != 0
+                ? explicitDiscount
+                : foldedDiscount;
+        if (discountAmount.signum() > 0) {
+            discountAmount = discountAmount.negate();
+        }
+        if (depositAmount.signum() != 0) {
+            items.add(ReceiptDraftItem.builder()
+                    .lineType("deposit")
+                    .name("Bottle deposit")
+                    .amount(depositAmount)
+                    .quantity(BigDecimal.ONE)
+                    .unitPrice(depositAmount)
+                    .build());
+        }
+        if (discountAmount.signum() != 0) {
+            items.add(ReceiptDraftItem.builder()
+                    .lineType("discount")
+                    .name("Discount")
+                    .amount(discountAmount)
+                    .quantity(BigDecimal.ONE)
+                    .unitPrice(discountAmount)
                     .build());
         }
 
@@ -166,6 +236,7 @@ public class ReceiptAiExtractionService {
                 .merchantType((String) data.get("merchant_type"))
                 .receiptDate((String) data.get("date"))
                 .totalAmount(totalAmount)
+                .taxIncluded(taxAmount.signum() == 0 ? null : taxAmount)
                 .computedTotal(computedTotal)
                 .detectedTotal(detectedTotal)
                 .diffTotal(diff)
@@ -235,6 +306,64 @@ public class ReceiptAiExtractionService {
             }
         }
         return null;
+    }
+
+    private static BigDecimal firstAmount(Object preferred, Object fallback) {
+        BigDecimal value = toBigDecimal(preferred);
+        return value != null ? value : toBigDecimal(fallback);
+    }
+
+    private static boolean isSalesBase(String name) {
+        return normalizeAdjustmentName(name).contains("sprzedaz opodatkowana");
+    }
+
+    private static boolean isTaxSummary(String name) {
+        String normalized = normalizeAdjustmentName(name);
+        return normalized.contains("suma ptu") || normalized.contains("suma vat");
+    }
+
+    private static boolean isTaxName(String name) {
+        String normalized = normalizeAdjustmentName(name);
+        return normalized.contains("ptu") || normalized.contains("vat") || normalized.equals("tax");
+    }
+
+    private static boolean isDepositName(String name) {
+        String normalized = normalizeAdjustmentName(name);
+        return normalized.contains("kaucj")
+                || normalized.contains("opakowan")
+                || normalized.contains("butel")
+                || normalized.contains("deposit");
+    }
+
+    private static boolean isSummaryOnly(String name) {
+        return normalizeAdjustmentName(name).contains("suma");
+    }
+
+    private static boolean isAdvertisement(String name) {
+        String normalized = normalizeAdjustmentName(name);
+        return normalized.contains("jush") || normalized.contains("delio") || normalized.contains("pierwsze zamowienie");
+    }
+
+    private static boolean isDiscountName(String name) {
+        String normalized = normalizeAdjustmentName(name);
+        return normalized.contains("rabat")
+                || normalized.contains("discount")
+                || normalized.contains("bonifikat");
+    }
+
+    private static String normalizeAdjustmentName(String name) {
+        if (name == null) {
+            return "";
+        }
+        return name.toLowerCase(Locale.ROOT)
+                .replace('ż', 'z')
+                .replace('ł', 'l')
+                .replace('ó', 'o')
+                .replace('ą', 'a')
+                .replace('ę', 'e')
+                .replace('ś', 's')
+                .replace('ć', 'c')
+                .replace('ń', 'n');
     }
 
     private static BigDecimal toBigDecimal(Object value) {

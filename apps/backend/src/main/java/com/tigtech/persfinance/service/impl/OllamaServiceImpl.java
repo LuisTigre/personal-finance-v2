@@ -45,8 +45,12 @@ public class OllamaServiceImpl implements OllamaService {
         - Extract EVERY product listed - do not skip any
         - For each product read the exact quantity, unit price and total from the receipt
         - The quantity column is labeled "Ilosc", unit price is "Cena", total is "Wartosc"
-        - Some products have a discount line "Rabat" below them - subtract it and store as final_total
-        - The grand total is labeled "Suma PLN" - read it exactly
+        - A product line has a quantity, like "1szt x 4.99 4.99". Those lines sum to "SUMA PLN", which is goods_total
+        - Prices already include VAT. "SPRZEDAZ OPODATKOWANA", "PTU" and "SUMA PTU" are a tax breakdown. Do not emit them as items and do not add them to the total. Put SUMA PTU in tax_included
+        - "OPAKOWANIA ZWROTNE" / "KAUCJA ZA BUTELKE" is a bottle deposit. Put that amount in deposit_amount. It is added on top of SUMA PLN. Do not emit it as a product
+        - "DO ZAPLATY" is total_paid. It equals goods_total + deposit_amount + discount_amount
+        - A per-product "Rabat" is subtracted into that product's final_total. A receipt-level Rabat goes in discount_amount as a negative number. Do not invent a discount or a tax line to force the totals to match
+        - Ignore advertisements, including "-75 zl" and jush/delio coupons printed under the receipt
         - Put the exact name printed on the receipt in product_pl, then translate it to English in product_en
         - Do NOT invent or hallucinate products - only extract what is visibly printed
         - CRITICAL: Find the transaction date and time at the bottom/top of receipt (format is usually DD MM YYYY HH:MM)
@@ -59,6 +63,10 @@ public class OllamaServiceImpl implements OllamaService {
             "retailer": "store name from receipt",
             "merchant_type": "supermarket|grocery|pharmacy|fuel_station|restaurant|other",
             "date": "YYYY-MM-DDTHH:mm:ss",
+            "goods_total": 0.00,
+            "tax_included": 0.00,
+            "deposit_amount": 0.00,
+            "discount_amount": 0.00,
             "total_paid": 0.00,
             "items": [
                 {

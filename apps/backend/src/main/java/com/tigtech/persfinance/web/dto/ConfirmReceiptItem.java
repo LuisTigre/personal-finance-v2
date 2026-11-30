@@ -1,6 +1,5 @@
 package com.tigtech.persfinance.web.dto;
 
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -21,9 +20,11 @@ public class ConfirmReceiptItem {
     
     @NotNull
     private UUID categoryId;
+
+    /** item (default), tax, or discount. */
+    private String lineType;
     
     @NotNull
-    @DecimalMin(value = "0.01", message = "Amount must be positive")
     private BigDecimal amount;
 
     private BigDecimal quantity;

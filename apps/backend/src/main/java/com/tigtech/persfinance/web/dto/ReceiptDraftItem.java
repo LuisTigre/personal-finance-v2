@@ -9,6 +9,8 @@ import java.util.UUID;
 @Data
 @Builder
 public class ReceiptDraftItem {
+    /** item, tax, or discount. Tax and discount may be negative. */
+    private String lineType;
     private String name;
     private BigDecimal amount;
     private String category;

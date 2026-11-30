@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.UUID;
 
 @Service
@@ -30,14 +31,29 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
     @Transactional
     public ConfirmReceiptResponse confirm(UUID environmentId, User user, ConfirmReceiptRequest request) {
         
-        // 1. Validate total match
-        BigDecimal itemsSum = request.getItems().stream()
-                .map(ConfirmReceiptItem::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        if (itemsSum.compareTo(request.getTotalAmount()) != 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, 
-                String.format("Sum of items (%s) does not match total amount (%s)", itemsSum, request.getTotalAmount()));
+        // 1. Validate line signs and total match (1 cent tolerance).
+        BigDecimal itemsSum = BigDecimal.ZERO;
+        for (ConfirmReceiptItem item : request.getItems()) {
+            String lineType = item.getLineType() == null ? "item" : item.getLineType().trim().toLowerCase();
+            BigDecimal amount = item.getAmount().setScale(2, RoundingMode.HALF_UP);
+            if ("item".equals(lineType) || "deposit".equals(lineType)) {
+                if (amount.compareTo(new BigDecimal("0.01")) < 0) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Product and deposit amounts must be greater than zero.");
+                }
+            } else if (!"discount".equals(lineType)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown line type: " + lineType);
+            } else if (amount.compareTo(BigDecimal.ZERO) == 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "A discount line cannot be zero.");
+            }
+            itemsSum = itemsSum.add(amount);
+        }
+        itemsSum = itemsSum.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal total = request.getTotalAmount().setScale(2, RoundingMode.HALF_UP);
+        if (itemsSum.subtract(total).abs().compareTo(new BigDecimal("0.01")) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                String.format("Sum of items (%s) does not match total amount (%s)", itemsSum, total));
         }
 
         // 2. Validate environment/account access

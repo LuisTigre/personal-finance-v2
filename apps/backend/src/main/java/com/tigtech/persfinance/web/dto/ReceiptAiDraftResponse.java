@@ -19,6 +19,8 @@ public class ReceiptAiDraftResponse {
     private String merchantType;  // supermarket, pharmacy, fuel_station, restaurant, etc.
     private String receiptDate;
     private BigDecimal totalAmount;
+    /** VAT already included in product prices. Not added to the amount paid. */
+    private BigDecimal taxIncluded;
     private String currency;
     private List<ReceiptDraftItem> items;
     private List<String> warnings;
