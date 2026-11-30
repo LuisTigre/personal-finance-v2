@@ -244,7 +244,7 @@ function TransactionRow({
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     isTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
     
-    // 75ms opens the options menu. Holding about 2s opens the transaction.
+    // 75ms opens the options menu. Holding about 1.5s opens the transaction.
     // Moving the finger cancels both, so a scroll is not a press.
     longPressTriggeredRef.current = false;
     pressMovedRef.current = false;
@@ -261,7 +261,7 @@ function TransactionRow({
       detailsPressTimerRef.current = setTimeout(() => {
         longPressTriggeredRef.current = true;
         onOpen?.(tx.id);
-      }, 2000);
+      }, 1500);
     }
   };
 
