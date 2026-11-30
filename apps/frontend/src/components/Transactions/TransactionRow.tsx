@@ -99,7 +99,7 @@ function TransactionRow({
   const longPressTriggeredRef = useRef(false);
   const lastTapRef = useRef<number>(0);
   const isTouchRef = useRef(false);
-  const singleTapTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pressOriginRef = useRef<{ x: number; y: number } | null>(null);
 
   const hasItems = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 1);
   const [expanded, setExpanded] = useState(false);
@@ -229,42 +229,51 @@ function TransactionRow({
     }
   };
 
+  const cancelPress = () => {
+    clearLongPress();
+    pressOriginRef.current = null;
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     isTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
     
-    // Selection logic (long press)
+    // Options menu on touch only after a 5s press, so a scroll gesture is not a tap.
     longPressTriggeredRef.current = false;
     clearLongPress();
+    pressOriginRef.current = { x: e.clientX, y: e.clientY };
     
     if (isTouchRef.current) {
       longPressTimerRef.current = setTimeout(() => {
         longPressTriggeredRef.current = true;
-        onToggleSelect(tx.id);
-      }, 500);
+        onSelect?.(tx.id);
+      }, 5000);
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isTouchRef.current || !pressOriginRef.current || !longPressTimerRef.current) return;
+    const dx = e.clientX - pressOriginRef.current.x;
+    const dy = e.clientY - pressOriginRef.current.y;
+    if (dx * dx + dy * dy > 100) {
+      clearLongPress();
     }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     clearLongPress();
+    pressOriginRef.current = null;
     
     if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
       return;
     }
 
     const now = Date.now();
     const timeSinceLastTap = now - lastTapRef.current;
-    
-    // Check for double-tap/double-click (detail 2 for mouse, time window for touch)
-    const isDouble = e.detail === 2 || (timeSinceLastTap > 40 && timeSinceLastTap < 350);
+    const isDouble = e.detail === 2 || (isTouchRef.current && timeSinceLastTap > 40 && timeSinceLastTap < 350);
 
     if (isDouble) {
       lastTapRef.current = 0;
-      // CRITICAL: Clear the single tap timer from the first tap!
-      if (singleTapTimeoutRef.current) {
-        clearTimeout(singleTapTimeoutRef.current);
-        singleTapTimeoutRef.current = null;
-      }
-      
       e.stopPropagation();
       onOpen?.(tx.id);
       return;
@@ -272,16 +281,12 @@ function TransactionRow({
 
     lastTapRef.current = now;
 
-    // Single click/tap logic
+    // A short touch must not open the options bar. Mouse click still selects the row.
     if (isTouchRef.current) {
-      if (singleTapTimeoutRef.current) clearTimeout(singleTapTimeoutRef.current);
-      singleTapTimeoutRef.current = setTimeout(() => {
-        if (Date.now() - lastTapRef.current > 300 && lastTapRef.current !== 0) {
-          onSelect?.(tx.id);
-        }
-        singleTapTimeoutRef.current = null;
-      }, 350);
-    } else if (e.detail === 1) {
+      return;
+    }
+
+    if (e.detail === 1) {
       onSelect?.(tx.id);
     }
   };
@@ -292,9 +297,10 @@ function TransactionRow({
       variant="row"
       data-id={tx.id}
       onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onPointerLeave={handlePointerUp}
-      onPointerCancel={handlePointerUp}
+      onPointerLeave={cancelPress}
+      onPointerCancel={cancelPress}
       className={`${isActive ? 'bg-[#5b96f1]/10' : ''} ${isSelected ? 'is-selected' : ''}`}
       leading={
         <div className="relative">
