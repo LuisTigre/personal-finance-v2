@@ -750,7 +750,7 @@ function ItemViewRow({
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = () => {
     const moved = pressMovedRef.current;
     clearLongPress();
     pressOriginRef.current = null;
@@ -764,20 +764,16 @@ function ItemViewRow({
       return;
     }
 
+    // Touch never opens details from a tap. A short touch on a
+    // selected row closes the menu; an unselected row ignores it.
     if (isTouchRef.current) {
       if (isSelected) onToggleSelect(tx.id);
       return;
     }
 
-    if (e.detail === 2) {
-      e.stopPropagation();
-      onOpen?.(tx.id);
-      return;
-    }
-
-    if (e.detail === 1) {
-      onSelect?.(tx.id);
-    }
+    // pointerup detail is always 0 on desktop, so a click-count check never opens.
+    onOpen?.(tx.id);
+    onSelect?.(tx.id);
   };
 
   return (
