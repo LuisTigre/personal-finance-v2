@@ -379,8 +379,7 @@ export default function TransactionFeed({
                      />
                   )}
                 </div>
-                {isItemMode && (
-                  <div className="relative" ref={bulkTagRef}>
+                <div className={`relative ${isItemMode ? '' : 'md:hidden'}`} ref={bulkTagRef}>
                     <BulkAction 
                       icon="sell" 
                       label="Tags" 
@@ -408,7 +407,6 @@ export default function TransactionFeed({
                       );
                     })()}
                   </div>
-                )}
                 <div className="relative" ref={bulkGoalRef}>
                   <BulkAction 
                     icon="flag" 
@@ -612,12 +610,14 @@ function ItemViewRow({
 
   const handleOpenCatPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
     if (catRef.current) setAnchorRect(catRef.current.getBoundingClientRect());
     setPickerOpen(true);
   };
 
   const handleOpenTagPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
     if (tagRef.current) setTagAnchorRect(tagRef.current.getBoundingClientRect());
     setTagPickerOpen(true);
   };
@@ -744,7 +744,7 @@ function ItemViewRow({
         </div>
       }
       tags={
-        <div className="relative group/tag flex items-center justify-center" ref={tagRef}>
+        <div className="relative group/tag flex items-center justify-center max-md:pointer-events-none" ref={tagRef}>
           {tx.tagIds && tx.tagIds.length > 0 ? (
             <button
               onClick={handleOpenTagPicker}
@@ -780,7 +780,7 @@ function ItemViewRow({
         </div>
       }
       category={
-        <div className="relative flex items-center overflow-hidden">
+        <div className="relative flex items-center overflow-hidden max-md:pointer-events-none">
           {tx.category ? (
             <CategoryChip
               refProp={catRef}

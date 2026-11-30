@@ -210,6 +210,7 @@ function TransactionRow({
 
   const handleOpenCatPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
     if (catRef.current) {
       setAnchorRect(catRef.current.getBoundingClientRect());
     }
@@ -218,6 +219,7 @@ function TransactionRow({
 
   const handleOpenTagPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
     if (tagRef.current) {
       setTagAnchorRect(tagRef.current.getBoundingClientRect());
     }
@@ -369,7 +371,7 @@ function TransactionRow({
         </div>
       }
       tags={
-        <div className={`relative group/tag flex items-center justify-center ${tagsInteractive ? '' : 'opacity-0 pointer-events-none select-none'}`} ref={tagRef}>
+        <div className={`relative group/tag flex items-center justify-center max-md:pointer-events-none ${tagsInteractive ? '' : 'md:opacity-0 md:pointer-events-none md:select-none'}`} ref={tagRef}>
           {tx.tagIds && tx.tagIds.length > 0 ? (
             <button
               onClick={handleOpenTagPicker}
@@ -424,7 +426,7 @@ function TransactionRow({
               onClick={handleOpenCatPicker}
               label={tx.category}
               emoji={tx.categoryEmoji}
-              chipClassName={txCategoryVisual.chipClassName}
+              chipClassName={`${txCategoryVisual.chipClassName} max-md:pointer-events-none`}
               chipStyle={txCategoryVisual.chipStyle}
               swatchClassName={txCategoryVisual.swatchClassName}
               swatchStyle={txCategoryVisual.swatchStyle}
@@ -433,7 +435,7 @@ function TransactionRow({
             <button
               ref={catRef}
               onClick={handleOpenCatPicker}
-              className="flex items-center gap-1.5 px-3 h-5 rounded-full border border-dashed border-white/10 text-[0.5625em] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all"
+              className="max-md:pointer-events-none flex items-center gap-1.5 px-3 h-5 rounded-full border border-dashed border-white/10 text-[0.5625em] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all"
             >
               <span className="material-symbols-outlined text-[0.8125em]">add</span>
               CAT
@@ -532,6 +534,7 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
 
   const handleOpenPicker = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
     if (catRef.current) {
       setAnchorRect(catRef.current.getBoundingClientRect());
     }
@@ -577,7 +580,7 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
               onClick={handleOpenPicker}
               label={item.categoryLabel}
               emoji={item.categoryEmoji}
-              chipClassName={categoryVisual.chipClassName}
+              chipClassName={`${categoryVisual.chipClassName} max-md:pointer-events-none`}
               chipStyle={categoryVisual.chipStyle}
               swatchClassName={categoryVisual.swatchClassName}
               swatchStyle={categoryVisual.swatchStyle}
@@ -587,7 +590,7 @@ function ItemSubRow({ item, isLast, currency, saving, isActive, onCategoryChange
             <button
               ref={catRef}
               onClick={handleOpenPicker}
-              className={`flex items-center gap-1.5 px-3 h-5 rounded-full border border-dashed border-white/10 text-[0.5625em] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all ${saving ? 'opacity-60' : ''}`}
+              className={`max-md:pointer-events-none flex items-center gap-1.5 px-3 h-5 rounded-full border border-dashed border-white/10 text-[0.5625em] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all ${saving ? 'opacity-60' : ''}`}
             >
               <span className="material-symbols-outlined text-[0.8125em]">add</span>
               CAT
