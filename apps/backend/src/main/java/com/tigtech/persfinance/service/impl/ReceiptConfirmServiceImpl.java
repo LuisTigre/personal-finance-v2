@@ -91,6 +91,10 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account does not belong to this environment");
         }
 
+        if (request.getExistingTransactionId() != null) {
+            return itemizeExistingTransaction(user, request, account, payableLines, discounts);
+        }
+
         // 3. Create parent transaction (EXPENSE)
         Transaction tx = Transaction.builder()
                 .environment(env)
@@ -116,22 +120,89 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         }
 
         tx = transactionRepository.save(tx);
-        
-        // 4. Create product and deposit lines, then discounts as negative amounts.
+        saveReceiptChildren(tx, user, account, payableLines, discounts);
+
+        // 5. Update account balance
+        BigDecimal current = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
+        account.setBalance(current.subtract(tx.getAmount()));
+        accountRepository.save(account);
+
+        return ConfirmReceiptResponse.builder()
+                .transactionId(tx.getId())
+                .receiptObjectKey(tx.getReceiptObjectKey())
+                .build();
+    }
+
+    private ConfirmReceiptResponse itemizeExistingTransaction(
+            User user,
+            ConfirmReceiptRequest request,
+            Account account,
+            List<ConfirmReceiptItem> payableLines,
+            List<ConfirmReceiptDiscount> discounts) {
+        Transaction tx = transactionRepository.findById(request.getExistingTransactionId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+
+        if (!tx.getEnvironment().getId().equals(account.getEnvironment().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
+        }
+        if (tx.getParent() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Split the original transaction, not one of its items");
+        }
+
+        Account previousAccount = tx.getAccount();
+        BigDecimal previousAmount = tx.getAmount() == null ? BigDecimal.ZERO : tx.getAmount();
+
+        transactionRepository.deleteAllByParentId(tx.getId());
+
+        tx.setAmount(request.getTotalAmount());
+        tx.setTransactionDate(request.getTransactionDate());
+        tx.setMerchant(request.getMerchant());
+        tx.setDescription(request.getDescription());
+        tx.setItemized(true);
+        tx.setCategory(null);
+        tx.setUpdatedBy(user);
+        if (tx.getType() != TransactionType.TRANSFER) {
+            tx.setAccount(account);
+        }
+        if (request.getReceiptObjectKey() != null && !request.getReceiptObjectKey().isBlank()) {
+            try {
+                ReceiptObjectKeys.requireOwned(tx.getEnvironment().getId(), request.getReceiptObjectKey());
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+            }
+            tx.setReceiptObjectKey(request.getReceiptObjectKey());
+        }
+
+        tx = transactionRepository.save(tx);
+        saveReceiptChildren(tx, user, tx.getType() == TransactionType.TRANSFER ? tx.getAccount() : account, payableLines, discounts);
+        movePostedBalance(tx, previousAccount, previousAmount, account, request.getTotalAmount());
+
+        return ConfirmReceiptResponse.builder()
+                .transactionId(tx.getId())
+                .receiptObjectKey(tx.getReceiptObjectKey())
+                .build();
+    }
+
+    private void saveReceiptChildren(
+            Transaction tx,
+            User user,
+            Account account,
+            List<ConfirmReceiptItem> payableLines,
+            List<ConfirmReceiptDiscount> discounts) {
         for (ConfirmReceiptItem itemDto : payableLines) {
             Category cat = categoryRepository.findById(itemDto.getCategoryId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + itemDto.getCategoryId()));
 
             Transaction child = Transaction.builder()
-                    .environment(env)
+                    .environment(tx.getEnvironment())
                     .createdBy(user)
                     .parent(tx)
-                    .type(TransactionType.EXPENSE)
-                    .status(TransactionStatus.POSTED)
-                    .currency(request.getCurrency())
-                    .transactionDate(request.getTransactionDate())
+                    .type(tx.getType())
+                    .status(tx.getStatus())
+                    .currency(tx.getCurrency())
+                    .transactionDate(tx.getTransactionDate())
                     .account(account)
-                    .merchant(request.getMerchant())
+                    .merchant(tx.getMerchant())
                     .description(itemDto.getName())
                     .category(cat)
                     .amount(itemDto.getAmount())
@@ -143,34 +214,81 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         for (ConfirmReceiptDiscount discount : discounts) {
             Category cat = categoryRepository.findById(discount.getCategoryId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + discount.getCategoryId()));
+            BigDecimal magnitude = discount.getAmount().setScale(2, RoundingMode.HALF_UP);
             Transaction child = Transaction.builder()
-                    .environment(env)
+                    .environment(tx.getEnvironment())
                     .createdBy(user)
                     .parent(tx)
-                    .type(TransactionType.EXPENSE)
-                    .status(TransactionStatus.POSTED)
-                    .currency(request.getCurrency())
-                    .transactionDate(request.getTransactionDate())
+                    .type(tx.getType())
+                    .status(tx.getStatus())
+                    .currency(tx.getCurrency())
+                    .transactionDate(tx.getTransactionDate())
                     .account(account)
-                    .merchant(request.getMerchant())
+                    .merchant(tx.getMerchant())
                     .description(discount.getName())
                     .category(cat)
-                    .amount(discount.getAmount().setScale(2, RoundingMode.HALF_UP).negate())
+                    .amount(magnitude.negate())
                     .quantity(BigDecimal.ONE)
-                    .unitPrice(discount.getAmount().setScale(2, RoundingMode.HALF_UP).negate())
+                    .unitPrice(magnitude.negate())
                     .build();
             transactionRepository.save(child);
         }
+    }
 
-        // 5. Update account balance
+    private void movePostedBalance(
+            Transaction tx,
+            Account previousAccount,
+            BigDecimal previousAmount,
+            Account nextAccount,
+            BigDecimal nextAmount) {
+        if (tx.getType() == TransactionType.TRANSFER) {
+            Account from = tx.getFromAccount();
+            Account to = tx.getToAccount();
+            if (from != null) {
+                shiftBalance(from, previousAmount.subtract(nextAmount));
+            }
+            if (to != null) {
+                shiftBalance(to, nextAmount.subtract(previousAmount));
+            }
+            return;
+        }
+
+        boolean sameAccount = previousAccount != null
+                && nextAccount != null
+                && previousAccount.getId().equals(nextAccount.getId());
+        if (tx.getType() == TransactionType.INCOME) {
+            if (sameAccount) {
+                shiftBalance(nextAccount, nextAmount.subtract(previousAmount));
+            } else {
+                if (previousAccount != null) {
+                    shiftBalance(previousAccount, previousAmount.negate());
+                }
+                if (nextAccount != null) {
+                    shiftBalance(nextAccount, nextAmount);
+                }
+            }
+            return;
+        }
+
+        if (sameAccount) {
+            shiftBalance(nextAccount, previousAmount.subtract(nextAmount));
+        } else {
+            if (previousAccount != null) {
+                shiftBalance(previousAccount, previousAmount);
+            }
+            if (nextAccount != null) {
+                shiftBalance(nextAccount, nextAmount.negate());
+            }
+        }
+    }
+
+    private void shiftBalance(Account account, BigDecimal delta) {
+        if (account == null || delta == null || delta.signum() == 0) {
+            return;
+        }
         BigDecimal current = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
-        account.setBalance(current.subtract(tx.getAmount()));
+        account.setBalance(current.add(delta));
         accountRepository.save(account);
-
-        return ConfirmReceiptResponse.builder()
-                .transactionId(tx.getId())
-                .receiptObjectKey(tx.getReceiptObjectKey())
-                .build();
     }
 
     private static BigDecimal sumAmounts(List<ConfirmReceiptItem> lines) {

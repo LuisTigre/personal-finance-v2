@@ -52,6 +52,7 @@ interface ReceiptScanFormProps {
   initialFileName?: string;
   initialFile?: File;
   initialAccountId?: string;
+  existingTransactionId?: string;
   backgroundStatus?: 'idle' | 'processing' | 'done' | 'error';
   backgroundError?: string;
 }
@@ -171,6 +172,7 @@ export default function ReceiptScanForm({
   initialFileName,
   initialFile,
   initialAccountId,
+  existingTransactionId,
   backgroundStatus = 'idle',
   backgroundError,
 }: ReceiptScanFormProps) {
@@ -724,7 +726,10 @@ export default function ReceiptScanForm({
       return;
     }
 
-    if (duplicateCheck?.duplicateFound && !duplicateAcknowledged) {
+    const duplicateCandidates = (duplicateCheck?.candidates || []).filter(
+      (candidate) => candidate.transactionId !== existingTransactionId,
+    );
+    if (duplicateCheck?.duplicateFound && duplicateCandidates.length > 0 && !duplicateAcknowledged) {
       setError('Possible duplicate found. Review the matched transaction and confirm you want to save anyway.');
       return;
     }
@@ -778,6 +783,7 @@ export default function ReceiptScanForm({
         totalAmount: totalNumeric,
         currency: accounts.find((account) => account.id === accountId)?.currency || 'PLN',
         receiptObjectKey: receiptObjectKey || undefined,
+        existingTransactionId,
         items: normalizedItems,
         discounts,
       });

@@ -63,6 +63,7 @@ export interface ConfirmReceiptPayload {
   totalAmount: number;
   currency?: string;
   receiptObjectKey?: string;
+  existingTransactionId?: string;
   items: ConfirmReceiptItemPayload[];
   discounts?: ConfirmReceiptDiscountPayload[];
 }

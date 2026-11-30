@@ -55,6 +55,8 @@ interface Props {
   suppressFeedStates?: boolean;
   onAddTransactionClick?: () => void;
   onEmptyAreaTap?: () => void;
+  onSplitEvenly?: (id: string) => void;
+  onUploadReceipt?: (id: string) => void;
 }
 
 export default function TransactionFeed({ 
@@ -89,7 +91,9 @@ export default function TransactionFeed({
   hideMobileSummary = false,
   suppressFeedStates = false,
   onAddTransactionClick,
-  onEmptyAreaTap
+  onEmptyAreaTap,
+  onSplitEvenly,
+  onUploadReceipt,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -103,6 +107,15 @@ export default function TransactionFeed({
   const [bulkGoalPickerOpen, setBulkGoalPickerOpen] = useState(false);
   const [bulkAnchorRect, setBulkAnchorRect] = useState<DOMRect | null>(null);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [splitMenuOpen, setSplitMenuOpen] = useState(false);
+  const selectedTransactionId = selectedIds.size === 1 ? selectedIds.values().next().value : undefined;
+
+  useEffect(() => {
+    if (!selectedTransactionId) {
+      setSplitMenuOpen(false);
+    }
+  }, [selectedTransactionId]);
+
   const bulkCategoryRef = useRef<HTMLDivElement>(null);
   const bulkTagRef = useRef<HTMLDivElement>(null);
   const bulkGoalRef = useRef<HTMLDivElement>(null);
@@ -339,7 +352,33 @@ export default function TransactionFeed({
         {/* Floating Toolbar */}
         {selectedIds.size > 0 && (
           <div className="fixed md:absolute inset-x-0 md:inset-x-auto md:left-3 md:right-3 bottom-0 md:bottom-auto md:-top-10 z-[100] flex justify-center pointer-events-none">
-            <div className="pointer-events-auto w-full md:w-auto flex flex-col md:flex-row items-stretch md:items-center gap-1.5 px-3 md:px-2 pt-2 md:pt-1 pb-3 md:pb-1 rounded-t-2xl md:rounded-lg bg-[#0a1425] border-t md:border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500 max-w-full">
+            <div className="pointer-events-auto relative w-full md:w-auto flex flex-col md:flex-row items-stretch md:items-center gap-1.5 px-3 md:px-2 pt-2 md:pt-1 pb-3 md:pb-1 rounded-t-2xl md:rounded-lg bg-[#0a1425] border-t md:border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500 max-w-full">
+              {splitMenuOpen && selectedTransactionId && (
+                <div className="md:hidden absolute bottom-[calc(100%+8px)] left-0 right-0 z-[120] overflow-hidden rounded-2xl border border-white/10 bg-[#0a1425] shadow-[0_12px_48px_rgba(0,0,0,0.8)]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSplitMenuOpen(false);
+                      onSplitEvenly?.(selectedTransactionId);
+                    }}
+                    className="flex h-12 w-full items-center gap-3 px-4 text-left text-[14px] font-semibold text-white hover:bg-white/[0.05]"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-[#8fb6ee]">call_split</span>
+                    split evenly
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSplitMenuOpen(false);
+                      onUploadReceipt?.(selectedTransactionId);
+                    }}
+                    className="flex h-12 w-full items-center gap-3 border-t border-white/[0.06] px-4 text-left text-[14px] font-semibold text-white hover:bg-white/[0.05]"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-[#8fb6ee]">photo_camera</span>
+                    carregar fatura
+                  </button>
+                </div>
+              )}
               <div className="md:hidden flex justify-center pb-1">
                 <div className="w-9 h-1 rounded-full bg-white/20" />
               </div>
@@ -359,6 +398,13 @@ export default function TransactionFeed({
                 </button>
               </div>
               <div className="grid grid-cols-3 md:flex md:items-center gap-2 md:gap-0.5 relative w-full md:w-auto">
+                <div className="order-3 md:hidden">
+                  <BulkAction
+                    icon="call_split"
+                    label="Split"
+                    onClick={selectedTransactionId ? () => setSplitMenuOpen((open) => !open) : undefined}
+                  />
+                </div>
                 <div className="order-3 md:order-none md:hidden">
                   <BulkAction
                     icon="article"

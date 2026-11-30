@@ -38,6 +38,9 @@ public class ConfirmReceiptRequest {
     private String currency = "PLN";
 
     private String receiptObjectKey;
+
+    /** When set, the receipt items replace this transaction instead of creating a new one. */
+    private UUID existingTransactionId;
     
     @NotEmpty(message = "At least one item is required")
     @Valid

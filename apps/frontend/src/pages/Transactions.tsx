@@ -62,6 +62,7 @@ export default function Transactions() {
   const [isMobileAddMenuOpen, setIsMobileAddMenuOpen] = useState(false);
   const [isSplitModalOpen, setIsSplitModalOpen] = useState(false);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
+  const [receiptEditTransactionId, setReceiptEditTransactionId] = useState<string | null>(null);
   const [pendingRetryFile, setPendingRetryFile] = useState<File | null>(null);
   const [splitMode, setSplitMode] = useState<'even' | 'custom'>('custom');
   const [searchQuery, setSearchQuery] = useState('');
@@ -101,6 +102,7 @@ export default function Transactions() {
     const file = consumePendingRetryReceipt();
     if (file) {
       setPendingRetryFile(file);
+      setReceiptEditTransactionId(null);
       setIsReceiptModalOpen(true);
     }
   }, []);
@@ -1241,6 +1243,7 @@ export default function Transactions() {
   // the transactions page (so they immediately see the review).
   useEffect(() => {
     if (backgroundReceiptScan.status === 'done' && !isReceiptModalOpen) {
+      setReceiptEditTransactionId(null);
       setIsReceiptModalOpen(true);
     }
   }, [backgroundReceiptScan.status, isReceiptModalOpen]);
@@ -1249,6 +1252,41 @@ export default function Transactions() {
   useEffect(() => {
     backgroundScanStatusRef.current = backgroundReceiptScan.status;
   }, [backgroundReceiptScan.status]);
+
+  const openReceiptUpload = useCallback((transactionId: string | null = null) => {
+    setReceiptEditTransactionId(transactionId);
+    setIsReceiptModalOpen(true);
+  }, []);
+
+  const handleMobileSplitEvenly = useCallback(async (id: string) => {
+    if (!currentEnvironmentId) return;
+    const parentId = id.includes('::') ? id.split('::')[0] : id;
+    const tx = allUnfilteredTransactions.find((item) => item.id === parentId);
+    if (!tx) {
+      pushToast({ message: 'Transaction not found', action: () => setToast(null), actionLabel: 'Dismiss' });
+      return;
+    }
+    const total = getNumericAmount(tx);
+    if (!(total > 0)) {
+      pushToast({ message: 'This transaction cannot be split evenly', action: () => setToast(null), actionLabel: 'Dismiss' });
+      return;
+    }
+    const half = Number((total / 2).toFixed(2));
+    const remainder = Number((total - half).toFixed(2));
+    try {
+      await replaceTransactionItems(currentEnvironmentId, parentId, {
+        items: [
+          { name: `${tx.merchant} A`, categoryId: tx.categoryId || undefined, amount: half },
+          { name: `${tx.merchant} B`, categoryId: tx.categoryId || undefined, amount: remainder },
+        ],
+      });
+      await reloadTransactions();
+      pushToast({ message: 'Split evenly', action: () => setToast(null), actionLabel: 'Dismiss' });
+    } catch (splitError) {
+      console.error('Failed to split transaction evenly:', splitError);
+      pushToast({ message: 'Could not split this transaction', action: () => setToast(null), actionLabel: 'Dismiss' });
+    }
+  }, [allUnfilteredTransactions, currentEnvironmentId, pushToast, reloadTransactions]);
 
   const handleOpenSplit = useCallback((mode: 'even' | 'custom') => {
     const target = selectedTransaction || allTransactions[0] || null;
@@ -1277,7 +1315,10 @@ export default function Transactions() {
     });
     setOnSearch((q: string) => setSearchQuery(q));
     setOnSplitTransaction((mode) => handleOpenSplit(mode));
-    setOnScanReceipt(() => setIsReceiptModalOpen(true));
+    setOnScanReceipt(() => {
+      setReceiptEditTransactionId(null);
+      setIsReceiptModalOpen(true);
+    });
     setOnTransactionsViewModeChange((mode) => setViewMode(mode));
     return () => {
       setOnAddTransaction(undefined);
@@ -1412,6 +1453,8 @@ export default function Transactions() {
           hideMobileSummary={isMobileSwitcherVisible}
           suppressFeedStates={false}
           onAddTransactionClick={() => setIsMobileAddMenuOpen((open) => !open)}
+          onSplitEvenly={(id) => { void handleMobileSplitEvenly(id); }}
+          onUploadReceipt={(id) => openReceiptUpload(id.includes('::') ? id.split('::')[0] : id)}
         />
       </div>
 
@@ -1578,7 +1621,7 @@ export default function Transactions() {
                 type="button"
                 onClick={() => {
                   setIsMobileAddMenuOpen(false);
-                  setIsReceiptModalOpen(true);
+                  openReceiptUpload(null);
                 }}
                 className="w-full h-14 px-5 flex items-center gap-4 rounded-xl bg-white/[0.04] border border-white/[0.08] text-left text-[15px] font-semibold text-white hover:bg-white/[0.07] transition-colors"
               >
@@ -1646,17 +1689,25 @@ export default function Transactions() {
       {currentEnvironmentId && (
         <TransactionModal
           isOpen={isReceiptModalOpen}
-          onClose={() => setIsReceiptModalOpen(false)}
+          onClose={() => {
+            setReceiptEditTransactionId(null);
+            setIsReceiptModalOpen(false);
+          }}
           title="Scan Receipt"
           size="wide"
           mobileMode="sheet"
         >
           <ReceiptScanForm
             environmentId={currentEnvironmentId}
+            existingTransactionId={receiptEditTransactionId ?? undefined}
             initialDraft={backgroundReceiptScan.status === 'done' ? backgroundReceiptScan.draft : undefined}
             initialFileName={backgroundReceiptScan.fileName}
             initialFile={pendingRetryFile ?? undefined}
-            initialAccountId={backgroundReceiptScan.defaultAccountId}
+            initialAccountId={
+              (receiptEditTransactionId
+                ? allUnfilteredTransactions.find((item) => item.id === receiptEditTransactionId)?.accountId
+                : undefined) || backgroundReceiptScan.defaultAccountId
+            }
             backgroundStatus={backgroundReceiptScan.status}
             backgroundError={backgroundReceiptScan.error}
             onProcessInBackground={handleProcessInBackground}
@@ -1666,17 +1717,20 @@ export default function Transactions() {
               resetBackgroundReceiptScan();
               setPendingRetryFile(null);
               clearPendingRetryReceipt();
+              setReceiptEditTransactionId(null);
               setIsReceiptModalOpen(false);
             }}
             onOpenTransaction={(transactionId) => {
               setPendingRetryFile(null);
               clearPendingRetryReceipt();
+              setReceiptEditTransactionId(null);
               setIsReceiptModalOpen(false);
               handleRowClick(transactionId);
             }}
             onCancel={() => {
               setPendingRetryFile(null);
               clearPendingRetryReceipt();
+              setReceiptEditTransactionId(null);
               setIsReceiptModalOpen(false);
             }}
           />
