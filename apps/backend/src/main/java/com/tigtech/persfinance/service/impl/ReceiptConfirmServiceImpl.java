@@ -29,6 +29,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
     private final EnvironmentRepository environmentRepository;
+    private final ExpenseIdempotency expenseIdempotency;
 
     @Override
     @Transactional
@@ -89,6 +90,22 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
 
         if (!account.getEnvironment().getId().equals(environmentId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account does not belong to this environment");
+        }
+
+        if (request.getExistingTransactionId() == null) {
+            Transaction match = expenseIdempotency.findExistingParent(
+                    environmentId,
+                    account.getId(),
+                    request.getMerchant(),
+                    request.getTotalAmount(),
+                    request.getTransactionDate());
+            if (match != null) {
+                if (match.getStatus() == TransactionStatus.DELETED) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "A matching transaction exists and is deleted");
+                }
+                request.setExistingTransactionId(match.getId());
+            }
         }
 
         if (request.getExistingTransactionId() != null) {

@@ -250,6 +250,49 @@ class TransactionServiceImplIT {
     }
 
     @Test
+    void create_expense_returns_the_same_parent_for_the_same_merchant_amount_account_and_instant() {
+        Instant when = Instant.parse("2026-11-30T21:05:45.579Z");
+        CreateTransactionRequest request = buildExpenseRequest(new BigDecimal("10.38"), "ZABKA Z7180 K.2");
+        request.setTransactionDate(when);
+
+        TransactionResponse created = transactionService.createTransaction(environment.getId(), user, request);
+        BigDecimal balanceAfterCreate = accountRepository.findById(account.getId()).orElseThrow().getBalance();
+
+        CreateTransactionRequest retry = buildExpenseRequest(new BigDecimal("10.380"), "  zabka z7180 k.2  ");
+        retry.setTransactionDate(Instant.parse("2026-11-30T22:05:45.579+01:00"));
+        TransactionResponse again = transactionService.createTransaction(environment.getId(), user, retry);
+
+        assertThat(again.getId()).isEqualTo(created.getId());
+        assertThat(again.getStatus()).isEqualTo(TransactionStatus.POSTED);
+        assertThat(accountRepository.findById(account.getId()).orElseThrow().getBalance())
+                .isEqualByComparingTo(balanceAfterCreate);
+        assertThat(transactionRepository.findAllByEnvironmentIdAndParentIsNull(environment.getId())).hasSize(1);
+
+        Account other = accountRepository.save(Account.builder()
+                .name("Other")
+                .currency("USD")
+                .balance(new BigDecimal("500.00"))
+                .accountType(AccountType.CHECKING)
+                .category(AccountCategory.DEPOSITORY)
+                .environment(environment)
+                .build());
+        CreateTransactionRequest otherAccount = buildExpenseRequest(new BigDecimal("10.38"), "ZABKA Z7180 K.2");
+        otherAccount.setAccountId(other.getId());
+        otherAccount.setTransactionDate(when);
+        TransactionResponse separate = transactionService.createTransaction(environment.getId(), user, otherAccount);
+        assertThat(separate.getId()).isNotEqualTo(created.getId());
+
+        transactionService.softDeleteTransaction(environment.getId(), created.getId());
+        TransactionResponse replay = transactionService.createTransaction(environment.getId(), user, request);
+        assertThat(replay.getId()).isEqualTo(created.getId());
+        assertThat(replay.getStatus()).isEqualTo(TransactionStatus.DELETED);
+
+        ListTransactionsResponse posted = transactionService.listTransactions(
+                environment.getId(), null, null, null, null, null, "POSTED", "transaction");
+        assertThat(posted.getItems()).extracting(TransactionResponse::getId).containsExactly(separate.getId());
+    }
+
+    @Test
     void clear_items_removes_children_and_sets_parent_back_to_single_transaction() {
         TransactionResponse parent = transactionService.createTransaction(
                 environment.getId(),

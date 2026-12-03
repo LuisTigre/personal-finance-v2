@@ -28,6 +28,7 @@ public class TransactionServiceImpl implements TransactionService {
         private static final Set<String> SUPPORTED_CURRENCIES = Set.of("EUR", "USD", "PLN", "AOA");
 
     private final TransactionRepository transactionRepository;
+    private final ExpenseIdempotency expenseIdempotency;
     private final AccountRepository accountRepository;
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
@@ -408,6 +409,12 @@ public class TransactionServiceImpl implements TransactionService {
         Account account = accountRepository.findByIdAndActiveTrue(request.getAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
 
+        Transaction existing = expenseIdempotency.findExistingParent(
+                env.getId(), account.getId(), request.getMerchant(), request.getAmount(), request.getTransactionDate());
+        if (existing != null) {
+            return toResponse(existing);
+        }
+
         Transaction tx = Transaction.builder()
                 .environment(env)
                 .createdBy(user)
@@ -431,6 +438,12 @@ public class TransactionServiceImpl implements TransactionService {
     private TransactionResponse createIncome(Environment env, User user, Category category, CreateTransactionRequest request) {
         Account account = accountRepository.findByIdAndActiveTrue(request.getAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+
+        Transaction existing = expenseIdempotency.findExistingParent(
+                env.getId(), account.getId(), request.getMerchant(), request.getAmount(), request.getTransactionDate());
+        if (existing != null) {
+            return toResponse(existing);
+        }
 
         Transaction tx = Transaction.builder()
                 .environment(env)

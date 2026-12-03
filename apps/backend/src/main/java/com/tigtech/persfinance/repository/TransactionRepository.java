@@ -265,4 +265,22 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     List<Transaction> findPostedLineItemsByName(
             @Param("envId") UUID envId,
             @Param("itemName") String itemName);
+
+    @Query("""
+            SELECT t FROM Transaction t
+            WHERE t.environment.id = :envId
+              AND t.account.id = :accountId
+              AND t.parent IS NULL
+              AND t.transactionDate = :transactionDate
+              AND t.amount = :amount
+              AND t.merchant IS NOT NULL
+              AND LOWER(TRIM(t.merchant)) = LOWER(TRIM(:merchant))
+            ORDER BY t.createdAt ASC
+            """)
+    List<Transaction> findParentIdempotencyMatches(
+            @Param("envId") UUID envId,
+            @Param("accountId") UUID accountId,
+            @Param("merchant") String merchant,
+            @Param("amount") java.math.BigDecimal amount,
+            @Param("transactionDate") Instant transactionDate);
 }
