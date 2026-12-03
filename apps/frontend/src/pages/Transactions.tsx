@@ -388,15 +388,15 @@ export default function Transactions() {
           itemizedParents.map(async (tx) => {
             const details = await getTransactionDetails(currentEnvironmentId, tx.id);
             const rows: TransactionRowItem[] = await Promise.all((details.items || []).map(async (item, idx) => {
-              const itemCategory = (item.categoryName || tx.category || '').toUpperCase();
+              const itemCategory = (item.categoryName || '').toUpperCase();
               return {
                 id: item.id || `${idx}`,
                 name: await resolveReceiptLineName(currentEnvironmentId, item),
-                categoryId: item.categoryId || tx.categoryId || '',
+                categoryId: item.categoryId || '',
                 categoryLabel: itemCategory,
-                categoryEmoji: item.categoryEmoji || tx.categoryEmoji || resolveCategoryEmoji(itemCategory),
-                categoryClass: resolveCategoryClass(itemCategory) || tx.categoryClass,
-                amount: Math.abs(Number(item.amount || 0)),
+                categoryEmoji: item.categoryEmoji || resolveCategoryEmoji(itemCategory),
+                categoryClass: resolveCategoryClass(itemCategory),
+                amount: Number(item.amount || 0),
                 quantity: item.quantity,
                 unitPrice: item.unitPrice,
                 note: item.note || '',
@@ -823,40 +823,20 @@ export default function Transactions() {
 
     const lineItems = ids.filter((id) => id.includes('::') && !id.startsWith('rec:'));
     const transactions = ids.filter((id) => !id.includes('::') && !id.startsWith('rec:'));
-    const byParent = new Map<string, Set<string>>();
-
-    lineItems.forEach((syntheticId) => {
-      const [parentId, childId] = syntheticId.split('::');
-      const rows = itemChildrenByParent[parentId];
-      if (!rows?.some((row) => row.id === childId)) {
-        transactions.push(parentId);
-        return;
-      }
-      const children = byParent.get(parentId) ?? new Set<string>();
-      children.add(childId);
-      byParent.set(parentId, children);
-    });
 
     await Promise.all([
       ...transactions.map((id) => updateTransactionCategory(currentEnvironmentId, id, categoryId)),
-      ...Array.from(byParent.entries()).map(([parentId, childIds]) => {
-        const rows = itemChildrenByParent[parentId] || [];
-        return replaceTransactionItems(currentEnvironmentId, parentId, {
-          items: rows.map((row) => ({
-            name: row.name,
-            categoryId: childIds.has(row.id) ? categoryId : (row.categoryId || undefined),
-            amount: row.amount,
-            note: row.note || undefined,
-          })),
-        });
-      }),
+      ...lineItems.map((syntheticId) => updateTransactionCategory(
+        currentEnvironmentId,
+        syntheticId.split('::')[1],
+        categoryId,
+      )),
     ]);
-  }, [currentEnvironmentId, itemChildrenByParent]);
+  }, [currentEnvironmentId]);
 
   const handleCategoryChange = useCallback((id: string, category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => {
     const targetTransactionId = id.includes('::') ? id.split('::')[0] : id;
-    const isLineItem = id.includes('::')
-      && !!itemChildrenByParent[targetTransactionId]?.some((row) => row.id === id.split('::')[1]);
+    const isLineItem = id.includes('::') && !id.startsWith('rec:');
 
     if (id.includes('::')) {
       if (categoryId) {
@@ -880,7 +860,7 @@ export default function Transactions() {
         ...(categoryId !== undefined ? { categoryId } : {}),
       });
 
-    if (!categoryId || !currentEnvironmentId || id.startsWith('rec:')) return;
+    if (!categoryId || !currentEnvironmentId || id.startsWith('rec:')) return localUpdate;
 
     const isMobile = window.innerWidth < 768;
     if (isMobile) {
@@ -906,7 +886,8 @@ export default function Transactions() {
       .finally(() => {
         if (isMobile) setBulkCategorySaving(false);
       });
-  }, [applyItemCategoryLocally, currentEnvironmentId, itemChildrenByParent, persistCategorySelection, pushToast, reloadTransactions, updateTransaction]);
+    return save;
+  }, [applyItemCategoryLocally, currentEnvironmentId, persistCategorySelection, pushToast, reloadTransactions, updateTransaction]);
 
   const handleBulkCategoryChange = useCallback((category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => {
     const selected = Array.from(selectedIdsRef.current).filter((id) => !id.startsWith('rec:'));
@@ -1592,6 +1573,7 @@ export default function Transactions() {
             setSelectedIds(next);
           }}
           onIdentityChange={handleIdentityChange}
+          onCategoryChange={handleCategoryChange}
         />
       </div>
 
