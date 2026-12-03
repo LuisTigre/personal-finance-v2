@@ -30,6 +30,13 @@ interface Props {
   onMerchantClick?: (merchant: string) => void;
   onClose?: () => void;
   onIdentityChange?: (id: string, patch: { description?: string; amountValue?: number }) => void;
+  onCategoryChange?: (
+    id: string,
+    category: string,
+    categoryEmoji: string,
+    categoryClass: string,
+    categoryId?: string,
+  ) => void | Promise<void>;
 }
 
 // ─── Similar-transaction types (computed live from user's transactions) ──────
@@ -243,6 +250,7 @@ export default function TransactionDetail({
   onMerchantClick,
   onClose,
   onIdentityChange,
+  onCategoryChange,
 }: Props) {
   const [categorySaveState, setCategorySaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [tagSaveState, setTagSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -1127,12 +1135,18 @@ export default function TransactionDetail({
             selectedCategoryLabel={transaction?.category}
             onSelect={(label, emoji, cls, categoryId) => {
               setCategorySaveState('saving');
-              void Promise.resolve(updateTransaction(transaction.id.split('::')[0], {
-                category: label,
-                categoryEmoji: emoji,
-                categoryClass: cls,
-                categoryId: categoryId || undefined,
-              }))
+              const save = onCategoryChange
+                ? onCategoryChange(transaction.id, label, emoji, cls, categoryId)
+                : updateTransaction(
+                    transaction.id.includes('::') ? transaction.id.split('::')[1] : transaction.id,
+                    {
+                      category: label,
+                      categoryEmoji: emoji,
+                      categoryClass: cls,
+                      categoryId: categoryId || undefined,
+                    },
+                  );
+              void Promise.resolve(save)
                 .then(() => setCategorySaveState(categoryId ? 'saved' : 'error'))
                 .catch(() => setCategorySaveState('error'));
               setIsAddingCategory(false);
