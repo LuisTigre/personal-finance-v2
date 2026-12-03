@@ -9,6 +9,7 @@ import com.tigtech.persfinance.web.dto.ConfirmReceiptItem;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptRequest;
 import com.tigtech.persfinance.web.dto.ConfirmReceiptResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
     private final TransactionRepository transactionRepository;
     private final EnvironmentRepository environmentRepository;
     private final ExpenseIdempotency expenseIdempotency;
+    private final IdempotentParentWriter idempotentParentWriter;
 
     @Override
     @Transactional
@@ -96,6 +98,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             Transaction match = expenseIdempotency.findExistingParent(
                     environmentId,
                     account.getId(),
+                    TransactionType.EXPENSE,
                     request.getMerchant(),
                     request.getTotalAmount(),
                     request.getTransactionDate());
@@ -138,13 +141,27 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             tx.setReceiptObjectKey(request.getReceiptObjectKey());
         }
 
-        tx = transactionRepository.save(tx);
+        try {
+            tx = idempotentParentWriter.insertPostedParentAndAdjustBalance(tx);
+        } catch (DataIntegrityViolationException ex) {
+            Transaction raced = expenseIdempotency.findExistingParent(
+                    environmentId,
+                    account.getId(),
+                    TransactionType.EXPENSE,
+                    request.getMerchant(),
+                    request.getTotalAmount(),
+                    request.getTransactionDate());
+            if (raced == null) {
+                throw ex;
+            }
+            if (raced.getStatus() == TransactionStatus.DELETED) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "A matching transaction exists and is deleted");
+            }
+            request.setExistingTransactionId(raced.getId());
+            return itemizeExistingTransaction(user, request, account, payableLines, discounts);
+        }
         saveReceiptChildren(tx, user, account, payableLines, discounts);
-
-        // 5. Update account balance
-        BigDecimal current = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
-        account.setBalance(current.subtract(tx.getAmount()));
-        accountRepository.save(account);
 
         return ConfirmReceiptResponse.builder()
                 .transactionId(tx.getId())

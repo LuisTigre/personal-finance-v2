@@ -271,6 +271,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             WHERE t.environment.id = :envId
               AND t.account.id = :accountId
               AND t.parent IS NULL
+              AND t.type = :type
               AND t.transactionDate = :transactionDate
               AND t.amount = :amount
               AND t.merchant IS NOT NULL
@@ -280,6 +281,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     List<Transaction> findParentIdempotencyMatches(
             @Param("envId") UUID envId,
             @Param("accountId") UUID accountId,
+            @Param("type") com.tigtech.persfinance.domain.TransactionType type,
             @Param("merchant") String merchant,
             @Param("amount") java.math.BigDecimal amount,
             @Param("transactionDate") Instant transactionDate);
