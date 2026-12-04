@@ -399,7 +399,7 @@ function TransactionRow({
           {hasItems ? (
             <>
               {/* Desktop basket icon — same style as mobile */}
-              <div className="hidden md:flex h-5 w-[4rem] shrink-0 items-center justify-center">
+              <div className="hidden md:flex h-8 w-8 shrink-0 items-center justify-center overflow-visible">
                 <button
                   type="button"
                   onPointerDown={stopRowGesture}
