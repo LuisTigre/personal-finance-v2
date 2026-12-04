@@ -394,7 +394,7 @@ function TransactionRow({
         </div>
       }
       category={
-        <div className="relative flex items-center overflow-hidden max-md:overflow-visible">
+        <div className="relative flex items-center overflow-visible">
           {/* Category chip */}
           {hasItems ? (
             <button
@@ -403,15 +403,14 @@ function TransactionRow({
               onPointerUp={stopRowGesture}
               onClick={handleToggleExpand}
               title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
-              className="flex items-center px-2.5 h-5 rounded-full bg-white/[0.04] border border-white/10 text-[0.5625em] font-extrabold text-white/60 hover:bg-white/[0.08] hover:text-white transition-all max-md:h-auto max-md:px-0 max-md:bg-transparent max-md:border-transparent"
+              className="flex items-center h-auto px-0 rounded-full bg-transparent border border-transparent text-[0.5625em] font-extrabold text-white/60 hover:text-white transition-all"
             >
               <span className="relative inline-flex items-center justify-center leading-none">
-                <span className="text-[14px] leading-none max-md:text-[22px]">🧺</span>
-                <span className="pointer-events-none absolute inset-0 hidden items-center justify-center font-mono tabular-nums font-extrabold leading-none text-white text-[11px] [text-shadow:0_0_2px_rgba(0,0,0,0.95),0_1px_1px_rgba(0,0,0,0.85)] max-md:flex">
+                <span className="text-[22px] leading-none">🧺</span>
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono tabular-nums font-extrabold leading-none text-white text-[11px] [text-shadow:0_0_2px_rgba(0,0,0,0.95),0_1px_1px_rgba(0,0,0,0.85)]">
                   {tx.itemCount}
                 </span>
               </span>
-              <span className="font-mono tabular-nums leading-none text-white/60 ml-1 text-[13px] max-md:hidden">×{tx.itemCount}</span>
             </button>
           ) : tx.category ? (
             <CategoryChip
