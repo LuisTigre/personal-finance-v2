@@ -397,21 +397,36 @@ function TransactionRow({
         <div className="relative flex items-center overflow-visible">
           {/* Category chip */}
           {hasItems ? (
-            <div className="flex h-5 w-[4rem] shrink-0 items-center justify-center">
+            <>
+              <div className="hidden md:flex h-5 w-[4rem] shrink-0 items-center justify-center">
+                <button
+                  type="button"
+                  onPointerDown={stopRowGesture}
+                  onPointerUp={stopRowGesture}
+                  onClick={handleToggleExpand}
+                  title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
+                  className="relative flex h-4 w-12 shrink-0 items-center justify-center rounded-[5px] border border-white/[0.08] bg-white/[0.04] text-white/70 shadow-sm hover:bg-white/[0.08] hover:text-white transition-all"
+                >
+                  <span className="flex h-2.5 w-2.5 items-center justify-center text-[10px] leading-none">🧺</span>
+                  <span className="pointer-events-none absolute -top-1 left-0 flex h-3.5 min-w-3.5 items-center justify-center whitespace-nowrap rounded-full border border-white/20 bg-[#10192b] px-0.5 text-[8px] font-extrabold tabular-nums leading-none text-white">
+                    {tx.itemCount}
+                  </span>
+                </button>
+              </div>
               <button
                 type="button"
                 onPointerDown={stopRowGesture}
                 onPointerUp={stopRowGesture}
                 onClick={handleToggleExpand}
                 title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
-                className="relative flex h-4 w-12 shrink-0 items-center justify-center rounded-[5px] border border-white/[0.08] bg-white/[0.04] text-white/70 shadow-sm hover:bg-white/[0.08] hover:text-white transition-all"
+                className="relative flex md:hidden h-auto w-auto items-center justify-center border-0 bg-transparent p-0"
               >
-                <span className="flex h-2.5 w-2.5 items-center justify-center text-[10px] leading-none">🧺</span>
-                <span className="pointer-events-none absolute -top-1 left-0 flex h-3.5 min-w-3.5 items-center justify-center whitespace-nowrap rounded-full border border-white/20 bg-[#10192b] px-0.5 text-[8px] font-extrabold tabular-nums leading-none text-white">
+                <span className="text-[22px] leading-none">🧺</span>
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[11px] font-extrabold tabular-nums leading-none text-white [text-shadow:0_0_2px_rgba(0,0,0,0.95),0_1px_1px_rgba(0,0,0,0.85)]">
                   {tx.itemCount}
                 </span>
               </button>
-            </div>
+            </>
           ) : tx.category ? (
             <CategoryChip
               refProp={catRef}
