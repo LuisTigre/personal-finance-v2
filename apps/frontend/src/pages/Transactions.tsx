@@ -16,6 +16,8 @@ import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '..
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { createTransaction, getTransactionDetails, replaceTransactionItems, replaceTransactionTags, updateTransactionCategory, type CreateTransactionPayload } from '../api/transactionService';
 import { consumePendingRetryReceipt, clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
+import { enqueuePendingTransaction } from '../lib/pendingTransactionRegistry';
+import { syncTransactions } from '../lib/syncTransactions';
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 import { useRecurringEvents } from '../contexts/RecurringEventsContext';
 import { useRules } from '../contexts/RulesContext';
@@ -67,6 +69,7 @@ export default function Transactions() {
   const [splitMode, setSplitMode] = useState<'even' | 'custom'>('custom');
   const [searchQuery, setSearchQuery] = useState('');
   const [listRefreshKey, setListRefreshKey] = useState(0);
+  const [syncing, setSyncing] = useState(false);
   const [viewMode, setViewMode] = useState<'transaction' | 'item'>(() => {
     if (typeof window === 'undefined') return 'transaction';
     const stored = window.localStorage.getItem('transactions:viewMode');
@@ -1200,7 +1203,12 @@ export default function Transactions() {
       throw new Error('No active environment selected');
     }
 
-    await createTransaction(currentEnvironmentId, data);
+    try {
+      await createTransaction(currentEnvironmentId, data);
+    } catch (saveError) {
+      enqueuePendingTransaction(currentEnvironmentId, data);
+      throw saveError;
+    }
     await reloadTransactions();
     setIsModalOpen(false);
   }, [currentEnvironmentId, reloadTransactions]);
@@ -1270,10 +1278,24 @@ export default function Transactions() {
     }
   }, [allUnfilteredTransactions, currentEnvironmentId, pushToast, reloadTransactions]);
 
-  const handleRefreshTransactions = useCallback(() => {
-    setListRefreshKey((key) => key + 1);
-    void reloadTransactions();
-  }, [reloadTransactions]);
+  const handleRefreshTransactions = useCallback(async () => {
+    if (!currentEnvironmentId || syncing) return;
+    setSyncing(true);
+    try {
+      const status = await syncTransactions(currentEnvironmentId);
+      setListRefreshKey((key) => key + 1);
+      await reloadTransactions();
+      const message = status.pending === 0
+        ? 'Sync now finished'
+        : `${status.pending} payment${status.pending === 1 ? '' : 's'} still waiting to upload`;
+      pushToast({ message, action: () => setToast(null), actionLabel: 'Dismiss' });
+    } catch (syncError) {
+      console.error('Sync now failed:', syncError);
+      pushToast({ message: 'Could not reach the server', action: () => setToast(null), actionLabel: 'Dismiss' });
+    } finally {
+      setSyncing(false);
+    }
+  }, [currentEnvironmentId, pushToast, reloadTransactions, syncing]);
 
   const handleOpenSplit = useCallback((mode: 'even' | 'custom') => {
     const target = selectedTransaction || allTransactions[0] || null;
@@ -1442,7 +1464,8 @@ export default function Transactions() {
           onAddTransactionClick={() => setIsMobileAddMenuOpen((open) => !open)}
           onSplitEvenly={(id) => { void handleMobileSplitEvenly(id); }}
           onUploadReceipt={(id) => openReceiptUpload(id.includes('::') ? id.split('::')[0] : id)}
-          onRefresh={handleRefreshTransactions}
+          onRefresh={() => { void handleRefreshTransactions(); }}
+          syncing={syncing}
         />
       </div>
 

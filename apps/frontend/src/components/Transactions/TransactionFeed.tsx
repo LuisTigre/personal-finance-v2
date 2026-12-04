@@ -58,6 +58,7 @@ interface Props {
   onSplitEvenly?: (id: string) => void;
   onUploadReceipt?: (id: string) => void;
   onRefresh?: () => void;
+  syncing?: boolean;
 }
 
 export default function TransactionFeed({ 
@@ -96,6 +97,7 @@ export default function TransactionFeed({
   onSplitEvenly,
   onUploadReceipt,
   onRefresh,
+  syncing = false,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -218,12 +220,12 @@ export default function TransactionFeed({
           <button
             type="button"
             onClick={onRefresh}
-            disabled={loading}
-            aria-label="Sync transactions"
+            disabled={syncing || loading}
+            aria-label="Sync now"
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-[#7faef7] bg-[#1d4f9a] text-white text-[12px] font-bold tracking-[0.2px] shadow-[0_4px_12px_rgba(23,66,130,0.45)] disabled:opacity-60"
           >
-            <span className={`material-symbols-outlined text-[16px] leading-none ${loading ? 'animate-spin' : ''}`}>sync</span>
-            Sync
+            <span className={`material-symbols-outlined text-[16px] leading-none ${syncing || loading ? 'animate-spin' : ''}`}>sync</span>
+            Sync now
           </button>
         </div>
       )}
