@@ -5,6 +5,7 @@ import com.tigtech.persfinance.repository.*;
 import com.tigtech.persfinance.service.TransactionService;
 import com.tigtech.persfinance.web.dto.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +29,8 @@ public class TransactionServiceImpl implements TransactionService {
         private static final Set<String> SUPPORTED_CURRENCIES = Set.of("EUR", "USD", "PLN", "AOA");
 
     private final TransactionRepository transactionRepository;
+    private final ExpenseIdempotency expenseIdempotency;
+    private final IdempotentParentWriter idempotentParentWriter;
     private final AccountRepository accountRepository;
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
@@ -408,6 +411,17 @@ public class TransactionServiceImpl implements TransactionService {
         Account account = accountRepository.findByIdAndActiveTrue(request.getAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
 
+        Transaction existing = expenseIdempotency.findExistingParent(
+                env.getId(),
+                account.getId(),
+                TransactionType.EXPENSE,
+                request.getMerchant(),
+                request.getAmount(),
+                request.getTransactionDate());
+        if (existing != null) {
+            return toResponse(existing);
+        }
+
         Transaction tx = Transaction.builder()
                 .environment(env)
                 .createdBy(user)
@@ -423,14 +437,38 @@ public class TransactionServiceImpl implements TransactionService {
                 .account(account)
                 .build();
 
-        tx = transactionRepository.save(tx);
-        applyBalanceImpact(tx, false);
+        try {
+            tx = idempotentParentWriter.insertPostedParentAndAdjustBalance(tx);
+        } catch (DataIntegrityViolationException ex) {
+            Transaction raced = expenseIdempotency.findExistingParent(
+                    env.getId(),
+                    account.getId(),
+                    TransactionType.EXPENSE,
+                    request.getMerchant(),
+                    request.getAmount(),
+                    request.getTransactionDate());
+            if (raced != null) {
+                return toResponse(raced);
+            }
+            throw ex;
+        }
         return toResponse(tx);
     }
 
     private TransactionResponse createIncome(Environment env, User user, Category category, CreateTransactionRequest request) {
         Account account = accountRepository.findByIdAndActiveTrue(request.getAccountId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+
+        Transaction existing = expenseIdempotency.findExistingParent(
+                env.getId(),
+                account.getId(),
+                TransactionType.INCOME,
+                request.getMerchant(),
+                request.getAmount(),
+                request.getTransactionDate());
+        if (existing != null) {
+            return toResponse(existing);
+        }
 
         Transaction tx = Transaction.builder()
                 .environment(env)
@@ -447,8 +485,21 @@ public class TransactionServiceImpl implements TransactionService {
                 .account(account)
                 .build();
 
-        tx = transactionRepository.save(tx);
-        applyBalanceImpact(tx, false);
+        try {
+            tx = idempotentParentWriter.insertPostedParentAndAdjustBalance(tx);
+        } catch (DataIntegrityViolationException ex) {
+            Transaction raced = expenseIdempotency.findExistingParent(
+                    env.getId(),
+                    account.getId(),
+                    TransactionType.INCOME,
+                    request.getMerchant(),
+                    request.getAmount(),
+                    request.getTransactionDate());
+            if (raced != null) {
+                return toResponse(raced);
+            }
+            throw ex;
+        }
         return toResponse(tx);
     }
 
