@@ -398,6 +398,7 @@ function TransactionRow({
           {/* Category chip */}
           {hasItems ? (
             <>
+              {/* Desktop basket icon */}
               <div className="hidden md:flex h-5 w-[4rem] shrink-0 items-center justify-center">
                 <button
                   type="button"
@@ -405,24 +406,35 @@ function TransactionRow({
                   onPointerUp={stopRowGesture}
                   onClick={handleToggleExpand}
                   title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
-                  className="relative flex h-4 w-12 shrink-0 items-center justify-center rounded-[5px] border border-white/[0.08] bg-white/[0.04] text-white/70 shadow-sm hover:bg-white/[0.08] hover:text-white transition-all"
+                  className="relative flex h-5 w-12 shrink-0 items-center justify-center gap-1 rounded-[5px] border border-white/[0.10] bg-white/[0.05] text-white/80 shadow-sm hover:bg-white/[0.10] hover:text-white transition-all"
                 >
-                  <span className="flex h-2.5 w-2.5 items-center justify-center text-[10px] leading-none">🧺</span>
-                  <span className="pointer-events-none absolute -top-1 left-0 flex h-3.5 min-w-3.5 items-center justify-center whitespace-nowrap rounded-full border border-white/20 bg-[#10192b] px-0.5 text-[8px] font-extrabold tabular-nums leading-none text-white">
+                  <svg viewBox="0 0 16 16" fill="none" className="h-3 w-3 shrink-0" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M2 4h12l-1.5 7H3.5L2 4Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                    <path d="M5 4L6.5 1.5M11 4L9.5 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                    <circle cx="5.5" cy="13" r="0.8" fill="currentColor"/>
+                    <circle cx="10.5" cy="13" r="0.8" fill="currentColor"/>
+                  </svg>
+                  <span className="text-[9px] font-bold tabular-nums leading-none tracking-tight text-white/90">
                     {tx.itemCount}
                   </span>
                 </button>
               </div>
+              {/* Mobile basket icon */}
               <button
                 type="button"
                 onPointerDown={stopRowGesture}
                 onPointerUp={stopRowGesture}
                 onClick={handleToggleExpand}
                 title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
-                className="relative flex md:hidden h-auto w-auto items-center justify-center border-0 bg-transparent p-0"
+                className="relative flex md:hidden h-7 w-7 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.06] text-white/80 transition-all active:bg-white/[0.12]"
               >
-                <span className="text-[22px] leading-none">🧺</span>
-                <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[11px] font-extrabold tabular-nums leading-none text-white [text-shadow:0_0_2px_rgba(0,0,0,0.95),0_1px_1px_rgba(0,0,0,0.85)]">
+                <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M3 5.5h14l-1.8 8.5H4.8L3 5.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
+                  <path d="M6.5 5.5L8 2.5M13.5 5.5L12 2.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+                  <circle cx="7" cy="16" r="1" fill="currentColor"/>
+                  <circle cx="13" cy="16" r="1" fill="currentColor"/>
+                </svg>
+                <span className="pointer-events-none absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#3b82f6] px-1 text-[9px] font-bold tabular-nums leading-none text-white shadow-md">
                   {tx.itemCount}
                 </span>
               </button>
