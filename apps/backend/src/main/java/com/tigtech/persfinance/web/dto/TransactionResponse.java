@@ -26,6 +26,7 @@ public class TransactionResponse {
     private String description;
     private String merchant;
     private String receiptObjectKey;
+    private UUID clientRef;
     @com.fasterxml.jackson.annotation.JsonProperty("isReviewed")
     private boolean isReviewed;
     private Set<String> tagIds;

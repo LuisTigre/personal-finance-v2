@@ -21,6 +21,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
         List<Transaction> findAllByEnvironmentIdAndParentIsNull(UUID environmentId);
 
+        Optional<Transaction> findByEnvironmentIdAndClientRef(UUID environmentId, UUID clientRef);
+
         List<Transaction> findAllByParentId(UUID parentId);
 
         long countByParentId(UUID parentId);

@@ -413,6 +413,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         Transaction existing = expenseIdempotency.findExistingParent(
                 env.getId(),
+                request.getClientRef(),
                 account.getId(),
                 TransactionType.EXPENSE,
                 request.getMerchant(),
@@ -435,6 +436,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .description(request.getDescription())
                 .merchant(request.getMerchant())
                 .account(account)
+                .clientRef(request.getClientRef())
                 .build();
 
         try {
@@ -442,6 +444,7 @@ public class TransactionServiceImpl implements TransactionService {
         } catch (DataIntegrityViolationException ex) {
             Transaction raced = expenseIdempotency.findExistingParent(
                     env.getId(),
+                    request.getClientRef(),
                     account.getId(),
                     TransactionType.EXPENSE,
                     request.getMerchant(),
@@ -461,6 +464,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         Transaction existing = expenseIdempotency.findExistingParent(
                 env.getId(),
+                request.getClientRef(),
                 account.getId(),
                 TransactionType.INCOME,
                 request.getMerchant(),
@@ -483,6 +487,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .description(request.getDescription())
                 .merchant(request.getMerchant())
                 .account(account)
+                .clientRef(request.getClientRef())
                 .build();
 
         try {
@@ -490,6 +495,7 @@ public class TransactionServiceImpl implements TransactionService {
         } catch (DataIntegrityViolationException ex) {
             Transaction raced = expenseIdempotency.findExistingParent(
                     env.getId(),
+                    request.getClientRef(),
                     account.getId(),
                     TransactionType.INCOME,
                     request.getMerchant(),
@@ -587,6 +593,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .description(t.getDescription())
                 .merchant(t.getMerchant())
                 .receiptObjectKey(t.getReceiptObjectKey())
+                .clientRef(t.getClientRef())
                 .isReviewed(t.isReviewed())
                 .tagIds(t.getTagIds())
                 .isItemized(t.isItemized())

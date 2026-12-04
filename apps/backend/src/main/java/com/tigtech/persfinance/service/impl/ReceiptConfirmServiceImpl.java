@@ -97,6 +97,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         if (request.getExistingTransactionId() == null) {
             Transaction match = expenseIdempotency.findExistingParent(
                     environmentId,
+                    request.getClientRef(),
                     account.getId(),
                     TransactionType.EXPENSE,
                     request.getMerchant(),
@@ -130,6 +131,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
                 .isItemized(true)
                 .account(account)
                 .createdBy(user)
+                .clientRef(request.getClientRef())
                 .build();
 
         if (request.getReceiptObjectKey() != null && !request.getReceiptObjectKey().isBlank()) {
@@ -146,6 +148,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         } catch (DataIntegrityViolationException ex) {
             Transaction raced = expenseIdempotency.findExistingParent(
                     environmentId,
+                    request.getClientRef(),
                     account.getId(),
                     TransactionType.EXPENSE,
                     request.getMerchant(),
@@ -198,6 +201,11 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         tx.setCategory(null);
         tx.setReviewed(false);
         tx.setUpdatedBy(user);
+        if (tx.getClientRef() == null && request.getClientRef() != null
+                && transactionRepository.findByEnvironmentIdAndClientRef(
+                        tx.getEnvironment().getId(), request.getClientRef()).isEmpty()) {
+            tx.setClientRef(request.getClientRef());
+        }
         if (tx.getType() != TransactionType.TRANSFER) {
             tx.setAccount(account);
         }

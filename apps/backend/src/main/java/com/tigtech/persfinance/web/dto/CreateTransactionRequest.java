@@ -34,4 +34,10 @@ public class CreateTransactionRequest {
     private String description;
 
     private String merchant;
+
+    /**
+     * Key the mobile app gives each captured payment. When set, at most one transaction per
+     * environment carries it, and a repeated request returns that transaction.
+     */
+    private UUID clientRef;
 }

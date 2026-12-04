@@ -18,6 +18,11 @@ import java.util.UUID;
                 @Index(name = "idx_transactions_env_id", columnList = "environment_id"),
             @Index(name = "idx_transactions_parent_id", columnList = "parent_id"),
                 @Index(name = "idx_transactions_created_by_id", columnList = "created_by_id")
+        },
+        uniqueConstraints = {
+                // Mirrors ux_transactions_env_client_ref (V17). NULLs never collide.
+                @UniqueConstraint(name = "ux_transactions_env_client_ref",
+                        columnNames = {"environment_id", "client_ref"})
         }
 )
 @Getter
@@ -67,6 +72,10 @@ public class Transaction {
 
     @Column(name = "receipt_object_key", length = 500)
     private String receiptObjectKey;
+
+    /** Key the mobile app gave this payment (its local row id). Null for web and manual entries. */
+    @Column(name = "client_ref")
+    private UUID clientRef;
 
     @Column(name = "is_reviewed", nullable = false)
     @Builder.Default

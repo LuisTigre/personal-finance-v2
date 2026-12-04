@@ -252,4 +252,72 @@ class ReceiptConfirmServiceImplIT {
         assertThat(transactionRepository.findById(uploaded.getId()).orElseThrow().getStatus())
                 .isEqualTo(TransactionStatus.DELETED);
     }
+    @Test
+    void confirm_with_a_client_ref_itemizes_the_transaction_created_with_that_key() {
+        java.util.UUID clientRef = java.util.UUID.randomUUID();
+        CreateTransactionRequest capture = new CreateTransactionRequest();
+        capture.setAccountId(account.getId());
+        capture.setType(TransactionType.EXPENSE);
+        capture.setAmount(new BigDecimal("3.54"));
+        capture.setCurrency("PLN");
+        capture.setTransactionDate(Instant.parse("2026-12-04T10:15:32.000Z"));
+        capture.setMerchant("SPAR/INTERSPAR");
+        capture.setClientRef(clientRef);
+        TransactionResponse created = transactionService.createTransaction(environment.getId(), user, capture);
+
+        // No existingTransactionId and a different time: the key alone finds it.
+        ConfirmReceiptResponse response = receiptConfirmService.confirm(environment.getId(), user,
+                receipt(clientRef, Instant.parse("2026-12-04T10:15:32.000Z")));
+
+        assertThat(response.getTransactionId()).isEqualTo(created.getId());
+        assertThat(transactionRepository.findById(created.getId()).orElseThrow().isItemized()).isTrue();
+        assertThat(transactionRepository.findAllByEnvironmentIdAndParentIsNull(environment.getId())).hasSize(1);
+    }
+
+    @Test
+    void create_after_confirm_with_the_same_client_ref_returns_the_itemized_transaction() {
+        java.util.UUID clientRef = java.util.UUID.randomUUID();
+        ConfirmReceiptResponse confirmed = receiptConfirmService.confirm(environment.getId(), user,
+                receipt(clientRef, Instant.parse("2026-12-04T10:15:32.000Z")));
+        BigDecimal balanceAfterConfirm = accountRepository.findById(account.getId()).orElseThrow().getBalance();
+
+        CreateTransactionRequest lateCapture = new CreateTransactionRequest();
+        lateCapture.setAccountId(account.getId());
+        lateCapture.setType(TransactionType.EXPENSE);
+        lateCapture.setAmount(new BigDecimal("3.54"));
+        lateCapture.setCurrency("PLN");
+        lateCapture.setTransactionDate(Instant.parse("2026-12-04T10:15:32.000Z"));
+        lateCapture.setMerchant("SPAR/INTERSPAR");
+        lateCapture.setClientRef(clientRef);
+        TransactionResponse again = transactionService.createTransaction(environment.getId(), user, lateCapture);
+
+        assertThat(again.getId()).isEqualTo(confirmed.getTransactionId());
+        assertThat(again.isItemized()).isTrue();
+        assertThat(again.getItemCount()).isEqualTo(1);
+        assertThat(again.getClientRef()).isEqualTo(clientRef);
+        assertThat(transactionRepository.findAllByEnvironmentIdAndParentIsNull(environment.getId())).hasSize(1);
+        assertThat(accountRepository.findById(account.getId()).orElseThrow().getBalance())
+                .isEqualByComparingTo(balanceAfterConfirm);
+    }
+
+    private ConfirmReceiptRequest receipt(java.util.UUID clientRef, Instant when) {
+        return ConfirmReceiptRequest.builder()
+                .accountId(account.getId())
+                .clientRef(clientRef)
+                .transactionDate(when)
+                .merchant("SPAR/INTERSPAR")
+                .totalAmount(new BigDecimal("3.54"))
+                .currency("PLN")
+                .items(List.of(
+                        ConfirmReceiptItem.builder()
+                                .name("Woda mineralna")
+                                .amount(new BigDecimal("3.54"))
+                                .quantity(BigDecimal.ONE)
+                                .unitPrice(new BigDecimal("3.54"))
+                                .categoryId(groceries.getId())
+                                .lineType("item")
+                                .build()
+                ))
+                .build();
+    }
 }

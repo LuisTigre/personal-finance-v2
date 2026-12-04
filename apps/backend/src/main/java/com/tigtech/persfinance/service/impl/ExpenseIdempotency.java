@@ -20,12 +20,46 @@ import java.util.UUID;
  * The timestamp is an Instant, so 22:05:45.579+01:00 and 21:05:45.579Z are the same key.
  * A different account, type, or a shifted invoice time is a different transaction. Deleted rows
  * stay in the lookup so a replay does not insert a new posted copy.
+ * <p>
+ * The mobile app also sends a {@code clientRef}: its own key for the payment. That key wins over
+ * the field match, because it is the same on every resend whatever the account or time says.
  */
 @Component
 @RequiredArgsConstructor
 public class ExpenseIdempotency {
 
     private final TransactionRepository transactionRepository;
+
+    /**
+     * Finds the parent for a request that may carry the mobile app's {@code clientRef}.
+     * A transaction already holding that key is returned first. Otherwise the field match runs,
+     * and a matched row that has no key yet takes this one, so later requests find it by key.
+     * A row that already holds a different key is still returned: the field match index
+     * (V16) would refuse a second insert anyway.
+     */
+    public Transaction findExistingParent(
+            UUID environmentId,
+            UUID clientRef,
+            UUID accountId,
+            TransactionType type,
+            String merchant,
+            BigDecimal amount,
+            Instant transactionDate) {
+        if (environmentId != null && clientRef != null) {
+            Transaction byRef = transactionRepository
+                    .findByEnvironmentIdAndClientRef(environmentId, clientRef)
+                    .orElse(null);
+            if (byRef != null) {
+                return byRef;
+            }
+        }
+        Transaction matched = findExistingParent(environmentId, accountId, type, merchant, amount, transactionDate);
+        if (matched != null && clientRef != null && matched.getClientRef() == null) {
+            matched.setClientRef(clientRef);
+            matched = transactionRepository.save(matched);
+        }
+        return matched;
+    }
 
     public Transaction findExistingParent(
             UUID environmentId,

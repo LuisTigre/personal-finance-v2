@@ -350,6 +350,63 @@ class TransactionServiceImplIT {
         assertThat(transactionRepository.findAllByParentId(parent.getId())).isEmpty();
     }
 
+    @Test
+    void create_expense_with_the_same_client_ref_returns_one_transaction_whatever_the_time() {
+        java.util.UUID clientRef = java.util.UUID.randomUUID();
+        CreateTransactionRequest first = buildExpenseRequest(new BigDecimal("3.54"), "SPAR/INTERSPAR");
+        first.setClientRef(clientRef);
+        first.setTransactionDate(Instant.parse("2026-12-04T10:15:32.000Z"));
+        TransactionResponse created = transactionService.createTransaction(environment.getId(), user, first);
+        BigDecimal balanceAfterCreate = accountRepository.findById(account.getId()).orElseThrow().getBalance();
+
+        CreateTransactionRequest resend = buildExpenseRequest(new BigDecimal("3.54"), "SPAR/INTERSPAR");
+        resend.setClientRef(clientRef);
+        resend.setTransactionDate(Instant.parse("2026-12-04T11:40:00.000Z"));
+        TransactionResponse again = transactionService.createTransaction(environment.getId(), user, resend);
+
+        assertThat(again.getId()).isEqualTo(created.getId());
+        assertThat(again.getClientRef()).isEqualTo(clientRef);
+        assertThat(again.getTransactionDate()).isEqualTo(Instant.parse("2026-12-04T10:15:32.000Z"));
+        assertThat(transactionRepository.findAllByEnvironmentIdAndParentIsNull(environment.getId())).hasSize(1);
+        assertThat(accountRepository.findById(account.getId()).orElseThrow().getBalance())
+                .isEqualByComparingTo(balanceAfterCreate);
+    }
+
+    @Test
+    void create_expense_with_a_client_ref_adopts_a_matching_row_created_without_one() {
+        Instant when = Instant.parse("2026-12-04T10:15:32.000Z");
+        CreateTransactionRequest legacy = buildExpenseRequest(new BigDecimal("3.54"), "SPAR/INTERSPAR");
+        legacy.setTransactionDate(when);
+        TransactionResponse created = transactionService.createTransaction(environment.getId(), user, legacy);
+        assertThat(created.getClientRef()).isNull();
+
+        java.util.UUID clientRef = java.util.UUID.randomUUID();
+        CreateTransactionRequest keyed = buildExpenseRequest(new BigDecimal("3.54"), "SPAR/INTERSPAR");
+        keyed.setTransactionDate(when);
+        keyed.setClientRef(clientRef);
+        TransactionResponse adopted = transactionService.createTransaction(environment.getId(), user, keyed);
+
+        assertThat(adopted.getId()).isEqualTo(created.getId());
+        assertThat(transactionRepository.findById(created.getId()).orElseThrow().getClientRef()).isEqualTo(clientRef);
+        assertThat(transactionRepository.findAllByEnvironmentIdAndParentIsNull(environment.getId())).hasSize(1);
+    }
+
+    @Test
+    void create_expense_with_different_client_refs_creates_separate_transactions() {
+        CreateTransactionRequest first = buildExpenseRequest(new BigDecimal("3.54"), "SPAR/INTERSPAR");
+        first.setClientRef(java.util.UUID.randomUUID());
+        first.setTransactionDate(Instant.parse("2026-12-04T10:15:32.000Z"));
+        CreateTransactionRequest second = buildExpenseRequest(new BigDecimal("3.54"), "SPAR/INTERSPAR");
+        second.setClientRef(java.util.UUID.randomUUID());
+        second.setTransactionDate(Instant.parse("2026-12-04T10:17:05.000Z"));
+
+        TransactionResponse a = transactionService.createTransaction(environment.getId(), user, first);
+        TransactionResponse b = transactionService.createTransaction(environment.getId(), user, second);
+
+        assertThat(a.getId()).isNotEqualTo(b.getId());
+        assertThat(transactionRepository.findAllByEnvironmentIdAndParentIsNull(environment.getId())).hasSize(2);
+    }
+
     private CreateTransactionRequest buildExpenseRequest(BigDecimal amount, String merchant) {
         CreateTransactionRequest request = new CreateTransactionRequest();
         request.setAccountId(account.getId());

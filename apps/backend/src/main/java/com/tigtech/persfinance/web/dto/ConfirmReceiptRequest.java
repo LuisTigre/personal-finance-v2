@@ -41,6 +41,12 @@ public class ConfirmReceiptRequest {
 
     /** When set, the receipt items replace this transaction instead of creating a new one. */
     private UUID existingTransactionId;
+
+    /**
+     * Key the mobile app gave the payment. Without existingTransactionId, the transaction with
+     * this key is itemized, or a new itemized transaction is created carrying it.
+     */
+    private UUID clientRef;
     
     @NotEmpty(message = "At least one item is required")
     @Valid
