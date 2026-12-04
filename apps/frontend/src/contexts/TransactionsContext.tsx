@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import type { Transaction, TransactionGroup } from '../data/transactions';
 import type { TransactionTotalsResponse } from '../api/transactionService';
 import { deleteTransaction, listTransactions, replaceTransactionTags, updateTransactionCategory, updateTransactionReviewStatus } from '../api/transactionService';
@@ -83,6 +83,7 @@ const TransactionsContext = createContext<TransactionsContextType | undefined>(u
 
 export function TransactionsProvider({ children }: { children: React.ReactNode }) {
   const [groups, setGroups] = useState<TransactionGroup[]>([]);
+  const loadRequestRef = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [totals, setTotals] = useState<TransactionTotalsResponse | null>(null);
@@ -117,6 +118,8 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
       return;
     }
 
+    const requestId = ++loadRequestRef.current;
+
     if (!isAuthenticated) {
       setGroups([]);
       setTotals(null);
@@ -140,6 +143,9 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
 
     try {
       const response = await listTransactions(currentEnvironmentId);
+      if (requestId !== loadRequestRef.current) {
+        return;
+      }
       const view = buildTransactionsView(response, recurringCurrency);
       const withRules = view.groups.map((group) => ({
         ...group,
@@ -155,6 +161,9 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
       setGroups(withRules);
       setTotals(view.totals);
     } catch (loadError) {
+      if (requestId !== loadRequestRef.current) {
+        return;
+      }
       const status = (loadError as { response?: { status?: number } })?.response?.status;
       if (status === 401) {
         setGroups([]);
@@ -169,7 +178,9 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
       setTotals(null);
       setError('Unable to load transactions for this workspace.');
     } finally {
-      setLoading(false);
+      if (requestId === loadRequestRef.current) {
+        setLoading(false);
+      }
     }
   }, [authLoading, isAuthenticated, currentEnvironmentId, applyRules]);
 

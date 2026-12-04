@@ -90,7 +90,7 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse, fallb
     transactionDate,
     income: tx.type === 'INCOME',
     type: tx.type,
-    isReviewed: Boolean(tx.categoryName),
+    isReviewed: Boolean(tx.isReviewed),
     isRecurring: false,
     status: tx.status,
     tagIds: tx.tagIds || [],

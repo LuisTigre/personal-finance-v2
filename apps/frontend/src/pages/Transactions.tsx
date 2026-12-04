@@ -91,6 +91,7 @@ export default function Transactions() {
   const [itemModeLoading, setItemModeLoading] = useState(false);
   const [itemModeError, setItemModeError] = useState<string | null>(null);
   const [itemApiGroups, setItemApiGroups] = useState<TransactionGroup[]>([]);
+  const itemLoadRequestRef = useRef(0);
   const [itemChildrenByParent, setItemChildrenByParent] = useState<Record<string, TransactionRowItem[]>>({});
   const [itemChildrenLoading, setItemChildrenLoading] = useState(false);
   const [ghostIds, setGhostIds] = useState<Set<string>>(new Set());
@@ -441,6 +442,8 @@ export default function Transactions() {
   // Item view comes from the backend line-item list. Rebuilding it from parent
   // receipts falls back to the receipt row when child details are missing.
   useEffect(() => {
+    const requestId = ++itemLoadRequestRef.current;
+
     if (viewMode !== 'item') return;
     if (!currentEnvironmentId) {
       setItemApiGroups([]);
@@ -449,28 +452,24 @@ export default function Transactions() {
       return;
     }
 
-    let cancelled = false;
     setItemModeLoading(true);
     setItemModeError(null);
 
     loadItemViewGroups(currentEnvironmentId, baseCurrency)
       .then((groups) => {
-        if (cancelled) return;
+        if (requestId !== itemLoadRequestRef.current) return;
         setItemApiGroups(groups);
       })
       .catch((loadError) => {
-        if (cancelled) return;
+        if (requestId !== itemLoadRequestRef.current) return;
         console.error('Failed to load item view:', loadError);
         setItemApiGroups([]);
         setItemModeError('Unable to load line items.');
       })
       .finally(() => {
-        if (!cancelled) setItemModeLoading(false);
+        if (requestId !== itemLoadRequestRef.current) return;
+        setItemModeLoading(false);
       });
-
-    return () => {
-      cancelled = true;
-    };
   }, [viewMode, currentEnvironmentId, baseCurrency, listRefreshKey]);
 
   // Build Item View data from the line-item list.
