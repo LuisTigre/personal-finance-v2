@@ -57,6 +57,7 @@ interface Props {
   onEmptyAreaTap?: () => void;
   onSplitEvenly?: (id: string) => void;
   onUploadReceipt?: (id: string) => void;
+  onRefresh?: () => void;
 }
 
 export default function TransactionFeed({ 
@@ -94,6 +95,7 @@ export default function TransactionFeed({
   onEmptyAreaTap,
   onSplitEvenly,
   onUploadReceipt,
+  onRefresh,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -210,6 +212,21 @@ export default function TransactionFeed({
         sortConfig={sortConfig}
         onRemoveSort={onRemoveSort}
       />
+
+      {onRefresh && (
+        <div className="flex items-center justify-end px-3 py-2 border-b border-white/[0.06] bg-[#07111d]">
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            aria-label="Sync transactions"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-[#7faef7] bg-[#1d4f9a] text-white text-[12px] font-bold tracking-[0.2px] shadow-[0_4px_12px_rgba(23,66,130,0.45)] disabled:opacity-60"
+          >
+            <span className={`material-symbols-outlined text-[16px] leading-none ${loading ? 'animate-spin' : ''}`}>sync</span>
+            Sync
+          </button>
+        </div>
+      )}
 
       {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}
       <div className="absolute top-[56px] bottom-[116px] right-0 w-px z-[100] pointer-events-none">

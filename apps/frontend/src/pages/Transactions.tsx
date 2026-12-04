@@ -66,6 +66,7 @@ export default function Transactions() {
   const [pendingRetryFile, setPendingRetryFile] = useState<File | null>(null);
   const [splitMode, setSplitMode] = useState<'even' | 'custom'>('custom');
   const [searchQuery, setSearchQuery] = useState('');
+  const [listRefreshKey, setListRefreshKey] = useState(0);
   const [viewMode, setViewMode] = useState<'transaction' | 'item'>(() => {
     if (typeof window === 'undefined') return 'transaction';
     const stored = window.localStorage.getItem('transactions:viewMode');
@@ -467,7 +468,7 @@ export default function Transactions() {
     return () => {
       cancelled = true;
     };
-  }, [viewMode, currentEnvironmentId, baseCurrency]);
+  }, [viewMode, currentEnvironmentId, baseCurrency, listRefreshKey]);
 
   // Build Item View data from the line-item list.
   useEffect(() => {
@@ -1269,6 +1270,11 @@ export default function Transactions() {
     }
   }, [allUnfilteredTransactions, currentEnvironmentId, pushToast, reloadTransactions]);
 
+  const handleRefreshTransactions = useCallback(() => {
+    setListRefreshKey((key) => key + 1);
+    void reloadTransactions();
+  }, [reloadTransactions]);
+
   const handleOpenSplit = useCallback((mode: 'even' | 'custom') => {
     const target = selectedTransaction || allTransactions[0] || null;
     if (!target) {
@@ -1436,6 +1442,7 @@ export default function Transactions() {
           onAddTransactionClick={() => setIsMobileAddMenuOpen((open) => !open)}
           onSplitEvenly={(id) => { void handleMobileSplitEvenly(id); }}
           onUploadReceipt={(id) => openReceiptUpload(id.includes('::') ? id.split('::')[0] : id)}
+          onRefresh={handleRefreshTransactions}
         />
       </div>
 
