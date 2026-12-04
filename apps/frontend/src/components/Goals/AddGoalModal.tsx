@@ -96,17 +96,17 @@ export default function AddGoalModal({ accounts, onClose, onComplete }: Props) {
   return (
     /* Backdrop */
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-[120] flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="relative w-full md:w-[460px] max-h-[72vh] md:max-h-[90vh] overflow-y-auto bg-[#0a101d] border-t md:border border-[#1e293b] rounded-t-2xl md:rounded-2xl shadow-2xl font-manrope flex flex-col">
+      <div className="relative flex w-full md:w-[460px] max-h-[92dvh] md:max-h-[90vh] flex-col overflow-hidden bg-[#0a101d] border-t md:border border-[#1e293b] rounded-t-2xl md:rounded-2xl shadow-2xl font-manrope">
 
-        <div className="flex justify-center pt-3 pb-1 md:hidden">
+        <div className="flex shrink-0 justify-center pt-3 pb-1 md:hidden">
           <div className="w-9 h-1 rounded-full bg-white/20" />
         </div>
 
         {/* ── Header row ── */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-4">
+        <div className="flex shrink-0 items-center justify-between px-6 pt-5 pb-4">
           <button onClick={back} className="text-[#4e617d] hover:text-white transition-colors">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7"/>
@@ -129,7 +129,7 @@ export default function AddGoalModal({ accounts, onClose, onComplete }: Props) {
         </div>
 
         {/* ── Step content ── */}
-        <div className="px-6 pb-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {step === 'pick'     && <StepPick    onPick={pickTemplate} />}
           {step === 'target'   && <StepTarget  draft={draft} setDraft={setDraft} onNext={setTarget} />}
           {step === 'started'  && <StepStarted onSelect={setStarted} />}
