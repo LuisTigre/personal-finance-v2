@@ -9,8 +9,8 @@ import React from 'react';
  * Column structure (identical for both variants):
  *   [leading]  [merchant]  [tags]  [category]  [amount]
  * Mobile: merchant is about half the row. Tags, category, and amount share
- * the other half, and the amount stays at least 5.5rem wide. Desktop widths
- * are unchanged.
+ * the other half, and the amount stays at least 5.5rem wide. The desktop
+ * category column is wide enough for the item-count badge.
  */
 
 interface TransactionRowLayoutProps {
@@ -94,7 +94,7 @@ export function TransactionRowLayout({
       </div>
 
       {/* ── Col 3: Category ── */}
-      <div className="min-w-0 overflow-hidden flex items-center justify-end max-md:w-full max-md:[&_button]:max-w-full md:flex-none md:w-24 md:shrink-0 md:px-2 border-l border-white/[0.05]">
+      <div className="min-w-0 overflow-hidden flex items-center justify-end max-md:w-full max-md:[&_button]:max-w-full md:flex-none md:w-[8.75rem] md:shrink-0 md:px-2 border-l border-white/[0.05]">
         {category}
       </div>
 

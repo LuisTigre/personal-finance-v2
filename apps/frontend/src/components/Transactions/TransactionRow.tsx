@@ -403,10 +403,10 @@ function TransactionRow({
               onPointerUp={stopRowGesture}
               onClick={handleToggleExpand}
               title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
-              className="flex items-center px-2.5 h-5 rounded-full bg-white/[0.04] border border-white/10 text-[0.5625em] font-extrabold text-white/60 hover:bg-white/[0.08] hover:text-white transition-all"
+              className="flex shrink-0 items-center whitespace-nowrap px-2.5 h-5 rounded-full bg-white/[0.04] border border-white/10 text-[0.5625em] font-extrabold text-white/60 hover:bg-white/[0.08] hover:text-white transition-all"
             >
-              <span className="text-[14px] leading-none">🧺</span>
-              <span className="font-mono tabular-nums leading-none text-white/60 ml-1 text-[13px]">×{tx.itemCount}</span>
+              <span className="shrink-0 text-[14px] leading-none">🧺</span>
+              <span className="shrink-0 whitespace-nowrap font-mono tabular-nums leading-none text-white/60 ml-1 text-[13px]">×{tx.itemCount}</span>
             </button>
           ) : tx.category ? (
             <CategoryChip
