@@ -407,7 +407,7 @@ function TransactionRow({
             >
               <span className="relative inline-flex items-center justify-center leading-none">
                 <span className="text-[22px] leading-none">🧺</span>
-                <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono tabular-nums font-extrabold leading-none text-white text-[11px] [text-shadow:0_0_2px_rgba(0,0,0,0.95),0_1px_1px_rgba(0,0,0,0.85)]">
+                <span className="pointer-events-none absolute -top-1 -right-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full border border-white/20 bg-[#10192b] px-0.5 font-mono text-[9px] font-extrabold tabular-nums leading-none text-white">
                   {tx.itemCount}
                 </span>
               </span>
