@@ -60,7 +60,3 @@ jobs:
       - name: Deploy Backend to Render
         run: |
           curl -X GET "${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}"
-      
-      - name: Deploy Frontend to Render
-        run: |
-          curl -X GET "${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}"
