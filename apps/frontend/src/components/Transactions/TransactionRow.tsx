@@ -397,21 +397,19 @@ function TransactionRow({
         <div className="relative flex items-center overflow-visible">
           {/* Category chip */}
           {hasItems ? (
-            <button
-              type="button"
-              onPointerDown={stopRowGesture}
-              onPointerUp={stopRowGesture}
-              onClick={handleToggleExpand}
-              title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
-              className="flex items-center h-auto px-0 rounded-full bg-transparent border border-transparent text-[0.5625em] font-extrabold text-white/60 hover:text-white transition-all"
-            >
-              <span className="relative inline-flex items-center justify-center leading-none">
-                <span className="text-[22px] leading-none">🧺</span>
-                <span className="pointer-events-none absolute -top-1 -right-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full border border-white/20 bg-[#10192b] px-0.5 font-mono text-[9px] font-extrabold tabular-nums leading-none text-white">
-                  {tx.itemCount}
-                </span>
-              </span>
-            </button>
+            <div className="flex h-5 w-[4rem] shrink-0 items-center justify-center">
+              <button
+                type="button"
+                onPointerDown={stopRowGesture}
+                onPointerUp={stopRowGesture}
+                onClick={handleToggleExpand}
+                title={expanded ? 'Collapse items' : 'Expand items to categorize each line'}
+                className="flex h-4 w-12 shrink-0 items-center justify-center gap-1 rounded-[5px] border border-white/[0.08] bg-white/[0.04] text-white/70 shadow-sm hover:bg-white/[0.08] hover:text-white transition-all"
+              >
+                <span className="flex h-2.5 w-2.5 items-center justify-center text-[10px] leading-none">🧺</span>
+                <span className="text-[8px] font-extrabold uppercase leading-none tracking-[0.3px]">{tx.itemCount}</span>
+              </button>
+            </div>
           ) : tx.category ? (
             <CategoryChip
               refProp={catRef}
