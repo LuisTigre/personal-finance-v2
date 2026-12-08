@@ -12,22 +12,50 @@
 
 import { useState } from 'react';
 import { TRANSACTIONS } from '../data/transactions';
-import { VixuzSheet, VixuzTransactionList } from '../components/Vixuz';
+import { VixuzSheet, VixuzTransactionList, VixuzHeader } from '../components/Vixuz';
+
+// Mock summary (Phase 1 — will come from real data in Phase 2)
+const MOCK_SUMMARY = {
+  income:  'zł 8 000',
+  spent:   'zł 3 200',
+  balance: 'zł 4 800',
+  balancePositive: true,
+};
 
 export default function TransactionsV2() {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const activeTransaction = activeId
     ? TRANSACTIONS.flatMap((g) => g.items).find((t) => t.id === activeId) ?? null
     : null;
 
-  return (
-    <div className="flex h-full w-full overflow-hidden font-manrope bg-[#010810]">
+  // Filter groups by search query (Phase 1 — client-side only)
+  const filteredGroups = searchQuery.trim()
+    ? TRANSACTIONS.map((g) => ({
+        ...g,
+        items: g.items.filter((t) =>
+          (t.merchant + ' ' + (t.description ?? '') + ' ' + t.account)
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase()),
+        ),
+      })).filter((g) => g.items.length > 0)
+    : TRANSACTIONS;
 
-      {/* Feed — mobile uses Vixuz list, desktop placeholder */}
+  return (
+    <div className="flex flex-col h-full w-full overflow-hidden font-manrope bg-[#010810]">
+
+      {/* Vixuz Header: logo, title, +, avatar, summary, search */}
+      <VixuzHeader
+        summary={MOCK_SUMMARY}
+        onSearch={setSearchQuery}
+        searchValue={searchQuery}
+      />
+
+      {/* Feed — scrollable list below header */}
       <div className="flex-1 min-w-0 overflow-y-auto overscroll-contain">
         <VixuzTransactionList
-          groups={TRANSACTIONS}
+          groups={filteredGroups}
           activeId={activeId}
           onOpen={(id) => setActiveId(id)}
         />

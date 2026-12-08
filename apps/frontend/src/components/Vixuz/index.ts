@@ -11,3 +11,5 @@ export { default as VixuzSheetSeparator } from './VixuzSheetSeparator';
 export { default as VixuzSaveButton } from './VixuzSaveButton';
 export { default as VixuzTransactionRow } from './VixuzTransactionRow';
 export { default as VixuzTransactionList } from './VixuzTransactionList';
+export { default as VixuzHeader } from './VixuzHeader';
+export type { VixuzHeaderSummary } from './VixuzHeader';
