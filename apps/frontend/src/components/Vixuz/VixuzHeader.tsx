@@ -13,6 +13,7 @@ interface VixuzHeaderProps {
   summary?: VixuzHeaderSummary;
   onSearch?: (query: string) => void;
   onAddTransaction?: () => void;
+  onSettings?: () => void;
   searchValue?: string;
 }
 
@@ -55,11 +56,13 @@ function AvatarDropdown({
   userName,
   userInitial,
   onClose,
+  onSettings,
 }: {
   open: boolean;
   userName: string;
   userInitial: string;
   onClose: () => void;
+  onSettings?: () => void;
 }) {
   const [wsOpen, setWsOpen] = useState(false);
   const [activeWs, setActiveWs] = useState<'personal' | 'negocio'>('personal');
@@ -72,10 +75,10 @@ function AvatarDropdown({
   ];
   const currentWs = workspaces.find((w) => w.id === activeWs)!;
 
-  function item(icon: React.ReactNode, label: string, danger = false) {
+  function item(icon: React.ReactNode, label: string, danger = false, onClick?: () => void) {
     return (
       <div
-        onClick={onClose}
+        onClick={onClick ?? onClose}
         className="flex items-center gap-[10px] px-4 py-[10px] text-[13px] cursor-pointer transition-colors duration-100"
         style={{ color: danger ? '#f85149' : '#e6edf3' }}
         onMouseEnter={(e) => ((e.currentTarget as HTMLDivElement).style.background = '#21262d')}
@@ -156,7 +159,7 @@ function AvatarDropdown({
           </div>
         )}
 
-        {item(<IconSettings />, 'Settings')}
+        {item(<IconSettings />, 'Settings', false, () => { onClose(); onSettings?.(); })}
         <div className="h-px bg-[#21262d] mx-0 my-[2px]" />
         {item(<IconSignOut />, 'Sign out', true)}
       </div>
@@ -171,6 +174,7 @@ export default function VixuzHeader({
   summary,
   onSearch,
   onAddTransaction,
+  onSettings,
   searchValue = '',
 }: VixuzHeaderProps) {
   const [searchQuery, setSearchQuery] = useState(searchValue);
@@ -281,6 +285,7 @@ export default function VixuzHeader({
               userName={userName}
               userInitial={userInitial}
               onClose={() => setDropdownOpen(false)}
+              onSettings={onSettings}
             />
           </div>
         </div>

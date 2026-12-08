@@ -6,7 +6,7 @@
  * Desktop layout (TransactionFeed + PanelDivider + TransactionDetail) is unchanged.
  */
 
-import type { Transaction, TransactionGroup } from '../../data/transactions';
+import type { Transaction, TransactionGroup, SubItem } from '../../data/transactions';
 import VixuzDateHeader from './VixuzDateHeader';
 import VixuzTransactionRow from './VixuzTransactionRow';
 
@@ -16,6 +16,7 @@ interface VixuzTransactionListProps {
   /** Currently open transaction id */
   activeId?: string | null;
   onOpen: (id: string) => void;
+  onSubItemOpen?: (subItem: SubItem, parentTx: Transaction) => void;
   onSelect?: (id: string) => void;
   /** Show a loading skeleton */
   loading?: boolean;
@@ -47,6 +48,7 @@ export default function VixuzTransactionList({
   groups,
   activeId,
   onOpen,
+  onSubItemOpen,
   onSelect,
   loading = false,
   error = null,
@@ -84,6 +86,7 @@ export default function VixuzTransactionList({
               tx={tx}
               isActive={activeId === tx.id}
               onOpen={onOpen}
+              onSubItemOpen={onSubItemOpen}
               onSelect={onSelect}
             />
           ))}

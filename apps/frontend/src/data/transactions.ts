@@ -1,5 +1,16 @@
 // Shared Transaction type and mock data used by both Feed and Detail components
 
+export interface SubItem {
+  id: string;
+  name: string;
+  qty?: string;
+  category?: string;
+  categoryEmoji?: string;
+  amount: string;
+  amountValue?: number;
+  income?: boolean;
+}
+
 export interface Transaction {
   id: string;
   parentId?: string;
@@ -31,6 +42,12 @@ export interface Transaction {
   isItemized?: boolean;
   itemCount?: number;
   itemStoreName?: string;
+  /** Vixuz bundle: row that collapses/expands sub-items */
+  isBundle?: boolean;
+  subItems?: SubItem[];
+  merchantPrimaryColor?: string;
+  merchantSecondaryColor?: string;
+  merchantDisplay?: string;
 }
 
 export interface TransactionGroup {
@@ -39,6 +56,141 @@ export interface TransactionGroup {
 }
 
 export const TRANSACTIONS: TransactionGroup[] = [
+  {
+    dateLabel: 'WED, DEC 2',
+    items: [
+      {
+        id: 'b1',
+        merchant: 'Lidl',
+        account: 'Millennium',
+        category: 'Groceries',
+        categoryEmoji: '🛒',
+        categoryClass: '',
+        amount: 'zł 112,62',
+        amountValue: 112.62,
+        currency: 'zł',
+        date: 'Wed, Dec 2, 2026',
+        income: false,
+        isReviewed: true,
+        isBundle: true,
+        merchantPrimaryColor: '#FFCC00',
+        merchantSecondaryColor: '#0050AA',
+        merchantDisplay: 'LIDL',
+        subItems: [
+          { id: 'b1-1', name: 'Rycki Edam Cheese', qty: '1 ×', category: 'Groceries', categoryEmoji: '🛒', amount: '16,99', amountValue: 16.99 },
+          { id: 'b1-2', name: 'Krakus Ham', qty: '1 ×', category: 'Groceries', categoryEmoji: '🛒', amount: '5,79', amountValue: 5.79 },
+          { id: 'b1-3', name: 'Milka Chocolate 2', qty: '1 ×', category: 'Groceries', categoryEmoji: '🛒', amount: '6,99', amountValue: 6.99 },
+          { id: 'b1-4', name: 'Bio Oranges 1kg', qty: '1 ×', category: 'Groceries', categoryEmoji: '🛒', amount: '9,99', amountValue: 9.99 },
+          { id: 'b1-5', name: 'Loose Bananas', qty: '1 ×', category: 'Groceries', categoryEmoji: '🛒', amount: '5,61', amountValue: 5.61 },
+          { id: 'b1-6', name: 'Bottle deposit', qty: '1 ×', category: 'Disposal', categoryEmoji: '♻️', amount: '1,50', amountValue: 1.50 },
+        ],
+      },
+    ],
+  },
+  {
+    dateLabel: 'TUE, DEC 1',
+    items: [
+      {
+        id: 'b2',
+        merchant: 'Lidl',
+        account: 'Millennium',
+        category: 'Groceries',
+        categoryEmoji: '🛒',
+        categoryClass: '',
+        amount: 'zł 42,69',
+        amountValue: 42.69,
+        currency: 'zł',
+        date: 'Tue, Dec 1, 2026',
+        income: false,
+        isReviewed: true,
+        isBundle: true,
+        merchantPrimaryColor: '#FFCC00',
+        merchantSecondaryColor: '#0050AA',
+        merchantDisplay: 'LIDL',
+        subItems: [
+          { id: 'b2-1', name: 'Bottle deposit', qty: '1 ×', category: 'Disposal', categoryEmoji: '♻️', amount: '0,50', amountValue: 0.50 },
+          { id: 'b2-2', name: 'Velvet Turbo Towel', qty: '1 ×', category: 'Gym', categoryEmoji: '🏋️', amount: '12,99', amountValue: 12.99 },
+          { id: 'b2-3', name: 'Pressed multi-fruit juice', qty: '1 ×', category: 'Groceries', categoryEmoji: '🛒', amount: '6,99', amountValue: 6.99 },
+          { id: 'b2-4', name: 'Pressed lemon juice', qty: '1 ×', category: 'Groceries', categoryEmoji: '🛒', amount: '11,24', amountValue: 11.24 },
+          { id: 'b2-5', name: 'Fairy Dishwashing Liquid', qty: '1 ×', category: 'Household', categoryEmoji: '🏠', amount: '5,98', amountValue: 5.98 },
+          { id: 'b2-6', name: 'Kitchen scourers MAXI', qty: '1 ×', category: 'Household', categoryEmoji: '🏠', amount: '4,99', amountValue: 4.99 },
+        ],
+      },
+      {
+        id: 'b3',
+        merchant: 'Żabka',
+        account: 'Revolut',
+        category: 'Groceries',
+        categoryEmoji: '🛒',
+        categoryClass: '',
+        amount: 'zł 10,38',
+        amountValue: 10.38,
+        currency: 'zł',
+        date: 'Tue, Dec 1, 2026',
+        income: false,
+        isReviewed: false,
+        isBundle: true,
+        merchantPrimaryColor: '#00861e',
+        merchantSecondaryColor: '#005e14',
+        merchantDisplay: 'Ż',
+        subItems: [
+          { id: 'b3-1', name: 'HIT Marktiz Chocolate', qty: '1 × 6.8', category: 'Groceries', categoryEmoji: '🛒', amount: '6,80', amountValue: 6.80 },
+          { id: 'b3-2', name: 'Premium XXL Kaiser Roll', qty: '6 × 0.69', category: 'Groceries', categoryEmoji: '🛒', amount: '3,58', amountValue: 3.58 },
+        ],
+      },
+      {
+        id: 'b4',
+        merchant: 'Transfer OUT',
+        account: 'Millennium',
+        category: 'Misc',
+        categoryEmoji: '💸',
+        categoryClass: '',
+        amount: 'zł 999,00',
+        amountValue: 999.00,
+        currency: 'zł',
+        date: 'Tue, Dec 1, 2026',
+        income: false,
+        isReviewed: true,
+        merchantPrimaryColor: '#E3195A',
+        merchantSecondaryColor: '#c01148',
+        merchantDisplay: 'M',
+      },
+      {
+        id: 'b5',
+        merchant: 'Uber',
+        account: 'Millennium',
+        category: 'Transport',
+        categoryEmoji: '🚗',
+        categoryClass: '',
+        amount: 'zł 75,92',
+        amountValue: 75.92,
+        currency: 'zł',
+        date: 'Tue, Dec 1, 2026',
+        income: false,
+        isReviewed: false,
+        merchantPrimaryColor: '#fff',
+        merchantSecondaryColor: '#1a1a1a',
+        merchantDisplay: 'U',
+      },
+      {
+        id: 'b6',
+        merchant: 'Transfer IN',
+        account: 'Millennium',
+        category: 'Freelance',
+        categoryEmoji: '💰',
+        categoryClass: '',
+        amount: 'zł 4 800,00',
+        amountValue: 4800.00,
+        currency: 'zł',
+        date: 'Tue, Dec 1, 2026',
+        income: true,
+        isReviewed: true,
+        merchantPrimaryColor: '#22c55e',
+        merchantSecondaryColor: '#16a34a',
+        merchantDisplay: 'M',
+      },
+    ],
+  },
   {
     dateLabel: 'YESTERDAY',
     items: [
