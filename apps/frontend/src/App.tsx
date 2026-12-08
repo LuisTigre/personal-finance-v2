@@ -4,6 +4,7 @@ import { EnvironmentProvider } from './contexts/EnvironmentContext'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import Transactions from './pages/Transactions'
+import TransactionsV2 from './pages/TransactionsV2'
 import Goals from './pages/Goals'
 import CashFlow from './pages/CashFlow'
 import Accounts from './pages/Accounts'
@@ -41,6 +42,7 @@ function App() {
                               <Routes>
                                 <Route path="/" element={<Dashboard />} />
                                 <Route path="/transactions/:id?" element={<Transactions />} />
+                                <Route path="/transactions-v2/:id?" element={<TransactionsV2 />} />
                                 <Route path="/goals/:id?" element={<Goals />} />
                                 <Route path="/cashflow" element={<CashFlow />} />
                                 <Route path="/accounts/:id?" element={<Accounts />} />
