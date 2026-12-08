@@ -12,9 +12,9 @@
  *   - Touch: 75ms → select mode; 1000ms → open detail; scroll cancels
  */
 
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useCallback } from 'react';
 import type { Transaction } from '../../data/transactions';
-import { VixuzUnreviewedDot } from './index';
+import VixuzUnreviewedDot from './VixuzUnreviewedDot';
 import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { splitCurrencyParts, getNumericAmount, shortenAccountLabel } from '../../lib/transactions';
 import { useTags } from '../../contexts/TagsContext';
