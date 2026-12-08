@@ -273,7 +273,7 @@ function SubItemRow({
   onOpen?: (subItem: SubItem, parentTx: Transaction) => void;
 }) {
   const isIncome = item.income === true;
-  const absAmt = Math.abs(item.amountValue ?? parseFloat(item.amount.replace(',', '.')) || 0);
+  const absAmt = Math.abs(item.amountValue ?? (parseFloat(item.amount.replace(',', '.')) || 0));
   const amtDisplay = absAmt.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
