@@ -9,6 +9,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { onAddGoal, onAddAccount, onAddCategory, onAddRecurring } = useHeaderActions();
 
+  // Vixuz routes manage their own header — hide the global mobile bar
+  const isVixuzRoute = location.pathname.startsWith('/transactions-v2');
+
   const pageTitle = useMemo(() => {
     const path = location.pathname;
     if (path === '/transactions' || path.startsWith('/transactions/')) return 'Transactions';
@@ -52,13 +55,15 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Header />
       </div>
 
-      <div className="md:hidden flex min-h-[56px] items-center justify-between border-b border-white/[0.05] bg-[#050b14] px-3">
-        <div className="h-10 w-10 flex items-center" aria-hidden="true" />
-        <h1 className="text-[14px] font-bold tracking-wide text-white">{pageTitle}</h1>
-        <div className="h-10 w-10 flex items-center justify-end" aria-hidden="true">
-          {actionBtn}
+      {!isVixuzRoute && (
+        <div className="md:hidden flex min-h-[56px] items-center justify-between border-b border-white/[0.05] bg-[#050b14] px-3">
+          <div className="h-10 w-10 flex items-center" aria-hidden="true" />
+          <h1 className="text-[14px] font-bold tracking-wide text-white">{pageTitle}</h1>
+          <div className="h-10 w-10 flex items-center justify-end" aria-hidden="true">
+            {actionBtn}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex flex-1 overflow-hidden min-h-0">
         <div className="hidden md:block">
