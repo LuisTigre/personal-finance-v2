@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finance App — Redesign UI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #21262d;
+    --border2: #30363d;
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --text-dim: #484f58;
+    --accent: #3b82f6;
+    --accent-dim: rgba(59,130,246,0.14);
+    --green: #3fb950;
+    --red: #f85149;
+    --amber: #d29922;
+    --radius: 12px;
+    --radius-sm: 8px;
+    color-scheme: dark;
+  }
+  :root.light {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface2: #edf0f4;
+    --border: #dde1e8;
+    --border2: #c8cdd6;
+    --text: #111827;
+    --text-muted: #6b7280;
+    --text-dim: #9ca3af;
+    --accent: #2563eb;
+    --accent-dim: rgba(37,99,235,0.10);
+    --green: #16a34a;
+    --red: #dc2626;
+    --amber: #b45309;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  input, textarea { user-select: text; -webkit-user-select: text; }
+  html, body { margin: 0; padding: 0; background: var(--bg); font-family: 'Inter', sans-serif; color: var(--text); }
+
+  .shell {
+    max-width: 390px; width: 100%; margin: 0 auto;
+    min-height: 100dvh;
+    display: flex; flex-direction: column;
+    background: var(--bg); position: relative;
+  }
+
+  /* ── Topbar ── */
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 6px 4px; flex-shrink: 0; }
+  .topbar-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+  .topbar-add {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--surface2); border: 1px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--text-muted); transition: border-color .15s, color .15s;
+    flex-shrink: 0;
+  }
+  .topbar-add:hover { border-color: var(--accent); color: var(--accent); }
+  .topbar-add svg { width: 13px; height: 13px; }
+  .avatar-wrap { position: relative; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    border: 2px solid var(--border); user-select: none; transition: border-color .15s, background .25s;
+  }
+  .avatar:hover { border-color: var(--border2); }
+  .avatar-status { position: absolute; bottom: 0; right: 0; width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; border: 2px solid var(--bg); transition: background .25s; }
+
+  /* Dropdown */
+  .dropdown {
+    position: absolute; top: calc(100% + 8px); right: 0; width: 210px;
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius); box-shadow: 0 8px 32px rgba(0,0,0,.55);
+    z-index: 200; overflow: hidden; display: none; animation: fadeIn .15s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-6px) } to { opacity:1; transform:translateY(0) } }
+  .dropdown.open { display: block; }
+  .dropdown-header { padding: 12px 16px 10px; border-bottom: 1px solid var(--border); }
+  .dropdown-name  { font-weight: 600; font-size: 14px; }
+  .dropdown-email { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .dropdown-item  { display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: 13px; cursor: pointer; transition: background .1s; color: var(--text); }
+  .dropdown-item:hover { background: var(--border); }
+  .dropdown-item.danger { color: var(--red); }
+  .dropdown-sep { height: 1px; background: var(--border); margin: 2px 0; }
+
+  /* Workspace switcher — compact row + flyout */
+  .ws-compact-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 16px; cursor: pointer; transition: background .1s;
+    border-bottom: 1px solid var(--border); position: relative;
+  }
+  .ws-compact-row:hover { background: var(--border); }
+  .ws-compact-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .ws-compact-name { font-size: 13px; font-weight: 500; color: var(--text); flex: 1; }
+  .ws-compact-caret { color: var(--text-muted); display: flex; align-items: center; transition: transform .18s; }
+  .ws-compact-caret.open { transform: rotate(-90deg); }
+
+  /* Flyout list — inline accordion below the compact row */
+  .ws-flyout {
+    overflow: hidden; max-height: 0;
+    transition: max-height .18s ease;
+    background: var(--surface);
+  }
+  .ws-flyout.open { max-height: 120px; }
+  .ws-flyout-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 16px 7px 24px; cursor: pointer; transition: background .1s;
+  }
+  .ws-flyout-item:hover { background: var(--border); }
+  .ws-flyout-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .ws-flyout-name { font-size: 12.5px; font-weight: 500; color: var(--text); flex: 1; }
+  .ws-flyout-check { color: var(--accent); display: flex; align-items: center; }
+
+  /* ── Summary ── */
+  .summary { display: grid; grid-template-columns: 1fr 1px 1fr 1px 1fr; padding: 10px 0 14px; flex-shrink: 0; }
+  .summary-divider { background: var(--border); margin: 4px 0; }
+  .stat { text-align: center; padding: 0 4px; }
+  .stat-label { font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px; }
+  .stat-value { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat-value.income { color: var(--green); }
+  .stat-value.spent  { color: var(--red); }
+  .stat-value.over   { color: var(--amber); }
+
+  /* ── Search ── */
+  .search-wrap { padding: 0 6px 10px; flex-shrink: 0; }
+  .search-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 8px 10px;
+  }
+  .search-bar input { flex: 1; background: none; border: none; outline: none; color: var(--text); font-size: 13.5px; font-family: inherit; }
+  .search-bar input::placeholder { color: var(--text-muted); }
+  .search-icon { color: var(--text-muted); display: flex; align-items: center; flex-shrink: 0; }
+  .filter-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0; display: flex; align-items: center; transition: color .15s; }
+  .filter-btn:hover { color: var(--accent); }
+
+  /* ── Scrollable list ── */
+  .tx-list { flex: 1; overflow-y: auto; padding: 0 6px 80px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .tx-list::-webkit-scrollbar { width: 3px; }
+  .tx-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .date-header {
+    font-size: 12px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .8px;
+    padding: 14px 0 6px 0; position: sticky; top: 0; background: var(--bg);
+    z-index: 10;
+  }
+
+  .tx-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+    cursor: pointer; position: relative; transition: background .1s;
+  }
+  .tx-row:last-child { border-bottom: none; }
+  .tx-row.selected { background: var(--accent-dim); }
+
+  .tx-check {
+    width: 0; flex-shrink: 0; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: width .15s, opacity .15s;
+  }
+  .tx-check input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+  .select-mode .tx-check { width: 20px; opacity: 1; pointer-events: all; }
+
+  .tx-chevron {
+    width: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: transparent; transition: transform .2s;
+  }
+  .tx-chevron svg { width: 11px; height: 11px; flex-shrink: 0; }
+  .tx-chevron.bundle { color: var(--text-dim); }
+  .tx-chevron.open { transform: rotate(90deg); }
+
+  /* ── Merchant icon ── */
+  .tx-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: transparent; border: none;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; position: relative; margin-right: 6px;
+  }
+  .tx-icon img {
+    width: 32px; height: 32px; border-radius: 8px;
+    object-fit: contain; display: block;
+  }
+  /* Fallback: initial fills the whole icon area */
+  .tx-initial {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 900; color: #fff; flex-shrink: 0; letter-spacing: -0.5px;
+    outline: 1px solid rgba(0,0,0,0.08);
+  }
+
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-name { font-size: 14.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .chip {
+    display: block;
+    font-size: 7.5px; font-weight: 600;
+    padding: 1px 5px; border-radius: 20px;
+    text-transform: uppercase; letter-spacing: .2px;
+    white-space: nowrap;
+    margin-top: 3px;
+    margin-left: -4px;
+    width: fit-content;
+    align-self: flex-start;
+  }
+  /*
+   * CATEGORY COLOR SYSTEM
+   * Each category has one base color (HSL).
+   * Dark mode  → light/vivid text, translucent bg
+   * Light mode → dark/saturated text, translucent bg
+   * To add a new category: define --cat-X-h/s/l and two .chip-X rules below.
+   */
+  :root {
+    --cat-groceries-h: 38;  --cat-groceries-s: 92%; --cat-groceries-l: 55%;
+    --cat-household-h:  24; --cat-household-s: 95%; --cat-household-l: 52%;
+    --cat-gym-h:       142; --cat-gym-s:       72%; --cat-gym-l:       52%;
+    --cat-disposal-h:  350; --cat-disposal-s:  82%; --cat-disposal-l:  65%;
+    --cat-transport-h: 217; --cat-transport-s: 91%; --cat-transport-l: 60%;
+    --cat-misc-h:      220; --cat-misc-s:      14%; --cat-misc-l:      60%;
+    --cat-freelance-h: 152; --cat-freelance-s: 68%; --cat-freelance-l: 55%;
+    --cat-health-h:    280; --cat-health-s:    70%; --cat-health-l:    62%;
+    --cat-dining-h:      5; --cat-dining-s:    85%; --cat-dining-l:    58%;
+    --cat-travel-h:     45; --cat-travel-s:    96%; --cat-travel-l:    50%;
+  }
+
+  /* Dark mode: vivid text, very translucent bg */
+  .chip-groceries { color: hsl(var(--cat-groceries-h),var(--cat-groceries-s),var(--cat-groceries-l)); background: hsl(var(--cat-groceries-h),var(--cat-groceries-s),var(--cat-groceries-l),.12); }
+  .chip-household { color: hsl(var(--cat-household-h),var(--cat-household-s),var(--cat-household-l)); background: hsl(var(--cat-household-h),var(--cat-household-s),var(--cat-household-l),.12); }
+  .chip-gym       { color: hsl(var(--cat-gym-h),var(--cat-gym-s),var(--cat-gym-l)); background: hsl(var(--cat-gym-h),var(--cat-gym-s),var(--cat-gym-l),.12); }
+  .chip-disposal  { color: hsl(var(--cat-disposal-h),var(--cat-disposal-s),var(--cat-disposal-l)); background: hsl(var(--cat-disposal-h),var(--cat-disposal-s),var(--cat-disposal-l),.12); }
+  .chip-transport { color: hsl(var(--cat-transport-h),var(--cat-transport-s),var(--cat-transport-l)); background: hsl(var(--cat-transport-h),var(--cat-transport-s),var(--cat-transport-l),.12); }
+  .chip-misc      { color: hsl(var(--cat-misc-h),var(--cat-misc-s),var(--cat-misc-l)); background: hsl(var(--cat-misc-h),var(--cat-misc-s),var(--cat-misc-l),.12); }
+  .chip-freelance { color: hsl(var(--cat-freelance-h),var(--cat-freelance-s),var(--cat-freelance-l)); background: hsl(var(--cat-freelance-h),var(--cat-freelance-s),var(--cat-freelance-l),.12); }
+  .chip-uncat     { color: var(--text-muted); background: rgba(107,114,128,.10); }
+
+  /* Light mode: same hue, darker shade for text, slightly more opaque bg */
+  :root.light .chip-groceries { color: hsl(var(--cat-groceries-h),var(--cat-groceries-s),32%); background: hsl(var(--cat-groceries-h),var(--cat-groceries-s),var(--cat-groceries-l),.15); }
+  :root.light .chip-household { color: hsl(var(--cat-household-h),var(--cat-household-s),30%); background: hsl(var(--cat-household-h),var(--cat-household-s),var(--cat-household-l),.15); }
+  :root.light .chip-gym       { color: hsl(var(--cat-gym-h),var(--cat-gym-s),28%); background: hsl(var(--cat-gym-h),var(--cat-gym-s),var(--cat-gym-l),.15); }
+  :root.light .chip-disposal  { color: hsl(var(--cat-disposal-h),var(--cat-disposal-s),35%); background: hsl(var(--cat-disposal-h),var(--cat-disposal-s),var(--cat-disposal-l),.15); }
+  :root.light .chip-transport { color: hsl(var(--cat-transport-h),var(--cat-transport-s),30%); background: hsl(var(--cat-transport-h),var(--cat-transport-s),var(--cat-transport-l),.15); }
+  :root.light .chip-misc      { color: hsl(var(--cat-misc-h),var(--cat-misc-s),25%); background: hsl(var(--cat-misc-h),var(--cat-misc-s),var(--cat-misc-l),.15); }
+  :root.light .chip-freelance { color: hsl(var(--cat-freelance-h),var(--cat-freelance-s),28%); background: hsl(var(--cat-freelance-h),var(--cat-freelance-s),var(--cat-freelance-l),.15); }
+  :root.light .chip-uncat     { color: #4b5563; background: rgba(107,114,128,.12); }
+
+  .tx-amount {
+    width: 120px; flex-shrink: 0; align-self: flex-start;
+    font-size: 12px; font-weight: 700;
+    font-variant-numeric: tabular-nums; text-align: right;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tx-amount.debit  { color: var(--red); }
+  .tx-amount.credit { color: var(--green); }
+
+  .tx-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; align-self: center; }
+  .bundle-badge {
+    position: absolute; bottom: -5px; right: -7px;
+    min-width: 18px; height: 18px; border-radius: 9px;
+    background: var(--surface); border: 2px solid var(--bg);
+    font-size: 9px; font-weight: 700; color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 3px; z-index: 2;
+  }
+
+  /* ── Sub-items ── */
+  .sub-list { display: none; background: var(--surface); border-radius: var(--radius-sm); margin: 0 0 2px; overflow: hidden; }
+  .sub-list.open { display: block; }
+  .sub-row { display: flex; align-items: center; gap: 7px; padding: 6px 10px 6px 48px; border-bottom: 1px solid var(--border); font-size: 12px; cursor: pointer; transition: background .1s; }
+  .sub-row:last-child { border-bottom: none; }
+  .sub-row:hover { background: var(--border); }
+  .sub-name   { flex: 1; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub-qty    { color: var(--text-dim); font-size: 10.5px; flex-shrink: 0; }
+  .sub-chip   { flex-shrink: 0; }
+  .sub-amount { width: 50px; text-align: right; color: var(--red); font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; font-size: 12px; }
+
+  /* ── Item view ── */
+  #item-view { display: none; }
+
+  /* ── Multi-select panel ── */
+  .select-panel {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    width: 100%;
+    background: var(--surface2); border-top: 1px solid var(--border2);
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index: 50; display: none;
+    box-shadow: 0 -8px 32px rgba(0,0,0,.5);
+  }
+  .select-panel.show { display: block; }
+  .select-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px 8px;
+  }
+  .select-count { font-size: 13px; font-weight: 600; }
+  .select-close { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; display: flex; align-items: center; }
+  .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 12px 4px; }
+  .action-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 6px; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 11.5px; font-weight: 500; color: var(--text); cursor: pointer;
+    transition: background .1s, border-color .1s;
+  }
+  .action-btn:hover { background: var(--border); }
+  .action-btn.danger { color: var(--red); border-color: rgba(248,81,73,.3); }
+  .action-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  /* ── Bottom nav ── */
+  .bottom-area {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    width: 100%;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    z-index: 40;
+  }
+
+  .bottom-nav {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    padding: 0;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 0 8px; cursor: pointer;
+    transition: color .1s; color: var(--text-muted);
+  }
+  .nav-item:hover { color: var(--text); }
+  .nav-item.active { color: var(--accent); }
+  .nav-icon { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; }
+  .nav-icon svg { width: 17px; height: 17px; }
+  .nav-label { font-size: 8.5px; font-weight: 500; white-space: nowrap; }
+
+  /* ── Overlays ── */
+  .overlay { position: fixed; inset: 0; z-index: 100; display: none; background: rgba(0,0,0,.0); }
+  .overlay.open { display: block; }
+
+  /* ── Detail bottom sheet ── */
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 150; background: rgba(0,0,0,.5);
+    display: none; align-items: flex-end;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 390px; margin: 0 auto;
+    background: var(--surface2); border-radius: 20px 20px 0 0;
+    border-top: 1px solid var(--border2);
+    max-height: 80dvh; overflow-y: auto;
+    animation: slideUp .22s cubic-bezier(.22,.61,.36,1);
+  }
+  @keyframes slideUp { from { transform: translateY(60px); opacity:.5 } to { transform: translateY(0); opacity:1 } }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 10px auto 0; }
+  .sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px 10px;
+  }
+  .sheet-title { font-size: 15px; font-weight: 700; }
+  .sheet-actions { display: flex; gap: 8px; }
+  .sheet-action {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--border); border: none; color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background .1s;
+  }
+  .sheet-action:hover { background: var(--border2); color: var(--text); }
+  .sheet-action svg { width: 14px; height: 14px; }
+
+  .sheet-amount-row {
+    display: flex; align-items: baseline; gap: 6px;
+    padding: 0 16px 12px;
+  }
+  .sheet-amount { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sheet-amount.debit  { color: var(--red); }
+  .sheet-amount.credit { color: var(--green); }
+  .sheet-date { font-size: 12px; color: var(--text-muted); }
+
+  .sheet-sep { height: 1px; background: var(--border); margin: 0 16px; }
+
+  .sheet-section { padding: 12px 16px; }
+  .sheet-section-label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 8px; }
+
+  .tags-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag-chip {
+    display: flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 500;
+    background: var(--surface); border: 1px solid var(--border2);
+    cursor: pointer; transition: border-color .1s;
+  }
+  .tag-chip .tag-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .tag-chip.active { border-color: var(--accent); background: var(--accent-dim); }
+  .tag-chip.selected-tag { font-weight: 600; }
+  .add-tag-btn {
+    display: flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11.5px; color: var(--text-muted);
+    background: none; border: 1px dashed var(--border2);
+    cursor: pointer; transition: border-color .1s, color .1s;
+  }
+  .add-tag-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .goal-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: var(--radius-sm);
+    background: var(--surface); cursor: pointer; transition: background .1s;
+  }
+  .goal-row:hover { background: var(--border); }
+  .goal-emoji { font-size: 18px; }
+  .goal-label { flex: 1; font-size: 13px; font-weight: 500; }
+  .goal-change { font-size: 11.5px; color: var(--accent); }
+
+  .notes-area {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 12px;
+    color: var(--text); font-size: 13px; font-family: inherit;
+    resize: none; outline: none; min-height: 60px;
+  }
+  .notes-area::placeholder { color: var(--text-dim); }
+
+  .similar-row {
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 0; border-bottom: 1px solid var(--border);
+  }
+  .similar-row:last-child { border-bottom: none; }
+  .similar-icon { font-size: 14px; width: 26px; height: 26px; background: var(--surface); border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .similar-info { flex: 1; }
+  .similar-name   { font-size: 12px; font-weight: 500; }
+  .similar-date   { font-size: 10.5px; color: var(--text-muted); }
+  .similar-amount { font-size: 12px; font-weight: 600; color: var(--red); font-variant-numeric: tabular-nums; }
+
+  .sheet-bottom-pad { height: 24px; }
+
+
+
+  /* ── Merchant Sheet ── */
+  .merchant-sheet-preview { display:flex; align-items:center; gap:12px; padding:12px 16px 14px; }
+  .merchant-preview-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:900; color:#fff; flex-shrink:0; letter-spacing:-.5px; }
+  .merchant-preview-name { font-size:15px; font-weight:700; }
+  .merchant-preview-sub  { font-size:11px; color:var(--text-muted); margin-top:2px; }
+  .merchant-field-row { display:flex; flex-direction:column; gap:4px; padding:0 16px; margin-bottom:12px; }
+  .merchant-field-label { font-size:10px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.7px; display:flex; align-items:center; gap:5px; margin-bottom:4px; }
+  .merchant-field-input { background:var(--surface2); border:1px solid var(--border2); border-radius:var(--radius-sm); padding:8px 10px; color:var(--text); font-size:13px; font-family:inherit; outline:none; transition:border-color .15s; }
+  .merchant-field-input:focus { border-color:var(--accent); }
+  .merchant-color-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 16px; margin-bottom:12px; }
+  .merchant-color-swatch { display:flex; align-items:center; gap:8px; background:var(--surface2); border:1px solid var(--border2); border-radius:var(--radius-sm); padding:9px 12px; cursor:pointer; }
+  .color-dot { width:20px; height:20px; border-radius:50%; flex-shrink:0; }
+  .color-dot-label { font-size:12px; color:var(--text-muted); }
+  .merchant-logo-row { display:flex; gap:8px; padding:0 16px; margin-bottom:14px; }
+  .merchant-logo-btn { flex:1; background:var(--surface2); border:1px dashed var(--border2); border-radius:var(--radius-sm); padding:10px; display:flex; align-items:center; justify-content:center; gap:8px; color:var(--text-muted); font-size:12px; cursor:pointer; transition:border-color .15s, color .15s; }
+  .merchant-logo-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .merchant-save-btn { display:block; width:calc(100% - 32px); margin:0 16px; padding:11px; border-radius:var(--radius-sm); background:var(--accent); border:none; color:#fff; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:opacity .15s; }
+  .merchant-save-btn:hover { opacity:.88; }
+
+  /* ── Settings Sheet ── */
+  .settings-tabs {
+    display: flex; gap: 4px; padding: 0 16px 12px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .settings-tabs::-webkit-scrollbar { display: none; }
+  .stab {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--border2);
+    color: var(--text-muted); transition: all .15s;
+  }
+  .stab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .stab-panel { display: none; padding: 0 16px; }
+  .stab-panel.active { display: block; }
+
+  /* Account panel */
+  .acc-card {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+    margin-bottom: 12px;
+  }
+  .acc-avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: linear-gradient(135deg,#3b82f6,#6366f1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .acc-info { flex: 1; min-width: 0; }
+  .acc-name { font-size: 14px; font-weight: 600; }
+  .acc-email { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+  .acc-edit {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--surface2); border: 1px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted); cursor: pointer; flex-shrink: 0;
+  }
+  .danger-box {
+    background: rgba(248,81,73,.07); border: 1px solid rgba(248,81,73,.25);
+    border-radius: var(--radius); padding: 14px; margin-top: 4px;
+  }
+  .danger-title {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11px; font-weight: 700; color: var(--red);
+    text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px;
+  }
+  .danger-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 14px; border-radius: var(--radius-sm);
+    background: rgba(248,81,73,.10); border: 1px solid rgba(248,81,73,.3);
+    color: var(--red); font-size: 13px; font-weight: 500; cursor: pointer;
+    width: fit-content;
+  }
+
+  /* Workspaces panel */
+  .ws-card {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px;
+    margin-bottom: 8px;
+  }
+  .ws-card.active-ws { border-color: var(--accent); }
+  .ws-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .ws-info { flex: 1; min-width: 0; }
+  .ws-name { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ws-meta { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+  .ws-badge {
+    font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: var(--accent-dim); color: var(--accent);
+    text-transform: uppercase; letter-spacing: .4px; flex-shrink: 0;
+  }
+  .ws-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .ws-action {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted); cursor: pointer; transition: all .1s;
+  }
+  .ws-action:hover { border-color: var(--accent); color: var(--accent); }
+  .ws-action.danger:hover { border-color: var(--red); color: var(--red); }
+  .ws-add {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 11px;
+    background: none; border: 1px dashed var(--border2); border-radius: var(--radius);
+    color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .ws-add:hover { background: var(--accent-dim); border-color: var(--accent); }
+
+  /* Subscription panel */
+  .plan-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+  }
+  .plan-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .6px;
+    background: var(--surface2); border: 1px solid var(--border2);
+    padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .plan-badge .plan-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .plan-name { font-size: 24px; font-weight: 800; letter-spacing: -.5px; margin-bottom: 6px; }
+  .plan-desc { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px; }
+  .plan-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; padding: 13px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+    cursor: pointer; border: none; transition: opacity .15s;
+  }
+  .plan-btn:hover { opacity: .9; }
+  .plan-btn.primary { background: var(--accent); color: #fff; margin-bottom: 8px; }
+  .plan-btn.secondary { background: var(--surface2); border: 1px solid var(--border2); color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="overlay" id="overlay" onclick="closeDropdown()"></div>
+
+  <!-- ── TOPBAR ── -->
+  <div class="topbar" style="padding:14px 10px 10px;">
+    <span style="font-size:20px;font-weight:900;letter-spacing:-1px;flex-shrink:0;">
+      <span style="color:var(--text);">Vix</span><span style="color:#3b82f6;">uz</span>
+    </span>
+    <div style="position:absolute;left:50%;transform:translateX(-50%);font-size:14px;font-weight:600;color:var(--text);letter-spacing:-0.2px;">Transactions</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+      <button class="topbar-add" title="Add transaction">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <div class="avatar-wrap">
+        <div class="avatar" id="topbar-avatar" onclick="toggleDropdown()">L</div>
+        <div class="avatar-status"></div>
+        <div class="dropdown" id="dropdown">
+          <div class="dropdown-header" style="display:flex;align-items:center;gap:10px;">
+            <div id="dd-avatar" style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;">L</div>
+            <div>
+              <div class="dropdown-name">Luís</div>
+              <div class="dropdown-email">luis@email.com</div>
+            </div>
+          </div>
+          <!-- Workspace compact row -->
+          <div class="ws-compact-row" onclick="toggleWsFlyout(event)">
+            <div class="ws-compact-dot" id="ws-active-dot" style="background:#3b82f6;"></div>
+            <span class="ws-compact-name" id="ws-active-name">Personal</span>
+            <div class="ws-compact-caret">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </div>
+          </div>
+          <!-- Flyout inline accordion -->
+          <div class="ws-flyout" id="wsFlyout">
+            <div class="ws-flyout-item" onclick="switchWorkspace(event,'personal','Personal','#3b82f6')">
+              <div class="ws-flyout-dot" style="background:#3b82f6;"></div>
+              <span class="ws-flyout-name">Personal</span>
+              <div class="ws-flyout-check" id="wsc-personal"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+            </div>
+            <div class="ws-flyout-item" onclick="switchWorkspace(event,'negocio','Negócio','#10b981')">
+              <div class="ws-flyout-dot" style="background:#10b981;"></div>
+              <span class="ws-flyout-name">Negócio</span>
+              <div class="ws-flyout-check" id="wsc-negocio" style="visibility:hidden;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+            </div>
+          </div>
+          <div class="dropdown-item" onclick="openSettings('stab-account')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg> Settings</div>
+          <div class="dropdown-item" onclick="closeDropdown()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg> Automation</div>
+          <div class="dropdown-item" onclick="closeDropdown()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> Notifications</div>
+          <div class="dropdown-item" onclick="toggleTheme()" id="theme-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" id="theme-icon"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg><span id="theme-label"> Dark mode</span> <span id="theme-toggle" style="margin-left:auto;width:34px;height:20px;border-radius:10px;background:var(--accent);display:inline-flex;align-items:center;padding:2px;transition:background .2s;flex-shrink:0;"><span id="theme-knob" style="width:16px;height:16px;border-radius:50%;background:#fff;transform:translateX(14px);transition:transform .2s;display:block;"></span></span></div>
+          <div class="dropdown-item" onclick="closeDropdown()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export data</div>
+          <div class="dropdown-sep"></div>
+          <div class="dropdown-item danger" onclick="closeDropdown()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Sign out</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SUMMARY ── -->
+  <div class="summary">
+    <div class="stat"><div class="stat-label">Income</div><div class="stat-value income">zł 8 000 000</div></div>
+    <div class="summary-divider"></div>
+    <div class="stat"><div class="stat-label">Spent</div><div class="stat-value spent">zł 3 200 000</div></div>
+    <div class="summary-divider"></div>
+    <div class="stat"><div class="stat-label">Balance</div><div class="stat-value income">zł 4 800 000</div></div>
+  </div>
+
+  <!-- ── SEARCH ── -->
+  <div class="search-wrap">
+    <div class="search-bar">
+      <span class="search-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+      <input type="text" placeholder="Search transactions…">
+      <button class="filter-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg></button>
+    </div>
+  </div>
+
+  <!-- ── LIST ── -->
+  <div class="tx-list" id="txList">
+    <div id="tx-view">
+
+      <div class="date-header">Wed, Dec 2</div>
+
+      <!-- Bundle A: Lidl -->
+      <div class="tx-row" id="row-a" onclick="handleRowClick(event,'a','bundle')" oncontextmenu="startSelect(event,'a')">
+        <div class="tx-check"><input type="checkbox" id="chk-a" onclick="toggleCheck(event,'a')"></div>
+        <div class="tx-chevron bundle" id="ch-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+        <div class="tx-icon">
+          <img src="https://logo.clearbit.com/lidl.de" alt="Lidl"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <span class="tx-initial" style="display:none;background:#0050AA;color:#FFF000;font-size:18px;font-weight:900;">L</span>
+          <div class="bundle-badge">99+</div>
+        </div>
+        <div class="tx-info">
+          <div class="tx-name">Lidl</div>
+          <div class="tx-meta">Millennium</div>
+          <span class="chip chip-groceries">Groceries</span>
+        </div>
+        <div class="tx-amount debit">zł 1 250 000,62</div>
+      </div>
+      <div class="sub-list" id="sub-a">
+        <div class="sub-row"><div class="sub-name">Rycki Edam Cheese</div><div class="sub-qty">1 ×</div><span class="chip chip-groceries sub-chip">Groceries</span><div class="sub-amount">16,99</div></div>
+        <div class="sub-row"><div class="sub-name">Krakus Ham</div><div class="sub-qty">1 ×</div><span class="chip chip-groceries sub-chip">Groceries</span><div class="sub-amount">5,79</div></div>
+        <div class="sub-row" onclick="openSheet('Milka Chocolate 2','zł 6,99','debit')"><div class="sub-name">Milka Chocolate 2</div><div class="sub-qty">1 ×</div><span class="chip chip-groceries sub-chip">Groceries</span><div class="sub-amount">6,99</div></div>
+        <div class="sub-row" onclick="openSheet('Bio Oranges 1kg','zł 9,99','debit')"><div class="sub-name">Bio Oranges 1kg</div><div class="sub-qty">1 ×</div><span class="chip chip-groceries sub-chip">Groceries</span><div class="sub-amount">9,99</div></div>
+        <div class="sub-row" onclick="openSheet('Loose Bananas','zł 5,61','debit')"><div class="sub-name">Loose Bananas</div><div class="sub-qty">1 ×</div><span class="chip chip-groceries sub-chip">Groceries</span><div class="sub-amount">5,61</div></div>
+        <div class="sub-row" onclick="openSheet('Bottle deposit','zł 1,50','debit')"><div class="sub-name">Bottle deposit</div><div class="sub-qty">1 ×</div><span class="chip chip-disposal sub-chip">Disposal</span><div class="sub-amount">1,50</div></div>
+      </div>
+
+      <div class="date-header">Tue, Dec 1</div>
+
+      <!-- Bundle B: Lidl -->
+      <div class="tx-row" id="row-b" onclick="handleRowClick(event,'b','bundle')" oncontextmenu="startSelect(event,'b')">
+        <div class="tx-check"><input type="checkbox" id="chk-b" onclick="toggleCheck(event,'b')"></div>
+        <div class="tx-chevron bundle" id="ch-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+        <div class="tx-icon">
+          <img src="https://logo.clearbit.com/lidl.de" alt="Lidl"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <span class="tx-initial" style="display:none;background:#0050AA;color:#FFF000;font-size:18px;font-weight:900;">L</span>
+          <div class="bundle-badge">83</div>
+        </div>
+        <div class="tx-info">
+          <div class="tx-name">Lidl</div>
+          <div class="tx-meta">Millennium</div>
+          <span class="chip chip-groceries">Groceries</span>
+        </div>
+        <div class="tx-amount debit">zł 8 750 000,00</div>
+      </div>
+      <div class="sub-list" id="sub-b">
+        <div class="sub-row" onclick="openSheet('Bottle deposit','zł 0,50','debit')"><div class="sub-name">Bottle deposit</div><div class="sub-qty">1 ×</div><span class="chip chip-disposal sub-chip">Disposal</span><div class="sub-amount">0,50</div></div>
+        <div class="sub-row" onclick="openSheet('Velvet Turbo Towel','zł 12,99','debit')"><div class="sub-name">Velvet Turbo Towel</div><div class="sub-qty">1 ×</div><span class="chip chip-gym sub-chip">Gym</span><div class="sub-amount">12,99</div></div>
+        <div class="sub-row" onclick="openSheet('Pressed multi-fruit juice','zł 6,99','debit')"><div class="sub-name">Pressed multi-fruit juice</div><div class="sub-qty">1 ×</div><span class="chip chip-groceries sub-chip">Groceries</span><div class="sub-amount">6,99</div></div>
+        <div class="sub-row" onclick="openSheet('Pressed lemon juice','zł 11,24','debit')"><div class="sub-name">Pressed lemon juice</div><div class="sub-qty">1 ×</div><span class="chip chip-groceries sub-chip">Groceries</span><div class="sub-amount">11,24</div></div>
+        <div class="sub-row" onclick="openSheet('Fairy Dishwashing Liquid','zł 5,98','debit')"><div class="sub-name">Fairy Dishwashing Liquid</div><div class="sub-qty">1 ×</div><span class="chip chip-household sub-chip">Household</span><div class="sub-amount">5,98</div></div>
+        <div class="sub-row" onclick="openSheet('Kitchen scourers MAXI','zł 4,99','debit')"><div class="sub-name">Kitchen scourers MAXI</div><div class="sub-qty">1 ×</div><span class="chip chip-household sub-chip">Household</span><div class="sub-amount">4,99</div></div>
+      </div>
+
+      <div class="date-header">Mon, Nov 30</div>
+
+      <!-- Bundle C: Żabka -->
+      <div class="tx-row" id="row-c" onclick="handleRowClick(event,'c','bundle')" oncontextmenu="startSelect(event,'c')">
+        <div class="tx-check"><input type="checkbox" id="chk-c" onclick="toggleCheck(event,'c')"></div>
+        <div class="tx-chevron bundle" id="ch-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+        <div class="tx-icon">
+          <img src="https://logo.clearbit.com/zabka.pl" alt="Żabka"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <span class="tx-initial" style="display:none;background:#00861e;color:#fff;font-weight:900;">Ż</span>
+          <div class="bundle-badge">14</div>
+        </div>
+        <div class="tx-info">
+          <div class="tx-name">Żabka</div>
+          <div class="tx-meta">Revolut</div>
+          <span class="chip chip-groceries">Groceries</span>
+        </div>
+        <div class="tx-amount debit">zł 320 500,00</div>
+      </div>
+      <div class="sub-list" id="sub-c">
+        <div class="sub-row" onclick="openSheet('HIT Marktiz Chocolate','zł 6,80','debit')"><div class="sub-name">HIT Marktiz Chocol…</div><div class="sub-qty">1 × 6.8</div><span class="chip chip-groceries sub-chip">Groceries</span><div class="sub-amount">6,80</div></div>
+        <div class="sub-row" onclick="openSheet('Premium XXL Kaiser Roll','zł 3,58','debit')"><div class="sub-name">Premium XXL Kaise…</div><div class="sub-qty">6 × 0.69</div><span class="chip chip-groceries sub-chip">Groceries</span><div class="sub-amount">3,58</div></div>
+      </div>
+
+      <!-- Transfer OUT — seta ↑ no círculo cinzento -->
+      <div class="tx-row" id="row-d" onclick="handleRowClick(event,'d','single')" oncontextmenu="startSelect(event,'d')">
+        <div class="tx-check"><input type="checkbox" id="chk-d" onclick="toggleCheck(event,'d')"></div>
+        <div class="tx-chevron"></div>
+        <div class="tx-icon">
+          <span class="tx-initial" style="background:#E3195A;color:#fff;font-size:15px;font-weight:900;">M</span>
+        </div>
+        <div class="tx-info">
+          <div class="tx-name">Transfer OUT</div>
+          <div class="tx-meta">Millennium</div>
+          <span class="chip chip-misc">Miscel</span>
+        </div>
+        <div class="tx-amount debit">zł 4 999 999,00</div>
+        <div class="tx-dot"></div>
+      </div>
+
+      <!-- Uber — logo real -->
+      <div class="tx-row" id="row-e" onclick="handleRowClick(event,'e','single')" oncontextmenu="startSelect(event,'e')">
+        <div class="tx-check"><input type="checkbox" id="chk-e" onclick="toggleCheck(event,'e')"></div>
+        <div class="tx-chevron"></div>
+        <div class="tx-icon">
+          <img src="https://logo.clearbit.com/uber.com" alt="Uber"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <span class="tx-initial" style="display:none;background:#fff;color:#000;font-weight:900;">U</span>
+        </div>
+        <div class="tx-info">
+          <div class="tx-name">Uber</div>
+          <div class="tx-meta">Millennium</div>
+          <span class="chip chip-transport">Transport</span>
+        </div>
+        <div class="tx-amount debit">zł 75 000,92</div>
+        <div class="tx-dot"></div>
+      </div>
+
+      <!-- Transfer IN — seta ↓ no círculo verde -->
+      <div class="tx-row" id="row-f" onclick="handleRowClick(event,'f','single')" oncontextmenu="startSelect(event,'f')">
+        <div class="tx-check"><input type="checkbox" id="chk-f" onclick="toggleCheck(event,'f')"></div>
+        <div class="tx-chevron"></div>
+        <div class="tx-icon">
+          <span class="tx-initial" style="background:#E3195A;color:#fff;font-size:15px;font-weight:900;">M</span>
+        </div>
+        <div class="tx-info">
+          <div class="tx-name">Transfer IN</div>
+          <div class="tx-meta">Millennium</div>
+          <span class="chip chip-freelance">Freelance</span>
+        </div>
+        <div class="tx-amount credit">+zł 4 800 000,00</div>
+        <div class="tx-dot"></div>
+      </div>
+
+      <!-- Revolut Expense — logo real -->
+      <div class="tx-row" id="row-g" onclick="handleRowClick(event,'g','single')" oncontextmenu="startSelect(event,'g')">
+        <div class="tx-check"><input type="checkbox" id="chk-g" onclick="toggleCheck(event,'g')"></div>
+        <div class="tx-chevron"></div>
+        <div class="tx-icon">
+          <img src="https://logo.clearbit.com/revolut.com" alt="Revolut"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <span class="tx-initial" style="display:none;background:#fff;color:#1a1a1a;font-weight:900;">R</span>
+        </div>
+        <div class="tx-info">
+          <div class="tx-name">Revolut Expense</div>
+          <div class="tx-meta">Revolut</div>
+          <span class="chip chip-misc">Miscel</span>
+        </div>
+        <div class="tx-amount debit">zł 205,00</div>
+        <div class="tx-dot"></div>
+      </div>
+
+    </div><!-- /tx-view -->
+
+    <div id="item-view">
+      <div class="date-header">Wed, Dec 2</div>
+      <div class="tx-row" onclick="openSheet('Rycki Edam Cheese','zł 16,99','debit')">
+        <div class="tx-check"><input type="checkbox" onclick="event.stopPropagation()"></div>
+        <div class="tx-chevron"></div>
+        <div class="tx-icon"><span class="tx-initial" style="background:#854d0e;color:#fbbf24;">🧀</span></div>
+        <div class="tx-info"><div class="tx-name">Rycki Edam Cheese</div><div class="tx-meta">LIDL · Millennium</div><span class="chip chip-groceries">Groceries</span></div>
+        <div class="tx-amount debit">zł 16,99</div>
+        <div class="tx-dot"></div>
+      </div>
+    </div>
+
+  </div><!-- /tx-list -->
+
+  <!-- ── SELECT PANEL ── -->
+  <div class="select-panel" id="selectPanel">
+    <div class="select-bar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="select-close" onclick="exitSelect()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <span class="select-count" id="selectCount">0 selected</span>
+      </div>
+      <button onclick="selectAll()" style="background:none;border:none;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;">Select all</button>
+    </div>
+    <div class="action-grid">
+      <div class="action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/></svg> Set Recurring</div>
+      <div class="action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Category</div>
+      <div class="action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg> Split</div>
+      <div class="action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Edit details</div>
+      <div class="action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Tags</div>
+      <div class="action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg> Goal</div>
+      <div class="action-btn" style="grid-column:1/3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mark Reviewed</div>
+      <div class="action-btn danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg> Delete</div>
+    </div>
+  </div>
+
+  <!-- ── BOTTOM NAV ── -->
+  <div class="bottom-area">
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="setNav(this)">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg></div>
+        <div class="nav-label">Home</div>
+      </div>
+      <div class="nav-item active" onclick="setNav(this)">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/><line x1="9" y1="15" x2="12" y2="15"/></svg></div>
+        <div class="nav-label">Activity</div>
+      </div>
+      <div class="nav-item" onclick="setNav(this)">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+        <div class="nav-label">Categs</div>
+      </div>
+      <div class="nav-item" onclick="setNav(this)">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+        <div class="nav-label">Accounts</div>
+      </div>
+      <div class="nav-item" onclick="setNav(this)">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></div>
+        <div class="nav-label">Goals</div>
+      </div>
+      <div class="nav-item" onclick="setNav(this)">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></div>
+        <div class="nav-label">Recur</div>
+      </div>
+      <div class="nav-item" onclick="setNav(this)">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+        <div class="nav-label">Cashflow</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SETTINGS SHEET ── -->
+  <div class="sheet-backdrop" id="settingsBackdrop" onclick="closeSettings(event)">
+    <div class="sheet" id="settingsSheet" style="max-height:88dvh;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">Settings</div>
+        <div class="sheet-actions">
+          <button class="sheet-action" onclick="closeSettings(null)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+      </div>
+
+      <!-- Tabs: Settings sections -->
+      <div class="settings-tabs">
+        <div class="stab active" onclick="switchStab(this,'stab-account')">Account</div>
+        <div class="stab" onclick="switchStab(this,'stab-notifications')">Notifications</div>
+        <div class="stab" onclick="switchStab(this,'stab-automation')">Automation</div>
+      </div>
+
+      <!-- ACCOUNT (with sub-sections: Profile, Workspaces, Subscription, Danger) -->
+      <div class="stab-panel active" id="stab-account">
+
+        <!-- Profile -->
+        <div class="sheet-section-label" style="padding:0 0 8px;">Profile</div>
+        <div class="acc-card">
+          <div class="acc-avatar">L</div>
+          <div class="acc-info">
+            <div class="acc-name">Luís</div>
+            <div class="acc-email">luis@email.com</div>
+          </div>
+          <div class="acc-edit">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px;">Store name</div>
+          <div style="display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:8px 10px;">
+            <input id="store-name-input" type="text" value="Vixuz" style="flex:1;background:none;border:none;outline:none;color:var(--text);font-size:13px;font-family:inherit;" placeholder="Your store name…">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);flex-shrink:0;"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </div>
+        </div>
+
+        <!-- Workspaces -->
+        <div class="sheet-section-label" style="padding:14px 0 8px;">Workspaces</div>
+        <div class="ws-card active-ws">
+          <div class="ws-icon" style="background:linear-gradient(135deg,#3b82f6,#6366f1);">L</div>
+          <div class="ws-info">
+            <div class="ws-name">Personal</div>
+            <div class="ws-meta">Personal · Owner</div>
+          </div>
+          <div class="ws-badge">Active</div>
+          <div class="ws-actions">
+            <div class="ws-action"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+            <div class="ws-action"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></div>
+          </div>
+        </div>
+        <div class="ws-card">
+          <div class="ws-icon" style="background:linear-gradient(135deg,#10b981,#059669);">N</div>
+          <div class="ws-info">
+            <div class="ws-name">Negócio</div>
+            <div class="ws-meta">Shared · Admin</div>
+          </div>
+          <div class="ws-actions">
+            <div class="ws-action"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+            <div class="ws-action"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></div>
+            <div class="ws-action danger"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></div>
+          </div>
+        </div>
+        <button class="ws-add" style="margin-top:4px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add workspace
+        </button>
+
+        <!-- Subscription -->
+        <div class="sheet-section-label" style="padding:16px 0 8px;">Subscription</div>
+        <div class="plan-card">
+          <div class="plan-badge"><span class="plan-dot"></span> Current plan</div>
+          <div class="plan-name">Free Explorer</div>
+          <div class="plan-desc">You're on the free plan. Upgrade to <strong>Pro</strong> for unlimited shared workspaces and advanced AI insights.</div>
+          <button class="plan-btn primary">Upgrade to Pro</button>
+          <button class="plan-btn secondary">Manage Billing</button>
+        </div>
+
+        <!-- Danger zone -->
+        <div class="danger-box" style="margin-bottom:0;">
+          <div class="danger-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Danger zone
+          </div>
+          <div class="danger-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            Delete my account
+          </div>
+        </div>
+        <div class="sheet-bottom-pad"></div>
+      </div>
+
+      <!-- NOTIFICATIONS -->
+      <div class="stab-panel" id="stab-notifications">
+        <div style="color:var(--text-muted);font-size:13px;padding:8px 0;">Notification settings coming soon.</div>
+        <div class="sheet-bottom-pad"></div>
+      </div>
+
+      <!-- AUTOMATION -->
+      <div class="stab-panel" id="stab-automation">
+        <div style="color:var(--text-muted);font-size:13px;padding:8px 0;">Automation settings coming soon.</div>
+        <div class="sheet-bottom-pad"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── MERCHANT SHEET ── -->
+  <div class="sheet-backdrop" id="merchantBackdrop" onclick="closeMerchantSheet(event)" style="z-index:300;">
+    <div class="sheet" id="merchantSheet" style="max-height:80dvh;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">Edit Merchant</div>
+        <div class="sheet-actions">
+          <button class="sheet-action" onclick="closeMerchantSheet(null)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet-sep"></div>
+      <div class="merchant-sheet-preview">
+        <div class="merchant-preview-icon" id="mPreviewIcon" style="background:linear-gradient(135deg,#FFCC00,#0050AA);">LIDL</div>
+        <div>
+          <div class="merchant-preview-name" id="mPreviewName">LIDL Polska</div>
+          <div class="merchant-preview-sub">Preview</div>
+        </div>
+      </div>
+      <div class="sheet-sep" style="margin-bottom:14px;"></div>
+      <div class="merchant-field-row">
+        <div class="merchant-field-label">Name <span style="color:var(--red);font-size:9px;">*</span></div>
+        <input class="merchant-field-input" id="mName" type="text" value="LIDL Polska" oninput="updateMerchantPreview()">
+      </div>
+      <div class="merchant-field-row">
+        <div class="merchant-field-label">Display <span style="color:var(--text-dim);font-size:9px;font-weight:400;">optional &middot; max 4 chars</span></div>
+        <input class="merchant-field-input" id="mDisplay" type="text" maxlength="4" value="LIDL" oninput="updateMerchantPreview()" placeholder="Leave blank to use 1st letter" style="font-weight:700;font-size:16px;letter-spacing:-.5px;">
+      </div>
+      <div style="padding:0 16px;margin-bottom:8px;"><div class="merchant-field-label">Colors</div></div>
+      <div class="merchant-color-row">
+        <label class="merchant-color-swatch">
+          <input type="color" id="mColorPrimary" value="#FFCC00" style="display:none;" oninput="updateMerchantPreview()">
+          <div class="color-dot" id="mDotPrimary" style="background:#FFCC00;"></div>
+          <span class="color-dot-label">Primary</span>
+        </label>
+        <label class="merchant-color-swatch">
+          <input type="color" id="mColorSecondary" value="#0050AA" style="display:none;" oninput="updateMerchantPreview()">
+          <div class="color-dot" id="mDotSecondary" style="background:#0050AA;"></div>
+          <span class="color-dot-label">Secondary</span>
+        </label>
+      </div>
+      <div style="padding:0 16px;margin-bottom:8px;"><div class="merchant-field-label">Logo</div></div>
+      <div class="merchant-logo-row">
+        <div class="merchant-logo-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload logo</div>
+        <div class="merchant-logo-btn" style="flex:0 0 auto;padding:10px 16px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Search</div>
+      </div>
+      <button class="merchant-save-btn" onclick="closeMerchantSheet(null)">Save changes</button>
+      <div class="sheet-bottom-pad"></div>
+    </div>
+  </div>
+
+  <!-- ── DETAIL SHEET ── -->
+  <div class="sheet-backdrop" id="sheetBackdrop" onclick="closeSheet(event)">
+    <div class="sheet" id="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div>
+          <div class="sheet-title" id="sheetTitle">Receipt from Lidl</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="sheetMeta">LIDL SP Z O.O. · Millennium</div>
+        </div>
+        <div class="sheet-actions">
+          <button class="sheet-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+          <button class="sheet-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+          <button class="sheet-action" onclick="closeSheet(null)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+      </div>
+      <!-- Tap merchant to edit -->
+      <div onclick="openMerchantSheet()" style="display:flex;align-items:center;gap:8px;padding:4px 16px 8px;cursor:pointer;">
+        <div style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#FFCC00,#0050AA);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;color:#fff;letter-spacing:-.3px;flex-shrink:0;">LIDL</div>
+        <div style="font-size:12px;color:var(--accent);font-weight:500;">Edit merchant</div>
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="sheet-amount-row">
+        <div class="sheet-amount debit" id="sheetAmount">zł 112,62</div>
+        <div class="sheet-date">Wed, Dec 2, 2026</div>
+      </div>
+      <div class="sheet-sep"></div>
+      <div class="sheet-section">
+        <div class="sheet-section-label">Tags</div>
+        <div class="tags-list">
+          <div class="tag-chip selected-tag active" onclick="toggleTag(this)"><span class="tag-dot" style="background:#22c55e;"></span> Reimbursable</div>
+          <div class="tag-chip" onclick="toggleTag(this)"><span class="tag-dot" style="background:#f97316;"></span> Personal</div>
+          <div class="tag-chip" onclick="toggleTag(this)"><span class="tag-dot" style="background:#818cf8;"></span> Work</div>
+          <div class="tag-chip" onclick="toggleTag(this)"><span class="tag-dot" style="background:#d29922;"></span> Vacation</div>
+          <button class="add-tag-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add tag</button>
+        </div>
+      </div>
+      <div class="sheet-sep"></div>
+      <div class="sheet-section">
+        <div class="sheet-section-label">Goals</div>
+        <div class="goal-row"><div class="goal-emoji">🎯</div><div class="goal-label">House Rent</div><div class="goal-change">Remove</div></div>
+        <div style="margin-top:6px;"><button class="add-tag-btn" style="border-radius:6px;padding:5px 10px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Link to goal</button></div>
+      </div>
+      <div class="sheet-sep"></div>
+      <div class="sheet-section">
+        <div class="sheet-section-label">Category</div>
+        <div class="goal-row"><div class="goal-emoji">🛒</div><div class="goal-label">Groceries</div><div class="goal-change">Change</div></div>
+      </div>
+      <div class="sheet-sep"></div>
+      <div class="sheet-section">
+        <div class="sheet-section-label">Account</div>
+        <div class="goal-row"><div class="goal-emoji">🏦</div><div class="goal-label">Millennium</div><div class="goal-change">Change</div></div>
+      </div>
+
+      <div class="sheet-sep"></div>
+      <div class="sheet-section">
+        <div class="sheet-section-label">Notes</div>
+        <textarea class="notes-area" placeholder="Add details about this transaction…" rows="2"></textarea>
+      </div>
+      <div class="sheet-sep"></div>
+      <div class="sheet-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div class="sheet-section-label" style="margin-bottom:0;">Similar Transactions</div>
+          <span style="font-size:11px;color:var(--accent);cursor:pointer;">See all</span>
+        </div>
+        <div class="similar-row">
+          <div class="similar-icon">🛒</div>
+          <div class="similar-info"><div class="similar-name">Receipt from Lidl</div><div class="similar-date">Nov 2026</div></div>
+          <div class="similar-amount">zł 42,69</div>
+        </div>
+        <div class="similar-row">
+          <div class="similar-icon">🛒</div>
+          <div class="similar-info"><div class="similar-name">Receipt from Lidl</div><div class="similar-date">Oct 2026</div></div>
+          <div class="similar-amount">zł 98,14</div>
+        </div>
+      </div>
+      <div class="sheet-bottom-pad"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function handleRowClick(event, id, type) {
+    if (selected.size > 0) { toggleSelect(id); return; }
+    if (type === 'bundle') toggleSub(id);
+    else {
+      const row = document.getElementById('row-' + id);
+      const name = row.querySelector('.tx-name').textContent;
+      const amount = row.querySelector('.tx-amount').textContent;
+      const cls = row.querySelector('.tx-amount').classList.contains('credit') ? 'credit' : 'debit';
+      openSheet(name, amount, cls);
+    }
+  }
+  function toggleSelect(id) {
+    const chk = document.getElementById('chk-' + id);
+    const row = document.getElementById('row-' + id);
+    if (!chk || !row) return;
+    if (selected.has(id)) { selected.delete(id); row.classList.remove('selected'); chk.checked = false; }
+    else { selected.add(id); row.classList.add('selected'); chk.checked = true; }
+    if (selected.size > 0) { if (!selectMode) enterSelect(); else updateCount(); }
+    else exitSelect();
+  }
+  function toggleTheme(){
+    const root=document.documentElement;
+    const isLight=root.classList.toggle('light');
+    const item=document.getElementById('theme-item');
+    const knob=document.getElementById('theme-knob');
+    const tog=document.getElementById('theme-toggle');
+    if(isLight){
+      item.childNodes[0].textContent='☀️ Light mode ';
+      knob.style.transform='translateX(0)';
+      tog.style.background='#9ca3af';
+    } else {
+      item.childNodes[0].textContent='🌙 Dark mode ';
+      knob.style.transform='translateX(14px)';
+      tog.style.background='var(--accent)';
+    }
+  }
+  let activeWorkspace = 'personal';
+  function toggleWsFlyout(e) {
+    e.stopPropagation();
+    const flyout = document.getElementById('wsFlyout');
+    flyout.classList.toggle('open');
+    const caret = document.querySelector('.ws-compact-caret');
+    if (caret) caret.classList.toggle('open', flyout.classList.contains('open'));
+  }
+  const wsColors = {
+    personal: { from: '#3b82f6', to: '#6366f1' },
+    negocio:  { from: '#10b981', to: '#059669' }
+  };
+  function switchWorkspace(e, id, name, color) {
+    e.stopPropagation();
+    activeWorkspace = id;
+    document.getElementById('ws-active-name').textContent = name;
+    document.getElementById('ws-active-dot').style.background = color;
+    // Update all avatars to match workspace color
+    const c = wsColors[id];
+    if (c) {
+      const grad = 'linear-gradient(135deg,' + c.from + ',' + c.to + ')';
+      ['topbar-avatar','dd-avatar'].forEach(aid => { const el = document.getElementById(aid); if (el) { el.style.background = grad; el.style.borderColor = 'transparent'; } });
+      const accAv = document.querySelector('.acc-avatar'); if (accAv) accAv.style.background = grad;
+      const statusDot = document.querySelector('.avatar-status'); if (statusDot) statusDot.style.background = c.from;
+    }
+    ['personal','negocio'].forEach(w => {
+      const ch = document.getElementById('wsc-' + w);
+      if (ch) ch.style.visibility = (w === id) ? 'visible' : 'hidden';
+    });
+    document.getElementById('wsFlyout').classList.remove('open');
+    const caret = document.querySelector('.ws-compact-caret');
+    if (caret) caret.classList.remove('open');
+    closeDropdown();
+  }
+
+  function toggleDropdown() {
+    const d = document.getElementById('dropdown');
+    const o = document.getElementById('overlay');
+    d.classList.toggle('open');
+    o.classList.toggle('open', d.classList.contains('open'));
+  }
+  function closeDropdown() {
+    document.getElementById('dropdown').classList.remove('open');
+    document.getElementById('overlay').classList.remove('open');
+  }
+  function setNav(el) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+  }
+  function toggleSub(id) {
+    const sub = document.getElementById('sub-' + id);
+    const ch  = document.getElementById('ch-' + id);
+    if (!sub) return;
+    sub.classList.toggle('open');
+    if (ch) ch.classList.toggle('open', sub.classList.contains('open'));
+  }
+  function openSheet(name, amount, cls) {
+    document.getElementById('sheetTitle').textContent = name;
+    document.getElementById('sheetAmount').textContent = amount;
+    document.getElementById('sheetAmount').className = 'sheet-amount ' + (cls || 'debit');
+    document.getElementById('sheetBackdrop').classList.add('open');
+  }
+  function closeSheet(e) {
+    if (e && e.target !== document.getElementById('sheetBackdrop')) return;
+    document.getElementById('sheetBackdrop').classList.remove('open');
+  }
+  function openMerchantSheet() {
+    document.getElementById('merchantBackdrop').classList.add('open');
+  }
+  function closeMerchantSheet(e) {
+    if (e && e.target !== document.getElementById('merchantBackdrop')) return;
+    document.getElementById('merchantBackdrop').classList.remove('open');
+  }
+  function updateMerchantPreview() {
+    const name = document.getElementById('mName').value || '';
+    const displayVal = document.getElementById('mDisplay').value;
+    const label = displayVal ? displayVal : (name.charAt(0).toUpperCase() || '?');
+    const p1 = document.getElementById('mColorPrimary').value;
+    const p2 = document.getElementById('mColorSecondary').value;
+    document.getElementById('mPreviewIcon').textContent = label;
+    document.getElementById('mPreviewIcon').style.background = 'linear-gradient(135deg,' + p1 + ',' + p2 + ')';
+    document.getElementById('mPreviewName').textContent = name;
+    document.getElementById('mDotPrimary').style.background = p1;
+    document.getElementById('mDotSecondary').style.background = p2;
+  }
+  function toggleTag(el) { el.classList.toggle('active'); }
+  let selectMode = false;
+  let selected = new Set();
+  function startSelect(event, id) { event.preventDefault(); toggleSelect(id); }
+  function enterSelect() {
+    selectMode = true;
+    document.getElementById('txList').classList.add('select-mode');
+    document.getElementById('selectPanel').classList.add('show');
+    updateCount();
+  }
+  function exitSelect() {
+    selectMode = false; selected.clear();
+    document.getElementById('txList').classList.remove('select-mode');
+    document.getElementById('selectPanel').classList.remove('show');
+    document.querySelectorAll('.tx-row').forEach(r => r.classList.remove('selected'));
+    document.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false);
+  }
+  function selectAll() {
+    ['a','b','c','d','e','f','g'].forEach(id => {
+      const chk = document.getElementById('chk-' + id);
+      const row = document.getElementById('row-' + id);
+      if (chk && row) { chk.checked = true; selected.add(id); row.classList.add('selected'); }
+    });
+    if (!selectMode && selected.size > 0) enterSelect(); else updateCount();
+  }
+  function updateCount() { document.getElementById('selectCount').textContent = selected.size + ' selected'; }
+
+  function openSettings(tabId) {
+    closeDropdown();
+    switchStab(null, tabId);
+    document.getElementById('settingsBackdrop').classList.add('open');
+  }
+  function closeSettings(e) {
+    if (e && e.target !== document.getElementById('settingsBackdrop')) return;
+    document.getElementById('settingsBackdrop').classList.remove('open');
+  }
+  function switchStab(el, panelId) {
+    document.querySelectorAll('.stab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.stab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(panelId).classList.add('active');
+    if (el) { el.classList.add('active'); }
+    else {
+      document.querySelectorAll('.stab').forEach(t => {
+        if (t.getAttribute('onclick') && t.getAttribute('onclick').includes(panelId)) t.classList.add('active');
+      });
+    }
+  }
+</script>
+</body>
+</html>
