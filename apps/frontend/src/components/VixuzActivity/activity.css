@@ -543,9 +543,12 @@
 @keyframes vxa-popIn { from { transform: translateY(-4px) scale(.98); opacity: 0 } to { transform: none; opacity: 1 } }
 /* Desktop: receipt item count on the merchant tile, readable at a glance */
 @media (min-width: 768px) {
-  .vx-activity .bundle-badge { transform: none; min-width: 19px; height: 17px; bottom: -6px; right: -8px; padding: 0 4px;
-      background: var(--accent); border: 2px solid var(--bg); color: #fff; font-size: 10px; font-weight: 800;
-      box-shadow: 0 0 0 1px rgba(59,130,246,.35), 0 2px 6px rgba(59,130,246,.45); }
+  /* Notification-style counter (red pill, white bold number) on the tile's top-right corner */
+  .vx-activity .bundle-badge { transform: none; top: -6px; right: -8px; bottom: auto;
+      min-width: 18px; height: 18px; border-radius: 999px; padding: 0 5px;
+      background: #e5252a; border: 2px solid var(--bg); color: #fff;
+      font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: -.2px;
+      font-variant-numeric: tabular-nums; box-shadow: none; }
 }
 
 /* Desktop column header: same type as Merchant/Amount. The category chip is pulled back by its own
