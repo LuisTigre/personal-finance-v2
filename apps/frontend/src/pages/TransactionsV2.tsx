@@ -6,19 +6,29 @@
  * Design source of truth: public/mockup.html (same markup and classes, CSS in
  * components/VixuzActivity/activity.css). Data: TransactionsContext (real API),
  * adapted to the mockup by components/VixuzActivity/format.ts. Anything the API
- * does not provide yet stays as in the mockup.
+ * does not provide yet stays as in the mockup. The detail sheet edits through
+ * the API: tags, category, notes, and name/amount where the API allows them.
  * The global top bar's + opens the same New Transaction pop-up as /transactions.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTransactions } from '../contexts/TransactionsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
-import { createTransaction, type CreateTransactionPayload } from '../api/transactionService';
+import {
+  createTransaction,
+  replaceTransactionTags,
+  updateTransactionCategory,
+  updateTransactionDetails,
+  type ApiTransactionItemResponse,
+  type CreateTransactionPayload,
+} from '../api/transactionService';
+import { updateTransactionDescription } from '../api/transactionService-extras';
+import { formatMoney } from '../lib/currency';
 import type { Transaction } from '../data/transactions';
 import TransactionModal from '../components/Transactions/TransactionModal';
 import TransactionForm from '../components/Transactions/TransactionForm';
 import ActivityRow, { type SubItemOpen } from '../components/VixuzActivity/ActivityRow';
-import DetailSheet, { type DetailData } from '../components/VixuzActivity/DetailSheet';
+import DetailSheet, { type DetailData, type DetailEditors } from '../components/VixuzActivity/DetailSheet';
 import { dateHeader, dateLong, money, txName } from '../components/VixuzActivity/format';
 import '../components/VixuzActivity/activity.css';
 
@@ -31,7 +41,7 @@ function matches(tx: Transaction, q: string) {
 }
 
 export default function TransactionsV2() {
-  const { groups, loading, error, totals, reloadTransactions } = useTransactions();
+  const { groups, loading, error, totals, reloadTransactions, updateTransaction } = useTransactions();
   const { currentEnvironmentId, currentEnvironment } = useEnvironment();
   const { setOnAddTransaction } = useHeaderSetters();
   const currency = currentEnvironment?.baseCurrency || 'PLN';
@@ -40,6 +50,10 @@ export default function TransactionsV2() {
   const [detail, setDetail] = useState<DetailData | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [isAddOpen, setIsAddOpen] = useState(false);
+  /** What the open sheet edits: a transaction, or a receipt line of a bundle. */
+  const [target, setTarget] = useState<{ kind: 'tx'; id: string } | { kind: 'item'; id: string; parentId: string } | null>(null);
+  /** Receipt-line edits, applied over the rows' cached items. */
+  const [itemPatches, setItemPatches] = useState<Record<string, Partial<ApiTransactionItemResponse>>>({});
   const selectMode = selected.size > 0;
 
   // Global top bar (+) → New Transaction pop-up
@@ -84,7 +98,10 @@ export default function TransactionsV2() {
 
   function openTx(tx: Transaction) {
     const title = txName(tx);
+    setTarget({ kind: 'tx', id: tx.id });
     setDetail({
+      key: `tx:${tx.id}`,
+      kind: 'tx',
       title,
       meta: [tx.description && tx.description !== title ? tx.description : null, tx.account].filter(Boolean).join(' · '),
       amount: tx.amountValue ?? 0,
@@ -92,16 +109,28 @@ export default function TransactionsV2() {
       isCredit: tx.income,
       date: dateLong(tx.transactionDate),
       category: tx.category,
+      categoryId: tx.categoryId,
       categoryEmoji: tx.categoryEmoji,
       account: tx.account,
       merchant: title,
+      tagIds: tx.tagIds || [],
+      name: tx.description || '',
+      notes: tx.description || '',
+      // The title is the merchant (no merchant endpoint yet); the description is edited as the note.
+      nameEditable: false,
+      // An itemized total is the sum of its lines.
+      amountEditable: !tx.isItemized,
+      notesEditable: true,
       similar: similarTo(tx),
     });
   }
 
   function openItem({ item, parent }: SubItemOpen) {
     const parentName = txName(parent);
+    setTarget({ kind: 'item', id: item.id, parentId: parent.id });
     setDetail({
+      key: `item:${parent.id}:${item.id}`,
+      kind: 'item',
       title: item.name,
       meta: [parentName, parent.account].filter(Boolean).join(' · '),
       amount: item.amount,
@@ -109,12 +138,73 @@ export default function TransactionsV2() {
       isCredit: false,
       date: dateLong(parent.transactionDate),
       category: item.categoryName ?? undefined,
+      categoryId: item.categoryId ?? undefined,
       categoryEmoji: item.categoryEmoji ?? undefined,
       account: parent.account,
       merchant: parentName,
+      tagIds: item.tagIds ?? [],
+      name: item.name,
+      notes: item.note ?? '',
+      nameEditable: true,
+      amountEditable: true,
+      // Item notes are only writable by replacing every line of the receipt.
+      notesEditable: false,
       similar: [],
     });
   }
+
+  const patchDetail = (patch: Partial<DetailData>) => setDetail((d) => (d ? { ...d, ...patch } : d));
+  const patchItem = (id: string, patch: Partial<ApiTransactionItemResponse>) =>
+    setItemPatches((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
+
+  const editors: DetailEditors = {
+    async onTags(tagIds) {
+      if (!target || !currentEnvironmentId) return;
+      if (target.kind === 'tx') await updateTransaction(target.id, { tagIds });
+      else {
+        await replaceTransactionTags(currentEnvironmentId, target.id, tagIds);
+        patchItem(target.id, { tagIds });
+      }
+      patchDetail({ tagIds });
+    },
+    async onCategory(label, emoji, cls, categoryId) {
+      if (!target || !currentEnvironmentId || !categoryId) return;
+      if (target.kind === 'tx') {
+        await updateTransaction(target.id, { category: label, categoryEmoji: emoji, categoryClass: cls, categoryId });
+      } else {
+        await updateTransactionCategory(currentEnvironmentId, target.id, categoryId);
+        patchItem(target.id, { categoryId, categoryName: label, categoryEmoji: emoji });
+      }
+      patchDetail({ category: label, categoryEmoji: emoji, categoryId });
+    },
+    async onDetails(patch) {
+      if (!target || !currentEnvironmentId) return;
+      await updateTransactionDetails(currentEnvironmentId, target.id, patch);
+      if (target.kind === 'tx') {
+        updateTransaction(target.id, {
+          ...(patch.description != null ? { description: patch.description } : {}),
+          ...(patch.amount != null ? { amountValue: patch.amount, amount: formatMoney(patch.amount, detail?.currency || currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } : {}),
+        });
+      } else {
+        patchItem(target.id, {
+          ...(patch.description != null ? { name: patch.description } : {}),
+          ...(patch.amount != null ? { amount: patch.amount } : {}),
+        });
+        // The bundle's total follows its lines.
+        if (patch.amount != null) void reloadTransactions({ silent: true });
+      }
+      patchDetail({
+        ...(patch.description != null ? { name: patch.description, ...(target.kind === 'item' ? { title: patch.description } : {}) } : {}),
+        ...(patch.amount != null ? { amount: patch.amount } : {}),
+      });
+    },
+    async onNotes(notes) {
+      if (!target || target.kind !== 'tx' || !currentEnvironmentId) return;
+      await updateTransactionDescription(currentEnvironmentId, target.id, notes);
+      updateTransaction(target.id, { description: notes });
+      patchDetail({ notes });
+    },
+  };
 
   function toggleSelect(id: string) {
     setSelected((prev) => {
@@ -168,6 +258,7 @@ export default function TransactionsV2() {
                     onOpen={openTx}
                     onOpenItem={openItem}
                     onToggleSelect={toggleSelect}
+                    itemPatches={itemPatches}
                   />
                 ))}
               </div>
@@ -200,7 +291,7 @@ export default function TransactionsV2() {
             </div>
           </div>
 
-          <DetailSheet data={detail} onClose={() => setDetail(null)} />
+          <DetailSheet key={detail?.key ?? 'none'} data={detail} editors={editors} onClose={() => { setDetail(null); setTarget(null); }} />
         </div>
       </div>
 

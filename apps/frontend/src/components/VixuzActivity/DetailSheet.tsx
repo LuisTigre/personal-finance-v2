@@ -1,13 +1,21 @@
 /**
  * Detail bottom sheet — same markup and classes as the mockup's #sheet.
- * Real data: title, meta, amount, date, category, account, similar transactions.
- * Still as in the mockup (API not wired yet): merchant row, tags, goal, notes,
- * download / edit buttons.
+ *
+ * Wired to the API (through the editors the page passes in):
+ * name and amount (pencil), tags (toggle and create), category, notes.
+ * Still as in the mockup (the API has no endpoint for them yet):
+ * merchant editor, goal, account change, download.
  */
 import { useState } from 'react';
+import { useTags } from '../../contexts/TagsContext';
+import type { Tag } from '../../data/tags';
+import { CategoryPicker } from '../Transactions/CategoryPicker';
 import { chipLabel, merchantTile, money } from './format';
 
 export interface DetailData {
+  /** Unique per opened row: `tx:<id>` or `item:<parentId>:<id>`. */
+  key: string;
+  kind: 'tx' | 'item';
   title: string;
   meta: string;
   amount: number;
@@ -15,18 +23,39 @@ export interface DetailData {
   isCredit: boolean;
   date: string;
   category?: string;
+  categoryId?: string;
   categoryEmoji?: string;
   account?: string;
   merchant: string;
+  tagIds: string[];
+  /** Name shown in the name editor (transaction description or item name). */
+  name: string;
+  notes: string;
+  nameEditable: boolean;
+  amountEditable: boolean;
+  notesEditable: boolean;
   similar: Array<{ id: string; name: string; date: string; amount: number; currency: string; emoji?: string }>;
 }
 
-const MOCK_TAGS = [
-  { label: 'Reimbursable', color: '#22c55e' },
-  { label: 'Personal', color: '#f97316' },
-  { label: 'Work', color: '#818cf8' },
-  { label: 'Vacation', color: '#d29922' },
-];
+export interface DetailEditors {
+  onTags: (tagIds: string[]) => Promise<void>;
+  onCategory: (label: string, emoji: string, cls: string, categoryId?: string) => Promise<void>;
+  onDetails: (patch: { description?: string; amount?: number }) => Promise<void>;
+  onNotes: (notes: string) => Promise<void>;
+}
+
+const TAG_PALETTE = ['#22c55e', '#f97316', '#818cf8', '#d29922', '#ec4899', '#06b6d4'];
+
+function tagColor(tag: Tag, index: number) {
+  if (tag.hex) return tag.hex;
+  const fromClass = /#([0-9a-f]{3,8})/i.exec(tag.dotColor || '');
+  return fromClass ? `#${fromClass[1]}` : TAG_PALETTE[index % TAG_PALETTE.length];
+}
+
+function parseAmount(value: string) {
+  const n = Number(value.replace(/\s/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? Math.abs(n) : NaN;
+}
 
 const icon = (children: React.ReactNode, width = 2) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">{children}</svg>
@@ -35,17 +64,71 @@ const Plus = ({ w = 2 }: { w?: number }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" width="11" height="11"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
 );
 
-export default function DetailSheet({ data, onClose }: { data: DetailData | null; onClose: () => void }) {
-  const [activeTags, setActiveTags] = useState<Set<string>>(new Set(['Reimbursable']));
+/** Mount with `key={data.key}` so edit state resets for each opened row. */
+export default function DetailSheet({ data, editors, onClose }: { data: DetailData | null; editors: DetailEditors; onClose: () => void }) {
+  const { tags, addTag } = useTags();
+  const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState(data?.name ?? '');
+  const [draftAmount, setDraftAmount] = useState(data ? String(data.amount) : '');
+  const [notes, setNotes] = useState(data?.notes ?? '');
+  const [newTag, setNewTag] = useState<string | null>(null);
+  const [pickerAnchor, setPickerAnchor] = useState<DOMRect | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
   if (!data) return null;
   const tile = merchantTile(data.merchant, data.account);
+  const canEdit = data.nameEditable || data.amountEditable;
 
-  function toggleTag(label: string) {
-    setActiveTags((prev) => {
-      const next = new Set(prev);
-      if (next.has(label)) next.delete(label); else next.add(label);
-      return next;
+  async function run(label: string, action: () => Promise<void>) {
+    setBusy(label);
+    setError(null);
+    try {
+      await action();
+      return true;
+    } catch (e) {
+      console.error(`Failed to save ${label}:`, e);
+      setError(`Could not save ${label}.`);
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function toggleTag(id: string) {
+    const current = data!.tagIds;
+    const next = current.includes(id) ? current.filter((t) => t !== id) : [...current, id];
+    void run('tags', () => editors.onTags(next));
+  }
+
+  async function createTag() {
+    const label = (newTag || '').trim();
+    setNewTag(null);
+    if (!label) return;
+    await run('tag', async () => {
+      const existing = tags.find((t) => t.label.toLowerCase() === label.toLowerCase());
+      const tag = existing || await addTag(label, undefined, undefined, TAG_PALETTE[tags.length % TAG_PALETTE.length]);
+      if (!tag) throw new Error('Tag was not created');
+      if (!data!.tagIds.includes(tag.id)) await editors.onTags([...data!.tagIds, tag.id]);
     });
+  }
+
+  async function saveDetails() {
+    const patch: { description?: string; amount?: number } = {};
+    const name = draftName.trim();
+    if (data!.nameEditable && name && name !== data!.name) patch.description = name;
+    if (data!.amountEditable) {
+      const amount = parseAmount(draftAmount);
+      if (Number.isNaN(amount)) { setError('Enter a valid amount.'); return; }
+      if (amount !== data!.amount) patch.amount = amount;
+    }
+    if (Object.keys(patch).length === 0) { setEditing(false); return; }
+    if (await run('changes', () => editors.onDetails(patch))) setEditing(false);
+  }
+
+  function saveNotes() {
+    if (!data!.notesEditable || notes === data!.notes) return;
+    void run('notes', () => editors.onNotes(notes));
   }
 
   return (
@@ -59,12 +142,25 @@ export default function DetailSheet({ data, onClose }: { data: DetailData | null
           </div>
           <div className="sheet-actions">
             <button className="sheet-action">{icon(<><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></>)}</button>
-            <button className="sheet-action">{icon(<><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></>)}</button>
+            <button
+              className="sheet-action"
+              aria-label="Edit"
+              disabled={!canEdit}
+              style={{ opacity: canEdit ? 1 : 0.4, ...(editing ? { color: 'var(--accent)', borderColor: 'var(--accent)' } : {}) }}
+              onClick={() => {
+                setDraftName(data.name);
+                setDraftAmount(String(data.amount));
+                setError(null);
+                setEditing((v) => !v);
+              }}
+            >
+              {icon(<><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></>)}
+            </button>
             <button className="sheet-action" onClick={onClose}>{icon(<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>, 2.5)}</button>
           </div>
         </div>
 
-        {/* Merchant row (merchant editor not wired yet) */}
+        {/* Merchant row (merchant editor: no API yet) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 16px 8px', cursor: 'pointer' }}>
           <div style={{ width: 26, height: 26, borderRadius: 7, background: tile.bg, color: tile.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 900, flexShrink: 0 }}>
             {tile.initial}
@@ -73,21 +169,62 @@ export default function DetailSheet({ data, onClose }: { data: DetailData | null
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent)' }}><polyline points="9 18 15 12 9 6"/></svg>
         </div>
 
-        <div className="sheet-amount-row">
-          <div className={`sheet-amount ${data.isCredit ? 'credit' : 'debit'}`}>{data.isCredit ? '+' : ''}{money(data.amount, data.currency)}</div>
-          <div className="sheet-date">{data.date}</div>
-        </div>
+        {editing ? (
+          <div style={{ paddingTop: 4, paddingBottom: 12 }}>
+            {data.nameEditable && (
+              <div className="merchant-field-row">
+                <div className="merchant-field-label">Name</div>
+                <input className="merchant-field-input" type="text" value={draftName} onChange={(e) => setDraftName(e.target.value)} autoFocus />
+              </div>
+            )}
+            {data.amountEditable && (
+              <div className="merchant-field-row">
+                <div className="merchant-field-label">Amount <span style={{ color: 'var(--text-dim)', fontSize: 9, fontWeight: 400 }}>{data.currency}</span></div>
+                <input className="merchant-field-input" type="text" inputMode="decimal" value={draftAmount} onChange={(e) => setDraftAmount(e.target.value)} />
+              </div>
+            )}
+            <button className="merchant-save-btn" disabled={busy === 'changes'} onClick={() => { void saveDetails(); }}>
+              {busy === 'changes' ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        ) : (
+          <div className="sheet-amount-row">
+            <div className={`sheet-amount ${data.isCredit ? 'credit' : 'debit'}`}>{data.isCredit ? '+' : ''}{money(data.amount, data.currency)}</div>
+            <div className="sheet-date">{data.date}</div>
+          </div>
+        )}
+
+        {error && <div style={{ padding: '0 16px 8px', fontSize: 11, color: 'var(--red)' }}>{error}</div>}
 
         <div className="sheet-sep" />
         <div className="sheet-section">
           <div className="sheet-section-label">Tags</div>
           <div className="tags-list">
-            {MOCK_TAGS.map((t) => (
-              <div key={t.label} className={`tag-chip${activeTags.has(t.label) ? ' active selected-tag' : ''}`} onClick={() => toggleTag(t.label)}>
-                <span className="tag-dot" style={{ background: t.color }} /> {t.label}
-              </div>
-            ))}
-            <button className="add-tag-btn"><Plus /> Add tag</button>
+            {tags.map((t, i) => {
+              const active = data.tagIds.includes(t.id);
+              return (
+                <div key={t.id} className={`tag-chip${active ? ' active selected-tag' : ''}`} onClick={() => toggleTag(t.id)}>
+                  <span className="tag-dot" style={{ background: tagColor(t, i) }} /> {t.label}
+                </div>
+              );
+            })}
+            {newTag === null ? (
+              <button className="add-tag-btn" onClick={() => setNewTag('')}><Plus /> Add tag</button>
+            ) : (
+              <input
+                className="merchant-field-input"
+                style={{ padding: '4px 8px', fontSize: 12, width: 120 }}
+                placeholder="New tag"
+                autoFocus
+                value={newTag}
+                onChange={(e) => setNewTag(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void createTag();
+                  if (e.key === 'Escape') setNewTag(null);
+                }}
+                onBlur={() => { void createTag(); }}
+              />
+            )}
           </div>
         </div>
 
@@ -101,7 +238,11 @@ export default function DetailSheet({ data, onClose }: { data: DetailData | null
         <div className="sheet-sep" />
         <div className="sheet-section">
           <div className="sheet-section-label">Category</div>
-          <div className="goal-row"><div className="goal-emoji">{data.categoryEmoji || '🏷️'}</div><div className="goal-label">{chipLabel(data.category)}</div><div className="goal-change">Change</div></div>
+          <div className="goal-row">
+            <div className="goal-emoji">{data.categoryEmoji || '🏷️'}</div>
+            <div className="goal-label">{busy === 'category' ? 'Saving…' : chipLabel(data.category)}</div>
+            <div className="goal-change" onClick={(e) => setPickerAnchor(e.currentTarget.getBoundingClientRect())}>Change</div>
+          </div>
         </div>
 
         <div className="sheet-sep" />
@@ -112,8 +253,16 @@ export default function DetailSheet({ data, onClose }: { data: DetailData | null
 
         <div className="sheet-sep" />
         <div className="sheet-section">
-          <div className="sheet-section-label">Notes</div>
-          <textarea className="notes-area" placeholder="Add details about this transaction…" rows={2} />
+          <div className="sheet-section-label">Notes{busy === 'notes' ? ' · Saving…' : ''}</div>
+          <textarea
+            className="notes-area"
+            placeholder={data.notesEditable ? 'Add details about this transaction…' : 'Notes for receipt items can’t be edited yet'}
+            rows={2}
+            value={notes}
+            disabled={!data.notesEditable}
+            onChange={(e) => setNotes(e.target.value)}
+            onBlur={saveNotes}
+          />
         </div>
 
         {data.similar.length > 0 && (
@@ -136,6 +285,19 @@ export default function DetailSheet({ data, onClose }: { data: DetailData | null
         )}
         <div className="sheet-bottom-pad" />
       </div>
+
+      {pickerAnchor && (
+        <CategoryPicker
+          anchorRect={pickerAnchor}
+          selectedCategoryId={data.categoryId}
+          selectedCategoryLabel={data.category}
+          onClose={() => setPickerAnchor(null)}
+          onSelect={(label, emoji, cls, categoryId) => {
+            setPickerAnchor(null);
+            void run('category', () => editors.onCategory(label, emoji, cls, categoryId));
+          }}
+        />
+      )}
     </div>
   );
 }

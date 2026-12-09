@@ -22,13 +22,15 @@ interface ActivityRowProps {
   onOpen: (tx: Transaction) => void;
   onOpenItem: (open: SubItemOpen) => void;
   onToggleSelect: (id: string) => void;
+  /** Local edits made in the detail sheet, keyed by item id. */
+  itemPatches?: Record<string, Partial<ApiTransactionItemResponse>>;
 }
 
 const Chevron = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
 );
 
-export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect }: ActivityRowProps) {
+export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, itemPatches }: ActivityRowProps) {
   const isBundle = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ApiTransactionItemResponse[] | null>(null);
@@ -88,7 +90,7 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
         <div className={`sub-list${open ? ' open' : ''}`}>
           {items === null && !itemsError && <div className="sub-row"><div className="sub-name">Loading…</div></div>}
           {itemsError && <div className="sub-row"><div className="sub-name">Could not load items</div></div>}
-          {items?.map((item) => (
+          {items?.map((raw) => ({ ...raw, ...itemPatches?.[raw.id] })).map((item) => (
             <div key={item.id} className="sub-row" onClick={() => onOpenItem({ item, parent: tx })}>
               <div className="sub-name">{item.name}</div>
               <div className="sub-qty">{qtyLabel(item.quantity, item.unitPrice)}</div>
