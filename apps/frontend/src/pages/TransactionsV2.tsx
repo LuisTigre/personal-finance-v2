@@ -15,7 +15,9 @@ import { useTransactions } from '../contexts/TransactionsContext';
 import { useTags } from '../contexts/TagsContext';
 import { useRecurringEvents } from '../contexts/RecurringEventsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
-import { useHeaderSetters } from '../contexts/HeaderActionsContext';
+import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
+import FilterMenu from '../components/Transactions/FilterMenu';
+import { getNumericAmount } from '../lib/transactions';
 import {
   createTransaction,
   replaceTransactionItems,
@@ -49,6 +51,36 @@ const svg = (children: React.ReactNode, size?: number, width = 2) => (
 /** Bulk actions the API can't do yet (or that need exactly one row) look disabled. */
 const OFF: React.CSSProperties = { opacity: 0.4, cursor: 'default' };
 
+type ActiveFilter = { id: string; label: string; type: string };
+
+/**
+ * Same rules as /transactions: OR within a filter type, AND across types.
+ * Date presets are listed by the menu but, as on /transactions, don't filter yet.
+ */
+function passesFilters(tx: Transaction, filters: ActiveFilter[]) {
+  if (filters.length === 0) return true;
+  const byType = new Map<string, ActiveFilter[]>();
+  filters.forEach((f) => byType.set(f.type, [...(byType.get(f.type) || []), f]));
+  return Array.from(byType.values()).every((group) => group.some((f) => {
+    if (f.type === 'tag') return (tx.tagIds || []).includes(f.id);
+    if (f.type === 'account') return tx.account === f.id;
+    if (f.type === 'category') return tx.category === f.id;
+    if (f.type === 'type') {
+      if (f.id === 'income') return tx.income;
+      if (f.id === 'expense') return tx.type === 'EXPENSE';
+    }
+    if (f.type === 'review') {
+      if (f.id === 'to-review') return !tx.isReviewed;
+      if (f.id === 'reviewed') return tx.isReviewed;
+    }
+    if (f.type === 'recurring') {
+      if (f.id === 'is-recurring') return Boolean(tx.isRecurring);
+      if (f.id === 'not-recurring') return !tx.isRecurring;
+    }
+    return true;
+  }));
+}
+
 function matches(tx: Transaction, q: string) {
   return [tx.merchant, tx.description, tx.account, tx.category].filter(Boolean).join(' ').toLowerCase().includes(q);
 }
@@ -58,10 +90,14 @@ export default function TransactionsV2() {
   const { tags } = useTags();
   const { unmarkOccurrence } = useRecurringEvents();
   const { currentEnvironmentId, currentEnvironment } = useEnvironment();
-  const { setOnAddTransaction } = useHeaderSetters();
+  const { setOnAddTransaction, setSortConfig } = useHeaderSetters();
+  const { sortConfig } = useHeaderActions();
   const currency = currentEnvironment?.baseCurrency || 'PLN';
 
   const [search, setSearch] = useState('');
+  /** Filters and sort: same menu, filter types and rules as /transactions. */
+  const [filters, setFilters] = useState<ActiveFilter[]>([]);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [detail, setDetail] = useState<DetailData | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -114,13 +150,32 @@ export default function TransactionsV2() {
 
   const visibleGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return groups
-      .map((g) => ({
-        label: dateHeader(g.items[0]?.transactionDate) || g.dateLabel,
-        items: q ? g.items.filter((tx) => matches(tx, q)) : g.items,
-      }))
-      .filter((g) => g.items.length > 0);
-  }, [groups, search]);
+    const items = allTx.filter((tx) => (!q || matches(tx, q)) && passesFilters(tx, filters));
+    items.sort((a, b) => {
+      if (sortConfig?.key === 'amount') {
+        const diff = getNumericAmount(a) - getNumericAmount(b);
+        return sortConfig.direction === 'desc' ? -diff : diff;
+      }
+      const diff = new Date(a.transactionDate || a.date).getTime() - new Date(b.transactionDate || b.date).getTime();
+      return (sortConfig?.key === 'date' ? sortConfig.direction : 'desc') === 'desc' ? -diff : diff;
+    });
+    // Sorted by amount: one flat list, as on /transactions.
+    if (sortConfig?.key === 'amount') {
+      return items.length ? [{ label: `Sorted by ${sortConfig.label}`, items }] : [];
+    }
+    const out: Array<{ label: string; items: Transaction[] }> = [];
+    items.forEach((tx) => {
+      const label = dateHeader(tx.transactionDate) || tx.date;
+      const last = out[out.length - 1];
+      if (last && last.label === label) last.items.push(tx);
+      else out.push({ label, items: [tx] });
+    });
+    return out;
+  }, [allTx, search, filters, sortConfig]);
+
+  function addFilter(f: ActiveFilter) {
+    setFilters((prev) => (prev.some((x) => x.label === f.label) ? prev : [...prev, f]));
+  }
 
   function similarTo(tx: Transaction) {
     const name = txName(tx).toLowerCase();
@@ -414,16 +469,50 @@ export default function TransactionsV2() {
             <div className="search-bar">
               <span className="search-icon">{svg(<><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>, 15)}</span>
               <input type="text" placeholder="Search transactions…" value={search} onChange={(e) => setSearch(e.target.value)} />
-              <button className="filter-btn">{svg(<><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></>, 17)}</button>
+              <div style={{ position: 'relative' }}>
+                <button
+                  className="filter-btn"
+                  aria-label="Filters"
+                  style={filterOpen || filters.length > 0 || sortConfig ? { color: 'var(--accent)' } : undefined}
+                  onClick={() => setFilterOpen((v) => !v)}
+                >
+                  {svg(<><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></>, 17)}
+                </button>
+                {filterOpen && (
+                  <div className="absolute top-full right-0 mt-1 z-[1000] w-[min(15rem,calc(100vw-1.5rem))]">
+                    <FilterMenu onClose={() => setFilterOpen(false)} onSelect={(f) => { addFilter(f); setFilterOpen(false); }} />
+                  </div>
+                )}
+              </div>
             </div>
           </div>
+
+          {(filters.length > 0 || sortConfig) && (
+            <div className="tags-list" style={{ padding: '0 10px 10px' }}>
+              {filters.map((f) => (
+                <div key={f.id} className="tag-chip active selected-tag" onClick={() => setFilters((prev) => prev.filter((x) => x.id !== f.id))}>
+                  <span style={{ color: 'var(--text-muted)', textTransform: 'capitalize' }}>{f.type === 'review' ? 'Status' : f.type}:</span> {f.label}
+                  <span aria-label={`Remove ${f.label}`} style={{ marginLeft: 2, color: 'var(--text-muted)', fontSize: 13, lineHeight: 1 }}>×</span>
+                </div>
+              ))}
+              {sortConfig && (
+                <div className="tag-chip active selected-tag" onClick={() => setSortConfig(null)}>
+                  <span style={{ color: 'var(--text-muted)' }}>Sort:</span> {sortConfig.label}
+                  <span aria-label="Remove sort" style={{ marginLeft: 2, color: 'var(--text-muted)', fontSize: 13, lineHeight: 1 }}>×</span>
+                </div>
+              )}
+              {filters.length + (sortConfig ? 1 : 0) > 1 && (
+                <button className="add-tag-btn" onClick={() => { setFilters([]); setSortConfig(null); }}>Clear all</button>
+              )}
+            </div>
+          )}
 
           {/* ── LIST ── */}
           <div className={`tx-list${selectMode ? ' select-mode' : ''}`}>
             {loading && groups.length === 0 && <div className="date-header">Loading…</div>}
             {!loading && error && <div className="date-header">{error}</div>}
             {!loading && !error && visibleGroups.length === 0 && (
-              <div className="date-header">{search ? 'No matching transactions' : 'No transactions yet'}</div>
+              <div className="date-header">{search || filters.length ? 'No matching transactions' : 'No transactions yet'}</div>
             )}
             {visibleGroups.map((g) => (
               <div key={g.label}>
