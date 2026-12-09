@@ -5,6 +5,7 @@ import { useTransactions } from '../../contexts/TransactionsContext';
 import { useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import categoryService from '../../api/categoryService';
+import { fetchAccounts } from '../../api/accountService';
 import { flattenCategoryOptions, type CategoryOption } from '../../lib/categoryOptions';
 import { getDatePresets } from '../../lib/datePresets';
 
@@ -12,7 +13,7 @@ interface FilterMenuProps {
   onClose: () => void;
   onSelect?: (filter: { id: string; label: string; type: string }) => void;
   anchorRef?: React.RefObject<HTMLDivElement | null>;
-  /** Accounts to offer, matched by id. Defaults to the account labels of loaded transactions. */
+  /** Accounts to offer, matched by id. Defaults to the environment's accounts, then to the account labels of loaded transactions. */
   accountOptions?: Array<{ id: string; label: string }>;
 }
 
@@ -60,8 +61,17 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
     };
   }, [currentEnvironmentId]);
 
-  // Dynamically extract unique accounts
-  const accounts = accountOptions
+  // Real accounts (filters match them by id); account labels of loaded transactions until they load
+  const [fetchedAccounts, setFetchedAccounts] = useState<Array<{ id: string; label: string }> | undefined>();
+  useEffect(() => {
+    if (accountOptions || !currentEnvironmentId) return;
+    let alive = true;
+    fetchAccounts(currentEnvironmentId)
+      .then((list) => { if (alive) setFetchedAccounts(list.map((a) => ({ id: a.id, label: a.name })).sort((x, y) => x.label.localeCompare(y.label))); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [accountOptions, currentEnvironmentId]);
+  const accounts = accountOptions ?? fetchedAccounts
     ?? Array.from(new Set(groups.flatMap(g => g.items.map(i => i.account)))).filter(Boolean).sort().map((acc) => ({ id: acc, label: acc }));
 
   const DATE_PRESETS = getDatePresets();

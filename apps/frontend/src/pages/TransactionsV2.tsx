@@ -45,7 +45,6 @@ import ActivityRow, { type SubItemOpen } from '../components/VixuzActivity/Activ
 import DetailSheet, { type DetailData, type DetailEditors } from '../components/VixuzActivity/DetailSheet';
 import { dateHeader, dateLong, money, txName } from '../components/VixuzActivity/format';
 import '../components/VixuzActivity/activity.css';
-import { fetchAccounts } from '../api/accountService';
 
 const svg = (children: React.ReactNode, size?: number, width = 2) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" width={size} height={size}>{children}</svg>
@@ -112,7 +111,7 @@ export default function TransactionsV2() {
   const { tags } = useTags();
   const { unmarkOccurrence } = useRecurringEvents();
   const { currentEnvironmentId, currentEnvironment } = useEnvironment();
-  const { setOnAddTransaction, setSortConfig } = useHeaderSetters();
+  const { setOnAddTransaction, setSortConfig, setOnAddFilter, setOnSearch, setOnScanReceipt } = useHeaderSetters();
   const { sortConfig } = useHeaderActions();
   const currency = currentEnvironment?.baseCurrency || 'PLN';
 
@@ -121,17 +120,6 @@ export default function TransactionsV2() {
   const [filters, setFilters] = useState<ActiveFilter[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
   const isDesktop = useIsDesktop();
-  // Real accounts for the Account filter, matched by id. Until they load (or if the call fails)
-  // the menu falls back to the account names seen on transactions.
-  const [accountOptions, setAccountOptions] = useState<Array<{ id: string; label: string }> | undefined>();
-  useEffect(() => {
-    if (!currentEnvironmentId) return;
-    let alive = true;
-    fetchAccounts(currentEnvironmentId)
-      .then((list) => { if (alive) setAccountOptions(list.map((a) => ({ id: a.id, label: a.name })).sort((x, y) => x.label.localeCompare(y.label))); })
-      .catch(() => { if (alive) setAccountOptions(undefined); });
-    return () => { alive = false; };
-  }, [currentEnvironmentId]);
   /** Rows just marked reviewed stay visible under "To review" for 1.5 s before they go. */
   const [leaving, setLeaving] = useState<Set<string>>(new Set());
   const leaveTimers = useRef<number[]>([]);
@@ -160,6 +148,18 @@ export default function TransactionsV2() {
     setOnAddTransaction(() => setMenu('add'));
     return () => setOnAddTransaction(undefined);
   }, [setOnAddTransaction]);
+
+  // Desktop: the app header's search, filter menu and "Scan receipt" drive this page.
+  useEffect(() => {
+    setOnAddFilter((f) => setFilters((prev) => (prev.some((x) => x.label === f.label) ? prev : [...prev, f as ActiveFilter])));
+    setOnSearch((q) => setSearch(q));
+    setOnScanReceipt(() => { setMenu(null); setReceipt({ open: true, txId: null }); });
+    return () => {
+      setOnAddFilter(undefined);
+      setOnSearch(undefined);
+      setOnScanReceipt(undefined);
+    };
+  }, [setOnAddFilter, setOnSearch, setOnScanReceipt]);
 
   useEffect(() => { scanStatusRef.current = scan.status; }, [scan.status]);
 
@@ -600,7 +600,7 @@ export default function TransactionsV2() {
                 </button>
                 {filterOpen && (
                   <div className="absolute top-full right-0 mt-1 z-[1000] w-[min(15rem,calc(100vw-1.5rem))]">
-                    <FilterMenu accountOptions={accountOptions} onClose={() => setFilterOpen(false)} onSelect={(f) => { addFilter(f); setFilterOpen(false); }} />
+                    <FilterMenu onClose={() => setFilterOpen(false)} onSelect={(f) => { addFilter(f); setFilterOpen(false); }} />
                   </div>
                 )}
               </div>

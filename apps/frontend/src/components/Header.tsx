@@ -336,22 +336,8 @@ export default function Header() {
               />
             )}
 
-            {/* Activity (/transactions-v2): search and filters live in the list itself */}
-            {isActivity && (
-              <SectionHeader
-                title="All transactions"
-                icon={
-                  <div className="w-[18px] h-[18px] border border-[#4e617d] rounded-[3px] flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[12px] text-[#8a94a6]">table_rows</span>
-                  </div>
-                }
-                actions={<IconBtn icon="add" onClick={() => onAddTransaction?.()} />}
-                showBorder={false}
-              />
-            )}
-
-            {/* Transactions Header (Left Side tools) */}
-            {isTransactions && (
+            {/* Transactions Header (Left Side tools); /transactions-v2 registers the same handlers */}
+            {(isTransactions || isActivity) && (
               <SectionHeader 
                 title="All transactions"
                 icon={

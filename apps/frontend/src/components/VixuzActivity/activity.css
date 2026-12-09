@@ -429,3 +429,5 @@
   .vx-activity .desk-empty p { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; }
 }
 @media (min-width: 768px) { .vx-activity .tx-row.active:not(.selected) { background: var(--surface2); box-shadow: inset 2px 0 0 var(--accent); } }
+/* Desktop: search and filters are in the app header */
+@media (min-width: 768px) { .vx-activity .search-wrap { display: none; } }

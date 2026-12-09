@@ -156,7 +156,7 @@ export default function Transactions() {
             return (itemChildrenByParent[tx.id] || []).some((item) => (item.tagIds || []).includes(f.id));
           }
           if (f.type === 'date') return inDatePreset(f.id, tx.transactionDate || tx.date);
-          if (f.type === 'account') return tx.account === f.id;
+          if (f.type === 'account') return [tx.accountId, tx.fromAccountId, tx.toAccountId].includes(f.id) || tx.account === f.id;
           if (f.type === 'category') return tx.category === f.id;
           if (f.type === 'type') {
             if (f.id === 'income') return tx.income;
