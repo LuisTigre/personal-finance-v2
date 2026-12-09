@@ -27,6 +27,8 @@ interface VixuzTransactionDetailProps {
   onClose: () => void;
   onEditMerchant?: () => void;
   zIndex?: number;
+  /** Show only stored data: hides the not-yet-wired actions (tags, goals, notes, edit). */
+  readOnly?: boolean;
 }
 
 const AVAILABLE_TAGS = [
@@ -42,6 +44,7 @@ export default function VixuzTransactionDetail({
   onClose,
   onEditMerchant,
   zIndex = 150,
+  readOnly = false,
 }: VixuzTransactionDetailProps) {
   const [notes, setNotes] = useState('');
   const [activeTags, setActiveTags] = useState<Set<string>>(new Set());
@@ -113,6 +116,7 @@ export default function VixuzTransactionDetail({
               {data.meta && <div style={{ fontSize: 11, color: '#7d8590', marginTop: 2 }}>{data.meta}</div>}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
+{!readOnly && (<>
               {/* Download */}
               <button style={actionBtnStyle}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
@@ -128,6 +132,7 @@ export default function VixuzTransactionDetail({
                   <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
                 </svg>
               </button>
+</>)}
               {/* Close */}
               <button style={actionBtnStyle} onClick={onClose}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
@@ -138,6 +143,7 @@ export default function VixuzTransactionDetail({
             </div>
           </div>
 
+{!readOnly && (<>
           {/* Edit merchant row */}
           <div
             onClick={onEditMerchant}
@@ -157,6 +163,7 @@ export default function VixuzTransactionDetail({
             </svg>
           </div>
 
+</>)}
           {/* Amount row */}
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, padding: '0 16px 12px' }}>
             <div style={{
@@ -171,6 +178,7 @@ export default function VixuzTransactionDetail({
 
           <div style={{ height: 1, background: '#21262d', margin: '0 16px' }} />
 
+{!readOnly && (<>
           {/* Tags */}
           <div style={{ padding: '12px 16px' }}>
             <div style={sectionLabelStyle}>Tags</div>
@@ -230,13 +238,14 @@ export default function VixuzTransactionDetail({
 
           <div style={{ height: 1, background: '#21262d', margin: '0 16px' }} />
 
+</>)}
           {/* Category */}
           <div style={{ padding: '12px 16px' }}>
             <div style={sectionLabelStyle}>Category</div>
             <div style={infoRowStyle}>
               <span style={{ fontSize: 18 }}>{data.categoryEmoji ?? '📦'}</span>
               <span style={{ flex: 1, fontSize: 13, fontWeight: 500 }}>{data.category ?? 'Uncategorized'}</span>
-              <span style={{ fontSize: 11.5, color: '#3b82f6', cursor: 'pointer' }}>Change</span>
+              {!readOnly && <span style={{ fontSize: 11.5, color: '#3b82f6', cursor: 'pointer' }}>Change</span>}
             </div>
           </div>
 
@@ -248,12 +257,13 @@ export default function VixuzTransactionDetail({
             <div style={infoRowStyle}>
               <span style={{ fontSize: 18 }}>{data.accountEmoji ?? '🏦'}</span>
               <span style={{ flex: 1, fontSize: 13, fontWeight: 500 }}>{data.account ?? 'Unknown'}</span>
-              <span style={{ fontSize: 11.5, color: '#3b82f6', cursor: 'pointer' }}>Change</span>
+              {!readOnly && <span style={{ fontSize: 11.5, color: '#3b82f6', cursor: 'pointer' }}>Change</span>}
             </div>
           </div>
 
           <div style={{ height: 1, background: '#21262d', margin: '0 16px' }} />
 
+{!readOnly && (<>
           {/* Notes */}
           <div style={{ padding: '12px 16px' }}>
             <div style={sectionLabelStyle}>Notes</div>
@@ -281,6 +291,7 @@ export default function VixuzTransactionDetail({
 
           <div style={{ height: 1, background: '#21262d', margin: '0 16px' }} />
 
+</>)}
           {/* Similar Transactions */}
           {data.similar && data.similar.length > 0 && (
             <div style={{ padding: '12px 16px' }}>

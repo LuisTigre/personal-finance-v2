@@ -7,6 +7,7 @@
 import { useState, useRef, useCallback } from 'react';
 import type { Transaction, SubItem } from '../../data/transactions';
 import VixuzUnreviewedDot from './VixuzUnreviewedDot';
+import { formatCurrency } from '../../lib/transactions';
 
 interface VixuzTransactionRowProps {
   tx: Transaction;
@@ -159,8 +160,10 @@ export default function VixuzTransactionRow({
   };
 
   // ── Display values ────────────────────────────────────────────────────────
-  const name = tx.description || tx.merchant || 'Unnamed';
-  const sub = tx.merchant && tx.merchant !== name ? tx.merchant : tx.account || '';
+  // API mapping already falls back merchant → description → "Transfer"
+  const name = tx.merchant || tx.description || 'Unnamed';
+  const sub = tx.account || '';
+  const itemCount = tx.isBundle && tx.subItems ? tx.subItems.length : tx.isItemized ? tx.itemCount ?? 0 : 0;
   const isIncome = tx.income === true;
 
   const numericAmount =
@@ -169,11 +172,7 @@ export default function VixuzTransactionRow({
       : parseFloat((tx.amount || '0').replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0;
 
   const absAmount = Math.abs(numericAmount);
-  const amountDisplay = absAmount.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  const currency = tx.currency || 'PLN';
+  const amountDisplay = formatCurrency(absAmount, tx.currency || 'PLN');
 
   return (
     <div>
@@ -209,8 +208,8 @@ export default function VixuzTransactionRow({
           {sub && (
             <p className="font-manrope font-bold text-[8px] text-white/60 tracking-wide truncate">
               {sub}
-              {tx.isBundle && tx.subItems && (
-                <span className="ml-1 opacity-50">· {tx.subItems.length} items</span>
+              {itemCount > 0 && (
+                <span className="ml-1 opacity-50">· {itemCount} items</span>
               )}
             </p>
           )}
@@ -231,10 +230,7 @@ export default function VixuzTransactionRow({
               isIncome ? 'text-[#22c55e]' : 'text-white'
             }`}
           >
-            <span className="text-[9px] font-extrabold opacity-60">
-              {isIncome ? '+' : ''}{currency}
-            </span>
-            {amountDisplay}
+            {isIncome ? '+' : ''}{amountDisplay}
           </span>
           {!tx.isReviewed && <VixuzUnreviewedDot />}
         </div>

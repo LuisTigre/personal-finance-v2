@@ -36,6 +36,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   // Add (+) action registered by the current page, if any
   const addAction = useMemo(() => {
+    if (location.pathname.startsWith('/transactions-v2')) return onAddTransaction;
     switch (location.pathname) {
       case '/transactions': return onAddTransaction;
       case '/goals': return onAddGoal;
