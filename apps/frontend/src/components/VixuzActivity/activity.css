@@ -559,3 +559,9 @@
   .vx-activity .desk-colhead .tx-col { font-size: inherit; color: inherit; letter-spacing: inherit; }
   .vx-activity .tx-row .tx-col-category { margin-left: -8px; width: 138px; }
 }
+
+/* Mobile: 24px side margins (as in the design), shared by the top bar, search bar and list */
+@media (max-width: 767px) {
+  .vx-activity .search-wrap { padding-left: 24px; padding-right: 24px; }
+  .vx-activity .tx-list { padding-left: 24px; padding-right: 24px; }
+}
