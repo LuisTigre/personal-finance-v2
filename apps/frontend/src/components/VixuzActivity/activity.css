@@ -480,9 +480,11 @@
   /* Expenses neutral; green keeps meaning for money in */
   .vx-activity .tx-amount { width: 100px; align-self: center; font-size: 13.5px; }
   .vx-activity .tx-amount.debit { color: var(--text); }
-  /* "To review": dot next to the name instead of the far edge */
-  .vx-activity .tx-dot { display: none; }
-  .vx-activity .tx-review { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 7px; flex-shrink: 0; }
+  /* "To review": dot at the far end of the row, as on mobile. It sits in the row's right padding so
+     amounts stay in one column whether or not a row has the dot. */
+  .vx-activity .tx-row { position: relative; padding-right: 18px; }
+  .vx-activity .desk-colhead { padding-right: 18px; }
+  .vx-activity .tx-dot { position: absolute; right: 5px; top: 50%; margin-top: -3px; }
 
   /* Receipt lines line up under the merchant name and the amount column */
   .vx-activity .sub-row { padding: 6px 8px 6px 92px; }
@@ -543,10 +545,10 @@
 @keyframes vxa-popIn { from { transform: translateY(-4px) scale(.98); opacity: 0 } to { transform: none; opacity: 1 } }
 /* Desktop: receipt item count on the merchant tile, readable at a glance */
 @media (min-width: 768px) {
-  /* Notification-style counter (red pill, white bold number) on the tile's top-right corner */
+  /* Notification-style counter (dark pill, bold number) on the tile's top-right corner */
   .vx-activity .bundle-badge { transform: none; top: -6px; right: -8px; bottom: auto;
       min-width: 18px; height: 18px; border-radius: 999px; padding: 0 5px;
-      background: #e5252a; border: 2px solid var(--bg); color: #fff;
+      background: var(--surface2); border: 2px solid var(--bg); color: var(--text);
       font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: -.2px;
       font-variant-numeric: tabular-nums; box-shadow: none; }
 }
