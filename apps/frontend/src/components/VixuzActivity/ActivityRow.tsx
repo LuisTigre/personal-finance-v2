@@ -32,6 +32,8 @@ interface ActivityRowProps {
   leaving?: boolean;
   /** Open in the desktop detail panel. */
   active?: boolean;
+  /** Receipt line open in the desktop detail panel. */
+  activeItemId?: string | null;
   /** Desktop category column: opens the category picker for this row. */
   onCategoryClick?: (tx: Transaction, anchor: DOMRect) => void;
 }
@@ -42,7 +44,7 @@ const Chevron = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
 );
 
-export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, onSelectGesture, itemPatches, leaving, active, onCategoryClick }: ActivityRowProps) {
+export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, onSelectGesture, itemPatches, leaving, active, activeItemId, onCategoryClick }: ActivityRowProps) {
   const isBundle = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ApiTransactionItemResponse[] | null>(null);
@@ -136,7 +138,7 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
           {items === null && !itemsError && <div className="sub-row"><div className="sub-name">Loading…</div></div>}
           {itemsError && <div className="sub-row"><div className="sub-name">Could not load items</div></div>}
           {items?.map((raw) => ({ ...raw, ...itemPatches?.[raw.id] })).map((item) => (
-            <div key={item.id} className="sub-row" onClick={() => onOpenItem({ item, parent: tx })}>
+            <div key={item.id} className={`sub-row${activeItemId === item.id ? ' active' : ''}`} onClick={() => onOpenItem({ item, parent: tx })}>
               <div className="sub-name">{item.name}</div>
               <div className="sub-qty">{qtyLabel(item.quantity, item.unitPrice)}</div>
               <span className={`chip ${chipClass(item.categoryName ?? undefined)} sub-chip`}>{chipLabel(item.categoryName ?? undefined)}</span>

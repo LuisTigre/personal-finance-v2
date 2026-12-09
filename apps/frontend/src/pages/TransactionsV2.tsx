@@ -708,6 +708,7 @@ export default function TransactionsV2() {
                     itemPatches={itemPatches}
                     leaving={leaving.has(tx.id)}
                     active={isDesktop && target?.kind === 'tx' && target.id === tx.id}
+                    activeItemId={isDesktop && target?.kind === 'item' && target.parentId === tx.id ? target.id : null}
                   />
                 ))}
               </div>

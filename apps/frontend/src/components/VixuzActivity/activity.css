@@ -497,3 +497,5 @@
     .vx-activity .tx-meta { display: none; }
   }
 }
+/* Desktop: receipt line open in the detail panel */
+@media (min-width: 768px) { .vx-activity .sub-row.active { background: var(--surface2); box-shadow: inset 2px 0 0 var(--accent); } .vx-activity .sub-row.active .sub-name { color: var(--text); } }
