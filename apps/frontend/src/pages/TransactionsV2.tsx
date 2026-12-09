@@ -120,6 +120,8 @@ export default function TransactionsV2() {
   const [filters, setFilters] = useState<ActiveFilter[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
   const isDesktop = useIsDesktop();
+  // Desktop category column: picker for one row
+  const [rowCategory, setRowCategory] = useState<{ id: string; anchor: DOMRect } | null>(null);
   /** Rows just marked reviewed stay visible under "To review" for 1.5 s before they go. */
   const [leaving, setLeaving] = useState<Set<string>>(new Set());
   const leaveTimers = useRef<number[]>([]);
@@ -665,17 +667,22 @@ export default function TransactionsV2() {
           {/* ── LIST ── */}
           <div className={`tx-list${selectMode ? ' select-mode' : ''}`}>
             {isDesktop && visibleIds.length > 0 && (
-              <label className="desk-selectbar">
-                <input
-                  type="checkbox"
-                  aria-label="Select all"
-                  checked={allVisibleSelected}
-                  ref={(el) => { if (el) el.indeterminate = selectMode && !allVisibleSelected; }}
-                  onChange={() => setSelected(allVisibleSelected ? new Set() : new Set(visibleIds))}
-                />
-                <span>{selectMode ? `${selected.size} selected` : 'Select all'}</span>
-                <span className="desk-selecthint">Ctrl/⌘-click to pick · Shift-click for a range</span>
-              </label>
+              <div className="desk-colhead">
+                <label className="desk-colhead-check" title="Select all · Ctrl/⌘-click to pick rows · Shift-click for a range">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all"
+                    checked={allVisibleSelected}
+                    ref={(el) => { if (el) el.indeterminate = selectMode && !allVisibleSelected; }}
+                    onChange={() => setSelected(allVisibleSelected ? new Set() : new Set(visibleIds))}
+                  />
+                </label>
+                <span className="desk-colhead-name">{selectMode ? `${selected.size} selected` : 'Merchant'}</span>
+                <span className="tx-col tx-col-account">Account</span>
+                <span className="tx-col tx-col-category">Category</span>
+                <span className="tx-col tx-col-tags">Tags</span>
+                <span className="desk-colhead-amount">Amount</span>
+              </div>
             )}
             {loading && groups.length === 0 && <div className="date-header">Loading…</div>}
             {itemTagsPending && <div className="date-header">Searching receipt items…</div>}
@@ -697,6 +704,7 @@ export default function TransactionsV2() {
                     onOpenItem={openItem}
                     onToggleSelect={toggleSelect}
                     onSelectGesture={isDesktop ? selectGesture : undefined}
+                    onCategoryClick={(row, anchor) => { if (!row.recurringOccurrenceId) setRowCategory({ id: row.id, anchor }); }}
                     itemPatches={itemPatches}
                     leaving={leaving.has(tx.id)}
                     active={isDesktop && target?.kind === 'tx' && target.id === tx.id}
@@ -784,6 +792,22 @@ export default function TransactionsV2() {
                 <div className="sheet-bottom-pad" />
               </div>
             </div>
+          )}
+
+          {rowCategory && (
+            <CategoryPicker
+              anchorRect={rowCategory.anchor}
+              selectedCategoryId={allTx.find((tx) => tx.id === rowCategory.id)?.categoryId}
+              onClose={() => setRowCategory(null)}
+              onSelect={(label, emoji, cls, categoryId) => {
+                const id = rowCategory.id;
+                setRowCategory(null);
+                if (categoryId) {
+                  void updateTransaction(id, { category: label, categoryEmoji: emoji, categoryClass: cls, categoryId })
+                    .catch((e) => { console.error('Failed to change category:', e); setNotice('Could not change category'); });
+                }
+              }}
+            />
           )}
 
           {bulkPicker?.kind === 'category' && (

@@ -432,11 +432,68 @@
 /* Desktop: search and filters are in the app header */
 @media (min-width: 768px) { .vx-activity .search-wrap { display: none; } }
 /* Desktop multi-selection: checkbox column always reserved, shown on hover / while selecting */
-.vx-activity .desk-selectbar { display: none; }
 @media (min-width: 768px) {
   .vx-activity .tx-check { width: 20px; }
   .vx-activity .tx-row:hover .tx-check, .vx-activity .select-mode .tx-check { opacity: 1; pointer-events: all; }
-  .vx-activity .desk-selectbar { display: flex; align-items: center; gap: 8px; padding: 10px 0 2px; font-size: 11px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
-  .vx-activity .desk-selectbar input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; margin-left: 2px; }
-  .vx-activity .desk-selecthint { margin-left: auto; font-weight: 500; opacity: .6; }
+}
+
+/* ── Desktop list as columns: merchant · account · category · tags · amount ── */
+.vx-activity .tx-col, .vx-activity .desk-colhead, .vx-activity .tx-review { display: none; }
+@media (min-width: 768px) {
+  .vx-activity .tx-list { padding: 0 12px 24px; container-type: inline-size; container-name: vxlist; }
+  .vx-activity .desk-colhead { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 12;
+      height: 34px; padding-right: 8px; background: var(--bg); border-bottom: 1px solid var(--border);
+      font-size: 10px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--text-muted); }
+  .vx-activity .desk-colhead-check { width: 20px; display: flex; justify-content: center; cursor: pointer; }
+  .vx-activity .desk-colhead-check input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+  .vx-activity .desk-colhead-name { flex: 1; min-width: 0; padding-left: 62px; }
+  .vx-activity .desk-colhead-amount { width: 100px; text-align: right; }
+  .vx-activity .date-header { top: 34px; padding: 12px 0 4px; font-size: 11px; }
+
+  .vx-activity .tx-row { gap: 10px; padding: 6px 8px 6px 0; min-height: 46px; }
+  .vx-activity .tx-row:hover:not(.selected) { background: rgba(255,255,255,.025); }
+  .vx-activity .tx-icon, .vx-activity .tx-initial { width: 30px; height: 30px; border-radius: 8px; }
+  .vx-activity .tx-icon { margin-right: 0; }
+  .vx-activity .tx-initial { font-size: 13px; }
+  .vx-activity .bundle-badge { transform: scale(.85); }
+  .vx-activity .tx-name { font-size: 13.5px; display: flex; align-items: center; }
+  .vx-activity .tx-info { min-width: 140px; }
+  .vx-activity .tx-info > .chip { display: none; }
+  .vx-activity .tx-meta { font-size: 11px; margin-top: 1px; }
+
+  .vx-activity .tx-col { display: flex; align-items: center; flex-shrink: 0; min-width: 0; font-size: 12px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vx-activity .tx-col-category { width: 130px; }
+  /* Optional columns appear as the list gets wider (the list is half the screen beside the detail panel) */
+  .vx-activity .tx-col-account, .vx-activity .tx-col-tags { display: none; }
+  .vx-activity .tx-col .chip { margin: 0; font-size: 10.5px; text-transform: none; letter-spacing: 0; padding: 3px 8px;
+      border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .vx-activity .chip-emoji { font-size: 11px; line-height: 1; }
+  .vx-activity .tx-cat-add { background: none; border: 1px dashed transparent; border-radius: 20px; padding: 2px 8px;
+      font-size: 11px; color: var(--text-dim); cursor: pointer; opacity: 0; transition: opacity .12s, border-color .12s, color .12s; }
+  .vx-activity .tx-row:hover .tx-cat-add { opacity: 1; border-color: var(--border2); }
+  .vx-activity .tx-cat-add:hover { color: var(--accent); border-color: var(--accent); }
+  .vx-activity .tx-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+  .vx-activity .tx-tag-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .vx-activity .tx-tag-more { font-size: 11px; color: var(--text-muted); }
+
+  /* Expenses neutral; green keeps meaning for money in */
+  .vx-activity .tx-amount { width: 100px; align-self: center; font-size: 13.5px; }
+  .vx-activity .tx-amount.debit { color: var(--text); }
+  /* "To review": dot next to the name instead of the far edge */
+  .vx-activity .tx-dot { display: none; }
+  .vx-activity .tx-review { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 7px; flex-shrink: 0; }
+
+  /* Receipt lines line up under the merchant name and the amount column */
+  .vx-activity .sub-row { padding: 6px 8px 6px 92px; }
+  .vx-activity .sub-amount { width: 100px; color: var(--text); font-size: 12.5px; }
+}
+@media (min-width: 768px) {
+  @container vxlist (min-width: 640px) {
+    .vx-activity .tx-col-tags { display: flex; width: 150px; gap: 8px; }
+  }
+  @container vxlist (min-width: 820px) {
+    .vx-activity .tx-col-account { display: block; width: 140px; line-height: 30px; }
+    .vx-activity .tx-meta { display: none; }
+  }
 }

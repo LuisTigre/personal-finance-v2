@@ -2,11 +2,13 @@
  * One transaction row, same markup and classes as the mockup's .tx-row.
  * Itemized transactions behave as the mockup's bundles: chevron, count badge,
  * and a .sub-list loaded from the API (transaction details) when first opened.
+ * Desktop (≥768px) shows the same row as columns: merchant · account · category · tags · amount.
  */
 import { useState } from 'react';
 import type { Transaction } from '../../data/transactions';
 import type { ApiTransactionItemResponse } from '../../api/transactionService';
 import { getTransactionDetails } from '../../api/transactionService';
+import { useTags } from '../../contexts/TagsContext';
 import { badgeCount, chipClass, chipLabel, merchantTile, money, plainAmount, qtyLabel, txName } from './format';
 
 export interface SubItemOpen {
@@ -30,18 +32,24 @@ interface ActivityRowProps {
   leaving?: boolean;
   /** Open in the desktop detail panel. */
   active?: boolean;
+  /** Desktop category column: opens the category picker for this row. */
+  onCategoryClick?: (tx: Transaction, anchor: DOMRect) => void;
 }
+
+const isUncategorized = (category?: string) => !category || /uncategori[sz]ed/i.test(category);
 
 const Chevron = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
 );
 
-export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, onSelectGesture, itemPatches, leaving, active }: ActivityRowProps) {
+export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, onSelectGesture, itemPatches, leaving, active, onCategoryClick }: ActivityRowProps) {
   const isBundle = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ApiTransactionItemResponse[] | null>(null);
   const [itemsError, setItemsError] = useState(false);
 
+  const { getTagById } = useTags();
+  const rowTags = (tx.tagIds || []).map((id) => getTagById(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
   const name = txName(tx);
   const tile = merchantTile(name, tx.account);
   const amount = tx.amountValue ?? 0;
@@ -97,9 +105,25 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
           {isBundle && <div className="bundle-badge">{badgeCount(tx.itemCount ?? 0)}</div>}
         </div>
         <div className="tx-info">
-          <div className="tx-name">{name}</div>
+          <div className="tx-name">{!tx.isReviewed && <span className="tx-review" title="To review" />}{name}</div>
           <div className="tx-meta">{tx.account}</div>
           <span className={`chip ${chipClass(tx.category)}`}>{chipLabel(tx.category)}</span>
+        </div>
+        <div className="tx-col tx-col-account" title={tx.account}>{tx.account}</div>
+        <div className="tx-col tx-col-category">
+          {isUncategorized(tx.category) ? (
+            <button type="button" className="tx-cat-add" onClick={(e) => { e.stopPropagation(); onCategoryClick?.(tx, e.currentTarget.getBoundingClientRect()); }}>+ Category</button>
+          ) : (
+            <button type="button" className={`chip ${chipClass(tx.category)}`} onClick={(e) => { e.stopPropagation(); onCategoryClick?.(tx, e.currentTarget.getBoundingClientRect()); }}>
+              {tx.categoryEmoji && <span className="chip-emoji">{tx.categoryEmoji}</span>}{chipLabel(tx.category)}
+            </button>
+          )}
+        </div>
+        <div className="tx-col tx-col-tags">
+          {rowTags.slice(0, 2).map((t) => (
+            <span key={t.id} className="tx-tag"><span className="tx-tag-dot" style={{ background: t.hex || 'var(--accent)' }} />{t.label}</span>
+          ))}
+          {rowTags.length > 2 && <span className="tx-tag-more">+{rowTags.length - 2}</span>}
         </div>
         <div className={`tx-amount ${tx.income ? 'credit' : 'debit'}`}>
           {tx.income ? '+' : ''}{money(amount, currency)}
