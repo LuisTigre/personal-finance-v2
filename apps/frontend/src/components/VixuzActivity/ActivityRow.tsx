@@ -1,0 +1,103 @@
+/**
+ * One transaction row, same markup and classes as the mockup's .tx-row.
+ * Itemized transactions behave as the mockup's bundles: chevron, count badge,
+ * and a .sub-list loaded from the API (transaction details) when first opened.
+ */
+import { useState } from 'react';
+import type { Transaction } from '../../data/transactions';
+import type { ApiTransactionItemResponse } from '../../api/transactionService';
+import { getTransactionDetails } from '../../api/transactionService';
+import { badgeCount, chipClass, chipLabel, merchantTile, money, plainAmount, qtyLabel, txName } from './format';
+
+export interface SubItemOpen {
+  item: ApiTransactionItemResponse;
+  parent: Transaction;
+}
+
+interface ActivityRowProps {
+  tx: Transaction;
+  environmentId: string | null;
+  selected: boolean;
+  selectMode: boolean;
+  onOpen: (tx: Transaction) => void;
+  onOpenItem: (open: SubItemOpen) => void;
+  onToggleSelect: (id: string) => void;
+}
+
+const Chevron = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+);
+
+export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect }: ActivityRowProps) {
+  const isBundle = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 0);
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<ApiTransactionItemResponse[] | null>(null);
+  const [itemsError, setItemsError] = useState(false);
+
+  const name = txName(tx);
+  const tile = merchantTile(name, tx.account);
+  const amount = tx.amountValue ?? 0;
+  const currency = tx.currency || 'PLN';
+
+  async function toggleBundle() {
+    const next = !open;
+    setOpen(next);
+    if (next && items === null && environmentId) {
+      try {
+        const res = await getTransactionDetails(environmentId, tx.id);
+        setItems(res.items);
+      } catch {
+        setItemsError(true);
+      }
+    }
+  }
+
+  function handleClick() {
+    if (selectMode) { onToggleSelect(tx.id); return; }
+    if (isBundle) void toggleBundle();
+    else onOpen(tx);
+  }
+
+  return (
+    <>
+      <div
+        className={`tx-row${selected ? ' selected' : ''}`}
+        onClick={handleClick}
+        onContextMenu={(e) => { e.preventDefault(); onToggleSelect(tx.id); }}
+      >
+        <div className="tx-check">
+          <input type="checkbox" checked={selected} onChange={() => onToggleSelect(tx.id)} onClick={(e) => e.stopPropagation()} />
+        </div>
+        <div className={`tx-chevron${isBundle ? ' bundle' : ''}${open ? ' open' : ''}`}>{isBundle && <Chevron />}</div>
+        <div className="tx-icon">
+          <span className="tx-initial" style={{ background: tile.bg, color: tile.fg }}>{tile.initial}</span>
+          {isBundle && <div className="bundle-badge">{badgeCount(tx.itemCount ?? 0)}</div>}
+        </div>
+        <div className="tx-info">
+          <div className="tx-name">{name}</div>
+          <div className="tx-meta">{tx.account}</div>
+          <span className={`chip ${chipClass(tx.category)}`}>{chipLabel(tx.category)}</span>
+        </div>
+        <div className={`tx-amount ${tx.income ? 'credit' : 'debit'}`}>
+          {tx.income ? '+' : ''}{money(amount, currency)}
+        </div>
+        {!tx.isReviewed && <div className="tx-dot" />}
+      </div>
+
+      {isBundle && (
+        <div className={`sub-list${open ? ' open' : ''}`}>
+          {items === null && !itemsError && <div className="sub-row"><div className="sub-name">Loading…</div></div>}
+          {itemsError && <div className="sub-row"><div className="sub-name">Could not load items</div></div>}
+          {items?.map((item) => (
+            <div key={item.id} className="sub-row" onClick={() => onOpenItem({ item, parent: tx })}>
+              <div className="sub-name">{item.name}</div>
+              <div className="sub-qty">{qtyLabel(item.quantity, item.unitPrice)}</div>
+              <span className={`chip ${chipClass(item.categoryName ?? undefined)} sub-chip`}>{chipLabel(item.categoryName ?? undefined)}</span>
+              <div className="sub-amount">{plainAmount(item.amount)}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
