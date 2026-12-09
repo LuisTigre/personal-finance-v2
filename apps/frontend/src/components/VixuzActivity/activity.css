@@ -546,8 +546,8 @@
 /* Desktop: receipt item count on the merchant tile, readable at a glance */
 @media (min-width: 768px) {
   /* Notification-style counter (dark pill, bold number) on the tile's bottom-right corner */
-  .vx-activity .bundle-badge { transform: none; bottom: -6px; right: -8px; top: auto;
-      min-width: 18px; height: 18px; border-radius: 999px; padding: 0 5px;
+  .vx-activity .bundle-badge { transform: none; bottom: -11px; right: -9px; top: auto;
+      min-width: 17px; height: 17px; border-radius: 999px; padding: 0 4px;
       background: var(--surface2); border: 2px solid var(--bg); color: var(--text);
       font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: -.2px;
       font-variant-numeric: tabular-nums; box-shadow: none; }
