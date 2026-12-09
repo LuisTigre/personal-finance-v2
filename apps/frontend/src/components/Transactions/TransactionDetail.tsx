@@ -7,6 +7,7 @@ import { TagPicker } from './TagPicker';
 import { GoalPicker } from './GoalPicker';
 import { CategoryPicker } from './CategoryPicker';
 import { AccountPicker } from './AccountPicker';
+import { extractDominantAccentColor, lerpColor, rgbToCss, rgbToRgba, type RgbColor } from '../../lib/accountAccent';
 import { useGoals } from '../../contexts/GoalsContext';
 import { useRules, type Frequency, type AutoReviewType } from '../../contexts/RulesContext';
 import { useRecurringEvents } from '../../contexts/RecurringEventsContext';
@@ -58,7 +59,6 @@ interface SimilarGroup {
   items: SimilarItem[];
 }
 
-type RgbColor = { r: number; g: number; b: number };
 
 const MERCHANT_STOPWORDS = new Set([
   'store', 'shop', 'market', 'supermarket', 'online', 'payment', 'purchase',
@@ -124,120 +124,6 @@ function transactionMerchantKeys(t: Transaction): string[] {
     normalizeMerchant(t.description),
   ].filter(Boolean);
   return Array.from(new Set(keys));
-}
-
-function rgbToCss({ r, g, b }: RgbColor): string {
-  return `rgb(${r}, ${g}, ${b})`;
-}
-
-function rgbToRgba({ r, g, b }: RgbColor, alpha: number): string {
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-function lerpColor(from: RgbColor, to: RgbColor, t: number): RgbColor {
-  return {
-    r: Math.round(from.r + (to.r - from.r) * t),
-    g: Math.round(from.g + (to.g - from.g) * t),
-    b: Math.round(from.b + (to.b - from.b) * t),
-  };
-}
-
-function isNearWhite(r: number, g: number, b: number): boolean {
-  return r > 242 && g > 242 && b > 242;
-}
-
-function isNearBlack(r: number, g: number, b: number): boolean {
-  return r < 20 && g < 20 && b < 20;
-}
-
-function saturationOf(r: number, g: number, b: number): number {
-  const rn = r / 255;
-  const gn = g / 255;
-  const bn = b / 255;
-  const max = Math.max(rn, gn, bn);
-  const min = Math.min(rn, gn, bn);
-  if (max === 0) return 0;
-  return (max - min) / max;
-}
-
-async function extractDominantAccentColor(src: string): Promise<RgbColor | null> {
-  return new Promise((resolve) => {
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-
-    image.onload = () => {
-      try {
-        const sampleSize = 44;
-        const canvas = document.createElement('canvas');
-        canvas.width = sampleSize;
-        canvas.height = sampleSize;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(null);
-          return;
-        }
-
-        ctx.clearRect(0, 0, sampleSize, sampleSize);
-        ctx.drawImage(image, 0, 0, sampleSize, sampleSize);
-        const { data } = ctx.getImageData(0, 0, sampleSize, sampleSize);
-
-        const buckets = new Map<string, { color: RgbColor; weight: number }>();
-
-        for (let i = 0; i < data.length; i += 4) {
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-          const a = data[i + 3];
-
-          if (a < 28) continue;
-          if (isNearWhite(r, g, b) || isNearBlack(r, g, b)) continue;
-
-          const sat = saturationOf(r, g, b);
-          if (sat < 0.12) continue;
-
-          const qR = Math.round(r / 24) * 24;
-          const qG = Math.round(g / 24) * 24;
-          const qB = Math.round(b / 24) * 24;
-          const key = `${qR},${qG},${qB}`;
-
-          const alphaWeight = a / 255;
-          const weight = alphaWeight * (0.25 + sat * 0.75);
-          const prev = buckets.get(key);
-
-          if (prev) {
-            prev.weight += weight;
-          } else {
-            buckets.set(key, {
-              color: {
-                r: Math.max(0, Math.min(255, qR)),
-                g: Math.max(0, Math.min(255, qG)),
-                b: Math.max(0, Math.min(255, qB)),
-              },
-              weight,
-            });
-          }
-        }
-
-        if (buckets.size === 0) {
-          resolve(null);
-          return;
-        }
-
-        const entries = Array.from(buckets.values());
-        const best = entries.reduce<{ color: RgbColor; weight: number } | null>((acc, entry) => {
-          if (!acc || entry.weight > acc.weight) return entry;
-          return acc;
-        }, null);
-
-        resolve(best ? best.color : null);
-      } catch {
-        resolve(null);
-      }
-    };
-
-    image.onerror = () => resolve(null);
-    image.src = src;
-  });
 }
 
 export default function TransactionDetail({ 

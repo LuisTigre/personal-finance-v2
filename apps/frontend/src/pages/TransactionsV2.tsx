@@ -287,6 +287,9 @@ export default function TransactionsV2() {
       categoryId: tx.categoryId,
       categoryEmoji: tx.categoryEmoji,
       account: tx.account,
+      accountId: tx.accountId,
+      accountProvider: tx.accountProvider,
+      accountNote: tx.isItemized && tx.itemCount ? `Applies to all ${tx.itemCount} items — paid as one transaction` : undefined,
       merchant: title,
       tagIds: tx.tagIds || [],
       goalId: tx.goalId,
@@ -317,6 +320,9 @@ export default function TransactionsV2() {
       categoryId: item.categoryId ?? undefined,
       categoryEmoji: item.categoryEmoji ?? undefined,
       account: parent.account,
+      accountId: parent.accountId,
+      accountProvider: parent.accountProvider,
+      accountNote: parent.itemCount ? `Applies to all ${parent.itemCount} items — paid as one transaction` : 'Applies to the whole receipt — paid as one transaction',
       merchant: parentName,
       tagIds: item.tagIds ?? [],
       goalId: parent.goalId,
@@ -382,6 +388,12 @@ export default function TransactionsV2() {
       // Goal links live in the app only (no API), as on /transactions; an item links its receipt.
       updateTransaction(target.kind === 'tx' ? target.id : target.parentId, { goalId });
       patchDetail({ goalId });
+    },
+    onAccount({ id, name, provider }) {
+      if (!target) return;
+      // No API to move a transaction yet: kept in the app, as on /transactions. An item moves its receipt.
+      updateTransaction(target.kind === 'tx' ? target.id : target.parentId, { accountId: id, account: name, accountProvider: provider });
+      patchDetail({ accountId: id, account: name, accountProvider: provider });
     },
     async onNotes(notes) {
       if (!target || target.kind !== 'tx' || !currentEnvironmentId) return;

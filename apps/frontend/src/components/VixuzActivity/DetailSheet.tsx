@@ -7,7 +7,9 @@
  * pickers of pre-registered tags and goals, as on /transactions.
  * The goal link is kept in the app only, as on /transactions (no API for it).
  * Edit merchant opens the mockup's merchant sheet as a demo (no merchant API yet).
- * Still as in the mockup: account change, download.
+ * Account: the chip takes the bank's colour (logo → brand → blue, lib/accountAccent) and
+ * opens the account picker; the change is kept in the app only, as on /transactions.
+ * Still as in the mockup: download.
  */
 import { useState } from 'react';
 import { useTags } from '../../contexts/TagsContext';
@@ -18,6 +20,9 @@ import { TagPicker } from '../Transactions/TagPicker';
 import { GoalPicker } from '../Transactions/GoalPicker';
 import { chipLabel, merchantTile, money } from './format';
 import MerchantSheet from './MerchantSheet';
+import { AccountPicker } from '../Transactions/AccountPicker';
+import { BankMark } from '../../lib/bankInstitutions';
+import { accountChipStyle, rgbToCss, useAccountAccent } from '../../lib/accountAccent';
 
 export interface DetailData {
   /** Unique per opened row: `tx:<id>` or `item:<parentId>:<id>`. */
@@ -33,6 +38,10 @@ export interface DetailData {
   categoryId?: string;
   categoryEmoji?: string;
   account?: string;
+  accountId?: string;
+  accountProvider?: string;
+  /** Shown in the account picker, e.g. for a receipt line whose account is the receipt's. */
+  accountNote?: string;
   merchant: string;
   tagIds: string[];
   goalId?: string;
@@ -51,6 +60,32 @@ export interface DetailEditors {
   onDetails: (patch: { description?: string; amount?: number }) => Promise<void>;
   onNotes: (notes: string) => Promise<void>;
   onGoal: (goalId: string | undefined) => void;
+  onAccount: (account: { id: string; name: string; provider?: string }) => void;
+}
+
+/** Account chip in the bank's colours, as on /transactions. */
+function AccountChip({ name, provider, onClick }: { name?: string; provider?: string; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void }) {
+  // Many accounts carry no provider; the name ("Millennium Credit Card") still identifies the bank.
+  const { institution, accent } = useAccountAccent(provider || name);
+  return (
+    <button
+      type="button"
+      aria-label="Change account"
+      className="tag-chip active"
+      onClick={onClick}
+      style={{ ...accountChipStyle(accent), color: '#fff', gap: 8, paddingRight: 8 }}
+    >
+      {institution ? (
+        <BankMark institutionId={institution.id} compact />
+      ) : (
+        <span style={{ width: 16, height: 16, borderRadius: 5, background: 'rgba(255,255,255,0.95)', color: rgbToCss(accent), fontSize: 8, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+          {(name || '??').slice(0, 2).toUpperCase()}
+        </span>
+      )}
+      <span style={{ fontWeight: 700 }}>{name || '—'}</span>
+      <span className="material-symbols-outlined" style={{ fontSize: 16, opacity: 0.6 }}>expand_more</span>
+    </button>
+  );
 }
 
 const TAG_PALETTE = ['#22c55e', '#f97316', '#818cf8', '#d29922', '#ec4899', '#06b6d4'];
@@ -81,7 +116,7 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
   const [draftName, setDraftName] = useState(data?.name ?? '');
   const [draftAmount, setDraftAmount] = useState(data ? String(data.amount) : '');
   const [notes, setNotes] = useState(data?.notes ?? '');
-  const [picker, setPicker] = useState<{ kind: 'category' | 'tags' | 'goal'; anchor: DOMRect } | null>(null);
+  const [picker, setPicker] = useState<{ kind: 'category' | 'tags' | 'goal' | 'account'; anchor: DOMRect } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [merchantOpen, setMerchantOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -242,11 +277,12 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
         <div className="sheet-sep" />
         <div className="sheet-section">
           <div className="sheet-section-label">Account</div>
-          {/* Moving a transaction to another account has no API yet. */}
           <div className="tags-list">
-            <div className="tag-chip active selected-tag" style={{ cursor: 'default' }}>
-              <span style={{ fontSize: 12, lineHeight: 1 }}>🏦</span> {data.account || '—'}
-            </div>
+            <AccountChip
+              name={data.account}
+              provider={data.accountProvider}
+              onClick={(e) => setPicker({ kind: 'account', anchor: e.currentTarget.getBoundingClientRect() })}
+            />
           </div>
         </div>
 
@@ -317,6 +353,18 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
           onSelect={(goalId) => {
             setPicker(null);
             editors.onGoal(goalId);
+          }}
+        />
+      )}
+      {picker?.kind === 'account' && (
+        <AccountPicker
+          anchorRect={picker.anchor}
+          selectedAccountId={data.accountId}
+          note={data.accountNote}
+          onClose={() => setPicker(null)}
+          onSelect={(account) => {
+            setPicker(null);
+            editors.onAccount(account);
           }}
         />
       )}
