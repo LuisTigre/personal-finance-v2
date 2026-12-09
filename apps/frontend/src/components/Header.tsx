@@ -23,6 +23,16 @@ function IconBtn({ icon, label, onClick, isActive }: { icon: string; label?: str
   );
 }
 
+/** App wordmark, as in the mobile top bar. */
+function VixuzLogo() {
+  return (
+    <span className="font-black select-none font-manrope whitespace-nowrap" style={{ fontSize: 20, letterSpacing: '-1px' }} aria-label="Vixuz">
+      <span className="text-white">Vix</span>
+      <span style={{ color: 'var(--vx-accent)' }}>uz</span>
+    </span>
+  );
+}
+
 export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -195,13 +205,7 @@ export default function Header() {
         <div className={`flex-shrink-0 flex items-center border-r border-[#1e293b] transition-all duration-300 ${isCollapsed ? 'w-[68px] justify-center px-0' : 'w-64 justify-between px-3'}`}>
           <div className={`flex items-center gap-0.5 ${isCollapsed ? 'flex-col gap-2' : ''}`}>
             <IconBtn icon="menu" onClick={toggleSidebar} />
-            {!isCollapsed && (
-              /* App logo, as in the mobile top bar */
-              <span className="ml-2 font-black select-none font-manrope" style={{ fontSize: 20, letterSpacing: '-1px' }} aria-label="Vixuz">
-                <span className="text-white">Vix</span>
-                <span style={{ color: 'var(--vx-accent)' }}>uz</span>
-              </span>
-            )}
+            {!isCollapsed && <span className="ml-2"><VixuzLogo /></span>}
           </div>
           {!isCollapsed && (
             <div className="flex items-center gap-0.5">
@@ -214,6 +218,12 @@ export default function Header() {
 
         {/* ── Main content area ── */}
         <div className="flex-1 flex items-stretch min-w-0 overflow-visible">
+          {/* Sidebar collapsed: the logo moves here so it stays visible */}
+          {isCollapsed && (
+            <div className="flex-shrink-0 flex items-center pl-5 pr-1">
+              <VixuzLogo />
+            </div>
+          )}
           
           {/* LEFT BUCKET (w-1/2 or full width if no divider) */}
           <div className={`${isSplitPage ? 'flex-1 md:w-1/2' : 'flex-1'} flex flex-col justify-center`}>
