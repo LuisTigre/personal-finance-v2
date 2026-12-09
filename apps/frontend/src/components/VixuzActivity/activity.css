@@ -181,7 +181,7 @@
     font-size: 12px; font-weight: 700;
     font-variant-numeric: tabular-nums; text-align: right;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vx-activity .tx-amount.debit { color: var(--red); }
+.vx-activity .tx-amount.debit { color: var(--text); }
 .vx-activity .tx-amount.credit { color: var(--green); }
 .vx-activity .tx-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; align-self: center; }
 .vx-activity .bundle-badge { position: absolute; bottom: -5px; right: -7px;
