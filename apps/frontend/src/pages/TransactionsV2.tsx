@@ -59,7 +59,8 @@ type ActiveFilter = { id: string; label: string; type: string };
  * Same rules as /transactions: OR within a filter type, AND across types.
  */
 /** itemTags: tags of each receipt line, by parent transaction id (loaded when a tag filter is on). */
-function passesFilters(tx: Transaction, filters: ActiveFilter[], itemTags: Record<string, Record<string, string[]>> = {}) {
+/** leaving: rows just marked reviewed, kept under the To review filter for a moment, as on /transactions. */
+function passesFilters(tx: Transaction, filters: ActiveFilter[], itemTags: Record<string, Record<string, string[]>> = {}, leaving: Set<string> = new Set()) {
   if (filters.length === 0) return true;
   const byType = new Map<string, ActiveFilter[]>();
   filters.forEach((f) => byType.set(f.type, [...(byType.get(f.type) || []), f]));
@@ -77,7 +78,7 @@ function passesFilters(tx: Transaction, filters: ActiveFilter[], itemTags: Recor
       if (f.id === 'expense') return tx.type === 'EXPENSE';
     }
     if (f.type === 'review') {
-      if (f.id === 'to-review') return !tx.isReviewed;
+      if (f.id === 'to-review') return !tx.isReviewed || leaving.has(tx.id);
       if (f.id === 'reviewed') return tx.isReviewed;
     }
     if (f.type === 'recurring') {
@@ -105,6 +106,10 @@ export default function TransactionsV2() {
   /** Filters and sort: same menu, filter types and rules as /transactions. */
   const [filters, setFilters] = useState<ActiveFilter[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
+  /** Rows just marked reviewed stay visible under "To review" for 1.5 s before they go. */
+  const [leaving, setLeaving] = useState<Set<string>>(new Set());
+  const leaveTimers = useRef<number[]>([]);
+  useEffect(() => () => leaveTimers.current.forEach((t) => window.clearTimeout(t)), []);
   const [detail, setDetail] = useState<DetailData | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -199,7 +204,7 @@ export default function TransactionsV2() {
 
   const visibleGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const items = allTx.filter((tx) => (!q || matches(tx, q)) && passesFilters(tx, filters, itemTags));
+    const items = allTx.filter((tx) => (!q || matches(tx, q)) && passesFilters(tx, filters, itemTags, leaving));
     items.sort((a, b) => {
       if (sortConfig?.key === 'amount') {
         const diff = getNumericAmount(a) - getNumericAmount(b);
@@ -220,7 +225,7 @@ export default function TransactionsV2() {
       else out.push({ label, items: [tx] });
     });
     return out;
-  }, [allTx, search, filters, sortConfig, itemTags]);
+  }, [allTx, search, filters, sortConfig, itemTags, leaving]);
 
   function addFilter(f: ActiveFilter) {
     setFilters((prev) => (prev.some((x) => x.label === f.label) ? prev : [...prev, f]));
@@ -426,6 +431,16 @@ export default function TransactionsV2() {
   async function bulkReviewed() {
     const ids = storedIds;
     if (ids.length === 0) return;
+    if (filters.some((f) => f.type === 'review' && f.id === 'to-review')) {
+      setLeaving((prev) => new Set([...prev, ...ids]));
+      leaveTimers.current.push(window.setTimeout(() => {
+        setLeaving((prev) => {
+          const next = new Set(prev);
+          ids.forEach((id) => next.delete(id));
+          return next;
+        });
+      }, 1500));
+    }
     bulkUpdateTransactions(ids, { isReviewed: true });
     finish(`Marked ${ids.length} as reviewed`);
   }
@@ -580,6 +595,7 @@ export default function TransactionsV2() {
                     onOpenItem={openItem}
                     onToggleSelect={toggleSelect}
                     itemPatches={itemPatches}
+                    leaving={leaving.has(tx.id)}
                   />
                 ))}
               </div>
