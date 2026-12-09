@@ -2,14 +2,19 @@
  * Detail bottom sheet — same markup and classes as the mockup's #sheet.
  *
  * Wired to the API (through the editors the page passes in):
- * name and amount (pencil), tags (toggle and create), category, notes.
- * Still as in the mockup (the API has no endpoint for them yet):
- * merchant editor, goal, account change, download.
+ * name and amount (pencil), tags, category, notes.
+ * Tags and Goals list what is linked; "Add tag" / "Link to goal" open the
+ * pickers of pre-registered tags and goals, as on /transactions.
+ * The goal link is kept in the app only, as on /transactions (no API for it).
+ * Still as in the mockup: merchant editor, account change, download.
  */
 import { useState } from 'react';
 import { useTags } from '../../contexts/TagsContext';
+import { useGoals } from '../../contexts/GoalsContext';
 import type { Tag } from '../../data/tags';
 import { CategoryPicker } from '../Transactions/CategoryPicker';
+import { TagPicker } from '../Transactions/TagPicker';
+import { GoalPicker } from '../Transactions/GoalPicker';
 import { chipLabel, merchantTile, money } from './format';
 
 export interface DetailData {
@@ -28,6 +33,7 @@ export interface DetailData {
   account?: string;
   merchant: string;
   tagIds: string[];
+  goalId?: string;
   /** Name shown in the name editor (transaction description or item name). */
   name: string;
   notes: string;
@@ -42,6 +48,7 @@ export interface DetailEditors {
   onCategory: (label: string, emoji: string, cls: string, categoryId?: string) => Promise<void>;
   onDetails: (patch: { description?: string; amount?: number }) => Promise<void>;
   onNotes: (notes: string) => Promise<void>;
+  onGoal: (goalId: string | undefined) => void;
 }
 
 const TAG_PALETTE = ['#22c55e', '#f97316', '#818cf8', '#d29922', '#ec4899', '#06b6d4'];
@@ -66,19 +73,20 @@ const Plus = ({ w = 2 }: { w?: number }) => (
 
 /** Mount with `key={data.key}` so edit state resets for each opened row. */
 export default function DetailSheet({ data, editors, onClose }: { data: DetailData | null; editors: DetailEditors; onClose: () => void }) {
-  const { tags, addTag } = useTags();
+  const { tags } = useTags();
+  const { getGoalById } = useGoals();
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(data?.name ?? '');
   const [draftAmount, setDraftAmount] = useState(data ? String(data.amount) : '');
   const [notes, setNotes] = useState(data?.notes ?? '');
-  const [newTag, setNewTag] = useState<string | null>(null);
-  const [pickerAnchor, setPickerAnchor] = useState<DOMRect | null>(null);
+  const [picker, setPicker] = useState<{ kind: 'category' | 'tags' | 'goal'; anchor: DOMRect } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   if (!data) return null;
   const tile = merchantTile(data.merchant, data.account);
   const canEdit = data.nameEditable || data.amountEditable;
+  const goal = data.goalId ? getGoalById(data.goalId) : undefined;
 
   async function run(label: string, action: () => Promise<void>) {
     setBusy(label);
@@ -99,18 +107,6 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
     const current = data!.tagIds;
     const next = current.includes(id) ? current.filter((t) => t !== id) : [...current, id];
     void run('tags', () => editors.onTags(next));
-  }
-
-  async function createTag() {
-    const label = (newTag || '').trim();
-    setNewTag(null);
-    if (!label) return;
-    await run('tag', async () => {
-      const existing = tags.find((t) => t.label.toLowerCase() === label.toLowerCase());
-      const tag = existing || await addTag(label, undefined, undefined, TAG_PALETTE[tags.length % TAG_PALETTE.length]);
-      if (!tag) throw new Error('Tag was not created');
-      if (!data!.tagIds.includes(tag.id)) await editors.onTags([...data!.tagIds, tag.id]);
-    });
   }
 
   async function saveDetails() {
@@ -198,41 +194,32 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
 
         <div className="sheet-sep" />
         <div className="sheet-section">
-          <div className="sheet-section-label">Tags</div>
+          <div className="sheet-section-label">Tags{busy === 'tags' ? ' · Saving…' : ''}</div>
           <div className="tags-list">
-            {tags.map((t, i) => {
-              const active = data.tagIds.includes(t.id);
-              return (
-                <div key={t.id} className={`tag-chip${active ? ' active selected-tag' : ''}`} onClick={() => toggleTag(t.id)}>
-                  <span className="tag-dot" style={{ background: tagColor(t, i) }} /> {t.label}
-                </div>
-              );
-            })}
-            {newTag === null ? (
-              <button className="add-tag-btn" onClick={() => setNewTag('')}><Plus /> Add tag</button>
-            ) : (
-              <input
-                className="merchant-field-input"
-                style={{ padding: '4px 8px', fontSize: 12, width: 120 }}
-                placeholder="New tag"
-                autoFocus
-                value={newTag}
-                onChange={(e) => setNewTag(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void createTag();
-                  if (e.key === 'Escape') setNewTag(null);
-                }}
-                onBlur={() => { void createTag(); }}
-              />
-            )}
+            {tags.map((t, i) => ({ t, i })).filter(({ t }) => data.tagIds.includes(t.id)).map(({ t, i }) => (
+              <div key={t.id} className="tag-chip active selected-tag" onClick={(e) => setPicker({ kind: 'tags', anchor: e.currentTarget.getBoundingClientRect() })}>
+                <span className="tag-dot" style={{ background: tagColor(t, i) }} /> {t.label}
+              </div>
+            ))}
+            <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'tags', anchor: e.currentTarget.getBoundingClientRect() })}><Plus /> Add tag</button>
           </div>
         </div>
 
         <div className="sheet-sep" />
         <div className="sheet-section">
           <div className="sheet-section-label">Goals</div>
-          <div className="goal-row"><div className="goal-emoji">🎯</div><div className="goal-label">House Rent</div><div className="goal-change">Remove</div></div>
-          <div style={{ marginTop: 6 }}><button className="add-tag-btn" style={{ borderRadius: 6, padding: '5px 10px' }}><Plus w={2.5} /> Link to goal</button></div>
+          {goal && (
+            <div className="goal-row">
+              <div className="goal-emoji">{goal.emoji || '🎯'}</div>
+              <div className="goal-label">{goal.name}</div>
+              <div className="goal-change" onClick={() => editors.onGoal(undefined)}>Remove</div>
+            </div>
+          )}
+          <div style={{ marginTop: goal ? 6 : 0 }}>
+            <button className="add-tag-btn" style={{ borderRadius: 6, padding: '5px 10px' }} onClick={(e) => setPicker({ kind: 'goal', anchor: e.currentTarget.getBoundingClientRect() })}>
+              <Plus w={2.5} /> {goal ? 'Change goal' : 'Link to goal'}
+            </button>
+          </div>
         </div>
 
         <div className="sheet-sep" />
@@ -241,7 +228,7 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
           <div className="goal-row">
             <div className="goal-emoji">{data.categoryEmoji || '🏷️'}</div>
             <div className="goal-label">{busy === 'category' ? 'Saving…' : chipLabel(data.category)}</div>
-            <div className="goal-change" onClick={(e) => setPickerAnchor(e.currentTarget.getBoundingClientRect())}>Change</div>
+            <div className="goal-change" onClick={(e) => setPicker({ kind: 'category', anchor: e.currentTarget.getBoundingClientRect() })}>Change</div>
           </div>
         </div>
 
@@ -286,15 +273,35 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
         <div className="sheet-bottom-pad" />
       </div>
 
-      {pickerAnchor && (
+      {picker?.kind === 'category' && (
         <CategoryPicker
-          anchorRect={pickerAnchor}
+          anchorRect={picker.anchor}
           selectedCategoryId={data.categoryId}
           selectedCategoryLabel={data.category}
-          onClose={() => setPickerAnchor(null)}
+          onClose={() => setPicker(null)}
           onSelect={(label, emoji, cls, categoryId) => {
-            setPickerAnchor(null);
+            setPicker(null);
             void run('category', () => editors.onCategory(label, emoji, cls, categoryId));
+          }}
+        />
+      )}
+      {picker?.kind === 'tags' && (
+        <TagPicker
+          anchorRect={picker.anchor}
+          selectedTagIds={data.tagIds}
+          onToggle={toggleTag}
+          onClearAll={() => { void run('tags', () => editors.onTags([])); }}
+          onClose={() => setPicker(null)}
+        />
+      )}
+      {picker?.kind === 'goal' && (
+        <GoalPicker
+          anchorRect={picker.anchor}
+          selectedGoalId={data.goalId}
+          onClose={() => setPicker(null)}
+          onSelect={(goalId) => {
+            setPicker(null);
+            editors.onGoal(goalId);
           }}
         />
       )}

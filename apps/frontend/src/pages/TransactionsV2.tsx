@@ -8,9 +8,9 @@
  * adapted to the mockup by components/VixuzActivity/format.ts. Anything the API
  * does not provide yet stays as in the mockup. The detail sheet edits through
  * the API: tags, category, notes, and name/amount where the API allows them.
- * The global top bar's + opens the same New Transaction pop-up as /transactions.
+ * The global top bar's + offers Add manual / Add from receipt, as on /transactions.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTransactions } from '../contexts/TransactionsContext';
 import { useTags } from '../contexts/TagsContext';
 import { useRecurringEvents } from '../contexts/RecurringEventsContext';
@@ -18,6 +18,7 @@ import { useEnvironment } from '../contexts/EnvironmentContext';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import {
   createTransaction,
+  replaceTransactionItems,
   replaceTransactionTags,
   updateTransactionCategory,
   updateTransactionDetails,
@@ -31,6 +32,11 @@ import TransactionModal from '../components/Transactions/TransactionModal';
 import TransactionForm from '../components/Transactions/TransactionForm';
 import TransactionSplitForm from '../components/Transactions/TransactionSplitForm';
 import { CategoryPicker } from '../components/Transactions/CategoryPicker';
+import { TagPicker } from '../components/Transactions/TagPicker';
+import { GoalPicker } from '../components/Transactions/GoalPicker';
+import ReceiptScanForm from '../components/Transactions/ReceiptScanForm';
+import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
+import { clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import ActivityRow, { type SubItemOpen } from '../components/VixuzActivity/ActivityRow';
 import DetailSheet, { type DetailData, type DetailEditors } from '../components/VixuzActivity/DetailSheet';
 import { dateHeader, dateLong, money, txName } from '../components/VixuzActivity/format';
@@ -62,7 +68,13 @@ export default function TransactionsV2() {
   /** What the open sheet edits: a transaction, or a receipt line of a bundle. */
   const [target, setTarget] = useState<{ kind: 'tx'; id: string } | { kind: 'item'; id: string; parentId: string } | null>(null);
   /** Bulk actions: which picker is open, and a short status shown in the select bar. */
-  const [bulkPicker, setBulkPicker] = useState<{ kind: 'category'; anchor: DOMRect } | { kind: 'tags' } | null>(null);
+  const [bulkPicker, setBulkPicker] = useState<{ kind: 'category' | 'tags' | 'goal'; anchor: DOMRect } | null>(null);
+  /** Small menus in the mockup's sheet style: the + (add) and Split. */
+  const [menu, setMenu] = useState<'add' | 'split' | null>(null);
+  /** Receipt pop-up: open, and the transaction it attaches to (null = new transaction). */
+  const [receipt, setReceipt] = useState<{ open: boolean; txId: string | null }>({ open: false, txId: null });
+  const { state: scan, start: startScan, reset: resetScan, notifyMinimized } = useBackgroundReceiptScan();
+  const scanStatusRef = useRef(scan.status);
   const [splitTx, setSplitTx] = useState<Transaction | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   /** Receipt-line edits, applied over the rows' cached items. */
@@ -71,9 +83,25 @@ export default function TransactionsV2() {
 
   // Global top bar (+) → New Transaction pop-up
   useEffect(() => {
-    setOnAddTransaction(() => setIsAddOpen(true));
+    setOnAddTransaction(() => setMenu('add'));
     return () => setOnAddTransaction(undefined);
   }, [setOnAddTransaction]);
+
+  useEffect(() => { scanStatusRef.current = scan.status; }, [scan.status]);
+
+  // A receipt scanned in the background reopens the pop-up for review when it is done.
+  const receiptOpen = receipt.open || scan.status === 'done';
+
+  const handleProcessInBackground = useCallback((file: File, accountId: string) => {
+    startScan(file, accountId);
+    // A fast scan finishes in place; a slow one moves to the background toast.
+    window.setTimeout(() => {
+      if (scanStatusRef.current === 'processing') {
+        notifyMinimized();
+        setReceipt({ open: false, txId: null });
+      }
+    }, 5000);
+  }, [startScan, notifyMinimized]);
 
   const handleSaveNew = useCallback(async (data: CreateTransactionPayload) => {
     if (!currentEnvironmentId) throw new Error('No active environment selected');
@@ -127,6 +155,7 @@ export default function TransactionsV2() {
       account: tx.account,
       merchant: title,
       tagIds: tx.tagIds || [],
+      goalId: tx.goalId,
       name: tx.description || '',
       notes: tx.description || '',
       // The title is the merchant (no merchant endpoint yet); the description is edited as the note.
@@ -156,6 +185,7 @@ export default function TransactionsV2() {
       account: parent.account,
       merchant: parentName,
       tagIds: item.tagIds ?? [],
+      goalId: parent.goalId,
       name: item.name,
       notes: item.note ?? '',
       nameEditable: true,
@@ -210,6 +240,12 @@ export default function TransactionsV2() {
         ...(patch.description != null ? { name: patch.description, ...(target.kind === 'item' ? { title: patch.description } : {}) } : {}),
         ...(patch.amount != null ? { amount: patch.amount } : {}),
       });
+    },
+    onGoal(goalId) {
+      if (!target) return;
+      // Goal links live in the app only (no API), as on /transactions; an item links its receipt.
+      updateTransaction(target.kind === 'tx' ? target.id : target.parentId, { goalId });
+      patchDetail({ goalId });
     },
     async onNotes(notes) {
       if (!target || target.kind !== 'tx' || !currentEnvironmentId) return;
@@ -275,6 +311,12 @@ export default function TransactionsV2() {
     setNotice(null);
   }
 
+  async function bulkClearTags() {
+    const targets = selectedTxs.filter((tx) => !tx.recurringOccurrenceId && (tx.tagIds || []).length > 0);
+    await bulk('clear tags', () => Promise.all(targets.map((tx) => updateTransaction(tx.id, { tagIds: [] }))));
+    setNotice(null);
+  }
+
   async function bulkReviewed() {
     const ids = storedIds;
     if (ids.length === 0) return;
@@ -303,7 +345,45 @@ export default function TransactionsV2() {
 
   function bulkSplit() {
     if (!single || single.recurringOccurrenceId) return;
-    setSplitTx(single);
+    setMenu('split');
+  }
+
+  function bulkGoal(goalId: string | undefined) {
+    setBulkPicker(null);
+    const targets = selectedTxs.filter((tx) => !tx.recurringOccurrenceId);
+    // Goal links live in the app only (no API), as on /transactions.
+    targets.forEach((tx) => updateTransaction(tx.id, { goalId }));
+    finish(goalId ? `Goal linked to ${targets.length}` : `Goal removed from ${targets.length}`);
+  }
+
+  async function splitEvenly(tx: Transaction) {
+    setMenu(null);
+    if (!currentEnvironmentId) return;
+    const total = Math.abs(tx.amountValue ?? 0);
+    if (!(total > 0)) { flash('This transaction cannot be split evenly'); return; }
+    const half = Number((total / 2).toFixed(2));
+    const rest = Number((total - half).toFixed(2));
+    const name = txName(tx);
+    if (await bulk('split', () => replaceTransactionItems(currentEnvironmentId, tx.id, {
+      items: [
+        { name: `${name} A`, categoryId: tx.categoryId || undefined, amount: half },
+        { name: `${name} B`, categoryId: tx.categoryId || undefined, amount: rest },
+      ],
+    }).then(() => reloadTransactions()))) {
+      finish('Split evenly');
+    }
+  }
+
+  function openReceipt(txId: string | null) {
+    setMenu(null);
+    setReceipt({ open: true, txId });
+  }
+
+  function closeReceipt() {
+    clearPendingRetryReceipt();
+    // Closing a finished background scan discards its draft (otherwise it would reopen).
+    if (scan.status === 'done') resetScan();
+    setReceipt({ open: false, txId: null });
   }
 
   function toggleSelect(id: string) {
@@ -380,14 +460,15 @@ export default function TransactionsV2() {
               </button>
             </div>
             {/* Wired: Category, Tags, Mark Reviewed, Delete (via the API); Split and Edit details
-                for one selected transaction. Set Recurring and Goal: no API yet, as in the mockup. */}
+                for one selected transaction. Goal links stay in the app (no API), as on /transactions.
+                Set Recurring: no API yet, as in the mockup. */}
             <div className="action-grid">
               <div className="action-btn" style={OFF}>{svg(<><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/></>)} Set Recurring</div>
               <div className="action-btn" onClick={(e) => setBulkPicker({ kind: 'category', anchor: e.currentTarget.getBoundingClientRect() })}>{svg(<><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></>)} Category</div>
               <div className="action-btn" style={single ? undefined : OFF} onClick={bulkSplit}>{svg(<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>)} Split</div>
               <div className="action-btn" style={single ? undefined : OFF} onClick={bulkEdit}>{svg(<><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></>)} Edit details</div>
-              <div className="action-btn" onClick={() => setBulkPicker({ kind: 'tags' })}>{svg(<><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></>)} Tags</div>
-              <div className="action-btn" style={OFF}>{svg(<><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></>)} Goal</div>
+              <div className="action-btn" onClick={(e) => setBulkPicker({ kind: 'tags', anchor: e.currentTarget.getBoundingClientRect() })}>{svg(<><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></>)} Tags</div>
+              <div className="action-btn" onClick={(e) => setBulkPicker({ kind: 'goal', anchor: e.currentTarget.getBoundingClientRect() })}>{svg(<><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></>)} Goal</div>
               <div className="action-btn" style={{ gridColumn: '1/3' }} onClick={() => { void bulkReviewed(); }}>{svg(<><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></>)} Mark Reviewed</div>
               <div className="action-btn danger" onClick={() => { void bulkDelete(); }}>{svg(<><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></>)} Delete</div>
             </div>
@@ -400,31 +481,44 @@ export default function TransactionsV2() {
           )}
 
           {bulkPicker?.kind === 'tags' && (
-            <div className="sheet-backdrop open" onClick={(e) => { if (e.target === e.currentTarget) setBulkPicker(null); }}>
+            <TagPicker
+              anchorRect={bulkPicker.anchor}
+              selectedTagIds={tags.filter((t) => bulkTagState(t.id) === 'all').map((t) => t.id)}
+              partialTagIds={tags.filter((t) => bulkTagState(t.id) === 'some').map((t) => t.id)}
+              onToggle={(tagId) => { void bulkToggleTag(tagId); }}
+              onClearAll={() => { void bulkClearTags(); }}
+              onClose={() => setBulkPicker(null)}
+            />
+          )}
+
+          {bulkPicker?.kind === 'goal' && (
+            <GoalPicker anchorRect={bulkPicker.anchor} onClose={() => setBulkPicker(null)} onSelect={bulkGoal} />
+          )}
+
+          {menu && (
+            <div className="sheet-backdrop open" onClick={(e) => { if (e.target === e.currentTarget) setMenu(null); }}>
               <div className="sheet">
                 <div className="sheet-handle" />
                 <div className="sheet-header">
-                  <div>
-                    <div className="sheet-title">Tags</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{notice === 'Saving…' ? 'Saving…' : `${selectedTxs.length} selected`}</div>
-                  </div>
+                  <div className="sheet-title">{menu === 'add' ? 'Add transaction' : 'Split'}</div>
                   <div className="sheet-actions">
-                    <button className="sheet-action" onClick={() => setBulkPicker(null)}>{svg(<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>, undefined, 2.5)}</button>
+                    <button className="sheet-action" onClick={() => setMenu(null)}>{svg(<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>, undefined, 2.5)}</button>
                   </div>
                 </div>
                 <div className="sheet-sep" />
                 <div className="sheet-section">
-                  <div className="tags-list">
-                    {tags.length === 0 && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>No tags yet — create one from a transaction’s detail.</div>}
-                    {tags.map((t) => {
-                      const state = bulkTagState(t.id);
-                      return (
-                        <div key={t.id} className={`tag-chip${state === 'all' ? ' active selected-tag' : ''}`} style={state === 'some' ? { borderStyle: 'dashed', borderColor: 'var(--accent)' } : undefined} onClick={() => { void bulkToggleTag(t.id); }}>
-                          <span className="tag-dot" style={{ background: t.hex || /#[0-9a-f]{3,8}/i.exec(t.dotColor || '')?.[0] || 'var(--accent)' }} /> {t.label}
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {menu === 'add' ? (
+                    <>
+                  <div className="goal-row" style={{ cursor: 'pointer', marginBottom: 6 }} onClick={() => { setMenu(null); setIsAddOpen(true); }}><div className="goal-emoji">➕</div><div className="goal-label">Add manual</div></div>
+                  <div className="goal-row" style={{ cursor: 'pointer', marginBottom: 6 }} onClick={() => openReceipt(null)}><div className="goal-emoji">📷</div><div className="goal-label">Add from receipt</div></div>
+                    </>
+                  ) : single && (
+                    <>
+                  <div className="goal-row" style={{ cursor: 'pointer', marginBottom: 6 }} onClick={() => { setMenu(null); setSplitTx(single); }}><div className="goal-emoji">✂️</div><div className="goal-label">Custom split</div></div>
+                  <div className="goal-row" style={{ cursor: 'pointer', marginBottom: 6 }} onClick={() => { void splitEvenly(single); }}><div className="goal-emoji">➗</div><div className="goal-label">Split evenly</div></div>
+                  <div className="goal-row" style={{ cursor: 'pointer', marginBottom: 6 }} onClick={() => openReceipt(single.id)}><div className="goal-emoji">📷</div><div className="goal-label">Upload receipt</div></div>
+                    </>
+                  )}
                 </div>
                 <div className="sheet-bottom-pad" />
               </div>
@@ -451,6 +545,34 @@ export default function TransactionsV2() {
               finish('Transaction split');
             }}
             onCancel={() => setSplitTx(null)}
+          />
+        </TransactionModal>
+      )}
+
+      {currentEnvironmentId && (
+        <TransactionModal isOpen={receiptOpen} onClose={closeReceipt} title="Scan Receipt" size="wide" mobileMode="sheet">
+          <ReceiptScanForm
+            environmentId={currentEnvironmentId}
+            existingTransactionId={receipt.txId ?? undefined}
+            initialDraft={scan.status === 'done' ? scan.draft : undefined}
+            initialFileName={scan.fileName}
+            initialAccountId={(receipt.txId ? allTx.find((tx) => tx.id === receipt.txId)?.accountId : undefined) || scan.defaultAccountId}
+            backgroundStatus={scan.status}
+            backgroundError={scan.error}
+            onProcessInBackground={handleProcessInBackground}
+            onPersisted={() => reloadTransactions()}
+            onSaved={async () => {
+              await reloadTransactions();
+              closeReceipt();
+              resetScan();
+              finish(receipt.txId ? 'Receipt added' : 'Transaction added from receipt');
+            }}
+            onOpenTransaction={(id) => {
+              closeReceipt();
+              const tx = allTx.find((t) => t.id === id);
+              if (tx) openTx(tx);
+            }}
+            onCancel={closeReceipt}
           />
         </TransactionModal>
       )}
