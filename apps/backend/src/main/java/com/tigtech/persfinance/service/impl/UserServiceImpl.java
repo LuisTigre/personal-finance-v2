@@ -62,7 +62,7 @@ public class UserServiceImpl implements UserService {
         return userRepository.findByAuthId(authId)
                 .map(existing -> {
                     existing.setLastSeenAt(LocalDateTime.now());
-                    if (email != null) existing.setEmail(email);
+                    if (email != null && emailIsFree(email, existing.getId())) existing.setEmail(email);
                     if (finalName != null) existing.setDisplayName(finalName);
                     User saved = userRepository.save(existing);
                     ensurePersonalWorkspace(saved);
@@ -77,7 +77,7 @@ public class UserServiceImpl implements UserService {
                 .orElseGet(() -> {
                     User newUser = User.builder()
                             .authId(authId)
-                            .email(email)
+                            .email(email != null && emailIsFree(email, null) ? email : null)
                             .displayName(finalName)
                             .status(UserStatus.ACTIVE)
                             .lastSeenAt(LocalDateTime.now())
@@ -93,6 +93,12 @@ public class UserServiceImpl implements UserService {
 
                     return newUser;
                 });
+    }
+
+    /** True when no other user already owns this email. */
+    private boolean emailIsFree(String email, UUID exceptUserId) {
+        return userRepository.findAllByEmailIgnoreCase(email).stream()
+                .noneMatch(other -> exceptUserId == null || !other.getId().equals(exceptUserId));
     }
 
     @Override

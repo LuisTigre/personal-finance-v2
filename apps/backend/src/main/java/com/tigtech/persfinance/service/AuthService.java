@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.UUID;
 
 @Service
@@ -39,7 +40,7 @@ public class AuthService {
         String email = request.email().trim().toLowerCase();
         String fullName = request.fullName() == null ? null : request.fullName().trim();
 
-        User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
+        User user = findAccount(email);
         if (user != null && user.getPasswordHash() != null && !user.getPasswordHash().isBlank()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists");
         }
@@ -69,8 +70,10 @@ public class AuthService {
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase();
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid login credentials"));
+        User user = findAccount(email);
+        if (user == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid login credentials");
+        }
 
         if (user.getStatus() == UserStatus.DELETED
                 || user.getPasswordHash() == null
@@ -79,6 +82,19 @@ public class AuthService {
         }
 
         return issue(user);
+    }
+
+    /**
+     * One row per email. If a duplicate exists, keep the account that can sign in,
+     * then the oldest, so login does not fail with a non-unique result.
+     */
+    private User findAccount(String email) {
+        return userRepository.findAllByEmailIgnoreCase(email).stream()
+                .min(Comparator
+                        .comparing((User candidate) -> candidate.getPasswordHash() == null || candidate.getPasswordHash().isBlank())
+                        .thenComparing(User::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(User::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .orElse(null);
     }
 
     private AuthResponse issue(User user) {
