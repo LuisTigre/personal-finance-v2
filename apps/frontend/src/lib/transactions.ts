@@ -97,6 +97,8 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse, fallb
     description: tx.description || '',
     categoryId: tx.categoryId || undefined,
     accountId: tx.accountId || undefined,
+    fromAccountId: tx.fromAccountId || undefined,
+    toAccountId: tx.toAccountId || undefined,
     accountProvider: buildAccountProvider(tx),
     isItemized: tx.itemized,
     itemCount: tx.itemCount,

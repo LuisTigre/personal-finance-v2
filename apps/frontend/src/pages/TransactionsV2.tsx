@@ -45,6 +45,7 @@ import ActivityRow, { type SubItemOpen } from '../components/VixuzActivity/Activ
 import DetailSheet, { type DetailData, type DetailEditors } from '../components/VixuzActivity/DetailSheet';
 import { dateHeader, dateLong, money, txName } from '../components/VixuzActivity/format';
 import '../components/VixuzActivity/activity.css';
+import { fetchAccounts } from '../api/accountService';
 
 const svg = (children: React.ReactNode, size?: number, width = 2) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" width={size} height={size}>{children}</svg>
@@ -71,7 +72,9 @@ function passesFilters(tx: Transaction, filters: ActiveFilter[], itemTags: Recor
       return Object.values(itemTags[tx.id] || {}).some((tags) => tags.includes(f.id));
     }
     if (f.type === 'date') return inDatePreset(f.id, tx.transactionDate || tx.date);
-    if (f.type === 'account') return tx.account === f.id;
+    if (f.type === 'account') {
+      return [tx.accountId, tx.fromAccountId, tx.toAccountId].includes(f.id) || tx.account === f.id;
+    }
     if (f.type === 'category') return tx.category === f.id;
     if (f.type === 'type') {
       if (f.id === 'income') return tx.income === true || tx.type === 'INCOME';
@@ -106,6 +109,17 @@ export default function TransactionsV2() {
   /** Filters and sort: same menu, filter types and rules as /transactions. */
   const [filters, setFilters] = useState<ActiveFilter[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
+  // Real accounts for the Account filter, matched by id. Until they load (or if the call fails)
+  // the menu falls back to the account names seen on transactions.
+  const [accountOptions, setAccountOptions] = useState<Array<{ id: string; label: string }> | undefined>();
+  useEffect(() => {
+    if (!currentEnvironmentId) return;
+    let alive = true;
+    fetchAccounts(currentEnvironmentId)
+      .then((list) => { if (alive) setAccountOptions(list.map((a) => ({ id: a.id, label: a.name })).sort((x, y) => x.label.localeCompare(y.label))); })
+      .catch(() => { if (alive) setAccountOptions(undefined); });
+    return () => { alive = false; };
+  }, [currentEnvironmentId]);
   /** Rows just marked reviewed stay visible under "To review" for 1.5 s before they go. */
   const [leaving, setLeaving] = useState<Set<string>>(new Set());
   const leaveTimers = useRef<number[]>([]);
@@ -557,7 +571,7 @@ export default function TransactionsV2() {
                 </button>
                 {filterOpen && (
                   <div className="absolute top-full right-0 mt-1 z-[1000] w-[min(15rem,calc(100vw-1.5rem))]">
-                    <FilterMenu onClose={() => setFilterOpen(false)} onSelect={(f) => { addFilter(f); setFilterOpen(false); }} />
+                    <FilterMenu accountOptions={accountOptions} onClose={() => setFilterOpen(false)} onSelect={(f) => { addFilter(f); setFilterOpen(false); }} />
                   </div>
                 )}
               </div>

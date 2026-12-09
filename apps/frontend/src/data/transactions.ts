@@ -38,6 +38,9 @@ export interface Transaction {
   description?: string;
   categoryId?: string;
   accountId?: string;
+  /** Transfers: both sides, so an account filter finds them from either end */
+  fromAccountId?: string;
+  toAccountId?: string;
   accountProvider?: string;
   isItemized?: boolean;
   itemCount?: number;

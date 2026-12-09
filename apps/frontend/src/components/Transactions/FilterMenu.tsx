@@ -12,9 +12,11 @@ interface FilterMenuProps {
   onClose: () => void;
   onSelect?: (filter: { id: string; label: string; type: string }) => void;
   anchorRef?: React.RefObject<HTMLDivElement | null>;
+  /** Accounts to offer, matched by id. Defaults to the account labels of loaded transactions. */
+  accountOptions?: Array<{ id: string; label: string }>;
 }
 
-export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
+export default function FilterMenu({ onClose, onSelect, accountOptions }: FilterMenuProps) {
   const { tags } = useTags();
   const { groups } = useTransactions();
   const { currentEnvironmentId } = useEnvironment();
@@ -59,7 +61,8 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
   }, [currentEnvironmentId]);
 
   // Dynamically extract unique accounts
-  const accounts = Array.from(new Set(groups.flatMap(g => g.items.map(i => i.account)))).filter(Boolean).sort();
+  const accounts = accountOptions
+    ?? Array.from(new Set(groups.flatMap(g => g.items.map(i => i.account)))).filter(Boolean).sort().map((acc) => ({ id: acc, label: acc }));
 
   const DATE_PRESETS = getDatePresets();
 
@@ -92,12 +95,12 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
       case 'account':
         return accounts.map((acc) => (
           <div
-            key={acc}
+            key={acc.id}
             className="flex items-center gap-3 px-4 py-3.5 hover:bg-white/[0.04] cursor-pointer group active:bg-white/10"
-            onClick={() => { onSelect?.({ id: acc, label: acc, type: 'account' }); onClose(); }}
+            onClick={() => { onSelect?.({ id: acc.id, label: acc.label, type: 'account' }); onClose(); }}
           >
             <span className="material-symbols-outlined text-[18px] text-[#486e9e]">credit_card</span>
-            <span className="text-[14px] font-semibold text-white/80">{acc}</span>
+            <span className="text-[14px] font-semibold text-white/80">{acc.label}</span>
           </div>
         ));
       case 'category':
@@ -429,14 +432,14 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
           <div className="py-2">
             {accounts.map((acc) => (
               <div
-                key={acc}
+                key={acc.id}
                 className="flex items-center gap-3 px-4 py-2 hover:bg-white/[0.04] cursor-pointer group"
                 onClick={() => {
-                  onSelect?.({ id: acc, label: acc, type: 'account' });
+                  onSelect?.({ id: acc.id, label: acc.label, type: 'account' });
                   onClose();
                 }}
               >
-                <span className="text-[13px] font-semibold text-white/80 group-hover:text-white truncate">{acc}</span>
+                <span className="text-[13px] font-semibold text-white/80 group-hover:text-white truncate">{acc.label}</span>
               </div>
             ))}
           </div>
