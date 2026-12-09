@@ -208,34 +208,43 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
         <div className="sheet-sep" />
         <div className="sheet-section">
           <div className="sheet-section-label">Goals</div>
-          {goal && (
-            <div className="goal-row">
-              <div className="goal-emoji">{goal.emoji || '🎯'}</div>
-              <div className="goal-label">{goal.name}</div>
-              <div className="goal-change" onClick={() => editors.onGoal(undefined)}>Remove</div>
-            </div>
-          )}
-          <div style={{ marginTop: goal ? 6 : 0 }}>
-            <button className="add-tag-btn" style={{ borderRadius: 6, padding: '5px 10px' }} onClick={(e) => setPicker({ kind: 'goal', anchor: e.currentTarget.getBoundingClientRect() })}>
-              <Plus w={2.5} /> {goal ? 'Change goal' : 'Link to goal'}
+          <div className="tags-list">
+            {goal && (
+              <div className="tag-chip active selected-tag" onClick={(e) => setPicker({ kind: 'goal', anchor: e.currentTarget.getBoundingClientRect() })}>
+                <span style={{ fontSize: 12, lineHeight: 1 }}>{goal.emoji || '🎯'}</span> {goal.name}
+                <span aria-label="Remove goal" style={{ marginLeft: 2, color: 'var(--text-muted)', fontSize: 13, lineHeight: 1 }} onClick={(e) => { e.stopPropagation(); editors.onGoal(undefined); }}>×</span>
+              </div>
+            )}
+            <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'goal', anchor: e.currentTarget.getBoundingClientRect() })}>
+              <Plus /> {goal ? 'Change goal' : 'Link to goal'}
             </button>
           </div>
         </div>
 
         <div className="sheet-sep" />
         <div className="sheet-section">
-          <div className="sheet-section-label">Category</div>
-          <div className="goal-row">
-            <div className="goal-emoji">{data.categoryEmoji || '🏷️'}</div>
-            <div className="goal-label">{busy === 'category' ? 'Saving…' : chipLabel(data.category)}</div>
-            <div className="goal-change" onClick={(e) => setPicker({ kind: 'category', anchor: e.currentTarget.getBoundingClientRect() })}>Change</div>
+          <div className="sheet-section-label">Category{busy === 'category' ? ' · Saving…' : ''}</div>
+          <div className="tags-list">
+            {data.category && (
+              <div className="tag-chip active selected-tag" onClick={(e) => setPicker({ kind: 'category', anchor: e.currentTarget.getBoundingClientRect() })}>
+                <span style={{ fontSize: 12, lineHeight: 1 }}>{data.categoryEmoji || '🏷️'}</span> {chipLabel(data.category)}
+              </div>
+            )}
+            <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'category', anchor: e.currentTarget.getBoundingClientRect() })}>
+              <Plus /> {data.category ? 'Change category' : 'Add category'}
+            </button>
           </div>
         </div>
 
         <div className="sheet-sep" />
         <div className="sheet-section">
           <div className="sheet-section-label">Account</div>
-          <div className="goal-row"><div className="goal-emoji">🏦</div><div className="goal-label">{data.account || '—'}</div><div className="goal-change">Change</div></div>
+          {/* Moving a transaction to another account has no API yet. */}
+          <div className="tags-list">
+            <div className="tag-chip active selected-tag" style={{ cursor: 'default' }}>
+              <span style={{ fontSize: 12, lineHeight: 1 }}>🏦</span> {data.account || '—'}
+            </div>
+          </div>
         </div>
 
         <div className="sheet-sep" />
