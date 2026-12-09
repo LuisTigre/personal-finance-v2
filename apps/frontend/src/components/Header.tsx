@@ -14,9 +14,10 @@ function IconBtn({ icon, label, onClick, isActive }: { icon: string; label?: str
     <button
       onClick={onClick}
       title={label}
-      className={`flex items-center rounded-md transition-all app-text-data ${label ? 'gap-1.5 h-7 px-2' : 'h-8 w-8 justify-center'} ${isActive ? 'text-white bg-white/[0.1]' : '!text-[#8a94a6] hover:text-white hover:bg-white/[0.06]'}`}
+      className={`flex items-center rounded-lg transition-colors duration-150 app-text-data ${label ? 'gap-1.5 h-7 px-2' : 'h-8 w-8 justify-center'} ${isActive ? 'text-white bg-white/[0.08]' : '!text-[#8a94a6] hover:text-white hover:bg-white/[0.05]'}`}
     >
-      <span className="material-symbols-outlined text-[16px] leading-none block">{icon}</span>
+      {/* Light, rounded strokes: smoother than the default 400 weight */}
+      <span className="material-symbols-outlined text-[19px] leading-none block" style={{ fontVariationSettings: "'wght' 300, 'opsz' 20, 'GRAD' -25" }}>{icon}</span>
       {label && <span>{label}</span>}
     </button>
   );
@@ -199,14 +200,16 @@ export default function Header() {
           <div className={`flex items-center gap-0.5 ${isCollapsed ? 'flex-col gap-2' : ''}`}>
             <IconBtn icon="menu" onClick={toggleSidebar} />
             {!isCollapsed && (
-              <>
-                <VDivider />
-                <IconBtn icon="refresh" onClick={handleRefresh} />
-              </>
+              /* App logo, as in the mobile top bar */
+              <span className="ml-2 font-black select-none font-manrope" style={{ fontSize: 20, letterSpacing: '-1px' }} aria-label="Vixuz">
+                <span className="text-white">Vix</span>
+                <span style={{ color: 'var(--vx-accent)' }}>uz</span>
+              </span>
             )}
           </div>
           {!isCollapsed && (
             <div className="flex items-center gap-0.5">
+              <IconBtn icon="refresh" onClick={handleRefresh} />
               <IconBtn icon="arrow_back" onClick={handleBack} />
               <IconBtn icon="arrow_forward" onClick={handleForward} />
             </div>
@@ -377,7 +380,7 @@ export default function Header() {
                         }}
                         className={`h-8 w-8 inline-flex items-center justify-center rounded-md transition-colors ${isSearchOpen ? 'text-[#5b96f1]' : 'text-[#8a94a6] hover:text-white'}`}
                       >
-                         <span className="material-symbols-outlined text-[18px] leading-none block">search</span>
+                         <span className="material-symbols-outlined text-[19px] leading-none block" style={{ fontVariationSettings: "'wght' 300, 'opsz' 20, 'GRAD' -25" }}>search</span>
                       </button>
                       {isSearchOpen && (
                         <input 

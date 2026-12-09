@@ -541,3 +541,9 @@
 .vx-activity .sheet.merchant-popover { margin: 0; max-width: none; border-radius: 14px; border: 1px solid var(--border2);
     box-shadow: 0 18px 50px rgba(0,0,0,.6); overflow-y: auto; animation: vxa-popIn .14s ease-out; }
 @keyframes vxa-popIn { from { transform: translateY(-4px) scale(.98); opacity: 0 } to { transform: none; opacity: 1 } }
+/* Desktop: receipt item count on the merchant tile, readable at a glance */
+@media (min-width: 768px) {
+  .vx-activity .bundle-badge { transform: none; min-width: 19px; height: 17px; bottom: -6px; right: -8px; padding: 0 4px;
+      background: var(--surface2); border: 2px solid var(--bg); color: var(--text); font-size: 10px; font-weight: 800;
+      box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+}
