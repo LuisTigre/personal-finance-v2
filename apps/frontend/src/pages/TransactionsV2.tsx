@@ -561,7 +561,42 @@ export default function TransactionsV2() {
     setReceipt({ open: false, txId: null });
   }
 
+  // Last row clicked for selection: Shift+click selects from here.
+  const selectAnchor = useRef<string | null>(null);
+  const visibleIds = useMemo(() => visibleGroups.flatMap((g) => g.items.map((tx) => tx.id)), [visibleGroups]);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
+
+  function selectGesture(id: string, mode: 'toggle' | 'range') {
+    const from = selectAnchor.current ? visibleIds.indexOf(selectAnchor.current) : -1;
+    const to = visibleIds.indexOf(id);
+    if (mode === 'range' && from >= 0 && to >= 0) {
+      const [a, b] = from < to ? [from, to] : [to, from];
+      setSelected((prev) => new Set([...prev, ...visibleIds.slice(a, b + 1)]));
+    } else {
+      toggleSelect(id);
+    }
+    selectAnchor.current = id;
+  }
+
+  // Desktop shortcuts: Ctrl/Cmd+A selects every visible row, Esc clears the selection.
+  useEffect(() => {
+    if (!isDesktop) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setSelected(new Set(visibleIds));
+      } else if (e.key === 'Escape') {
+        setSelected((prev) => (prev.size ? new Set() : prev));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isDesktop, visibleIds]);
+
   function toggleSelect(id: string) {
+    selectAnchor.current = id;
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id); else next.add(id);
@@ -629,6 +664,19 @@ export default function TransactionsV2() {
 
           {/* ── LIST ── */}
           <div className={`tx-list${selectMode ? ' select-mode' : ''}`}>
+            {isDesktop && visibleIds.length > 0 && (
+              <label className="desk-selectbar">
+                <input
+                  type="checkbox"
+                  aria-label="Select all"
+                  checked={allVisibleSelected}
+                  ref={(el) => { if (el) el.indeterminate = selectMode && !allVisibleSelected; }}
+                  onChange={() => setSelected(allVisibleSelected ? new Set() : new Set(visibleIds))}
+                />
+                <span>{selectMode ? `${selected.size} selected` : 'Select all'}</span>
+                <span className="desk-selecthint">Ctrl/⌘-click to pick · Shift-click for a range</span>
+              </label>
+            )}
             {loading && groups.length === 0 && <div className="date-header">Loading…</div>}
             {itemTagsPending && <div className="date-header">Searching receipt items…</div>}
             {!loading && error && <div className="date-header">{error}</div>}
@@ -648,6 +696,7 @@ export default function TransactionsV2() {
                     onOpen={openTx}
                     onOpenItem={openItem}
                     onToggleSelect={toggleSelect}
+                    onSelectGesture={isDesktop ? selectGesture : undefined}
                     itemPatches={itemPatches}
                     leaving={leaving.has(tx.id)}
                     active={isDesktop && target?.kind === 'tx' && target.id === tx.id}

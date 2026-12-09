@@ -431,3 +431,12 @@
 @media (min-width: 768px) { .vx-activity .tx-row.active:not(.selected) { background: var(--surface2); box-shadow: inset 2px 0 0 var(--accent); } }
 /* Desktop: search and filters are in the app header */
 @media (min-width: 768px) { .vx-activity .search-wrap { display: none; } }
+/* Desktop multi-selection: checkbox column always reserved, shown on hover / while selecting */
+.vx-activity .desk-selectbar { display: none; }
+@media (min-width: 768px) {
+  .vx-activity .tx-check { width: 20px; }
+  .vx-activity .tx-row:hover .tx-check, .vx-activity .select-mode .tx-check { opacity: 1; pointer-events: all; }
+  .vx-activity .desk-selectbar { display: flex; align-items: center; gap: 8px; padding: 10px 0 2px; font-size: 11px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+  .vx-activity .desk-selectbar input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; margin-left: 2px; }
+  .vx-activity .desk-selecthint { margin-left: auto; font-weight: 500; opacity: .6; }
+}

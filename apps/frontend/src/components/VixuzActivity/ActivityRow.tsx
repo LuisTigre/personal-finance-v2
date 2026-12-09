@@ -22,6 +22,8 @@ interface ActivityRowProps {
   onOpen: (tx: Transaction) => void;
   onOpenItem: (open: SubItemOpen) => void;
   onToggleSelect: (id: string) => void;
+  /** Desktop gestures: Ctrl/Cmd+click toggles, Shift+click selects the range from the last row. */
+  onSelectGesture?: (id: string, mode: 'toggle' | 'range') => void;
   /** Local edits made in the detail sheet, keyed by item id. */
   itemPatches?: Record<string, Partial<ApiTransactionItemResponse>>;
   /** Just marked reviewed under the To review filter: fades before it is hidden. */
@@ -34,7 +36,7 @@ const Chevron = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
 );
 
-export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, itemPatches, leaving, active }: ActivityRowProps) {
+export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, onSelectGesture, itemPatches, leaving, active }: ActivityRowProps) {
   const isBundle = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ApiTransactionItemResponse[] | null>(null);
@@ -58,7 +60,11 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
     }
   }
 
-  function handleClick() {
+  function handleClick(e: React.MouseEvent) {
+    if (onSelectGesture && (e.shiftKey || e.metaKey || e.ctrlKey)) {
+      onSelectGesture(tx.id, e.shiftKey ? 'range' : 'toggle');
+      return;
+    }
     if (selectMode) { onToggleSelect(tx.id); return; }
     if (isBundle) void toggleBundle();
     else onOpen(tx);
@@ -73,7 +79,17 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
         onContextMenu={(e) => { e.preventDefault(); onToggleSelect(tx.id); }}
       >
         <div className="tx-check">
-          <input type="checkbox" checked={selected} onChange={() => onToggleSelect(tx.id)} onClick={(e) => e.stopPropagation()} />
+          <input
+            type="checkbox"
+            aria-label={`Select ${name}`}
+            checked={selected}
+            readOnly
+            onClick={(e) => {
+              e.stopPropagation();
+              if (e.shiftKey && onSelectGesture) onSelectGesture(tx.id, 'range');
+              else onToggleSelect(tx.id);
+            }}
+          />
         </div>
         <div className={`tx-chevron${isBundle ? ' bundle' : ''}${open ? ' open' : ''}`}>{isBundle && <Chevron />}</div>
         <div className="tx-icon">
