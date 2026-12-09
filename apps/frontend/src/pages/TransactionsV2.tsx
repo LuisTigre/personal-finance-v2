@@ -74,8 +74,8 @@ function passesFilters(tx: Transaction, filters: ActiveFilter[], itemTags: Recor
     if (f.type === 'account') return tx.account === f.id;
     if (f.type === 'category') return tx.category === f.id;
     if (f.type === 'type') {
-      if (f.id === 'income') return tx.income;
-      if (f.id === 'expense') return tx.type === 'EXPENSE';
+      if (f.id === 'income') return tx.income === true || tx.type === 'INCOME';
+      if (f.id === 'expense') return tx.type === 'EXPENSE' || (tx.type !== 'INCOME' && tx.income !== true);
     }
     if (f.type === 'review') {
       if (f.id === 'to-review') return !tx.isReviewed || leaving.has(tx.id);
@@ -215,16 +215,27 @@ export default function TransactionsV2() {
     });
     // Sorted by amount: one flat list, as on /transactions.
     if (sortConfig?.key === 'amount') {
-      return items.length ? [{ label: `Sorted by ${sortConfig.label}`, items }] : [];
+      return items.length ? [{ key: 'sorted', label: `Sorted by ${sortConfig.label}`, items }] : [];
     }
-    const out: Array<{ label: string; items: Transaction[] }> = [];
+    // One group per calendar day, keyed by the day itself: labels like "Mon, Nov 30"
+    // repeat across years, and a repeated key makes React keep stale rows.
+    const thisYear = new Date().getFullYear();
+    const byDay = new Map<string, { key: string; label: string; items: Transaction[] }>();
     items.forEach((tx) => {
-      const label = dateHeader(tx.transactionDate) || tx.date;
-      const last = out[out.length - 1];
-      if (last && last.label === label) last.items.push(tx);
-      else out.push({ label, items: [tx] });
+      const d = new Date(tx.transactionDate || tx.date);
+      const valid = !Number.isNaN(d.getTime());
+      const key = valid ? `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` : `other:${tx.date}`;
+      let group = byDay.get(key);
+      if (!group) {
+        const label = valid
+          ? `${dateHeader(tx.transactionDate || tx.date)}${d.getFullYear() !== thisYear ? `, ${d.getFullYear()}` : ''}`
+          : tx.date || 'Other';
+        group = { key, label, items: [] };
+        byDay.set(key, group);
+      }
+      group.items.push(tx);
     });
-    return out;
+    return Array.from(byDay.values());
   }, [allTx, search, filters, sortConfig, itemTags, leaving]);
 
   function addFilter(f: ActiveFilter) {
@@ -582,7 +593,7 @@ export default function TransactionsV2() {
               <div className="date-header">{search || filters.length ? 'No matching transactions' : 'No transactions yet'}</div>
             )}
             {visibleGroups.map((g) => (
-              <div key={g.label}>
+              <div key={g.key}>
                 <div className="date-header">{g.label}</div>
                 {g.items.map((tx) => (
                   <ActivityRow
