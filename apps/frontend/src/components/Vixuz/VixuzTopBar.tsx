@@ -20,8 +20,8 @@ const IconPlus = () => (
 );
 
 // Side padding matches each page's content edge, so the logo and avatar line up with it
-// (Activity's search bar and list sit 24px from the screen edge).
-const sidePadding = (path: string) => (path.startsWith('/transactions-v2') ? 24 : 10);
+// (Activity's search bar sits 6px from the screen edge).
+const sidePadding = (path: string) => (path.startsWith('/transactions-v2') ? 6 : 10);
 
 export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTopBarProps) {
   const { pathname } = useLocation();
