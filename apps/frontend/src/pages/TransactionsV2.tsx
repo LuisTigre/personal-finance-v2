@@ -1,13 +1,13 @@
 import type { SyntheticEvent } from 'react';
 
-// The mockup has its own decorative bottom nav; the global VixuzBottomNav
-// replaces it here. Hide it from this page only, so public/mockup.html
+// The mockup has its own decorative header and bottom nav; the global
+// VixuzTopBar / VixuzBottomNav replace them here. Hide them from this page only, so public/mockup.html
 // (also used frozen by /mockup-reference) stays untouched.
-function hideMockupBottomNav(e: SyntheticEvent<HTMLIFrameElement>) {
+function hideMockupChrome(e: SyntheticEvent<HTMLIFrameElement>) {
   const doc = e.currentTarget.contentDocument;
   if (!doc) return;
   const style = doc.createElement('style');
-  style.textContent = '.bottom-area { display: none !important; }';
+  style.textContent = '.topbar, .bottom-area { display: none !important; }';
   doc.head.appendChild(style);
 }
 
@@ -18,7 +18,7 @@ export default function TransactionsV2() {
         src="/mockup.html"
         title="Transactions redesign mockup"
         className="flex-1 w-full border-0 block"
-        onLoad={hideMockupBottomNav}
+        onLoad={hideMockupChrome}
       />
     </div>
   );

@@ -2,19 +2,16 @@ import { useMemo, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import Header from './Header';
 import Sidebar from './Sidebar';
-import { VixuzBottomNav } from './Vixuz';
+import { VixuzBottomNav, VixuzTopBar } from './Vixuz';
 import { useHeaderActions } from '../contexts/HeaderActionsContext';
 
 export default function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const { onAddGoal, onAddAccount, onAddCategory, onAddRecurring } = useHeaderActions();
-
-  // Vixuz routes manage their own header — hide the global mobile top bar
-  const isVixuzRoute = location.pathname.startsWith('/transactions-v2');
+  const { onAddTransaction, onAddGoal, onAddAccount, onAddCategory, onAddRecurring } = useHeaderActions();
 
   const pageTitle = useMemo(() => {
     const path = location.pathname;
-    if (path === '/transactions' || path.startsWith('/transactions/')) return 'Transactions';
+    if (path === '/transactions' || path.startsWith('/transactions/') || path.startsWith('/transactions-v2')) return 'Transactions';
     switch (path) {
       case '/':
         return 'Dashboard';
@@ -37,17 +34,17 @@ export default function Layout({ children }: { children: ReactNode }) {
     }
   }, [location.pathname]);
 
-  const actionBtn = useMemo(() => {
-    const btnClass = "h-8 w-8 flex items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/10 text-[#8a94a6] hover:text-white transition-colors";
-    const icon = <span className="material-symbols-outlined text-[18px]">add</span>;
+  // Add (+) action registered by the current page, if any
+  const addAction = useMemo(() => {
     switch (location.pathname) {
-      case '/goals': return onAddGoal ? <button onClick={onAddGoal} className={btnClass}>{icon}</button> : null;
-      case '/accounts': return onAddAccount ? <button onClick={onAddAccount} className={btnClass}>{icon}</button> : null;
-      case '/categories': return onAddCategory ? <button onClick={onAddCategory} className={btnClass}>{icon}</button> : null;
-      case '/recurrings': return onAddRecurring ? <button onClick={onAddRecurring} className={btnClass}>{icon}</button> : null;
-      default: return null;
+      case '/transactions': return onAddTransaction;
+      case '/goals': return onAddGoal;
+      case '/accounts': return onAddAccount;
+      case '/categories': return onAddCategory;
+      case '/recurrings': return onAddRecurring;
+      default: return undefined;
     }
-  }, [location.pathname, onAddGoal, onAddAccount, onAddCategory, onAddRecurring]);
+  }, [location.pathname, onAddTransaction, onAddGoal, onAddAccount, onAddCategory, onAddRecurring]);
 
   return (
     <div className="h-dvh w-full flex flex-col overflow-hidden bg-[#080b14]">
@@ -55,15 +52,9 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Header />
       </div>
 
-      {!isVixuzRoute && (
-        <div className="md:hidden flex min-h-[56px] items-center justify-between border-b border-white/[0.05] bg-[#050b14] px-3">
-          <div className="h-10 w-10 flex items-center" aria-hidden="true" />
-          <h1 className="text-[14px] font-bold tracking-wide text-white">{pageTitle}</h1>
-          <div className="h-10 w-10 flex items-center justify-end" aria-hidden="true">
-            {actionBtn}
-          </div>
-        </div>
-      )}
+      <div className="md:hidden">
+        <VixuzTopBar title={pageTitle} onAdd={addAction} />
+      </div>
 
       <div className="flex flex-1 overflow-hidden min-h-0">
         <div className="hidden md:block">

@@ -13,6 +13,7 @@ export { default as VixuzTransactionRow } from './VixuzTransactionRow';
 export { default as VixuzTransactionList } from './VixuzTransactionList';
 export { default as VixuzHeader } from './VixuzHeader';
 export type { VixuzHeaderSummary } from './VixuzHeader';
+export { default as VixuzTopBar } from './VixuzTopBar';
 export { default as VixuzBottomNav } from './VixuzBottomNav';
 export type { NavTab } from './VixuzBottomNav';
 export { default as VixuzTransactionDetail } from './VixuzTransactionDetail';
