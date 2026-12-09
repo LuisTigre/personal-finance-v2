@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-export type NavTab = 'home' | 'activity' | 'categs' | 'accounts' | 'goals' | 'recur' | 'cashflow';
+export type NavTab = 'home' | 'activity' | 'categs' | 'accounts' | 'goals' | 'recur' | 'cashflow' | 'automation' | 'settings';
 
 const TAB_ROUTES: Record<NavTab, string> = {
   home:     '/',
@@ -11,6 +11,8 @@ const TAB_ROUTES: Record<NavTab, string> = {
   goals:    '/goals',
   recur:    '/recurrings',
   cashflow: '/cashflow',
+  automation: '/automation',
+  settings: '/settings',
 };
 
 function tabFromPath(pathname: string): NavTab {
@@ -21,6 +23,8 @@ function tabFromPath(pathname: string): NavTab {
   if (pathname.startsWith('/goals')) return 'goals';
   if (pathname.startsWith('/recurrings')) return 'recur';
   if (pathname.startsWith('/cashflow')) return 'cashflow';
+  if (pathname.startsWith('/automation')) return 'automation';
+  if (pathname.startsWith('/settings')) return 'settings';
   return 'activity';
 }
 
@@ -43,6 +47,8 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'goals', label: 'Goals', paths: <><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></> },
   { id: 'recur', label: 'Recur', paths: <><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></> },
   { id: 'cashflow', label: 'Cashflow', paths: <><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></> },
+  { id: 'automation', label: 'Auto', paths: <><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></> },
+  { id: 'settings', label: 'Settings', paths: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></> },
 ];
 
 export default function VixuzBottomNav({ active, onChange }: VixuzBottomNavProps) {
@@ -60,7 +66,7 @@ export default function VixuzBottomNav({ active, onChange }: VixuzBottomNavProps
 
   return (
     <div className="md:hidden" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#161b22', borderTop: '1px solid #21262d', zIndex: 90, paddingBottom: 'env(safe-area-inset-bottom, 0px)', fontFamily: 'Manrope, sans-serif' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(9, 1fr)' }}>
         {NAV_ITEMS.map((item) => {
           const isActive = currentTab === item.id;
           return (
