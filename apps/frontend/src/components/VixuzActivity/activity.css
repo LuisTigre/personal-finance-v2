@@ -547,3 +547,10 @@
       background: var(--accent); border: 2px solid var(--bg); color: #fff; font-size: 10px; font-weight: 800;
       box-shadow: 0 0 0 1px rgba(59,130,246,.35), 0 2px 6px rgba(59,130,246,.45); }
 }
+
+/* Desktop column header: same type as Merchant/Amount, and label text lines up with the chip text below it */
+@media (min-width: 768px) {
+  .vx-activity .desk-colhead .tx-col { font-size: inherit; color: inherit; letter-spacing: inherit; }
+  .vx-activity .desk-colhead .tx-col-category,
+  .vx-activity .desk-colhead .tx-col-tags { padding-left: 8px; }
+}
