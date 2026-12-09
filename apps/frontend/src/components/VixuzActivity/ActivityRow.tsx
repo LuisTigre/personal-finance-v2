@@ -26,13 +26,15 @@ interface ActivityRowProps {
   itemPatches?: Record<string, Partial<ApiTransactionItemResponse>>;
   /** Just marked reviewed under the To review filter: fades before it is hidden. */
   leaving?: boolean;
+  /** Open in the desktop detail panel. */
+  active?: boolean;
 }
 
 const Chevron = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
 );
 
-export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, itemPatches, leaving }: ActivityRowProps) {
+export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, itemPatches, leaving, active }: ActivityRowProps) {
   const isBundle = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ApiTransactionItemResponse[] | null>(null);
@@ -65,7 +67,7 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
   return (
     <>
       <div
-        className={`tx-row${selected ? ' selected' : ''}`}
+        className={`tx-row${selected ? ' selected' : ''}${active ? ' active' : ''}`}
         style={{ transition: 'opacity 1.2s ease', opacity: leaving ? 0.35 : 1 }}
         onClick={handleClick}
         onContextMenu={(e) => { e.preventDefault(); onToggleSelect(tx.id); }}

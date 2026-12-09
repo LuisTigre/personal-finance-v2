@@ -412,3 +412,20 @@
 :root.light .vx-activity .chip-health { color: hsl(var(--cat-health-h),var(--cat-health-s),32%); background: hsl(var(--cat-health-h),var(--cat-health-s),var(--cat-health-l),.15); }
 :root.light .vx-activity .chip-dining { color: hsl(var(--cat-dining-h),var(--cat-dining-s),32%); background: hsl(var(--cat-dining-h),var(--cat-dining-s),var(--cat-dining-l),.15); }
 :root.light .vx-activity .chip-travel { color: hsl(var(--cat-travel-h),var(--cat-travel-s),30%); background: hsl(var(--cat-travel-h),var(--cat-travel-s),var(--cat-travel-l),.15); }
+
+/* ── Desktop (≥768px, Tailwind md): list | detail, like /transactions ── */
+.vx-activity .desk-detail { display: none; }
+@media (min-width: 768px) {
+  .vx-activity { display: flex; height: 100%; min-height: 0; }
+  .vx-activity .shell { flex: 1 1 50%; max-width: none; min-width: 0; margin: 0; border-right: 1px solid var(--border); }
+  .vx-activity .tx-list { padding-bottom: 24px; }
+  /* Selection actions stay over the list pane, not across the sidebar */
+  .vx-activity .select-panel { position: absolute; }
+  .vx-activity .desk-detail { display: flex; flex-direction: column; flex: 1 1 50%; min-width: 0; overflow: hidden; background: var(--bg); }
+  .vx-activity .sheet-inline { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .vx-activity .sheet.sheet--inline { max-width: none; max-height: none; border-radius: 0; border-top: 0; background: transparent; animation: none; overflow: visible; }
+  .vx-activity .desk-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); opacity: .6; }
+  .vx-activity .desk-empty .material-symbols-outlined { font-size: 28px; }
+  .vx-activity .desk-empty p { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; }
+}
+@media (min-width: 768px) { .vx-activity .tx-row.active:not(.selected) { background: var(--surface2); box-shadow: inset 2px 0 0 var(--accent); } }

@@ -122,6 +122,7 @@ export default function Header() {
 
   const path = location.pathname;
   const isTransactions = path === '/transactions' || path.startsWith('/transactions/');
+  const isActivity     = path.startsWith('/transactions-v2');
   const isGoals        = path === '/goals';
   const isCashFlow     = path === '/cashflow';
   const isAccounts     = path === '/accounts';
@@ -129,7 +130,7 @@ export default function Header() {
   const isRecurring    = path === '/recurrings';
   const isSettings     = path === '/settings';
   const isDashboard    = path === '/';
-  const isSplitPage    = isTransactions || isGoals || isAccounts || isCategories || isRecurring;
+  const isSplitPage    = isTransactions || isActivity || isGoals || isAccounts || isCategories || isRecurring;
 
   const cashflowPeriodOrder = ['ytd', '1m', '3m', '1y', 'all'] as const;
   const compareOrder = ['previous-period', 'previous-year'] as const;
@@ -335,6 +336,20 @@ export default function Header() {
               />
             )}
 
+            {/* Activity (/transactions-v2): search and filters live in the list itself */}
+            {isActivity && (
+              <SectionHeader
+                title="All transactions"
+                icon={
+                  <div className="w-[18px] h-[18px] border border-[#4e617d] rounded-[3px] flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[12px] text-[#8a94a6]">table_rows</span>
+                  </div>
+                }
+                actions={<IconBtn icon="add" onClick={() => onAddTransaction?.()} />}
+                showBorder={false}
+              />
+            )}
+
             {/* Transactions Header (Left Side tools) */}
             {isTransactions && (
               <SectionHeader 
@@ -532,6 +547,8 @@ export default function Header() {
                   showBorder={false}
                 />
               )}
+
+              {isActivity && <SectionHeader title="Transaction detail" showBorder={false} />}
 
               {/* Transactions Header (Right Side tools) */}
               {isTransactions && (

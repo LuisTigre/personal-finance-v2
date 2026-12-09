@@ -10,7 +10,7 @@
  * the API: tags, category, notes, and name/amount where the API allows them.
  * The global top bar's + offers Add manual / Add from receipt, as on /transactions.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTransactions } from '../contexts/TransactionsContext';
 import { useTags } from '../contexts/TagsContext';
 import { useRecurringEvents } from '../contexts/RecurringEventsContext';
@@ -61,6 +61,17 @@ type ActiveFilter = { id: string; label: string; type: string };
  */
 /** itemTags: tags of each receipt line, by parent transaction id (loaded when a tag filter is on). */
 /** leaving: rows just marked reviewed, kept under the To review filter for a moment, as on /transactions. */
+const DESKTOP_QUERY = '(min-width: 768px)';
+function subscribeDesktop(cb: () => void) {
+  const mq = window.matchMedia(DESKTOP_QUERY);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+/** Same breakpoint as the app's desktop layout (Tailwind `md`). */
+function useIsDesktop() {
+  return useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP_QUERY).matches, () => false);
+}
+
 function passesFilters(tx: Transaction, filters: ActiveFilter[], itemTags: Record<string, Record<string, string[]>> = {}, leaving: Set<string> = new Set()) {
   if (filters.length === 0) return true;
   const byType = new Map<string, ActiveFilter[]>();
@@ -109,6 +120,7 @@ export default function TransactionsV2() {
   /** Filters and sort: same menu, filter types and rules as /transactions. */
   const [filters, setFilters] = useState<ActiveFilter[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
+  const isDesktop = useIsDesktop();
   // Real accounts for the Account filter, matched by id. Until they load (or if the call fails)
   // the menu falls back to the account names seen on transactions.
   const [accountOptions, setAccountOptions] = useState<Array<{ id: string; label: string }> | undefined>();
@@ -269,6 +281,11 @@ export default function TransactionsV2() {
         currency: o.currency || currency,
         emoji: o.categoryEmoji,
       }));
+  }
+
+  function closeDetail() {
+    setDetail(null);
+    setTarget(null);
   }
 
   function openTx(tx: Transaction) {
@@ -633,6 +650,7 @@ export default function TransactionsV2() {
                     onToggleSelect={toggleSelect}
                     itemPatches={itemPatches}
                     leaving={leaving.has(tx.id)}
+                    active={isDesktop && target?.kind === 'tx' && target.id === tx.id}
                   />
                 ))}
               </div>
@@ -723,8 +741,22 @@ export default function TransactionsV2() {
             <CategoryPicker anchorRect={bulkPicker.anchor} onClose={() => setBulkPicker(null)} onSelect={(label, emoji, cls, categoryId) => { void bulkCategory(label, emoji, cls, categoryId); }} />
           )}
 
-          <DetailSheet key={detail?.key ?? 'none'} data={detail} editors={editors} onClose={() => { setDetail(null); setTarget(null); }} />
+          {!isDesktop && <DetailSheet key={detail?.key ?? 'none'} data={detail} editors={editors} onClose={closeDetail} />}
         </div>
+
+        {/* Desktop: the detail is the right-hand panel, as on /transactions */}
+        {isDesktop && (
+          <aside className="desk-detail">
+            {detail ? (
+              <DetailSheet key={detail.key} data={detail} editors={editors} onClose={closeDetail} inline />
+            ) : (
+              <div className="desk-empty">
+                <span className="material-symbols-outlined">monitoring</span>
+                <p>Select a transaction to deep-dive</p>
+              </div>
+            )}
+          </aside>
+        )}
       </div>
 
       {currentEnvironmentId && splitTx && (

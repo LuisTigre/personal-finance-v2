@@ -109,7 +109,8 @@ const Plus = ({ w = 2 }: { w?: number }) => (
 );
 
 /** Mount with `key={data.key}` so edit state resets for each opened row. */
-export default function DetailSheet({ data, editors, onClose }: { data: DetailData | null; editors: DetailEditors; onClose: () => void }) {
+/** `inline`: rendered as the desktop right-hand panel instead of a bottom sheet. */
+export default function DetailSheet({ data, editors, onClose, inline = false }: { data: DetailData | null; editors: DetailEditors; onClose: () => void; inline?: boolean }) {
   const { tags } = useTags();
   const { getGoalById } = useGoals();
   const [editing, setEditing] = useState(false);
@@ -166,9 +167,9 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
   }
 
   return (
-    <div className="sheet-backdrop open" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="sheet">
-        <div className="sheet-handle" />
+    <div className={inline ? 'sheet-inline' : 'sheet-backdrop open'} onClick={(e) => { if (!inline && e.target === e.currentTarget) onClose(); }}>
+      <div className={inline ? 'sheet sheet--inline' : 'sheet'}>
+        {!inline && <div className="sheet-handle" />}
         <div className="sheet-header">
           <div>
             <div className="sheet-title">{data.title}</div>
