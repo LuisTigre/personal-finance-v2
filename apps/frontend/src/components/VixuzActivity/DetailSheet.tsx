@@ -71,6 +71,7 @@ function AccountChip({ name, provider, onClick }: { name?: string; provider?: st
     <button
       type="button"
       aria-label="Change account"
+      title={name}
       className="tag-chip active"
       onClick={onClick}
       style={{ ...accountChipStyle(accent), color: '#fff', gap: 8, paddingRight: 8 }}
@@ -82,7 +83,8 @@ function AccountChip({ name, provider, onClick }: { name?: string; provider?: st
           {(name || '??').slice(0, 2).toUpperCase()}
         </span>
       )}
-      <span style={{ fontWeight: 700 }}>{name || '—'}</span>
+      {/* The bank logo already reads "Millennium": skip a name that only repeats it */}
+      {!(institution && name && name.trim().toLowerCase() === institution.badge.toLowerCase()) && <span style={{ fontWeight: 700 }}>{name || '—'}</span>}
       <span className="material-symbols-outlined" style={{ fontSize: 16, opacity: 0.6 }}>expand_more</span>
     </button>
   );
@@ -170,10 +172,14 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
     <div className={inline ? 'sheet-inline' : 'sheet-backdrop open'} onClick={(e) => { if (!inline && e.target === e.currentTarget) onClose(); }}>
       <div className={inline ? 'sheet sheet--inline' : 'sheet'}>
         {!inline && <div className="sheet-handle" />}
-        <div className="sheet-header">
-          <div>
+        {/* Hero: merchant tile (opens Edit merchant) · name · meta and date, actions on the right */}
+        <div className="sheet-header sheet-hero">
+          <button type="button" className="hero-tile" title="Edit merchant" aria-label="Edit merchant" onClick={() => setMerchantOpen(true)} style={{ background: tile.bg, color: tile.fg }}>
+            {tile.initial}
+          </button>
+          <div className="hero-main">
             <div className="sheet-title">{data.title}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{data.meta}</div>
+            <div className="hero-meta">{[data.meta, data.date].filter(Boolean).join(' · ')}</div>
           </div>
           <div className="sheet-actions">
             <button className="sheet-action">{icon(<><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></>)}</button>
@@ -195,15 +201,6 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
           </div>
         </div>
 
-        {/* Merchant row: opens the merchant sheet (demo, no merchant API yet) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 16px 8px', cursor: 'pointer' }} onClick={() => setMerchantOpen(true)}>
-          <div style={{ width: 26, height: 26, borderRadius: 7, background: tile.bg, color: tile.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 900, flexShrink: 0 }}>
-            {tile.initial}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 500 }}>Edit merchant</div>
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent)' }}><polyline points="9 18 15 12 9 6"/></svg>
-        </div>
-
         {editing ? (
           <div style={{ paddingTop: 4, paddingBottom: 12 }}>
             {data.nameEditable && (
@@ -223,16 +220,18 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
             </button>
           </div>
         ) : (
-          <div className="sheet-amount-row">
+          <div className="sheet-amount-row hero-amount-row">
             <div className={`sheet-amount ${data.isCredit ? 'credit' : 'debit'}`}>{data.isCredit ? '+' : ''}{money(data.amount, data.currency)}</div>
-            <div className="sheet-date">{data.date}</div>
+            <button type="button" className="hero-merchant-link" onClick={() => setMerchantOpen(true)}>Edit merchant ›</button>
           </div>
         )}
 
         {error && <div style={{ padding: '0 16px 8px', fontSize: 11, color: 'var(--red)' }}>{error}</div>}
 
+        {/* Fields: one column in the sheet; a grid of cards in the desktop panel */}
+        <div className="sheet-fields">
         <div className="sheet-sep" />
-        <div className="sheet-section">
+        <div className="sheet-section sec-tags">
           <div className="sheet-section-label">Tags{busy === 'tags' ? ' · Saving…' : ''}</div>
           <div className="tags-list">
             {tags.map((t, i) => ({ t, i })).filter(({ t }) => data.tagIds.includes(t.id)).map(({ t, i }) => (
@@ -245,8 +244,8 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
         </div>
 
         <div className="sheet-sep" />
-        <div className="sheet-section">
-          <div className="sheet-section-label">Goals</div>
+        <div className="sheet-section sec-goals">
+          <div className="sheet-section-label">Goal</div>
           <div className="tags-list">
             {goal && (
               <div className="tag-chip active selected-tag" onClick={(e) => setPicker({ kind: 'goal', anchor: e.currentTarget.getBoundingClientRect() })}>
@@ -254,29 +253,33 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
                 <span aria-label="Remove goal" style={{ marginLeft: 2, color: 'var(--text-muted)', fontSize: 13, lineHeight: 1 }} onClick={(e) => { e.stopPropagation(); editors.onGoal(undefined); }}>×</span>
               </div>
             )}
-            <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'goal', anchor: e.currentTarget.getBoundingClientRect() })}>
-              <Plus /> {goal ? 'Change goal' : 'Link to goal'}
-            </button>
+            {!goal && (
+              <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'goal', anchor: e.currentTarget.getBoundingClientRect() })}>
+                <Plus /> Link to goal
+              </button>
+            )}
           </div>
         </div>
 
         <div className="sheet-sep" />
-        <div className="sheet-section">
+        <div className="sheet-section sec-category">
           <div className="sheet-section-label">Category{busy === 'category' ? ' · Saving…' : ''}</div>
           <div className="tags-list">
-            {data.category && (
-              <div className="tag-chip active selected-tag" onClick={(e) => setPicker({ kind: 'category', anchor: e.currentTarget.getBoundingClientRect() })}>
+            {data.category ? (
+              <div className="tag-chip active selected-tag" title="Change category" onClick={(e) => setPicker({ kind: 'category', anchor: e.currentTarget.getBoundingClientRect() })}>
                 <span style={{ fontSize: 12, lineHeight: 1 }}>{data.categoryEmoji || '🏷️'}</span> {chipLabel(data.category)}
+                <span className="material-symbols-outlined chip-caret">expand_more</span>
               </div>
+            ) : (
+              <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'category', anchor: e.currentTarget.getBoundingClientRect() })}>
+                <Plus /> Add category
+              </button>
             )}
-            <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'category', anchor: e.currentTarget.getBoundingClientRect() })}>
-              <Plus /> {data.category ? 'Change category' : 'Add category'}
-            </button>
           </div>
         </div>
 
         <div className="sheet-sep" />
-        <div className="sheet-section">
+        <div className="sheet-section sec-account">
           <div className="sheet-section-label">Account</div>
           <div className="tags-list">
             <AccountChip
@@ -288,7 +291,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
         </div>
 
         <div className="sheet-sep" />
-        <div className="sheet-section">
+        <div className="sheet-section sec-notes">
           <div className="sheet-section-label">Notes{busy === 'notes' ? ' · Saving…' : ''}</div>
           <textarea
             className="notes-area"
@@ -304,7 +307,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
         {data.similar.length > 0 && (
           <>
             <div className="sheet-sep" />
-            <div className="sheet-section">
+            <div className="sheet-section sec-similar">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <div className="sheet-section-label" style={{ marginBottom: 0 }}>Similar Transactions</div>
                 <span style={{ fontSize: 11, color: 'var(--accent)', cursor: 'pointer' }}>See all</span>
@@ -319,6 +322,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
             </div>
           </>
         )}
+        </div>
         <div className="sheet-bottom-pad" />
       </div>
 

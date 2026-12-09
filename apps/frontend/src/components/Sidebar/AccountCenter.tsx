@@ -31,10 +31,14 @@ const getWorkspaceMeta = (env: any, index: number) => {
   };
 };
 
-export default function AccountCenter() {
+/** `header`: avatar in the top-right of the desktop header, menu opening downwards. */
+export default function AccountCenter({ variant = 'sidebar' }: { variant?: 'sidebar' | 'header' }) {
+  const inHeader = variant === 'header';
   const { user, logout } = useAuth();
   const { currentEnvironment, environments, setCurrentEnvironmentId } = useEnvironment();
-  const { isCollapsed } = useSidebar();
+  const { isCollapsed: sidebarCollapsed } = useSidebar();
+  // In the header only the avatar shows, as when the sidebar is collapsed.
+  const isCollapsed = inHeader || sidebarCollapsed;
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -60,11 +64,13 @@ export default function AccountCenter() {
   const userName = user.displayName || user.email || 'User';
 
   return (
-    <div className="relative w-full" ref={menuRef}>
+    <div className={inHeader ? 'relative' : 'relative w-full'} ref={menuRef}>
       {/* ── Trigger Component ── */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center rounded-xl transition-all duration-300 group
+        aria-label="Account menu"
+        title={inHeader ? `${userName} · ${currentEnvironment?.name ?? ''}` : undefined}
+        className={`${inHeader ? '' : 'w-full'} flex items-center rounded-xl transition-all duration-300 group
           ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-2.5'}
           ${isOpen ? 'bg-white/[0.08] ring-1 ring-white/10' : 'hover:bg-white/[0.05]'}`}
       >
@@ -93,7 +99,11 @@ export default function AccountCenter() {
 
       {/* ── Integrated Menu ── */}
       {isOpen && (
-        <div className={`absolute bottom-full z-[100] mb-2 bg-[#0a1425]/95 border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] overflow-hidden backdrop-blur-2xl animate-in slide-in-from-bottom-2 fade-in duration-200 ${isCollapsed ? 'left-full ml-3 w-64' : 'left-0 right-0'}`}>
+        <div className={`absolute z-[1300] bg-[#0a1425]/95 border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] overflow-hidden backdrop-blur-2xl fade-in duration-200 ${
+          inHeader
+            ? 'top-full right-0 mt-2 w-72 animate-in slide-in-from-top-2'
+            : `bottom-full mb-2 animate-in slide-in-from-bottom-2 ${isCollapsed ? 'left-full ml-3 w-64' : 'left-0 right-0'}`
+        }`}>
           {/* Header / Current User */}
           <div className="p-4 border-b border-white/[0.05] bg-white/[0.02]">
             <div className="flex items-center gap-3">

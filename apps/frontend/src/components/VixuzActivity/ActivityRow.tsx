@@ -38,6 +38,9 @@ interface ActivityRowProps {
   onCategoryClick?: (tx: Transaction, anchor: DOMRect) => void;
 }
 
+/** Longest tag name shown in the desktop Tags column. */
+const TAG_MAX_CHARS = 14;
+
 const isUncategorized = (category?: string) => !category || /uncategori[sz]ed/i.test(category);
 
 const Chevron = () => (
@@ -121,11 +124,15 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
             </button>
           )}
         </div>
-        <div className="tx-col tx-col-tags">
-          {rowTags.slice(0, 2).map((t) => (
-            <span key={t.id} className="tx-tag"><span className="tx-tag-dot" style={{ background: t.hex || 'var(--accent)' }} />{t.label}</span>
+        {/* One tag, cut to TAG_MAX_CHARS; the rest as "+N" (all names in the tooltip) */}
+        <div className="tx-col tx-col-tags" title={rowTags.map((t) => t.label).join(', ') || undefined}>
+          {rowTags.slice(0, 1).map((t) => (
+            <span key={t.id} className="tx-tag">
+              <span className="tx-tag-dot" style={{ background: t.hex || 'var(--accent)' }} />
+              {t.label.length > TAG_MAX_CHARS ? `${t.label.slice(0, TAG_MAX_CHARS - 1)}…` : t.label}
+            </span>
           ))}
-          {rowTags.length > 2 && <span className="tx-tag-more">+{rowTags.length - 2}</span>}
+          {rowTags.length > 1 && <span className="tx-tag-more">+{rowTags.length - 1}</span>}
         </div>
         <div className={`tx-amount ${tx.income ? 'credit' : 'debit'}`}>
           {tx.income ? '+' : ''}{money(amount, currency)}

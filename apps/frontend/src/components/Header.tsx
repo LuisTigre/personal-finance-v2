@@ -5,6 +5,7 @@ import { useSidebar } from '../contexts/SidebarContext';
 import PanelDivider from './PanelDivider';
 import FilterMenu from './Transactions/FilterMenu';
 import SectionHeader from './SectionHeader';
+import AccountCenter from './Sidebar/AccountCenter';
 import TransactionMoreMenu from './Transactions/TransactionMoreMenu';
 
 // ── Reusable icon button ──────────────────────────────────────────────────────
@@ -652,6 +653,11 @@ export default function Header() {
             </div>
           )}
 
+        </div>
+
+        {/* ── Profile: top-right corner ── */}
+        <div className="flex-shrink-0 flex items-center px-3 border-l border-[#1e293b]">
+          <AccountCenter variant="header" />
         </div>
       </div>
     </header>

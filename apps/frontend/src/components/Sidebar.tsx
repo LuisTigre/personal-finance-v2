@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import AccountCenter from './Sidebar/AccountCenter';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
@@ -251,9 +250,6 @@ export default function Sidebar() {
         )}
       </div>
 
-      <div className={`mt-auto flex-shrink-0 pt-4 pb-6 border-t border-white/[0.05] flex flex-col ${isCollapsed ? 'px-2 items-center' : 'px-3'}`}>
-        <AccountCenter />
-      </div>
     </aside>
   );
 }
