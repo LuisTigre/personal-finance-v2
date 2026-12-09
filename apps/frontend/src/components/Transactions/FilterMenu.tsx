@@ -6,6 +6,7 @@ import { useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import categoryService from '../../api/categoryService';
 import { flattenCategoryOptions, type CategoryOption } from '../../lib/categoryOptions';
+import { getDatePresets } from '../../lib/datePresets';
 
 interface FilterMenuProps {
   onClose: () => void;
@@ -60,16 +61,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
   // Dynamically extract unique accounts
   const accounts = Array.from(new Set(groups.flatMap(g => g.items.map(i => i.account)))).filter(Boolean).sort();
 
-  const DATE_PRESETS = [
-    { label: 'This week', range: 'Today – Today' },
-    { label: 'Last week', range: 'Dec 7 – Dec 13' },
-    { label: 'This month', range: 'Dec 1 – Today' },
-    { label: 'Last month', range: 'Nov 1 – Nov 30' },
-    { label: 'Last 30 days', range: 'Nov 14 – Today' },
-    { label: 'This year', range: 'Jan 1, 2025 – Today' },
-    { label: 'Last year', range: '2024' },
-    { label: 'Last 365 days', range: 'Dec 14, 2024 – Today' },
-  ];
+  const DATE_PRESETS = getDatePresets();
 
   const SUBMENU_TITLES: Record<string, string> = {
     account: 'Account',
@@ -205,7 +197,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
           <div
             key={p.label}
             className="flex items-center justify-between px-4 py-3.5 hover:bg-white/[0.04] cursor-pointer group active:bg-white/10"
-            onClick={() => { onSelect?.({ id: Math.random().toString(), label: p.label, type: 'date' }); onClose(); }}
+            onClick={() => { onSelect?.({ id: p.key, label: p.label, type: 'date' }); onClose(); }}
           >
             <span className="text-[14px] font-semibold text-white/80">{p.label}</span>
             <span className="text-[12px] font-medium text-[#486e9e] tabular-nums">{p.range}</span>
@@ -620,7 +612,7 @@ export default function FilterMenu({ onClose, onSelect }: FilterMenuProps) {
                 key={p.label}
                 className="flex items-center justify-between px-4 py-2 hover:bg-white/[0.04] cursor-pointer group"
                 onClick={() => {
-                  onSelect?.({ id: Math.random().toString(), label: p.label, type: 'date' });
+                  onSelect?.({ id: p.key, label: p.label, type: 'date' });
                   onClose();
                 }}
               >

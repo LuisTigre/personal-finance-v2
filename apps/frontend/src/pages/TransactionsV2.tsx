@@ -18,6 +18,7 @@ import { useEnvironment } from '../contexts/EnvironmentContext';
 import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import FilterMenu from '../components/Transactions/FilterMenu';
 import { getNumericAmount } from '../lib/transactions';
+import { inDatePreset } from '../lib/datePresets';
 import {
   createTransaction,
   replaceTransactionItems,
@@ -55,7 +56,6 @@ type ActiveFilter = { id: string; label: string; type: string };
 
 /**
  * Same rules as /transactions: OR within a filter type, AND across types.
- * Date presets are listed by the menu but, as on /transactions, don't filter yet.
  */
 function passesFilters(tx: Transaction, filters: ActiveFilter[]) {
   if (filters.length === 0) return true;
@@ -63,6 +63,7 @@ function passesFilters(tx: Transaction, filters: ActiveFilter[]) {
   filters.forEach((f) => byType.set(f.type, [...(byType.get(f.type) || []), f]));
   return Array.from(byType.values()).every((group) => group.some((f) => {
     if (f.type === 'tag') return (tx.tagIds || []).includes(f.id);
+    if (f.type === 'date') return inDatePreset(f.id, tx.transactionDate || tx.date);
     if (f.type === 'account') return tx.account === f.id;
     if (f.type === 'category') return tx.category === f.id;
     if (f.type === 'type') {

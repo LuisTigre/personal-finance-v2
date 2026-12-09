@@ -20,6 +20,7 @@ import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanConte
 import { useRecurringEvents } from '../contexts/RecurringEventsContext';
 import { useRules } from '../contexts/RulesContext';
 import { formatMoney } from '../lib/currency';
+import { inDatePreset } from '../lib/datePresets';
 
 type ToastState = {
   message: string;
@@ -154,6 +155,7 @@ export default function Transactions() {
             if (tx.tagIds?.includes(f.id)) return true;
             return (itemChildrenRef.current[tx.id] || []).some((item) => (item.tagIds || []).includes(f.id));
           }
+          if (f.type === 'date') return inDatePreset(f.id, tx.transactionDate || tx.date);
           if (f.type === 'account') return tx.account === f.id;
           if (f.type === 'category') return tx.category === f.id;
           if (f.type === 'type') {
