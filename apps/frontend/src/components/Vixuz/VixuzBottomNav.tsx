@@ -59,12 +59,12 @@ export default function VixuzBottomNav({ active, onChange }: VixuzBottomNavProps
   }
 
   return (
-    <div className="md:hidden" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#161b22', borderTop: '1px solid #21262d', zIndex: 90, paddingBottom: 'env(safe-area-inset-bottom, 0px)', fontFamily: 'Manrope, sans-serif' }}>
+    <div className="md:hidden" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'var(--vx-surface)', borderTop: '1px solid var(--vx-border)', zIndex: 90, paddingBottom: 'env(safe-area-inset-bottom, 0px)', fontFamily: 'Manrope, sans-serif' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
         {NAV_ITEMS.map((item) => {
           const isActive = currentTab === item.id;
           return (
-            <button key={item.id} onClick={() => handleTab(item.id)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 0 8px', cursor: 'pointer', color: isActive ? '#3b82f6' : '#7d8590', background: 'none', border: 'none', outline: 'none' }}>
+            <button key={item.id} onClick={() => handleTab(item.id)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 0 8px', cursor: 'pointer', color: isActive ? 'var(--vx-accent)' : 'var(--vx-muted)', background: 'none', border: 'none', outline: 'none' }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{item.paths}</svg>
               <span style={{ fontSize: 8.5, fontWeight: 500 }}>{item.label}</span>
             </button>

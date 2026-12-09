@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
+import { useTheme } from '../../hooks/useTheme';
 
 const WS_COLORS = ['#3b82f6', '#10b981', '#eab308', '#f97316', '#ec4899', '#06b6d4', '#8b5cf6', '#ef4444'];
 
@@ -25,6 +26,8 @@ const svg = (children: ReactNode, size = 15, width = 1.8) => (
 
 const IconSettings = () => svg(<><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></>);
 const IconAutomation = () => svg(<><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></>);
+const IconMoon = () => svg(<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>);
+const IconSun = () => svg(<><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></>);
 const IconSignOut = () => svg(<><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></>);
 const IconCaret = () => svg(<polyline points="15 18 9 12 15 6"/>, 12, 2.5);
 const IconCheck = () => svg(<polyline points="20 6 9 17 4 12"/>, 13, 2.5);
@@ -34,8 +37,8 @@ function MenuItem({ icon, label, danger, onClick }: { icon: ReactNode; label: st
   return (
     <button
       onClick={onClick}
-      className="w-full flex items-center gap-[10px] px-4 py-[10px] text-[13px] text-left hover:bg-[#21262d] transition-colors"
-      style={{ color: danger ? '#f85149' : '#e6edf3' }}
+      className="w-full flex items-center gap-[10px] px-4 py-[10px] text-[13px] text-left hover:bg-[var(--vx-border)] transition-colors"
+      style={{ color: danger ? 'var(--vx-red)' : 'var(--vx-text)' }}
     >
       {icon}
       {label}
@@ -47,6 +50,8 @@ export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTop
   const { user, logout } = useAuth();
   const { currentEnvironment, environments, setCurrentEnvironmentId } = useEnvironment();
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
   const [open, setOpen] = useState(false);
   const [wsOpen, setWsOpen] = useState(false);
 
@@ -67,16 +72,16 @@ export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTop
   }
 
   return (
-    <div className="relative flex items-center shrink-0 bg-[#0d1117] font-manrope" style={{ padding: '14px 10px 10px', minHeight: 56 }}>
+    <div className="relative flex items-center shrink-0 bg-[var(--vx-bg)] font-manrope" style={{ padding: '14px 10px 10px', minHeight: 56 }}>
       {/* Logo */}
       <span className="shrink-0 font-black select-none" style={{ fontSize: 20, letterSpacing: '-1px' }}>
-        <span className="text-[#e6edf3]">Vix</span>
-        <span style={{ color: '#3b82f6' }}>uz</span>
+        <span className="text-[var(--vx-text)]">Vix</span>
+        <span style={{ color: 'var(--vx-accent)' }}>uz</span>
       </span>
 
       {/* Title — centred */}
       <h1
-        className="absolute left-1/2 -translate-x-1/2 text-[#e6edf3] font-semibold select-none whitespace-nowrap"
+        className="absolute left-1/2 -translate-x-1/2 text-[var(--vx-text)] font-semibold select-none whitespace-nowrap"
         style={{ fontSize: 14, letterSpacing: '-0.2px' }}
       >
         {title}
@@ -89,7 +94,7 @@ export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTop
             onClick={onAdd}
             title={addLabel}
             aria-label={addLabel}
-            className="flex items-center justify-center rounded-full shrink-0 bg-[#1c2128] border border-[#30363d] text-[#7d8590] hover:border-[#3b82f6] hover:text-[#3b82f6] transition-colors"
+            className="flex items-center justify-center rounded-full shrink-0 bg-[var(--vx-surface2)] border border-[var(--vx-border2)] text-[var(--vx-muted)] hover:border-[var(--vx-accent)] hover:text-[var(--vx-accent)] transition-colors"
             style={{ width: 28, height: 28 }}
           >
             <IconPlus />
@@ -106,7 +111,7 @@ export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTop
               width: 34,
               height: 34,
               background: avatarBg,
-              border: `2px solid ${open ? '#3b82f6' : '#21262d'}`,
+              border: `2px solid ${open ? 'var(--vx-accent)' : 'var(--vx-border)'}`,
               fontSize: 13,
             }}
           >
@@ -116,7 +121,7 @@ export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTop
           </button>
           <span
             className="absolute bottom-0 right-0 rounded-full pointer-events-none"
-            style={{ width: 8, height: 8, background: activeColor, border: '2px solid #0d1117' }}
+            style={{ width: 8, height: 8, background: activeColor, border: '2px solid var(--vx-bg)' }}
           />
 
           {open && (
@@ -127,14 +132,14 @@ export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTop
                 style={{
                   top: 'calc(100% + 8px)',
                   width: 220,
-                  background: '#1c2128',
-                  border: '1px solid #30363d',
+                  background: 'var(--vx-surface2)',
+                  border: '1px solid var(--vx-border2)',
                   borderRadius: 12,
                   boxShadow: '0 8px 32px rgba(0,0,0,.55)',
                 }}
               >
                 {/* User */}
-                <div className="flex items-center gap-[10px] px-4 py-3 border-b border-[#21262d]">
+                <div className="flex items-center gap-[10px] px-4 py-3 border-b border-[var(--vx-border)]">
                   <div
                     className="flex items-center justify-center rounded-full text-white font-bold shrink-0"
                     style={{ width: 30, height: 30, background: avatarBg, fontSize: 12 }}
@@ -142,8 +147,8 @@ export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTop
                     {userInitial}
                   </div>
                   <div className="min-w-0">
-                    <div className="font-semibold text-[14px] text-[#e6edf3] truncate">{userName}</div>
-                    {user?.email && <div className="text-[11px] text-[#7d8590] truncate">{user.email}</div>}
+                    <div className="font-semibold text-[14px] text-[var(--vx-text)] truncate">{userName}</div>
+                    {user?.email && <div className="text-[11px] text-[var(--vx-muted)] truncate">{user.email}</div>}
                   </div>
                 </div>
 
@@ -152,25 +157,25 @@ export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTop
                   <>
                     <button
                       onClick={() => setWsOpen((v) => !v)}
-                      className="w-full flex items-center gap-2 px-4 py-2 border-b border-[#21262d] hover:bg-[#21262d] transition-colors"
+                      className="w-full flex items-center gap-2 px-4 py-2 border-b border-[var(--vx-border)] hover:bg-[var(--vx-border)] transition-colors"
                     >
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ background: activeColor }} />
-                      <span className="flex-1 text-left text-[13px] font-medium text-[#e6edf3] truncate">{currentEnvironment.name}</span>
-                      <span className="text-[#7d8590] flex items-center transition-transform" style={{ transform: wsOpen ? 'rotate(-90deg)' : 'none' }}>
+                      <span className="flex-1 text-left text-[13px] font-medium text-[var(--vx-text)] truncate">{currentEnvironment.name}</span>
+                      <span className="text-[var(--vx-muted)] flex items-center transition-transform" style={{ transform: wsOpen ? 'rotate(-90deg)' : 'none' }}>
                         <IconCaret />
                       </span>
                     </button>
                     {wsOpen && (
-                      <div className="bg-[#161b22] max-h-[180px] overflow-y-auto">
+                      <div className="bg-[var(--vx-surface)] max-h-[180px] overflow-y-auto">
                         {environments.map((env, i) => (
                           <button
                             key={env.id}
                             onClick={() => { setCurrentEnvironmentId(env.id); closeMenu(); }}
-                            className="w-full flex items-center gap-[9px] pl-6 pr-4 py-[7px] hover:bg-[#21262d] transition-colors"
+                            className="w-full flex items-center gap-[9px] pl-6 pr-4 py-[7px] hover:bg-[var(--vx-border)] transition-colors"
                           >
                             <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: WS_COLORS[i % WS_COLORS.length] }} />
-                            <span className="flex-1 text-left text-[12.5px] font-medium text-[#e6edf3] truncate">{env.name}</span>
-                            {env.id === currentEnvironment.id && <span className="text-[#3b82f6]"><IconCheck /></span>}
+                            <span className="flex-1 text-left text-[12.5px] font-medium text-[var(--vx-text)] truncate">{env.name}</span>
+                            {env.id === currentEnvironment.id && <span className="text-[var(--vx-accent)]"><IconCheck /></span>}
                           </button>
                         ))}
                       </div>
@@ -180,7 +185,26 @@ export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTop
 
                 <MenuItem icon={<IconSettings />} label="Settings" onClick={() => go('/settings')} />
                 <MenuItem icon={<IconAutomation />} label="Automation" onClick={() => go('/automation')} />
-                <div className="h-px bg-[#21262d] my-[2px]" />
+                <button
+                  onClick={toggleTheme}
+                  role="switch"
+                  aria-checked={isDark}
+                  className="w-full flex items-center gap-[10px] px-4 py-[10px] text-[13px] text-left hover:bg-[var(--vx-border)] transition-colors"
+                  style={{ color: 'var(--vx-text)' }}
+                >
+                  {isDark ? <IconMoon /> : <IconSun />}
+                  <span className="flex-1">{isDark ? 'Dark mode' : 'Light mode'}</span>
+                  <span
+                    className="inline-flex items-center shrink-0 rounded-full transition-colors"
+                    style={{ width: 34, height: 20, padding: 2, background: isDark ? 'var(--vx-accent)' : '#9ca3af' }}
+                  >
+                    <span
+                      className="block rounded-full bg-white transition-transform"
+                      style={{ width: 16, height: 16, transform: isDark ? 'translateX(14px)' : 'translateX(0)' }}
+                    />
+                  </span>
+                </button>
+                <div className="h-px bg-[var(--vx-border)] my-[2px]" />
                 <MenuItem icon={<IconSignOut />} label="Sign out" danger onClick={() => { closeMenu(); logout(); }} />
               </div>
             </>

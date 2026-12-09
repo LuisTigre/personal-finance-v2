@@ -281,3 +281,26 @@
    * bg-cat-gas/15 text-cat-gas
    */
 }
+/* ── Vixuz chrome (global top bar + bottom nav) — dark / light ── */
+:root {
+  --vx-bg: #0d1117;
+  --vx-surface: #161b22;
+  --vx-surface2: #1c2128;
+  --vx-border: #21262d;
+  --vx-border2: #30363d;
+  --vx-text: #e6edf3;
+  --vx-muted: #7d8590;
+  --vx-accent: #3b82f6;
+  --vx-red: #f85149;
+}
+:root.light {
+  --vx-bg: #f4f6f9;
+  --vx-surface: #ffffff;
+  --vx-surface2: #edf0f4;
+  --vx-border: #dde1e8;
+  --vx-border2: #c8cdd6;
+  --vx-text: #111827;
+  --vx-muted: #6b7280;
+  --vx-accent: #2563eb;
+  --vx-red: #dc2626;
+}
