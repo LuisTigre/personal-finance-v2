@@ -23,8 +23,6 @@ interface HeaderValues {
   onSplitTransaction?: (mode: 'even' | 'custom') => void;
   onScanReceipt?: () => void;
   onDeleteTransaction?: () => void;
-  onTransactionsViewModeChange?: (mode: 'transaction' | 'item') => void;
-  transactionsViewMode?: 'transaction' | 'item';
   handleRecurringClick?: (anchorRect?: DOMRect | null) => void;
   onAddRecurring?: () => void;
   onEditRecurring?: () => void;
@@ -58,8 +56,6 @@ interface HeaderSetters {
   setOnSplitTransaction: (fn: ((mode: 'even' | 'custom') => void) | undefined) => void;
   setOnScanReceipt: (fn: (() => void) | undefined) => void;
   setOnDeleteTransaction: (fn: (() => void) | undefined) => void;
-  setOnTransactionsViewModeChange: (fn: ((mode: 'transaction' | 'item') => void) | undefined) => void;
-  setTransactionsViewMode: (mode: 'transaction' | 'item' | undefined) => void;
   setOnRecurringClick: (fn: ((anchorRect?: DOMRect | null) => void) | undefined) => void;
   setOnAddRecurring: (fn: (() => void) | undefined) => void;
   setOnEditRecurring: (fn: (() => void) | undefined) => void;
@@ -97,8 +93,6 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
   const [onSplitTransaction, setOnSplitTransactionRaw] = useState<((mode: 'even' | 'custom') => void) | undefined>(undefined);
   const [onScanReceipt, setOnScanReceiptRaw] = useState<(() => void) | undefined>(undefined);
   const [onDeleteTransaction, setOnDeleteTransactionRaw] = useState<(() => void) | undefined>(undefined);
-  const [onTransactionsViewModeChange, setOnTransactionsViewModeChangeRaw] = useState<((mode: 'transaction' | 'item') => void) | undefined>(undefined);
-  const [transactionsViewMode, setTransactionsViewMode] = useState<'transaction' | 'item' | undefined>(undefined);
   const [onRecurringClick, setOnRecurringClickRaw] = useState<((anchorRect?: DOMRect | null) => void) | undefined>(undefined);
   const [onAddRecurring, setOnAddRecurringRaw] = useState<(() => void) | undefined>(undefined);
   const [onEditRecurring, setOnEditRecurringRaw] = useState<(() => void) | undefined>(undefined);
@@ -175,10 +169,6 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnDeleteTransactionRaw(() => fn);
   }, []);
 
-  const setOnTransactionsViewModeChange = useCallback((fn: ((mode: 'transaction' | 'item') => void) | undefined) => {
-    setOnTransactionsViewModeChangeRaw(() => fn);
-  }, []);
-
   const setOnRecurringClick = useCallback((fn: ((anchorRect?: DOMRect | null) => void) | undefined) => {
     setOnRecurringClickRaw(() => fn);
   }, []);
@@ -220,8 +210,6 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onSplitTransaction,
     onScanReceipt,
     onDeleteTransaction,
-    onTransactionsViewModeChange,
-    transactionsViewMode,
     handleRecurringClick: onRecurringClick,
     onAddRecurring,
     onEditRecurring,
@@ -248,8 +236,6 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     onSplitTransaction,
     onScanReceipt,
     onDeleteTransaction,
-    onTransactionsViewModeChange,
-    transactionsViewMode,
     onRecurringClick,
     onAddRecurring,
     onEditRecurring,
@@ -283,8 +269,6 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnSplitTransaction,
     setOnScanReceipt,
     setOnDeleteTransaction,
-    setOnTransactionsViewModeChange,
-    setTransactionsViewMode,
     setOnRecurringClick,
     setOnAddRecurring,
     setOnEditRecurring,
@@ -310,8 +294,6 @@ export function HeaderActionsProvider({ children }: { children: React.ReactNode 
     setOnSearch,
     setOnSplitTransaction,
     setOnScanReceipt,
-    setOnTransactionsViewModeChange,
-    setTransactionsViewMode,
     setOnRecurringClick,
     setOnReviewClick
     // Other setters from useState are also stable and don't need to be in deps, 

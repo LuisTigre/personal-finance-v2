@@ -457,7 +457,7 @@ export default function CashFlow() {
     const year = activeData.year;
     // Link to transactions with a filter for the selected month/year
     // Note: This assumes the Transactions page can handle these filters.
-    navigate(`/transactions?viewMode=${type === 'net' ? 'transaction' : 'item'}&month=${month}&year=${year}`);
+    navigate(`/transactions?month=${month}&year=${year}`);
   }, [navigate, activeData]);
 
   return (

@@ -56,8 +56,6 @@ export default function Header() {
     onSplitTransaction,
     onScanReceipt,
     onDeleteTransaction,
-    onTransactionsViewModeChange,
-    transactionsViewMode,
     handleRecurringClick,
     handleReviewClick,
     isReviewed,
@@ -132,7 +130,6 @@ export default function Header() {
   const isSettings     = path === '/settings';
   const isDashboard    = path === '/';
   const isSplitPage    = isTransactions || isGoals || isAccounts || isCategories || isRecurring;
-  const isItemMode = transactionsViewMode === 'item';
 
   const cashflowPeriodOrder = ['ytd', '1m', '3m', '1y', 'all'] as const;
   const compareOrder = ['previous-period', 'previous-year'] as const;
@@ -349,34 +346,6 @@ export default function Header() {
                 }
                 actions={
                   <div className="flex items-center h-8 gap-0.5">
-                    {onTransactionsViewModeChange && (
-                      <div className="hidden md:flex items-center gap-1.5 rounded-md bg-[#0a1425] border border-white/5 px-1.5 h-7 shadow-sm mr-0.5 shrink-0">
-                        <button
-                          onClick={() => onTransactionsViewModeChange('transaction')}
-                          className={`h-5 inline-flex items-center text-[9px] font-semibold tracking-[0.2px] leading-none transition-colors ${!isItemMode ? 'text-white' : 'text-[#8a94a6] hover:text-white'}`}
-                        >
-                          Transaction
-                        </button>
-                        <button
-                          onClick={() => onTransactionsViewModeChange(isItemMode ? 'transaction' : 'item')}
-                          aria-label="Toggle transaction and item view"
-                          className="relative w-10 h-5 rounded-full bg-[#111f36] border border-white/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)] transition-colors shrink-0"
-                        >
-                          <span
-                            className="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-[#d7e6ff] border border-[#b4c9ee] shadow-[0_1px_3px_rgba(0,0,0,0.35)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center justify-center"
-                            style={{ transform: isItemMode ? 'translateX(20px)' : 'translateX(0)' }}
-                          >
-                            <span className="text-[10px] leading-none text-[#6a7d9f]">{isItemMode ? '✓' : '×'}</span>
-                          </span>
-                        </button>
-                        <button
-                          onClick={() => onTransactionsViewModeChange('item')}
-                          className={`h-5 inline-flex items-center text-[9px] font-semibold tracking-[0.2px] leading-none transition-colors ${isItemMode ? 'text-white' : 'text-[#8a94a6] hover:text-white'}`}
-                        >
-                          Item
-                        </button>
-                      </div>
-                    )}
                     <VDivider />
                     <div className="relative" ref={filterBtnRef}>
                       <IconBtn 

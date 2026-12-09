@@ -24,7 +24,6 @@ interface Filter {
 
 interface Props {
   groups: TransactionGroup[];
-  viewMode?: 'transaction' | 'item';
   loading?: boolean;
   error?: string | null;
   activeId: string | null;
@@ -61,7 +60,6 @@ interface Props {
 
 export default function TransactionFeed({ 
   groups, 
-  viewMode = 'transaction',
   loading = false,
   error = null,
   activeId, 
@@ -141,12 +139,11 @@ export default function TransactionFeed({
     setBulkGoalPickerOpen(!bulkGoalPickerOpen);
   };
 
-  const isItemMode = viewMode === 'item';
   const hasNoRows = groups.length === 0;
-  const showCenteredAddButton = hasNoRows && !isItemMode && (!!suppressFeedStates || (!loading && !error));
+  const showCenteredAddButton = hasNoRows && (!!suppressFeedStates || (!loading && !error));
   const totalRows = groups.reduce((count, group) => count + group.items.length, 0);
   const hasDataButNoScroll = totalRows > 0 && !canScroll;
-  const showTapHintInEmptyArea = !isItemMode && hasDataButNoScroll;
+  const showTapHintInEmptyArea = hasDataButNoScroll;
   const allVisibleIds = groups.flatMap(g => g.items.map(i => i.id));
   const isAllSelected = allVisibleIds.length > 0 && allVisibleIds.every(id => selectedIds.has(id));
 
@@ -285,7 +282,7 @@ export default function TransactionFeed({
           </div>
         )}
 
-        {!loading && !error && !isItemMode && groups.map((group) => (
+        {!loading && !error && groups.map((group) => (
           <div key={group.dateLabel}>
             <DateGroupHeader label={group.dateLabel} />
 
@@ -310,28 +307,6 @@ export default function TransactionFeed({
           </div>
         ))}
 
-        {!loading && !error && isItemMode && (
-          <div className="flex flex-col">
-            {groups.map((group) => (
-              <div key={group.dateLabel}>
-                <DateGroupHeader label={group.dateLabel} />
-                {group.items.map((tx) => (
-                  <ItemViewRow
-                    key={tx.id}
-                    tx={tx}
-                    isActive={tx.id === activeId}
-                    isSelected={selectedIds.has(tx.id)}
-                    onSelect={onSelect}
-                    onOpen={onOpen}
-                    onToggleSelect={onToggleSelect}
-                    onCategoryChange={onCategoryChange}
-                    onTagsChange={onTagsChange}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
         <button
           type="button"
           onClick={onEmptyAreaTap}
@@ -432,7 +407,7 @@ export default function TransactionFeed({
                      />
                   )}
                 </div>
-                <div className={`relative order-7 md:order-none ${isItemMode ? '' : 'md:hidden'}`} ref={bulkTagRef}>
+                <div className={"relative order-7 md:order-none md:hidden"} ref={bulkTagRef}>
                     <BulkAction 
                       icon="sell" 
                       label="Tags" 
@@ -654,256 +629,5 @@ function FeedState({ title, body }: { title: string; body: string }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function ItemViewRow({
-  tx, isActive, isSelected, onSelect, onOpen, onToggleSelect, onCategoryChange, onTagsChange
-}: {
-  tx: Transaction;
-  isActive: boolean;
-  isSelected: boolean;
-  onSelect: (id: string) => void;
-  onOpen?: (id: string) => void;
-  onToggleSelect: (id: string) => void;
-  onCategoryChange?: (id: string, category: string, categoryEmoji: string, categoryClass: string, categoryId?: string) => void;
-  onTagsChange?: (id: string, tagIds: string[]) => void;
-}) {
-  const { getTagById } = useTags();
-  const { currentEnvironment } = useEnvironment();
-  const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
-  const catRef = useRef<HTMLButtonElement>(null);
-  const [tagPickerOpen, setTagPickerOpen] = useState(false);
-  const [tagAnchorRect, setTagAnchorRect] = useState<DOMRect | null>(null);
-  const tagRef = useRef<HTMLDivElement>(null);
-  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const detailsPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const longPressTriggeredRef = useRef(false);
-  const isTouchRef = useRef(false);
-  const pressOriginRef = useRef<{ x: number; y: number } | null>(null);
-  const pressMovedRef = useRef(false);
-  const categoryVisual = resolveCategoryVisual(tx.categoryClass);
-
-  const handleOpenCatPicker = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
-    if (catRef.current) setAnchorRect(catRef.current.getBoundingClientRect());
-    setPickerOpen(true);
-  };
-
-  const handleOpenTagPicker = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
-    if (tagRef.current) setTagAnchorRect(tagRef.current.getBoundingClientRect());
-    setTagPickerOpen(true);
-  };
-
-  const clearLongPress = () => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
-    if (detailsPressTimerRef.current) {
-      clearTimeout(detailsPressTimerRef.current);
-      detailsPressTimerRef.current = null;
-    }
-  };
-
-  const cancelPress = () => {
-    clearLongPress();
-    pressOriginRef.current = null;
-  };
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    isTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
-    
-    // 75ms opens the options menu. Holding about 1s opens the transaction.
-    // Moving the finger cancels both, so a scroll is not a press.
-    longPressTriggeredRef.current = false;
-    pressMovedRef.current = false;
-    clearLongPress();
-    pressOriginRef.current = { x: e.clientX, y: e.clientY };
-    
-    if (isTouchRef.current) {
-      if (!isSelected) {
-        longPressTimerRef.current = setTimeout(() => {
-          longPressTriggeredRef.current = true;
-          onSelect?.(tx.id);
-        }, 75);
-      }
-      detailsPressTimerRef.current = setTimeout(() => {
-        longPressTriggeredRef.current = true;
-        onOpen?.(tx.id);
-      }, 1000);
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isTouchRef.current || !pressOriginRef.current) return;
-    const dx = e.clientX - pressOriginRef.current.x;
-    const dy = e.clientY - pressOriginRef.current.y;
-    if (dx * dx + dy * dy > 100) {
-      pressMovedRef.current = true;
-      clearLongPress();
-    }
-  };
-
-  const handlePointerUp = () => {
-    const moved = pressMovedRef.current;
-    clearLongPress();
-    pressOriginRef.current = null;
-    
-    if (longPressTriggeredRef.current) {
-      longPressTriggeredRef.current = false;
-      return;
-    }
-
-    if (moved) {
-      return;
-    }
-
-    // Touch never opens details from a tap. A short touch on a
-    // selected row closes the menu; an unselected row ignores it.
-    if (isTouchRef.current) {
-      if (isSelected) onToggleSelect(tx.id);
-      return;
-    }
-
-    // pointerup detail is always 0 on desktop, so a click-count check never opens.
-    onOpen?.(tx.id);
-    onSelect?.(tx.id);
-  };
-
-  return (
-    <TransactionRowLayout
-      variant="row"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerLeave={cancelPress}
-      onPointerCancel={cancelPress}
-      className={`${isActive ? 'bg-[#5b96f1]/10' : ''} ${isSelected ? 'is-selected' : ''} max-md:!grid-cols-[calc(50%-5px)_minmax(0,1fr)_minmax(0,1fr)_5.5rem]`}
-      leading={
-        <div
-          onClick={(e) => {
-            e.stopPropagation();
-            if (typeof window !== 'undefined' && window.innerWidth < 768) return;
-            onToggleSelect(tx.id);
-          }}
-          className={`w-3 h-3 md:w-4 md:h-4 rounded flex-shrink-0 flex items-center justify-center transition-all ${isSelected ? 'bg-[#5b96f1] border-[#5b96f1] text-white' : 'border border-[#1e293b] text-transparent group-hover:border-[#5b96f1]/50'}`}
-        >
-          <span className="material-symbols-outlined text-[0.5625em] md:text-[0.75em] font-bold">check</span>
-        </div>
-      }
-      merchant={
-        <div className="w-full">
-          <div className="flex flex-col justify-center gap-[2px]">
-            <p className="table-text-primary truncate font-bold text-[0.6875em]">
-              {tx.description || tx.merchant || 'Unnamed Transaction'}
-            </p>
-            <p className="table-text-secondary truncate text-[0.5em] tracking-wide opacity-70">
-              <span className="md:hidden">{[tx.merchant, shortenAccountLabel(tx.account)].filter(Boolean).join(' • ')}</span>
-              <span className="hidden md:inline">{[tx.merchant, tx.account].filter(Boolean).join(' • ')}</span>
-            </p>
-          </div>
-        </div>
-      }
-      tags={
-        <div className="relative group/tag flex items-center justify-center max-md:pointer-events-none" ref={tagRef}>
-          {tx.tagIds && tx.tagIds.length > 0 ? (
-            <button
-              onClick={handleOpenTagPicker}
-              className="flex items-center gap-1.5 px-2 h-5 rounded-full bg-white/[0.05] border border-white/[0.08] shadow-sm hover:bg-white/[0.12] hover:border-white/[0.15] transition-all"
-            >
-              <div
-                className={`w-1.5 h-1.5 rounded-full ${getTagById(tx.tagIds[0])?.hex ? '' : getTagById(tx.tagIds[0])?.dotColor || 'bg-white'}`}
-                style={getTagById(tx.tagIds[0])?.hex ? { backgroundColor: getTagById(tx.tagIds[0])?.hex } : {}}
-              />
-              <span className="text-[0.5625em] font-extrabold text-[#486e9e] leading-none group-hover/tag:text-white transition-colors">{tx.tagIds.length}</span>
-            </button>
-          ) : (
-            <button
-              onClick={handleOpenTagPicker}
-              className="flex w-5 h-5 rounded-full items-center justify-center text-[#486e9e]/50 bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.08] hover:text-[#5b96f1] hover:border-[#5b96f1]/30 transition-all"
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: '10px' }}>sell</span>
-            </button>
-          )}
-          {tagPickerOpen && (
-            <TagPicker
-              anchorRect={tagAnchorRect}
-              selectedTagIds={tx.tagIds || []}
-              onToggle={(tagId) => {
-                const current = tx.tagIds || [];
-                const next = current.includes(tagId) ? current.filter(id => id !== tagId) : [...current, tagId];
-                onTagsChange?.(tx.id, next);
-              }}
-              onClearAll={() => { onTagsChange?.(tx.id, []); setTagPickerOpen(false); }}
-              onClose={() => setTagPickerOpen(false)}
-            />
-          )}
-        </div>
-      }
-      category={
-        <div className="relative flex items-center overflow-hidden max-md:pointer-events-none">
-          {tx.category ? (
-            <CategoryChip
-              refProp={catRef}
-              onClick={handleOpenCatPicker}
-              label={tx.category}
-              emoji={tx.categoryEmoji}
-              chipClassName={categoryVisual.chipClassName}
-              chipStyle={categoryVisual.chipStyle}
-              swatchClassName={categoryVisual.swatchClassName}
-              swatchStyle={categoryVisual.swatchStyle}
-            />
-          ) : (
-            <button
-              ref={catRef}
-              onClick={handleOpenCatPicker}
-              className="flex items-center gap-1.5 px-3 h-5 rounded-full border border-dashed border-white/10 text-[0.5625em] font-extrabold text-[#486e9e] hover:border-[#5b96f1] hover:text-[#5b96f1] transition-all"
-            >
-              <span className="material-symbols-outlined text-[0.8125em]">add</span>
-              CAT
-            </button>
-          )}
-          {pickerOpen && (
-            <CategoryPicker
-              anchorRect={anchorRect}
-              selectedCategoryId={tx.categoryId}
-              selectedCategoryLabel={tx.category}
-              onSelect={(label, emoji, cls, catId) => {
-                onCategoryChange?.(tx.id, label, emoji, cls, catId);
-                setPickerOpen(false);
-              }}
-              onClose={() => setPickerOpen(false)}
-            />
-          )}
-        </div>
-      }
-      amount={
-        <div className="flex items-center gap-1.5">
-          <div className={`table-text-amount max-md:!text-[0.75rem] ${tx.income ? '!text-[#22c55e]' : ''} transition-transform duration-300 tabular-nums flex items-baseline gap-[0.2em]`}>
-            {(() => {
-              const amountValue = tx.amountValue ?? parseFloat(tx.amount.replace(/[^0-9.-]/g, ''));
-              const currency = tx.currency || baseCurrency;
-              const { symbol, number } = splitCurrencyParts(amountValue, currency);
-              return <>
-                <span className="text-[0.7em] font-extrabold opacity-60">{tx.income ? '+' : ''}{symbol}</span>
-                <span>{number}</span>
-              </>;
-            })()}
-          </div>
-          {!tx.isReviewed && (
-            <div
-              className="w-1.5 h-1.5 rounded-full bg-[#007aff] shadow-[0_0_8px_rgba(0,122,255,0.6)] animate-pulse"
-              title="Unreviewed"
-            />
-          )}
-        </div>
-      }
-    />
   );
 }

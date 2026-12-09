@@ -454,7 +454,7 @@ export default function Dashboard() {
               <h3 className="app-text-title">Transactions to review</h3>
               <Link
                 to="/transactions"
-                state={{ preset: 'review-item-view' }}
+                state={{ preset: 'review' }}
                 className="flex items-center gap-1.5 app-text-data !text-[#8a94a6] hover:text-white transition-colors"
               >
                 View all

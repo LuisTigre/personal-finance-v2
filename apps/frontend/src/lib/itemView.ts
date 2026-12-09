@@ -1,6 +1,4 @@
-import { getTransactionDetails, listTransactions, type ApiTransactionResponse, type ListTransactionsResponse } from '../api/transactionService';
-import type { TransactionGroup } from '../data/transactions';
-import { buildTransactionsView } from './transactions';
+import { getTransactionDetails } from '../api/transactionService';
 
 export function isGenericReceiptLabel(value: string | null | undefined): boolean {
   const text = (value || '').trim().toLowerCase();
@@ -41,69 +39,4 @@ export async function resolveReceiptLineName(
     }
   }
   return title || item.name || 'Unnamed item';
-}
-
-function presentGroups(groups: TransactionGroup[]): TransactionGroup[] {
-  return groups.map((group) => ({
-    ...group,
-    items: group.items.map((tx) => {
-      const presented = presentLineItem(tx.description, tx.itemStoreName || tx.merchant);
-      const isChild = Boolean(tx.parentId);
-      return {
-        ...tx,
-        id: isChild && tx.parentId && !tx.id.startsWith(`${tx.parentId}::`)
-          ? `${tx.parentId}::${tx.id}`
-          : tx.id,
-        description: presented.title,
-        merchant: isChild ? presented.store : tx.merchant,
-        itemStoreName: isChild ? presented.store : (tx.itemStoreName || tx.merchant),
-        isItemized: false,
-        itemCount: 0,
-      };
-    }),
-  }));
-}
-
-async function expandParents(environmentId: string, response: ListTransactionsResponse): Promise<ApiTransactionResponse[]> {
-  const parents = response.items.filter((item) => item.itemized || (item.itemCount ?? 0) > 0);
-  const parentIds = new Set(parents.map((item) => item.id));
-  const standalone = response.items.filter((item) => !parentIds.has(item.id));
-
-  const expanded = await Promise.all(parents.map(async (parent) => {
-    const details = await getTransactionDetails(environmentId, parent.id);
-    const children = details.items || [];
-    if (children.length === 0) {
-      return [parent];
-    }
-
-    const named = await Promise.all(children.map(async (item) => {
-      const title = await resolveReceiptLineName(environmentId, item);
-      return {
-        ...parent,
-        id: item.id,
-        parentId: parent.id,
-        amount: Number(item.amount) || 0,
-        description: title,
-        merchant: parent.merchant,
-        categoryId: item.categoryId ?? parent.categoryId,
-        categoryName: item.categoryName ?? parent.categoryName,
-        categoryEmoji: item.categoryEmoji ?? parent.categoryEmoji,
-        tagIds: item.tagIds ? Array.from(item.tagIds) : parent.tagIds,
-        itemized: false,
-        itemCount: 0,
-      } satisfies ApiTransactionResponse;
-    }));
-
-    return named;
-  }));
-
-  return [...standalone, ...expanded.flat()];
-}
-
-export async function loadItemViewGroups(environmentId: string, currency: string): Promise<TransactionGroup[]> {
-  const response = await listTransactions(environmentId, { view: 'item' });
-  const hasLineItems = response.items.some((item) => Boolean(item.parentId));
-  const items = hasLineItems ? response.items : await expandParents(environmentId, response);
-  const view = buildTransactionsView({ ...response, items }, currency);
-  return presentGroups(view.groups);
 }

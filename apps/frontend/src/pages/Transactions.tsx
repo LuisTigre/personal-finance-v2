@@ -11,7 +11,7 @@ import ReceiptScanForm from '../components/Transactions/ReceiptScanForm';
 import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useTransactions } from '../contexts/TransactionsContext';
 import type { Transaction, TransactionGroup } from '../data/transactions';
-import { loadItemViewGroups, resolveReceiptLineName } from '../lib/itemView';
+import { resolveReceiptLineName } from '../lib/itemView';
 import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { createTransaction, getTransactionDetails, replaceTransactionItems, replaceTransactionTags, updateTransactionCategory, type CreateTransactionPayload } from '../api/transactionService';
@@ -66,29 +66,11 @@ export default function Transactions() {
   const [pendingRetryFile, setPendingRetryFile] = useState<File | null>(null);
   const [splitMode, setSplitMode] = useState<'even' | 'custom'>('custom');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'transaction' | 'item'>(() => {
-    if (typeof window === 'undefined') return 'transaction';
-    const stored = window.localStorage.getItem('transactions:viewMode');
-    return stored === 'item' || stored === 'transaction' ? stored : 'transaction';
-  });
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    window.localStorage.setItem('transactions:viewMode', viewMode);
-  }, [viewMode]);
-  const [itemModeGroups, _setItemModeGroups] = useState<TransactionGroup[]>([]);
-  const itemModeGroupsRef = useRef<TransactionGroup[]>([]);
-  const setItemModeGroups = useCallback((next: TransactionGroup[] | ((prev: TransactionGroup[]) => TransactionGroup[])) => {
-    _setItemModeGroups(prev => {
-      const resolved = typeof next === 'function' ? next(prev) : next;
-      itemModeGroupsRef.current = resolved;
-      return resolved;
-    });
-  }, []);
-  const [itemModeLoading, setItemModeLoading] = useState(false);
-  const [itemModeError, setItemModeError] = useState<string | null>(null);
-  const [itemApiGroups, setItemApiGroups] = useState<TransactionGroup[]>([]);
-  const itemLoadRequestRef = useRef(0);
   const [itemChildrenByParent, setItemChildrenByParent] = useState<Record<string, TransactionRowItem[]>>({});
+  const itemChildrenRef = useRef<Record<string, TransactionRowItem[]>>({});
+  useEffect(() => {
+    itemChildrenRef.current = itemChildrenByParent;
+  }, [itemChildrenByParent]);
   const [itemChildrenLoading, setItemChildrenLoading] = useState(false);
   const [ghostIds, setGhostIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -126,19 +108,16 @@ export default function Transactions() {
     setOnSplitTransaction,
     setOnScanReceipt,
     setOnDeleteTransaction,
-    setOnTransactionsViewModeChange,
-    setTransactionsViewMode,
     setSortConfig,
   } = useHeaderSetters();
 
   // Apply preset filter state when coming from Dashboard "Transactions to review".
   useEffect(() => {
     const preset = (location.state as { preset?: string } | null)?.preset;
-    if (preset !== 'review-item-view') {
+    if (preset !== 'review') {
       return;
     }
 
-    setViewMode('item');
     setSearchQuery('');
     setSortConfig(null);
     setActiveFilters([{ id: 'to-review', label: 'To review', type: 'review' }]);
@@ -173,11 +152,7 @@ export default function Transactions() {
         return filters.some(f => {
           if (f.type === 'tag') {
             if (tx.tagIds?.includes(f.id)) return true;
-            const parentPrefix = `${tx.id}::`;
-            const hasTaggedItem = itemModeGroupsRef.current.some((group) =>
-              group.items.some((item) => item.id.startsWith(parentPrefix) && (item.tagIds || []).includes(f.id)),
-            );
-            return hasTaggedItem;
+            return (itemChildrenRef.current[tx.id] || []).some((item) => (item.tagIds || []).includes(f.id));
           }
           if (f.type === 'account') return tx.account === f.id;
           if (f.type === 'category') return tx.category === f.id;
@@ -435,176 +410,6 @@ export default function Transactions() {
     };
   }, [currentEnvironmentId, groups]);
 
-  // Item view comes from the backend line-item list. Rebuilding it from parent
-  // receipts falls back to the receipt row when child details are missing.
-  useEffect(() => {
-    const requestId = ++itemLoadRequestRef.current;
-
-    if (viewMode !== 'item') return;
-    if (!currentEnvironmentId) {
-      setItemApiGroups([]);
-      setItemModeError('No active environment selected.');
-      setItemModeLoading(false);
-      return;
-    }
-
-    setItemModeLoading(true);
-    setItemModeError(null);
-
-    loadItemViewGroups(currentEnvironmentId, baseCurrency)
-      .then((groups) => {
-        if (requestId !== itemLoadRequestRef.current) return;
-        setItemApiGroups(groups);
-      })
-      .catch((loadError) => {
-        if (requestId !== itemLoadRequestRef.current) return;
-        console.error('Failed to load item view:', loadError);
-        setItemApiGroups([]);
-        setItemModeError('Unable to load line items.');
-      })
-      .finally(() => {
-        if (requestId !== itemLoadRequestRef.current) return;
-        setItemModeLoading(false);
-      });
-  }, [viewMode, currentEnvironmentId, baseCurrency]);
-
-  // Build Item View data from the line-item list.
-  useEffect(() => {
-    if (viewMode !== 'item') return;
-    if (!currentEnvironmentId) {
-      setItemModeGroups([]);
-      return;
-    }
-
-    const sourceTxs = itemApiGroups.flatMap((g) => g.items);
-    const itemRows: Array<Transaction & { dateLabel: string }> = [];
-
-    sourceTxs.forEach((tx) => {
-      const dateLabel = (tx as Transaction & { dateLabel?: string }).dateLabel
-        || itemApiGroups.find(g => g.items.some(i => i.id === tx.id))?.dateLabel
-        || tx.date
-        || 'Other';
-
-      itemRows.push({
-        ...tx,
-        itemStoreName: tx.itemStoreName || tx.merchant,
-        isItemized: false,
-        itemCount: 0,
-        dateLabel,
-      });
-    });
-
-    const filteredItems = itemRows.filter((tx) => {
-      const matchesSearch = !searchQuery
-        || tx.merchant.toLowerCase().includes(searchQuery.toLowerCase())
-        || tx.category.toLowerCase().includes(searchQuery.toLowerCase())
-        || (tx.description || '').toLowerCase().includes(searchQuery.toLowerCase())
-        || (tx.itemStoreName || '').toLowerCase().includes(searchQuery.toLowerCase());
-
-      if (!matchesSearch) return false;
-      if (activeFilters.length === 0) return true;
-
-      const filterGroups: { [key: string]: typeof activeFilters } = {};
-      activeFilters.forEach((f) => {
-        if (!filterGroups[f.type]) filterGroups[f.type] = [];
-        filterGroups[f.type].push(f);
-      });
-
-      return Object.entries(filterGroups).every(([_, filters]) => {
-        return filters.some((f) => {
-          if (f.type === 'tag') return tx.tagIds?.includes(f.id);
-          if (f.type === 'account') return tx.account === f.id;
-          if (f.type === 'category') return tx.category === f.id;
-          if (f.type === 'type') {
-            if (f.id === 'income') return tx.income;
-            if (f.id === 'expense') return tx.type === 'EXPENSE';
-          }
-          if (f.type === 'review') {
-            const reviewId = tx.id.includes('::') ? tx.id.split('::')[0] : tx.id;
-            if (ghostIds.has(reviewId) && f.id === 'to-review') return true;
-            if (f.id === 'to-review') return !tx.isReviewed;
-            if (f.id === 'reviewed') return tx.isReviewed;
-          }
-          if (f.type === 'recurring') {
-            if (f.id === 'is-recurring') return tx.isRecurring;
-            if (f.id === 'not-recurring') return !tx.isRecurring;
-          }
-          return true;
-        });
-      });
-    });
-
-    filteredItems.sort((a, b) => {
-      if (sortConfig?.key === 'amount') {
-        const valA = getNumericAmount(a);
-        const valB = getNumericAmount(b);
-        return sortConfig.direction === 'desc' ? valB - valA : valA - valB;
-      }
-
-      const dateA = new Date(a.date).getTime();
-      const dateB = new Date(b.date).getTime();
-      const dir = sortConfig?.key === 'date' ? sortConfig.direction : 'desc';
-      return dir === 'desc' ? dateB - dateA : dateA - dateB;
-    });
-
-    let groupsBuilt: TransactionGroup[];
-    if (sortConfig?.key === 'amount') {
-      groupsBuilt = [{
-        dateLabel: `SORTED BY ${sortConfig.label.toUpperCase()}`,
-        items: filteredItems,
-      }];
-    } else {
-      const groupedByDate = new Map<string, Transaction[]>();
-      const dateOrder: string[] = [];
-      filteredItems.forEach((item) => {
-        const label = (item as Transaction & { dateLabel?: string }).dateLabel || item.date;
-        if (!groupedByDate.has(label)) {
-          dateOrder.push(label);
-          groupedByDate.set(label, []);
-        }
-        groupedByDate.get(label)!.push(item);
-      });
-
-      groupsBuilt = dateOrder
-        .filter((label) => (groupedByDate.get(label)?.length ?? 0) > 0)
-        .map((label) => ({ dateLabel: label, items: groupedByDate.get(label)! }));
-    }
-
-    setItemModeGroups(groupsBuilt);
-  }, [
-    viewMode,
-    currentEnvironmentId,
-    itemApiGroups,
-    activeFilters,
-    searchQuery,
-    sortConfig,
-    ghostIds,
-  ]);
-
-  const itemSelectionMap = useMemo(() => {
-    const map = new Map<string, { parentId: string; item: TransactionRowItem }>();
-    itemModeGroups.forEach((group) => {
-      group.items.forEach((tx) => {
-        const [parentId, itemId = ''] = tx.id.split('::');
-        const amount = tx.amountValue ?? getNumericAmount(tx);
-        map.set(tx.id, {
-          parentId,
-          item: {
-            id: itemId,
-            name: tx.description || tx.merchant,
-            categoryId: tx.categoryId || '',
-            categoryLabel: tx.category || '',
-            categoryEmoji: tx.categoryEmoji || '',
-            categoryClass: tx.categoryClass || 'bg-white/[0.05] text-white/80',
-            amount,
-            note: tx.description || '',
-          },
-        });
-      });
-    });
-    return map;
-  }, [itemModeGroups]);
-
   const [selectedItem, setSelectedItemState] = useState<{ parentId: string; item: TransactionRowItem } | null>(null);
 
   // Sync selectedItem from URL or activeId
@@ -619,10 +424,8 @@ export default function Transactions() {
     if (childRows) {
       const item = childRows.find(r => r.id === childId);
       if (item) setSelectedItemState({ parentId, item });
-    } else if (itemSelectionMap.has(targetId)) {
-      setSelectedItemState(itemSelectionMap.get(targetId)!);
     }
-  }, [id, activeIdState, itemChildrenByParent, itemSelectionMap]);
+  }, [id, activeIdState, itemChildrenByParent]);
 
   const setSelectedItem = useCallback((val: { parentId: string; item: TransactionRowItem } | null) => {
     if (val) {
@@ -703,7 +506,9 @@ export default function Transactions() {
   const handleRowOpen = useCallback((id: string) => {
     // Double click opens the details panel.
     if (id.includes('::')) {
-      const selected = itemSelectionMap.get(id);
+      const [parentId, childId] = id.split('::');
+      const child = itemChildrenByParent[parentId]?.find((row) => row.id === childId);
+      const selected = child ? { parentId, item: child } : null;
       if (selected) {
         setActiveId(selected.parentId);
         setSelectedItem(selected);
@@ -720,7 +525,7 @@ export default function Transactions() {
     const next = new Set([id]);
     selectedIdsRef.current = next;
     setSelectedIds(next);
-  }, [itemSelectionMap]);
+  }, [itemChildrenByParent]);
 
   const handleItemSelect = useCallback((parentTx: Transaction, item: TransactionRowItem) => {
     setActiveId(parentTx.id);
@@ -735,16 +540,6 @@ export default function Transactions() {
 
     if (id.includes('::')) {
       const [parentId, childId] = id.split('::');
-      const applyRow = (item: Transaction): Transaction => {
-        if (item.id !== id) return item;
-        return {
-          ...item,
-          ...(patch.description != null ? { description: patch.description } : {}),
-          ...(patch.amountValue != null ? { amountValue: patch.amountValue, amount: money(patch.amountValue, item.currency) } : {}),
-        };
-      };
-      setItemModeGroups((prev) => prev.map((group) => ({ ...group, items: group.items.map(applyRow) })));
-      setItemApiGroups((prev) => prev.map((group) => ({ ...group, items: group.items.map(applyRow) })));
       setItemChildrenByParent((prev) => {
         const rows = prev[parentId];
         if (!rows) return prev;
@@ -772,8 +567,7 @@ export default function Transactions() {
 
   const handleSelectAll = useCallback((isSelect: boolean) => {
     if (isSelect) {
-      const sourceGroups = viewMode === 'item' ? itemModeGroups : filteredGroups;
-      const ids = sourceGroups.flatMap(g => g.items.map(i => i.id));
+      const ids = filteredGroups.flatMap(g => g.items.map(i => i.id));
       const next = new Set(ids);
       selectedIdsRef.current = next;
       setSelectedIds(next);
@@ -782,7 +576,7 @@ export default function Transactions() {
       selectedIdsRef.current = next;
       setSelectedIds(next);
     }
-  }, [filteredGroups, itemModeGroups, viewMode]);
+  }, [filteredGroups]);
 
   const applyItemCategoryLocally = useCallback((
     ids: string[],
@@ -791,13 +585,6 @@ export default function Transactions() {
     categoryClass: string,
     categoryId: string,
   ) => {
-    const idSet = new Set(ids);
-    setItemModeGroups((prev) => prev.map((group) => ({
-      ...group,
-      items: group.items.map((item) => idSet.has(item.id)
-        ? { ...item, category, categoryEmoji, categoryClass, categoryId, isReviewed: true }
-        : item),
-    })));
     setItemChildrenByParent((prev) => {
       const next = { ...prev };
       ids.forEach((syntheticId) => {
@@ -837,17 +624,8 @@ export default function Transactions() {
     const targetTransactionId = id.includes('::') ? id.split('::')[0] : id;
     const isLineItem = id.includes('::') && !id.startsWith('rec:');
 
-    if (id.includes('::')) {
-      if (categoryId) {
-        applyItemCategoryLocally([id], category, categoryEmoji, categoryClass, categoryId);
-      } else {
-        setItemModeGroups((prev) => prev.map((group) => ({
-          ...group,
-          items: group.items.map((item) => item.id === id
-            ? { ...item, category, categoryEmoji, categoryClass, isReviewed: true }
-            : item),
-        })));
-      }
+    if (id.includes('::') && categoryId) {
+      applyItemCategoryLocally([id], category, categoryEmoji, categoryClass, categoryId);
     }
 
     const localUpdate = isLineItem
@@ -895,14 +673,6 @@ export default function Transactions() {
 
     if (categoryId && syntheticIds.length > 0) {
       applyItemCategoryLocally(syntheticIds, category, categoryEmoji, categoryClass, categoryId);
-    } else if (syntheticIds.length > 0) {
-      const syntheticSet = new Set(syntheticIds);
-      setItemModeGroups((prev) => prev.map((group) => ({
-        ...group,
-        items: group.items.map((item) => syntheticSet.has(item.id)
-          ? { ...item, category, categoryEmoji, categoryClass, isReviewed: true }
-          : item),
-      })));
     }
 
     if (normalIds.length > 0) {
@@ -936,38 +706,47 @@ export default function Transactions() {
       });
   }, [applyItemCategoryLocally, bulkUpdateTransactions, currentEnvironmentId, persistCategorySelection, pushToast, reloadTransactions]);
 
-  const syncParentTagsFromItemGroups = useCallback((
-    nextGroups: TransactionGroup[],
-    parentIds: string[],
+  // Bundle line items: change their tags locally, persist each line, and keep
+  // the parent's tags as the union of its lines' tags.
+  const applyLineItemTags = useCallback((
+    syntheticIds: string[],
+    nextTags: (current: string[]) => string[],
   ) => {
-    const uniqueParentIds = Array.from(new Set(parentIds));
-    uniqueParentIds.forEach((parentId) => {
-      const prefix = `${parentId}::`;
-      const merged = new Set<string>();
-      nextGroups.forEach((group) => {
-        group.items.forEach((item) => {
-          if (!item.id.startsWith(prefix)) return;
-          (item.tagIds || []).forEach((tagId) => merged.add(tagId));
-        });
+    const children = itemChildrenRef.current;
+    const nextMap = { ...children };
+    const writes: Array<{ childId: string; tagIds: string[] }> = [];
+    const parentIds = new Set<string>();
+    syntheticIds.forEach((syntheticId) => {
+      const [parentId, childId] = syntheticId.split('::');
+      const rows = nextMap[parentId];
+      if (!rows || !childId) return;
+      nextMap[parentId] = rows.map((row) => {
+        if (row.id !== childId) return row;
+        const tagIds = nextTags(row.tagIds || []);
+        writes.push({ childId, tagIds });
+        return { ...row, tagIds };
       });
+      parentIds.add(parentId);
+    });
+    if (writes.length === 0) return;
+    itemChildrenRef.current = nextMap;
+    setItemChildrenByParent(nextMap);
+    parentIds.forEach((parentId) => {
+      const merged = new Set<string>();
+      (nextMap[parentId] || []).forEach((row) => (row.tagIds || []).forEach((tagId) => merged.add(tagId)));
       updateTransaction(parentId, { tagIds: Array.from(merged) });
     });
-  }, [updateTransaction]);
+    if (!currentEnvironmentId) return;
+    writes.forEach(({ childId, tagIds }) => {
+      replaceTransactionTags(currentEnvironmentId, childId, tagIds)
+        .catch((err) => console.error('Failed to persist item tags:', err));
+    });
+  }, [currentEnvironmentId, updateTransaction]);
 
   const handleTagsChange = useCallback((id: string, tagIds: string[]) => {
     if (id.includes('::')) {
       const [parentId, childId] = id.split('::');
-      // 1. Optimistically update itemModeGroups (instant UI feedback)
-      setItemModeGroups((prev) =>
-        prev.map((group) => ({
-          ...group,
-          items: group.items.map((item) =>
-            item.id === id ? { ...item, tagIds } : item
-          ),
-        }))
-      );
-
-      // 2. Optimistically update itemChildrenByParent so any groups-driven
+      // 1. Optimistically update itemChildrenByParent so any groups-driven
       //    rebuild doesn't revert to stale data
       if (childId) {
         setItemChildrenByParent((prev) => {
@@ -981,7 +760,7 @@ export default function Transactions() {
           };
         });
 
-        // 3. Persist to API directly — do NOT call updateTransaction so groups
+        // 2. Persist to API directly — do NOT call updateTransaction so groups
         //    state is never touched and itemChildrenByParent reload is avoided
         if (!currentEnvironmentId) return Promise.resolve();
         const itemWrite = replaceTransactionTags(currentEnvironmentId, childId, tagIds);
@@ -1007,54 +786,31 @@ export default function Transactions() {
 
   const handleBulkTagToggle = useCallback((tagId: string) => {
     const selectedIdsNow = selectedIdsRef.current;
-    const sourceGroups = viewMode === 'item' ? itemModeGroups : groups;
-    const selectedTxs = sourceGroups.flatMap(g => g.items).filter(t => selectedIdsNow.has(t.id));
-    const allHaveIt = selectedTxs.length > 0 && selectedTxs.every(t => (t.tagIds || []).includes(tagId));
-
     const selected = Array.from(selectedIdsNow);
     const syntheticIds = selected.filter((id) => id.includes('::'));
     const normalIds = selected.filter((id) => !id.includes('::'));
 
+    const selectedTxs = groups.flatMap(g => g.items).filter(t => selectedIdsNow.has(t.id));
+    const selectedLineTags = syntheticIds.map((id) => {
+      const [parentId, childId] = id.split('::');
+      return itemChildrenRef.current[parentId]?.find((row) => row.id === childId)?.tagIds || [];
+    });
+    const allTagLists = [...selectedTxs.map((t) => t.tagIds || []), ...selectedLineTags];
+    const allHaveIt = allTagLists.length > 0 && allTagLists.every((tags) => tags.includes(tagId));
+    const toggle = (current: string[]) => (allHaveIt
+      ? current.filter((itemId) => itemId !== tagId)
+      : (current.includes(tagId) ? current : [...current, tagId]));
+
     if (syntheticIds.length > 0) {
-      const syntheticSet = new Set(syntheticIds);
-      const affectedParentIds = syntheticIds.map((id) => id.split('::')[0]);
-      const childTagUpdates: Array<{ childId: string; tagIds: string[] }> = [];
-      setItemModeGroups((prev) => {
-        const next = prev.map((group) => ({
-          ...group,
-          items: group.items.map((item) => {
-            if (!syntheticSet.has(item.id)) return item;
-            const [, childId = ''] = item.id.split('::');
-            const current = item.tagIds || [];
-            const updatedTagIds = allHaveIt
-              ? current.filter(id => id !== tagId)
-              : (current.includes(tagId) ? current : [...current, tagId]);
-            if (childId) {
-              childTagUpdates.push({ childId, tagIds: updatedTagIds });
-            }
-            return { ...item, tagIds: updatedTagIds };
-          }),
-        }));
-        syncParentTagsFromItemGroups(next, affectedParentIds);
-        return next;
-      });
-      childTagUpdates.forEach(({ childId, tagIds }) => {
-        updateTransaction(childId, { tagIds });
-      });
+      applyLineItemTags(syntheticIds, toggle);
     }
 
-    if (normalIds.length > 0) {
-      normalIds.forEach((id) => {
-        const tx = selectedTxs.find((t) => t.id === id);
-        if (!tx) return;
-        const current = tx.tagIds || [];
-        const next = allHaveIt
-          ? current.filter(itemId => itemId !== tagId)
-          : (current.includes(tagId) ? current : [...current, tagId]);
-        updateTransaction(id, { tagIds: next });
-      });
-    }
-  }, [groups, itemModeGroups, syncParentTagsFromItemGroups, updateTransaction, viewMode]);
+    normalIds.forEach((id) => {
+      const tx = selectedTxs.find((t) => t.id === id);
+      if (!tx) return;
+      updateTransaction(id, { tagIds: toggle(tx.tagIds || []) });
+    });
+  }, [applyLineItemTags, groups, updateTransaction]);
 
   const handleBulkClearTags = useCallback(() => {
     const selected = Array.from(selectedIdsRef.current);
@@ -1062,33 +818,13 @@ export default function Transactions() {
     const normalIds = selected.filter((id) => !id.includes('::'));
 
     if (syntheticIds.length > 0) {
-      const syntheticSet = new Set(syntheticIds);
-      const affectedParentIds = syntheticIds.map((id) => id.split('::')[0]);
-      const childTagUpdates: string[] = [];
-      setItemModeGroups((prev) => {
-        const next = prev.map((group) => ({
-          ...group,
-          items: group.items.map((item) => {
-            if (!syntheticSet.has(item.id)) return item;
-            const [, childId = ''] = item.id.split('::');
-            if (childId) {
-              childTagUpdates.push(childId);
-            }
-            return { ...item, tagIds: [] };
-          }),
-        }));
-        syncParentTagsFromItemGroups(next, affectedParentIds);
-        return next;
-      });
-      childTagUpdates.forEach((childId) => {
-        updateTransaction(childId, { tagIds: [] });
-      });
+      applyLineItemTags(syntheticIds, () => []);
     }
 
     if (normalIds.length > 0) {
       bulkUpdateTransactions(normalIds, { tagIds: [] });
     }
-  }, [bulkUpdateTransactions, syncParentTagsFromItemGroups]);
+  }, [applyLineItemTags, bulkUpdateTransactions]);
 
   const handleBulkGoalChange = useCallback((goalId: string | undefined) => {
     bulkUpdateTransactions(Array.from(selectedIdsRef.current), { goalId });
@@ -1299,21 +1035,14 @@ export default function Transactions() {
       setReceiptEditTransactionId(null);
       setIsReceiptModalOpen(true);
     });
-    setOnTransactionsViewModeChange((mode) => setViewMode(mode));
     return () => {
       setOnAddTransaction(undefined);
       setOnAddFilter(undefined);
       setOnSearch(undefined);
       setOnSplitTransaction(undefined);
       setOnScanReceipt(undefined);
-      setOnTransactionsViewModeChange(undefined);
     };
-  }, [setOnAddTransaction, setOnAddFilter, setOnSearch, setOnSplitTransaction, setOnScanReceipt, setOnTransactionsViewModeChange, handleOpenSplit]);
-
-  useEffect(() => {
-    setTransactionsViewMode(viewMode);
-    return () => setTransactionsViewMode(undefined);
-  }, [viewMode, setTransactionsViewMode]);
+  }, [setOnAddTransaction, setOnAddFilter, setOnSearch, setOnSplitTransaction, setOnScanReceipt, handleOpenSplit]);
 
   useEffect(() => {
     if (!selectedTransaction) {
@@ -1334,8 +1063,7 @@ export default function Transactions() {
         return;
       }
 
-      const sourceGroups = viewMode === 'item' ? itemModeGroups : filteredGroups;
-      const allIds = sourceGroups.flatMap(g => g.items.map(i => i.id));
+      const allIds = filteredGroups.flatMap(g => g.items.map(i => i.id));
       const currentIndex = activeId ? allIds.indexOf(activeId) : -1;
 
       switch (e.key.toLowerCase()) {
@@ -1364,7 +1092,7 @@ export default function Transactions() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeId, filteredGroups, itemModeGroups, viewMode, handleToggleReview, handleRowClick]);
+  }, [activeId, filteredGroups, handleToggleReview, handleRowClick]);
 
   const [isMobileSwitcherVisible, setIsMobileSwitcherVisible] = useState(false);
   const switcherHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1402,10 +1130,9 @@ export default function Transactions() {
         md:w-1/2
       `}>
         <TransactionFeed
-          groups={viewMode === 'item' ? itemModeGroups : filteredGroups}
-          viewMode={viewMode}
-          loading={viewMode === 'item' ? itemModeLoading : loading}
-          error={viewMode === 'item' ? itemModeError : error}
+          groups={filteredGroups}
+          loading={loading}
+          error={error}
           activeId={activeId}
           selectedIds={selectedIds}
           onSelect={handleRowClick}
@@ -1452,39 +1179,7 @@ export default function Transactions() {
             scheduleHideMobileSwitcher();
           }}
         >
-            <div className="mx-auto flex w-full max-w-[340px] items-center gap-2">
-              <div className="relative h-9 flex-1 rounded-full border border-white/10 bg-[linear-gradient(180deg,#0d1a2e_0%,#0a1424_100%)] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_14px_rgba(0,0,0,0.42)]">
-                <span
-                  className="absolute left-0.5 top-0.5 h-8 w-[calc(50%-2px)] rounded-full border border-[#8db8ff44] bg-[linear-gradient(180deg,#2e5ea7_0%,#244d8a_100%)] shadow-[0_5px_12px_rgba(23,66,130,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                  style={{ transform: viewMode === 'item' ? 'translateX(100%)' : 'translateX(0)' }}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewMode('transaction');
-                    setIsMobileSwitcherVisible(true);
-                    scheduleHideMobileSwitcher();
-                  }}
-                  className={`relative z-10 inline-flex h-8 w-1/2 items-center justify-center gap-1 rounded-full text-[11px] font-bold tracking-[0.15px] transition-colors ${viewMode === 'transaction' ? 'text-white' : 'text-[#6d85ad]'}`}
-                >
-                  <span className="material-symbols-outlined text-[13px] leading-none">receipt_long</span>
-                  Transaction
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewMode('item');
-                    setIsMobileSwitcherVisible(true);
-                    scheduleHideMobileSwitcher();
-                  }}
-                  className={`relative z-10 inline-flex h-8 w-1/2 items-center justify-center gap-1 rounded-full text-[11px] font-bold tracking-[0.15px] transition-colors ${viewMode === 'item' ? 'text-white' : 'text-[#6d85ad]'}`}
-                >
-                  <span className="material-symbols-outlined text-[13px] leading-none">list_alt</span>
-                  Item
-                </button>
-              </div>
-
+            <div className="mx-auto flex w-full max-w-[340px] items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => {
