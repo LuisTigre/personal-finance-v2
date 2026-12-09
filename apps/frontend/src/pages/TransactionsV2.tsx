@@ -21,6 +21,7 @@ import { getNumericAmount } from '../lib/transactions';
 import { inDatePreset } from '../lib/datePresets';
 import {
   createTransaction,
+  getTransactionDetails,
   replaceTransactionItems,
   replaceTransactionTags,
   updateTransactionCategory,
@@ -57,12 +58,17 @@ type ActiveFilter = { id: string; label: string; type: string };
 /**
  * Same rules as /transactions: OR within a filter type, AND across types.
  */
-function passesFilters(tx: Transaction, filters: ActiveFilter[]) {
+/** itemTags: tags of each receipt line, by parent transaction id (loaded when a tag filter is on). */
+function passesFilters(tx: Transaction, filters: ActiveFilter[], itemTags: Record<string, Record<string, string[]>> = {}) {
   if (filters.length === 0) return true;
   const byType = new Map<string, ActiveFilter[]>();
   filters.forEach((f) => byType.set(f.type, [...(byType.get(f.type) || []), f]));
   return Array.from(byType.values()).every((group) => group.some((f) => {
-    if (f.type === 'tag') return (tx.tagIds || []).includes(f.id);
+    if (f.type === 'tag') {
+      if ((tx.tagIds || []).includes(f.id)) return true;
+      // A bundle also matches when one of its receipt lines has the tag.
+      return Object.values(itemTags[tx.id] || {}).some((tags) => tags.includes(f.id));
+    }
     if (f.type === 'date') return inDatePreset(f.id, tx.transactionDate || tx.date);
     if (f.type === 'account') return tx.account === f.id;
     if (f.type === 'category') return tx.category === f.id;
@@ -149,9 +155,51 @@ export default function TransactionsV2() {
 
   const allTx = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
+  // ── Tag filter over receipt lines ──
+  // Line tags are only in the transaction details, so they are fetched (once per bundle)
+  // when a tag filter is on, and kept in step with edits made in the detail sheet.
+  const [itemTags, setItemTags] = useState<Record<string, Record<string, string[]>>>({});
+  const requestedItemTags = useRef(new Set<string>());
+  const tagFilterOn = filters.some((f) => f.type === 'tag');
+  const bundleIds = useMemo(
+    () => allTx.filter((tx) => tx.isItemized && (tx.itemCount ?? 0) > 0 && !tx.recurringOccurrenceId).map((tx) => tx.id),
+    [allTx],
+  );
+  const itemTagsPending = tagFilterOn && bundleIds.some((id) => !(id in itemTags));
+
+  useEffect(() => {
+    if (!tagFilterOn || !currentEnvironmentId) return;
+    const requested = requestedItemTags.current;
+    const todo = bundleIds.filter((id) => !requested.has(id));
+    if (todo.length === 0) return;
+    todo.forEach((id) => requested.add(id));
+    let cancelled = false;
+    const queue = [...todo];
+    const worker = async () => {
+      for (let id = queue.shift(); id; id = queue.shift()) {
+        let lines: Record<string, string[]> = {};
+        try {
+          const details = await getTransactionDetails(currentEnvironmentId, id);
+          lines = Object.fromEntries((details.items || []).map((item) => [item.id, item.tagIds ?? []]));
+        } catch (e) {
+          console.error('Failed to load receipt lines for the tag filter:', e);
+          requested.delete(id);
+        }
+        if (cancelled) return;
+        setItemTags((prev) => ({ ...prev, [id]: lines }));
+      }
+    };
+    // A few requests at a time.
+    void Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
+    return () => {
+      cancelled = true;
+      queue.forEach((id) => requested.delete(id));
+    };
+  }, [tagFilterOn, bundleIds, currentEnvironmentId]);
+
   const visibleGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const items = allTx.filter((tx) => (!q || matches(tx, q)) && passesFilters(tx, filters));
+    const items = allTx.filter((tx) => (!q || matches(tx, q)) && passesFilters(tx, filters, itemTags));
     items.sort((a, b) => {
       if (sortConfig?.key === 'amount') {
         const diff = getNumericAmount(a) - getNumericAmount(b);
@@ -172,7 +220,7 @@ export default function TransactionsV2() {
       else out.push({ label, items: [tx] });
     });
     return out;
-  }, [allTx, search, filters, sortConfig]);
+  }, [allTx, search, filters, sortConfig, itemTags]);
 
   function addFilter(f: ActiveFilter) {
     setFilters((prev) => (prev.some((x) => x.label === f.label) ? prev : [...prev, f]));
@@ -263,6 +311,8 @@ export default function TransactionsV2() {
       else {
         await replaceTransactionTags(currentEnvironmentId, target.id, tagIds);
         patchItem(target.id, { tagIds });
+        const { id, parentId } = target;
+        setItemTags((prev) => (prev[parentId] ? { ...prev, [parentId]: { ...prev[parentId], [id]: tagIds } } : prev));
       }
       patchDetail({ tagIds });
     },
@@ -511,8 +561,9 @@ export default function TransactionsV2() {
           {/* ── LIST ── */}
           <div className={`tx-list${selectMode ? ' select-mode' : ''}`}>
             {loading && groups.length === 0 && <div className="date-header">Loading…</div>}
+            {itemTagsPending && <div className="date-header">Searching receipt items…</div>}
             {!loading && error && <div className="date-header">{error}</div>}
-            {!loading && !error && visibleGroups.length === 0 && (
+            {!loading && !error && !itemTagsPending && visibleGroups.length === 0 && (
               <div className="date-header">{search || filters.length ? 'No matching transactions' : 'No transactions yet'}</div>
             )}
             {visibleGroups.map((g) => (

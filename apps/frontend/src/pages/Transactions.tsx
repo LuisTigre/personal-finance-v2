@@ -10,7 +10,7 @@ import TransactionSplitForm from '../components/Transactions/TransactionSplitFor
 import ReceiptScanForm from '../components/Transactions/ReceiptScanForm';
 import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useTransactions } from '../contexts/TransactionsContext';
-import type { Transaction, TransactionGroup } from '../data/transactions';
+import type { Transaction } from '../data/transactions';
 import { resolveReceiptLineName } from '../lib/itemView';
 import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
 import { useEnvironment } from '../contexts/EnvironmentContext';
@@ -153,7 +153,7 @@ export default function Transactions() {
         return filters.some(f => {
           if (f.type === 'tag') {
             if (tx.tagIds?.includes(f.id)) return true;
-            return (itemChildrenRef.current[tx.id] || []).some((item) => (item.tagIds || []).includes(f.id));
+            return (itemChildrenByParent[tx.id] || []).some((item) => (item.tagIds || []).includes(f.id));
           }
           if (f.type === 'date') return inDatePreset(f.id, tx.transactionDate || tx.date);
           if (f.type === 'account') return tx.account === f.id;
@@ -220,7 +220,7 @@ export default function Transactions() {
       return dir === 'desc' ? dateB - dateA : dateA - dateB;
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups, searchQuery, activeFilters, sortConfig, ghostIds]);
+  }, [groups, searchQuery, activeFilters, sortConfig, ghostIds, itemChildrenByParent]);
 
   const allTransactions = useMemo(() => filteredGroups.flatMap(g => g.items), [filteredGroups]);
   // Unfiltered universe — used to resolve the parent of a selected item even
