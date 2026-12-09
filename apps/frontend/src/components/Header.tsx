@@ -23,10 +23,6 @@ function IconBtn({ icon, label, onClick, isActive }: { icon: string; label?: str
   );
 }
 
-function VDivider() {
-  return <div className="w-px h-5 bg-[#1e293b] mx-1 flex-shrink-0" />;
-}
-
 export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -344,14 +340,8 @@ export default function Header() {
             {(isTransactions || isActivity) && (
               <SectionHeader 
                 title="All transactions"
-                icon={
-                  <div className="w-[18px] h-[18px] border border-[#4e617d] rounded-[3px] flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[12px] text-[#8a94a6]">table_rows</span>
-                  </div>
-                }
                 actions={
                   <div className="flex items-center h-8 gap-0.5">
-                    <VDivider />
                     <div className="relative" ref={filterBtnRef}>
                       <IconBtn 
                         icon="filter_list" 
@@ -366,8 +356,7 @@ export default function Header() {
                         />
                       )}
                     </div>
-                    <VDivider />
-                    
+
                     {/* Interactive Search Tool */}
                     <div className={`flex items-center transition-all duration-300 ${isSearchOpen ? 'w-48 px-2 bg-white/[0.04] rounded-lg' : 'w-8'}`}>
                       <button 
@@ -424,9 +413,6 @@ export default function Header() {
                           </button>
                         </div>
                       )}
-                    </div>
-                    <div>
-                      <IconBtn icon="download" />
                     </div>
                   </div>
                 }
