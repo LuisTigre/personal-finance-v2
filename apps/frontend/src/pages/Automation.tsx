@@ -521,8 +521,8 @@ export default function Automation() {
       </div>
 
       {selectedReceipt && selectedReceiptUrl && (
-        <div className="fixed inset-0 z-[1000] bg-black/70 backdrop-blur-sm flex items-center justify-center px-6 py-6">
-          <div className="w-full max-w-5xl h-[85vh] rounded-[32px] border border-white/10 bg-[#0a1425] overflow-hidden flex flex-col">
+        <div className="fixed inset-0 z-[1000] bg-dark-neutral-overlay flex items-center justify-center px-6 py-6">
+          <div className="w-full max-w-5xl h-[85vh] rounded-[32px] border border-dark-neutral-border bg-dark-neutral-surface overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
               <div>
                 <h3 className="text-[18px] font-extrabold text-white">{selectedReceipt.retailer || selectedReceipt.imageFilename}</h3>

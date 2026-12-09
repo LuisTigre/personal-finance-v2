@@ -578,7 +578,7 @@ export default function CashFlow() {
 
                   {(isHovered || isInspected) && month.spend > 0 && (
                     <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-6 z-[100] pointer-events-none transition-all duration-300 animate-in fade-in zoom-in slide-in-from-bottom-2">
-                      <div className="bg-[#0a0f1a]/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.6)] p-5 w-64 ring-1 ring-white/5">
+                      <div className="bg-dark-neutral-surface border border-dark-neutral-border rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.6)] p-5 w-64">
                         <div className="flex justify-between items-center mb-4">
                           <span className="text-[12px] font-black text-white tracking-tight">{month.month} {month.year}</span>
                           <span className="text-[12px] font-black text-white tabular-nums">{formatValue(month.spend)}</span>

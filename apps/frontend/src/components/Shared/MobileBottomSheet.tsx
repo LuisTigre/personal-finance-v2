@@ -26,7 +26,7 @@ export default function MobileBottomSheet({
     <>
       {/* Overlay */}
       <div 
-        className={`fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${
+        className={`fixed inset-0 z-[100] bg-dark-neutral-overlay transition-opacity duration-300 ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onClose}
@@ -34,7 +34,7 @@ export default function MobileBottomSheet({
       
       {/* Sheet */}
       <div 
-        className={`fixed bottom-0 left-0 right-0 z-[101] bg-[#080b14] border-t border-white/10 rounded-t-[32px] p-6 pb-12 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`fixed bottom-0 left-0 right-0 z-[101] bg-dark-neutral-surface border-t border-dark-neutral-border rounded-t-[32px] p-6 pb-12 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isOpen ? 'translate-y-0' : 'translate-y-full'
         }`}
         style={{ maxHeight: '90vh', overflowY: 'auto' }}

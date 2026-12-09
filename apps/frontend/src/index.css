@@ -9,6 +9,12 @@
   --color-text-dimmed: var(--text-muted);
   --color-brand-blue: var(--brand-blue);
 
+  /* Dark neutral popup chrome. Use for modal and sheet surfaces. */
+  --color-dark-neutral-surface: var(--dark-neutral-surface);
+  --color-dark-neutral-border: var(--dark-neutral-border);
+  --color-dark-neutral-overlay: var(--dark-neutral-overlay);
+  --color-dark-neutral-glow: var(--dark-neutral-glow);
+
   /* Category indicator colors */
   --color-cat-health: var(--c-health);
   --color-cat-groceries: var(--c-groceries);
@@ -55,6 +61,18 @@
   --c-food: #f97316;
   --c-donations: #f472b6;
   --c-gas: #5ac8fa;
+
+  /*
+   * dark-neutral-surface — shared popup theme (Add transaction sheet, TransactionModal).
+   * background: #1c2128
+   * border:     #30363d
+   * overlay:    rgb(0 0 0 / 50%) with no backdrop blur
+   * glow:       transparent — do not add the blue shine
+   */
+  --dark-neutral-surface: #1c2128;
+  --dark-neutral-border: #30363d;
+  --dark-neutral-overlay: rgb(0 0 0 / 50%);
+  --dark-neutral-glow: transparent;
 }
 
 @layer base {

@@ -98,8 +98,8 @@ export default function ProfileMenu({ variant = 'mobile' }: { variant?: 'mobile'
             style={{
               top: 'calc(100% + 8px)',
               width: 220,
-              background: 'var(--vx-surface2)',
-              border: '1px solid var(--vx-border2)',
+              background: 'var(--dark-neutral-surface)',
+              border: '1px solid var(--dark-neutral-border)',
               borderRadius: 12,
               boxShadow: '0 8px 32px rgba(0,0,0,.55)',
             }}

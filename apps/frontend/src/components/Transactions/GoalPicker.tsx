@@ -71,7 +71,7 @@ export function GoalPicker({ onSelect, onClose, anchorRect, selectedGoalId }: Go
         <div className="absolute inset-0 bg-black/55" />
         <div
           ref={ref}
-          className="absolute left-0 right-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col transition-[bottom] duration-100"
+          className="absolute left-0 right-0 rounded-t-2xl border-t border-dark-neutral-border bg-dark-neutral-surface shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col transition-[bottom] duration-100"
           style={{ bottom: keyboardOffset, maxHeight: sheetMaxHeight }}
           onClick={(event) => event.stopPropagation()}
           onPointerDown={(event) => event.stopPropagation()}
@@ -152,7 +152,7 @@ export function GoalPicker({ onSelect, onClose, anchorRect, selectedGoalId }: Go
         transform: showAbove ? 'translateY(-100%)' : 'none',
         zIndex: 9999
       }}
-      className="bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-200"
+      className="bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-200"
     >
       {/* ── Search Header ── */}
       <div className="flex items-center gap-2 px-3.5 h-11 border-b border-white/5">

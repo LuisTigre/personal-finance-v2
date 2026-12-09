@@ -113,7 +113,7 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
       {/* Backdrop for mobile */}
       {isMobile && (
         <div 
-          className="fixed inset-0 z-[220] bg-black/60 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-[220] bg-dark-neutral-overlay animate-in fade-in"
           onClick={onClose}
         />
       )}
@@ -124,8 +124,8 @@ export default function NewRecurringEventPopup({ anchorRect, currencyCode, initi
         className={`
           fixed z-[230] font-public-sans transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] flex flex-col
           ${isMobile 
-            ? 'bottom-0 left-0 right-0 max-h-[90vh] rounded-t-[2.5rem] bg-[#091226] shadow-[0_-12px_60px_rgba(0,0,0,0.8)] animate-in slide-in-from-bottom-full pb-safe border-t border-white/5' 
-            : 'w-[440px] max-h-[85vh] rounded-[2rem] border border-white/10 bg-[#091226]/98 backdrop-blur-3xl shadow-[0_32px_80px_rgba(0,0,0,0.7)] animate-in fade-in zoom-in-95 slide-in-from-top-4'
+            ? 'bottom-0 left-0 right-0 max-h-[90vh] rounded-t-[2.5rem] bg-dark-neutral-surface shadow-[0_-12px_60px_rgba(0,0,0,0.8)] animate-in slide-in-from-bottom-full pb-safe border-t border-dark-neutral-border' 
+            : 'w-[440px] max-h-[85vh] rounded-[2rem] border border-dark-neutral-border bg-dark-neutral-surface shadow-[0_32px_80px_rgba(0,0,0,0.7)] animate-in fade-in zoom-in-95 slide-in-from-top-4'
           }
         `}
       >

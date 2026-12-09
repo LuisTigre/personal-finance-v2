@@ -1298,7 +1298,7 @@ export default function TransactionDetail({
       {showRulePopup && (
         <div
           ref={recurringPopupRef}
-          className="fixed z-[220] w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border border-white/10 bg-[#091226]/95 backdrop-blur-xl p-4 shadow-[0_24px_48px_rgba(0,0,0,0.45)] animate-in fade-in zoom-in-95 slide-in-from-top-1 duration-150"
+          className="fixed z-[220] w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border border-dark-neutral-border bg-dark-neutral-surface p-4 shadow-[0_24px_48px_rgba(0,0,0,0.45)] animate-in fade-in zoom-in-95 slide-in-from-top-1 duration-150"
           style={{
             top: (recurringAnchorRect?.bottom ?? 84) + 8,
             left: (() => {

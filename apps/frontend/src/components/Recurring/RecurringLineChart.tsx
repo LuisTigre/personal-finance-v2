@@ -94,7 +94,7 @@ export default function RecurringLineChart({ data }: RecurringLineChartProps) {
             {/* Tooltip on hover */}
             {hoveredIndex === i && (
               <foreignObject x={getX(i) - 40} y={getY(d.amount) - 45} width="80" height="40" className="overflow-visible">
-                <div className="bg-[#0d1b32] border border-white/10 rounded-lg py-1 px-2 text-center shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+                <div className="bg-dark-neutral-surface border border-dark-neutral-border rounded-lg py-1 px-2 text-center shadow-2xl animate-in fade-in zoom-in-95 duration-200">
                   <div className="text-[10px] font-bold text-white tabular-nums">{fmt(d.amount)}</div>
                   <div className="text-[8px] font-extrabold text-[#486e9e] uppercase">{d.month}</div>
                 </div>

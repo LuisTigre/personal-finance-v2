@@ -463,7 +463,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
               </div>
 
               {isCategoryOpen && categories.length > 0 && (
-                <div className="absolute mt-2 w-full z-20 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden">
+                <div className="absolute mt-2 w-full z-20 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden">
                   <div className="max-h-56 overflow-y-auto no-scrollbar p-1.5">
                     {filteredCategories.map((option) => (
                       <button
@@ -493,7 +493,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
         </div>
       )}
 
-      <div className="pt-2 md:pt-4 flex gap-2.5 md:gap-3 sticky bottom-0 bg-[linear-gradient(180deg,rgba(13,27,50,0)_0%,rgba(13,27,50,0.96)_30%,rgba(13,27,50,1)_100%)] pb-1.5 md:pb-0">
+      <div className="pt-2 md:pt-4 flex gap-2.5 md:gap-3 sticky bottom-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dark-neutral-surface)_0%,transparent)_0%,color-mix(in_srgb,var(--dark-neutral-surface)_96%,transparent)_30%,var(--dark-neutral-surface)_100%)] pb-1.5 md:pb-0">
         <button
           type="button"
           onClick={onCancel}

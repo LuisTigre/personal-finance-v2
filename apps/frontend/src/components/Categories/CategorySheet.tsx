@@ -394,7 +394,7 @@ export default function CategorySheet({
                              </button>
 
                              {isEditing && isColorPickerOpen && (
-                               <div className="absolute left-0 top-full mt-2 z-[70] w-[220px] rounded-xl border border-white/10 bg-[#0d1b32] p-3 shadow-2xl animate-in fade-in zoom-in-95">
+                               <div className="absolute left-0 top-full mt-2 z-[70] w-[220px] rounded-xl border border-dark-neutral-border bg-dark-neutral-surface p-3 shadow-2xl animate-in fade-in zoom-in-95">
                                  <p className="text-[9px] font-extrabold text-[#486e9e] uppercase tracking-[1px] mb-2">Category color</p>
                                  <div className="flex items-center gap-2 flex-wrap">
                                    {CATEGORY_COLORS.map((c) => (
@@ -777,11 +777,10 @@ export default function CategorySheet({
       
       {/* ── BUDGET ADJUSTER OVERLAY (Rebalance Function) ── */}
       {isRebalanceOpen && category && (
-        <div className="absolute inset-0 z-[100] bg-[#010810]/80 backdrop-blur-xl flex items-center justify-center p-8 animate-in fade-in zoom-in-95 duration-300">
-           <div className="w-full max-w-[480px] bg-[#0d1b32] border border-white/10 rounded-[32px] p-8 shadow-3xl relative overflow-hidden group">
-              {/* Decorative Background Gradient */}
-              <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#5b96f1]/10 blur-[80px] rounded-full pointer-events-none" />
-              <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-[#5b96f1]/5 blur-[80px] rounded-full pointer-events-none" />
+        <div className="absolute inset-0 z-[100] bg-dark-neutral-overlay flex items-center justify-center p-8 animate-in fade-in zoom-in-95 duration-300">
+           <div className="w-full max-w-[480px] bg-dark-neutral-surface border border-dark-neutral-border rounded-[32px] p-8 shadow-3xl relative overflow-hidden group">
+              <div className="absolute -top-24 -right-24 w-48 h-48 bg-dark-neutral-glow blur-[80px] rounded-full pointer-events-none" />
+              <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-dark-neutral-glow blur-[80px] rounded-full pointer-events-none" />
 
               <div className="relative z-10">
                 <div className="flex justify-between items-start mb-10">

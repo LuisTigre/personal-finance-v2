@@ -44,7 +44,7 @@ export default function EmojiPicker({
   }, [rows, query]);
 
   return (
-    <div className={`w-[320px] bg-[#0d1b32] border border-white/10 rounded-2xl shadow-3xl p-4 animate-in fade-in zoom-in-95 ${className}`}>
+    <div className={`w-[320px] bg-dark-neutral-surface border border-dark-neutral-border rounded-2xl shadow-3xl p-4 animate-in fade-in zoom-in-95 ${className}`}>
       <div className="mb-3">
         <input
           type="text"

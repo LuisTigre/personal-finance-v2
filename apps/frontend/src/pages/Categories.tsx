@@ -505,7 +505,7 @@ export default function Categories() {
   return (
     <div className="flex-1 flex overflow-hidden font-manrope bg-[#010810] relative text-white">
       {loading && (
-        <div className="absolute top-4 left-1/2 z-50 -translate-x-1/2 rounded-full border border-white/10 bg-[#0d1b32]/95 px-4 py-2 text-[12px] font-bold text-white/80">
+        <div className="absolute top-4 left-1/2 z-50 -translate-x-1/2 rounded-full border border-dark-neutral-border bg-dark-neutral-surface px-4 py-2 text-[12px] font-bold text-white/80">
           Loading categories...
         </div>
       )}
@@ -515,7 +515,7 @@ export default function Categories() {
         </div>
       )}
       {!error && notice && (
-        <div className="absolute top-4 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[#5b96f1]/25 bg-[#0d1b32]/95 px-4 py-2 text-[12px] font-bold text-[#bfdbfe]">
+        <div className="absolute top-4 left-1/2 z-50 -translate-x-1/2 rounded-full border border-dark-neutral-border bg-dark-neutral-surface px-4 py-2 text-[12px] font-bold text-[#bfdbfe]">
           {notice}
         </div>
       )}

@@ -222,7 +222,7 @@ export function TagPicker({
 
         {!mobileCreateOpen && (
           <div
-            className="absolute bottom-0 left-0 right-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)]"
+            className="absolute bottom-0 left-0 right-0 rounded-t-2xl border-t border-dark-neutral-border bg-dark-neutral-surface shadow-[0_-24px_60px_rgba(0,0,0,0.8)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between h-12 px-4 border-b border-white/5">
@@ -331,7 +331,7 @@ export function TagPicker({
 
         {mobileCreateOpen && (
           <div
-            className="absolute bottom-0 left-0 right-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)]"
+            className="absolute bottom-0 left-0 right-0 rounded-t-2xl border-t border-dark-neutral-border bg-dark-neutral-surface shadow-[0_-24px_60px_rgba(0,0,0,0.8)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between h-12 px-4 border-b border-white/5">
@@ -443,7 +443,7 @@ export function TagPicker({
         transform: showAbove ? 'translateY(-100%)' : 'none',
         zIndex: 10000
       }}
-      className="bg-[#0a1425] border border-white/10 rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-200"
+      className="bg-dark-neutral-surface border border-dark-neutral-border rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-200"
     >
       {/* ── Search/Create Header ── */}
       <div className="flex items-center gap-2 px-3.5 h-11 border-b border-white/5 bg-white/[0.01]">

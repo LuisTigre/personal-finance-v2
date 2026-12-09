@@ -61,7 +61,7 @@ export default function TransactionMoreMenu({ type, onClose, anchorRect, onCusto
     >
       {/* Sub-menu (Left Side) */}
       {activeSubMenu === 'transaction-type' && (
-        <div className="w-56 bg-[#0a1425] border border-white/10 rounded-2xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in slide-in-from-right-4 duration-300 mr-2">
+        <div className="w-56 bg-dark-neutral-surface border border-dark-neutral-border rounded-2xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-right-4 duration-300 mr-2">
           <div className="py-2">
             <MenuItem 
               label="Internal Transfer" 
@@ -78,7 +78,7 @@ export default function TransactionMoreMenu({ type, onClose, anchorRect, onCusto
       )}
 
       {/* Main Menu (Right Side) */}
-      <div className="w-56 bg-[#0a1425] border border-white/10 rounded-2xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl">
+      <div className="w-56 bg-dark-neutral-surface border border-dark-neutral-border rounded-2xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden">
         <div className="py-2">
           {type === 'more' ? (
             <>

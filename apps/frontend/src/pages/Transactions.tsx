@@ -1276,7 +1276,7 @@ export default function Transactions() {
       {isMobileAddMenuOpen && (
         <div className="md:hidden fixed inset-0 z-[920]" onClick={() => setIsMobileAddMenuOpen(false)}>
           <div
-            className="absolute bottom-0 left-0 right-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)]"
+            className="absolute bottom-0 left-0 right-0 rounded-t-2xl border-t border-dark-neutral-border bg-dark-neutral-surface shadow-[0_-24px_60px_rgba(0,0,0,0.8)]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Handle */}
@@ -1313,7 +1313,7 @@ export default function Transactions() {
 
       {/* --- Undo Toast --- */}
       {toast && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-4 px-6 py-3 bg-[#0a1425] border border-white/10 rounded-2xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-4 px-6 py-3 bg-dark-neutral-surface border border-dark-neutral-border rounded-2xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-4 duration-300">
           <span className="text-[13px] font-bold text-white/80">{toast.message}</span>
           <button
             onClick={() => { toast.action(); setToast(null); }}

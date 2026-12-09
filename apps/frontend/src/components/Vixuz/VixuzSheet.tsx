@@ -59,7 +59,7 @@ export default function VixuzSheet({
       {/* Backdrop */}
       <div
         style={{ zIndex }}
-        className={`fixed inset-0 bg-black/50 backdrop-blur-[4px] transition-opacity duration-300 ${
+        className={`fixed inset-0 bg-dark-neutral-overlay transition-opacity duration-300 ${
           open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onClose}
@@ -76,7 +76,7 @@ export default function VixuzSheet({
           transform: open ? 'translateY(0)' : 'translateY(100%)',
           transition: 'transform 0.35s cubic-bezier(0.32,0.72,0,1)',
         }}
-        className="fixed bottom-0 left-0 right-0 rounded-t-[20px] bg-[#0d1f38] overflow-y-auto no-scrollbar"
+        className="fixed bottom-0 left-0 right-0 rounded-t-[20px] bg-dark-neutral-surface border-t border-dark-neutral-border overflow-y-auto no-scrollbar"
         role="dialog"
         aria-modal="true"
       >

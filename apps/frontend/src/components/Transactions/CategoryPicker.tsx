@@ -222,7 +222,7 @@ export function CategoryPicker({
       <div className="fixed inset-0 z-[9999]" onClick={onClose}>
         <div
           ref={ref}
-          className="absolute left-0 right-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col transition-[bottom] duration-100"
+          className="absolute left-0 right-0 rounded-t-2xl border-t border-dark-neutral-border bg-dark-neutral-surface shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col transition-[bottom] duration-100"
           style={{ bottom: keyboardOffset, maxHeight: `${Math.round(window.innerHeight * 0.52)}px` }}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
@@ -314,9 +314,9 @@ export function CategoryPicker({
       <>
         {!showCreateModal && mobileSheet}
         {showCreateModal && createPortal(
-          <div className="fixed inset-0 z-[10000] bg-[#010810]/70 backdrop-blur-sm" onClick={() => setShowCreateModal(false)}>
+          <div className="fixed inset-0 z-[10000] bg-dark-neutral-overlay" onClick={() => setShowCreateModal(false)}>
             <div
-              className="absolute left-0 right-0 bottom-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col"
+              className="absolute left-0 right-0 bottom-0 rounded-t-2xl border-t border-dark-neutral-border bg-dark-neutral-surface shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col"
               style={{ maxHeight: `${Math.round(window.innerHeight * 0.72)}px` }}
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
@@ -390,7 +390,7 @@ export function CategoryPicker({
         transform: showAbove ? 'translateY(-100%)' : 'none',
         zIndex: 9999,
       }}
-      className="bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-200"
+      className="bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-200"
     >
       {categoryListContent}
     </div>,

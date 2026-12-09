@@ -1360,8 +1360,8 @@ export default function ReceiptScanForm({
 
       {/* Create Category Modal */}
       {creatingCategoryFor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="rounded-2xl border border-white/10 bg-[#0a1628] p-6 max-w-md w-full space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-dark-neutral-overlay">
+          <div className="rounded-2xl border border-dark-neutral-border bg-dark-neutral-surface p-6 max-w-md w-full space-y-4">
             <h3 className="text-[16px] font-bold text-white">Create New Category</h3>
             <div>
               <label className="text-[11px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">

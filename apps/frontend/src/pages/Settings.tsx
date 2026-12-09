@@ -559,10 +559,10 @@ function WorkspacesPanel({
       {!isMobile && !!invitingWorkspace && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-in fade-in duration-300">
           <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
+            className="absolute inset-0 bg-dark-neutral-overlay" 
             onClick={() => setInvitingWorkspace(null)}
           />
-          <div className="relative w-full max-w-lg bg-[#080b14] border border-white/10 rounded-[32px] p-8 shadow-2xl animate-in zoom-in-95 duration-300">
+          <div className="relative w-full max-w-lg bg-dark-neutral-surface border border-dark-neutral-border rounded-[32px] p-8 shadow-2xl animate-in zoom-in-95 duration-300">
             <div className="flex items-center justify-between mb-8">
               <h3 className="text-[18px] font-black uppercase tracking-widest text-white">Invite Members</h3>
               <button 

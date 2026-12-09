@@ -55,7 +55,7 @@ export default function EnvironmentSwitcher() {
       </button>
 
       {isOpen && (
-        <div className={`absolute top-full z-[100] bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200 ${isCollapsed ? 'left-full ml-2 w-56 -mt-10' : 'left-3 right-3 mt-1.5'}`}>
+        <div className={`absolute top-full z-[100] bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in zoom-in-95 duration-200 ${isCollapsed ? 'left-full ml-2 w-56 -mt-10' : 'left-3 right-3 mt-1.5'}`}>
           <div className="p-1.5 flex flex-col gap-1">
             <div className="px-3 py-2 text-[9px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Switch Workspace</div>
 

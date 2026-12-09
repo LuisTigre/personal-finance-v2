@@ -241,7 +241,7 @@ function EventRow({
           <div className="fixed inset-0 z-[299]" onMouseDown={() => setMenuPos(null)} />
           <div
             style={{ top: menuPos.top, right: menuPos.right }}
-            className="fixed z-[300] w-48 bg-[#0d1b30]/95 backdrop-blur-xl border border-white/10 rounded-2xl py-1.5 shadow-[0_32px_64px_rgba(0,0,0,0.6)] animate-in fade-in zoom-in-95 duration-200"
+            className="fixed z-[300] w-48 bg-dark-neutral-surface border border-dark-neutral-border rounded-2xl py-1.5 shadow-[0_32px_64px_rgba(0,0,0,0.6)] animate-in fade-in zoom-in-95 duration-200"
           >
             <button
               onClick={(e) => { e.stopPropagation(); setMenuPos(null); onEdit(event); }}

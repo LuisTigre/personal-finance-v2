@@ -113,7 +113,7 @@ export function AccountPicker({ onSelect, onClose, anchorRect, selectedAccountId
       <div className="fixed inset-0 z-[9999]" onClick={onClose}>
         <div
           ref={ref}
-          className="absolute left-0 right-0 bottom-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col"
+          className="absolute left-0 right-0 bottom-0 rounded-t-2xl border-t border-dark-neutral-border bg-dark-neutral-surface shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col"
           style={{ maxHeight: '60vh' }}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
@@ -153,7 +153,7 @@ export function AccountPicker({ onSelect, onClose, anchorRect, selectedAccountId
   return createPortal(
     <div
       ref={ref}
-      className="fixed z-[9999] w-72 rounded-xl border border-white/10 bg-[#0a1425] shadow-[0_16px_48px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+      className="fixed z-[9999] w-72 rounded-xl border border-dark-neutral-border bg-dark-neutral-surface shadow-[0_16px_48px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
       style={{
         top: dropUp ? undefined : anchorRect.bottom + 6,
         bottom: dropUp ? window.innerHeight - anchorRect.top + 6 : undefined,

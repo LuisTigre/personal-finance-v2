@@ -226,7 +226,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
     return createPortal(
       <div className="fixed inset-0 z-[9999]" onClick={onClose}>
         <div
-          className="absolute left-0 right-0 bottom-0 rounded-t-2xl border-t border-white/10 bg-[#0a1425] shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col"
+          className="absolute left-0 right-0 bottom-0 rounded-t-2xl border-t border-dark-neutral-border bg-dark-neutral-surface shadow-[0_-24px_60px_rgba(0,0,0,0.8)] flex flex-col"
           style={{ maxHeight: '82vh' }}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
@@ -356,7 +356,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
     >
 
       {/* Primary Menu */}
-      <div className="w-56 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden">
+      <div className="w-56 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden">
         <div className="px-3 py-2 text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px] border-b border-white/[0.03]">Filter by</div>
         <MenuItem 
           icon="credit_card" 
@@ -438,7 +438,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
 
       {/* Account Sub-menu */}
       {activeSubMenu === 'account' && (
-        <div className="w-56 ml-1 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-56 ml-1 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {accounts.map((acc) => (
               <div
@@ -458,7 +458,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
 
       {/* Category Sub-menu */}
       {activeSubMenu === 'category' && (
-        <div className="w-56 ml-1 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-56 ml-1 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2 max-h-80 overflow-y-auto no-scrollbar">
             {categoryOptions.map((c) => (
               <div
@@ -479,7 +479,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
 
       {/* Type Sub-menu */}
       {activeSubMenu === 'type' && (
-        <div className="w-56 ml-1 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-56 ml-1 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {[
               { id: 'income', label: 'Income', icon: 'trending_up' },
@@ -503,7 +503,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
 
       {/* Sort Date Sub-menu */}
       {activeSubMenu === 'sort-date' && (
-        <div className="w-56 ml-1 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-56 ml-1 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {[
               { id: 'newest', label: 'Newest first', dir: 'desc' },
@@ -526,7 +526,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
 
       {/* Sort Amount Sub-menu */}
       {activeSubMenu === 'sort-amount' && (
-        <div className="w-56 ml-1 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-56 ml-1 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {[
               { id: 'high', label: 'Highest amount', dir: 'desc' },
@@ -549,7 +549,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
 
       {/* Tag Sub-menu */}
       {activeSubMenu === 'tag' && (
-        <div className="w-56 ml-1 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-56 ml-1 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {tags.map((t) => (
               <div
@@ -570,7 +570,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
 
       {/* Review Sub-menu */}
       {activeSubMenu === 'review' && (
-        <div className="w-56 ml-1 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-56 ml-1 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {[
               { id: 'to-review', label: 'To Review', icon: 'pending' },
@@ -594,7 +594,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
 
       {/* Recurring Sub-menu */}
       {activeSubMenu === 'recurring' && (
-        <div className="w-56 ml-1 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-56 ml-1 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {[
               { id: 'is-recurring', label: 'Recurring', icon: 'cached' },
@@ -618,7 +618,7 @@ export default function FilterMenu({ onClose, onSelect, accountOptions }: Filter
 
       {/* Date Sub-menu */}
       {activeSubMenu === 'date' && (
-        <div className="w-64 ml-1 bg-[#152238] border border-white/15 rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
+        <div className="w-64 ml-1 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] overflow-hidden animate-in fade-in slide-in-from-left-2 duration-200">
           <div className="py-2">
             {DATE_PRESETS.map((p) => (
               <div

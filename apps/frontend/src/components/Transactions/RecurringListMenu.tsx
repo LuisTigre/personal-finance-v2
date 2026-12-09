@@ -28,7 +28,7 @@ export default function RecurringListMenu({ anchorRect }: { anchorRect?: DOMRect
 
   return createPortal(
     <div
-      className="fixed w-[400px] bg-[#0a1425] border border-white/10 rounded-[28px] shadow-[0_32px_80px_rgba(0,0,0,0.9)] overflow-hidden z-[1400] animate-in fade-in zoom-in-95 duration-200"
+      className="fixed w-[400px] bg-dark-neutral-surface border border-dark-neutral-border rounded-[28px] shadow-[0_32px_80px_rgba(0,0,0,0.9)] overflow-hidden z-[1400] animate-in fade-in zoom-in-95 duration-200"
       style={{
         top: anchorRect.bottom + 8,
         left: anchorRect.right - 400,

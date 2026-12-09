@@ -327,9 +327,9 @@ export default function TransactionFeed({
         {/* Floating Toolbar */}
         {selectedIds.size > 0 && (
           <div className="fixed md:absolute inset-x-0 md:inset-x-auto md:left-3 md:right-3 bottom-0 md:bottom-auto md:-top-10 z-[100] flex justify-center pointer-events-none">
-            <div className="pointer-events-auto relative w-full md:w-auto flex flex-col md:flex-row items-stretch md:items-center gap-1.5 px-3 md:px-2 pt-2 md:pt-1 pb-3 md:pb-1 rounded-t-2xl md:rounded-lg bg-[#0a1425] border-t md:border border-[#1e293b] shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500 max-w-full">
+            <div className="pointer-events-auto relative w-full md:w-auto flex flex-col md:flex-row items-stretch md:items-center gap-1.5 px-3 md:px-2 pt-2 md:pt-1 pb-3 md:pb-1 rounded-t-2xl md:rounded-lg bg-dark-neutral-surface border-t md:border border-dark-neutral-border shadow-[0_16px_48px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-500 max-w-full">
               {splitMenuOpen && selectedTransactionId && (
-                <div className="md:hidden absolute bottom-[calc(100%+8px)] left-0 right-0 z-[120] overflow-hidden rounded-2xl border border-white/10 bg-[#0a1425] shadow-[0_12px_48px_rgba(0,0,0,0.8)]">
+                <div className="md:hidden absolute bottom-[calc(100%+8px)] left-0 right-0 z-[120] overflow-hidden rounded-2xl border border-dark-neutral-border bg-dark-neutral-surface shadow-[0_12px_48px_rgba(0,0,0,0.8)]">
                   <button
                     type="button"
                     onClick={() => {

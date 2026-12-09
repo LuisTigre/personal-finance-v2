@@ -400,7 +400,7 @@ export default function Header() {
                         isActive={isAddMenuOpen}
                       />
                       {isAddMenuOpen && (
-                        <div className="absolute top-[calc(100%+8px)] right-0 w-44 bg-[#0a1425] border border-white/10 rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.7)] overflow-hidden z-[1200]">
+                        <div className="absolute top-[calc(100%+8px)] right-0 w-44 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.7)] overflow-hidden z-[1200]">
                           <button
                             onClick={() => {
                               onAddTransaction?.();
@@ -508,7 +508,7 @@ export default function Header() {
                       {isRecurringMoreMenuOpen && (
                         <>
                           <div className="fixed inset-0 z-[199]" onClick={() => setIsRecurringMoreMenuOpen(false)} />
-                          <div className="absolute right-0 top-9 z-[200] w-36 bg-[#0d1b30] border border-white/10 rounded-xl py-1 shadow-xl">
+                          <div className="absolute right-0 top-9 z-[200] w-36 bg-dark-neutral-surface border border-dark-neutral-border rounded-xl py-1 shadow-xl">
                             <button
                               onClick={() => { setIsRecurringMoreMenuOpen(false); onEditRecurring?.(); }}
                               disabled={!onEditRecurring}
