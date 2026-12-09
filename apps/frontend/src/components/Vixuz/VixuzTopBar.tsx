@@ -4,6 +4,7 @@
  * Rendered by Layout on every route (mobile only). The add button only shows
  * when the current page registers an add action.
  */
+import { useLocation } from 'react-router-dom';
 import ProfileMenu from './ProfileMenu';
 
 interface VixuzTopBarProps {
@@ -18,9 +19,15 @@ const IconPlus = () => (
   </svg>
 );
 
+// Side padding matches each page's content edge, so the logo and avatar line up with it
+// (Activity's search bar sits 6px from the screen edge).
+const sidePadding = (path: string) => (path.startsWith('/transactions-v2') ? 6 : 10);
+
 export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTopBarProps) {
+  const { pathname } = useLocation();
+  const side = sidePadding(pathname);
   return (
-    <div className="relative flex items-center shrink-0 bg-[var(--vx-bg)] font-manrope" style={{ padding: '14px 10px 10px', minHeight: 56 }}>
+    <div className="relative flex items-center shrink-0 bg-[var(--vx-bg)] font-manrope" style={{ padding: `14px ${side}px 10px`, minHeight: 56 }}>
       {/* Logo */}
       <span className="shrink-0 font-black select-none" style={{ fontSize: 20, letterSpacing: '-1px' }}>
         <span className="text-[var(--vx-text)]">Vix</span>
