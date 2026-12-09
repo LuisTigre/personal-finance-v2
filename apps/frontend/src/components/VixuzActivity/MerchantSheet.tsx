@@ -4,8 +4,13 @@
  * DEMO ONLY: there is no merchant table or API yet. The fields start from the
  * transaction's merchant and its tile, the preview updates live, and
  * "Save changes" just closes the sheet; nothing is stored.
+ *
+ * Desktop: given the clicked element's rect it opens as a popover next to it
+ * instead of a bottom sheet (mobile keeps the sheet).
  */
-import { useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
+
+const POPOVER_WIDTH = 360;
 
 function hex6(color: string, fallback: string) {
   const c = color.trim();
@@ -20,9 +25,29 @@ interface MerchantSheetProps {
   bg: string;
   fg: string;
   onClose: () => void;
+  /** Element that opened it; on desktop the editor is placed next to it. */
+  anchor?: DOMRect | null;
 }
 
-export default function MerchantSheet({ name: initialName, initial, bg, fg, onClose }: MerchantSheetProps) {
+export default function MerchantSheet({ name: initialName, initial, bg, fg, onClose, anchor }: MerchantSheetProps) {
+  const popover = Boolean(anchor) && window.matchMedia('(min-width: 768px)').matches;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  let popoverStyle: CSSProperties | undefined;
+  if (popover && anchor) {
+    // Below the anchor, kept inside the window; above it if there is more room there.
+    // Starts at the anchor's left edge when it fits, else ends at its right edge.
+    const fitsRight = anchor.left + POPOVER_WIDTH <= window.innerWidth - 8;
+    const left = Math.min(Math.max(8, fitsRight ? anchor.left : anchor.right - POPOVER_WIDTH), window.innerWidth - POPOVER_WIDTH - 8);
+    const below = window.innerHeight - anchor.bottom - 16;
+    const above = anchor.top - 16;
+    popoverStyle = below >= 420 || below >= above
+      ? { position: 'fixed', left, top: anchor.bottom + 8, width: POPOVER_WIDTH, maxHeight: below }
+      : { position: 'fixed', left, bottom: window.innerHeight - anchor.top + 8, width: POPOVER_WIDTH, maxHeight: above };
+  }
   const primaryStart = hex6(bg, '#3b82f6');
   const fgHex = hex6(fg, '#ffffff');
   const [name, setName] = useState(initialName);
@@ -33,9 +58,13 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
   const label = display || name.charAt(0).toUpperCase() || '?';
 
   return (
-    <div className="sheet-backdrop open" style={{ zIndex: 300 }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="sheet" style={{ maxHeight: '80dvh' }}>
-        <div className="sheet-handle" />
+    <div
+      className={popover ? 'merchant-popover-backdrop' : 'sheet-backdrop open'}
+      style={{ zIndex: 300 }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div className={popover ? 'sheet merchant-popover' : 'sheet'} style={popover ? popoverStyle : { maxHeight: '80dvh' }}>
+        {!popover && <div className="sheet-handle" />}
         <div className="sheet-header">
           <div className="sheet-title">Edit Merchant</div>
           <div className="sheet-actions">

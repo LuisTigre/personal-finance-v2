@@ -122,6 +122,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
   const [picker, setPicker] = useState<{ kind: 'category' | 'tags' | 'goal' | 'account'; anchor: DOMRect } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [merchantOpen, setMerchantOpen] = useState(false);
+  const [merchantAnchor, setMerchantAnchor] = useState<DOMRect | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   if (!data) return null;
@@ -174,7 +175,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
         {!inline && <div className="sheet-handle" />}
         {/* Hero: merchant tile (opens Edit merchant) · name · meta and date, actions on the right */}
         <div className="sheet-header sheet-hero">
-          <button type="button" className="hero-tile" title="Edit merchant" aria-label="Edit merchant" onClick={() => setMerchantOpen(true)} style={{ background: tile.bg, color: tile.fg }}>
+          <button type="button" className="hero-tile" title="Edit merchant" aria-label="Edit merchant" onClick={(e) => { setMerchantAnchor(e.currentTarget.getBoundingClientRect()); setMerchantOpen(true); }} style={{ background: tile.bg, color: tile.fg }}>
             {tile.initial}
           </button>
           <div className="hero-main">
@@ -222,7 +223,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
         ) : (
           <div className="sheet-amount-row hero-amount-row">
             <div className={`sheet-amount ${data.isCredit ? 'credit' : 'debit'}`}>{data.isCredit ? '+' : ''}{money(data.amount, data.currency)}</div>
-            <button type="button" className="hero-merchant-link" onClick={() => setMerchantOpen(true)}>Edit merchant ›</button>
+            <button type="button" className="hero-merchant-link" onClick={(e) => { setMerchantAnchor(e.currentTarget.getBoundingClientRect()); setMerchantOpen(true); }}>Edit merchant ›</button>
           </div>
         )}
 
@@ -327,7 +328,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
       </div>
 
       {merchantOpen && (
-        <MerchantSheet name={data.merchant} initial={tile.initial} bg={tile.bg} fg={tile.fg} onClose={() => setMerchantOpen(false)} />
+        <MerchantSheet name={data.merchant} initial={tile.initial} bg={tile.bg} fg={tile.fg} anchor={merchantAnchor} onClose={() => setMerchantOpen(false)} />
       )}
       {picker?.kind === 'category' && (
         <CategoryPicker
