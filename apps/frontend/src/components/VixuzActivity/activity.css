@@ -544,6 +544,6 @@
 /* Desktop: receipt item count on the merchant tile, readable at a glance */
 @media (min-width: 768px) {
   .vx-activity .bundle-badge { transform: none; min-width: 19px; height: 17px; bottom: -6px; right: -8px; padding: 0 4px;
-      background: var(--surface2); border: 2px solid var(--bg); color: var(--text); font-size: 10px; font-weight: 800;
-      box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+      background: var(--accent); border: 2px solid var(--bg); color: #fff; font-size: 10px; font-weight: 800;
+      box-shadow: 0 0 0 1px rgba(59,130,246,.35), 0 2px 6px rgba(59,130,246,.45); }
 }
