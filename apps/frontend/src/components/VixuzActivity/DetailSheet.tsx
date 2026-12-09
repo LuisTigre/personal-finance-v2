@@ -6,7 +6,8 @@
  * Tags and Goals list what is linked; "Add tag" / "Link to goal" open the
  * pickers of pre-registered tags and goals, as on /transactions.
  * The goal link is kept in the app only, as on /transactions (no API for it).
- * Still as in the mockup: merchant editor, account change, download.
+ * Edit merchant opens the mockup's merchant sheet as a demo (no merchant API yet).
+ * Still as in the mockup: account change, download.
  */
 import { useState } from 'react';
 import { useTags } from '../../contexts/TagsContext';
@@ -16,6 +17,7 @@ import { CategoryPicker } from '../Transactions/CategoryPicker';
 import { TagPicker } from '../Transactions/TagPicker';
 import { GoalPicker } from '../Transactions/GoalPicker';
 import { chipLabel, merchantTile, money } from './format';
+import MerchantSheet from './MerchantSheet';
 
 export interface DetailData {
   /** Unique per opened row: `tx:<id>` or `item:<parentId>:<id>`. */
@@ -81,6 +83,7 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
   const [notes, setNotes] = useState(data?.notes ?? '');
   const [picker, setPicker] = useState<{ kind: 'category' | 'tags' | 'goal'; anchor: DOMRect } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [merchantOpen, setMerchantOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!data) return null;
@@ -156,8 +159,8 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
           </div>
         </div>
 
-        {/* Merchant row (merchant editor: no API yet) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 16px 8px', cursor: 'pointer' }}>
+        {/* Merchant row: opens the merchant sheet (demo, no merchant API yet) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 16px 8px', cursor: 'pointer' }} onClick={() => setMerchantOpen(true)}>
           <div style={{ width: 26, height: 26, borderRadius: 7, background: tile.bg, color: tile.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 900, flexShrink: 0 }}>
             {tile.initial}
           </div>
@@ -282,6 +285,9 @@ export default function DetailSheet({ data, editors, onClose }: { data: DetailDa
         <div className="sheet-bottom-pad" />
       </div>
 
+      {merchantOpen && (
+        <MerchantSheet name={data.merchant} initial={tile.initial} bg={tile.bg} fg={tile.fg} onClose={() => setMerchantOpen(false)} />
+      )}
       {picker?.kind === 'category' && (
         <CategoryPicker
           anchorRect={picker.anchor}
