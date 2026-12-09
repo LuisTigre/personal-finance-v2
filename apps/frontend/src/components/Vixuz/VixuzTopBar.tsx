@@ -19,15 +19,17 @@ const IconPlus = () => (
   </svg>
 );
 
-// Side padding matches each page's content edge, so the logo and avatar line up with it
-// (Activity's search bar sits 6px from the screen edge).
-const sidePadding = (path: string) => (path.startsWith('/transactions-v2') ? 6 : 10);
+// Side padding matches each page's content edge, so the logo and avatar line up with it.
+// Activity's content is a centred column of at most 390px with 6px inner padding, so on wider
+// screens the header follows that column's edges.
+const sidePadding = (path: string) =>
+  path.startsWith('/transactions-v2') ? 'max(6px, calc((100% - 390px) / 2 + 6px))' : '10px';
 
 export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTopBarProps) {
   const { pathname } = useLocation();
   const side = sidePadding(pathname);
   return (
-    <div className="relative flex items-center shrink-0 bg-[var(--vx-bg)] font-manrope" style={{ padding: `14px ${side}px 10px`, minHeight: 56 }}>
+    <div className="relative flex items-center shrink-0 bg-[var(--vx-bg)] font-manrope" style={{ padding: `14px ${side} 10px`, minHeight: 56 }}>
       {/* Logo */}
       <span className="shrink-0 font-black select-none" style={{ fontSize: 20, letterSpacing: '-1px' }}>
         <span className="text-[var(--vx-text)]">Vix</span>
