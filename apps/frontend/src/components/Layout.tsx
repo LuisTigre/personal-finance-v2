@@ -2,14 +2,14 @@ import { useMemo, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import Header from './Header';
 import Sidebar from './Sidebar';
-import MobileNavigation from './MobileNavigation';
+import { VixuzBottomNav } from './Vixuz';
 import { useHeaderActions } from '../contexts/HeaderActionsContext';
 
 export default function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { onAddGoal, onAddAccount, onAddCategory, onAddRecurring } = useHeaderActions();
 
-  // Vixuz routes manage their own header and footer — hide the global mobile bars
+  // Vixuz routes manage their own header — hide the global mobile top bar
   const isVixuzRoute = location.pathname.startsWith('/transactions-v2');
 
   const pageTitle = useMemo(() => {
@@ -74,7 +74,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {!isVixuzRoute && <MobileNavigation />}
+      <VixuzBottomNav />
     </div>
   );
 }

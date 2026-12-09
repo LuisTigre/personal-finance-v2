@@ -50,13 +50,16 @@ export default function VixuzBottomNav({ active, onChange }: VixuzBottomNavProps
   const location = useLocation();
   const currentTab: NavTab = active ?? tabFromPath(location.pathname);
 
+  // Transaction detail screens have their own bottom back-bar
+  if (/^\/transactions\/.+/.test(location.pathname)) return null;
+
   function handleTab(tab: NavTab) {
     onChange?.(tab);
     navigate(TAB_ROUTES[tab]);
   }
 
   return (
-    <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#161b22', borderTop: '1px solid #21262d', zIndex: 40, fontFamily: 'Manrope, sans-serif' }}>
+    <div className="md:hidden" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#161b22', borderTop: '1px solid #21262d', zIndex: 90, paddingBottom: 'env(safe-area-inset-bottom, 0px)', fontFamily: 'Manrope, sans-serif' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
         {NAV_ITEMS.map((item) => {
           const isActive = currentTab === item.id;
