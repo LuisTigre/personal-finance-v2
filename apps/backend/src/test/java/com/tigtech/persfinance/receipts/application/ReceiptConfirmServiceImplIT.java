@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.service;
+package com.tigtech.persfinance.receipts.application;
 import com.tigtech.persfinance.receipts.application.ReceiptConfirmService;
 import com.tigtech.persfinance.ledger.application.TransactionService;
 

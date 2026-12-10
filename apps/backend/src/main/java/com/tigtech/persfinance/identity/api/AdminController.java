@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.web;
+package com.tigtech.persfinance.identity.api;
 
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.http.MediaType;

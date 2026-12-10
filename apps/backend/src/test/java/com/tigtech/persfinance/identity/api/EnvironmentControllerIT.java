@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.web;
+package com.tigtech.persfinance.identity.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tigtech.persfinance.planning.domain.BudgetDefinition;

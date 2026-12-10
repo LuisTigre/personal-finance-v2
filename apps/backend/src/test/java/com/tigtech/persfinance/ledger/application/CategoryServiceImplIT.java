@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.service;
+package com.tigtech.persfinance.ledger.application;
 import com.tigtech.persfinance.ledger.application.CategoryService;
 import com.tigtech.persfinance.ledger.domain.Category;
 

@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.web;
+package com.tigtech.persfinance.ledger.api;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.planning.infrastructure.BudgetDefinitionRepository;
