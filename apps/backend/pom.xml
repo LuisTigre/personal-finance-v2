@@ -147,6 +147,13 @@
 			<artifactId>h2</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- Architecture rules between modules -->
+		<dependency>
+			<groupId>com.tngtech.archunit</groupId>
+			<artifactId>archunit-junit5</artifactId>
+			<version>1.3.0</version>
+			<scope>test</scope>
+		</dependency>
 		<!-- Swagger UI / OpenAPI 3 -->
 		<dependency>
 			<groupId>org.springdoc</groupId>
