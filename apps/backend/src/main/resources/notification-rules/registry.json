@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "bankCode": "millennium-bcp",
+      "displayName": "Millennium bcp",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "millennium",
+      "displayName": "Bank Millennium",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "pko-bp",
+      "displayName": "PKO Bank Polski",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "pekao",
+      "displayName": "Bank Pekao",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "mbank",
+      "displayName": "mBank",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "ing",
+      "displayName": "ING Bank Śląski",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "santander",
+      "displayName": "Santander Bank Polska",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "alior",
+      "displayName": "Alior Bank",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "bnp",
+      "displayName": "BNP Paribas",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "credit-agri",
+      "displayName": "Crédit Agricole",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "citi",
+      "displayName": "Citi Handlowy",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "nest",
+      "displayName": "Nest Bank",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "velobank",
+      "displayName": "VeloBank",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    },
+    {
+      "bankCode": "revolut",
+      "displayName": "Revolut",
+      "keywordPayment": ["debit", "payment", "compra"],
+      "keywordIncome": ["received", "credit", "incoming"],
+      "keywordDeclined": ["declined"]
+    }
+  ]
+}
