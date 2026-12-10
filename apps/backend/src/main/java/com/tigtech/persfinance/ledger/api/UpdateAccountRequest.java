@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 @Data
 public class UpdateAccountRequest {
@@ -24,6 +25,9 @@ public class UpdateAccountRequest {
     private BigDecimal balance;
 
     private String provider;
+
+    /** Registry bank. Null clears the link. */
+    private UUID bankId;
 
     private String maskedNumber;
 

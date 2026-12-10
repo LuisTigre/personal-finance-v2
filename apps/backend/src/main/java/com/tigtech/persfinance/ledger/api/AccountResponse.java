@@ -17,6 +17,7 @@ public class AccountResponse {
     private String currency;
     private BigDecimal balance;
     private String provider;
+    private UUID bankId;
     private String maskedNumber;
     private AccountType accountType;
     private AccountCategory category;

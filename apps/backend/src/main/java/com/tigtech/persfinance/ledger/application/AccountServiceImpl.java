@@ -1,5 +1,7 @@
 package com.tigtech.persfinance.ledger.application;
 import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
+import com.tigtech.persfinance.ledger.infrastructure.BankRepository;
+import com.tigtech.persfinance.ledger.domain.Bank;
 import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.ledger.api.AccountResponse;
@@ -35,6 +37,7 @@ public class AccountServiceImpl implements AccountService {
         private static final Set<String> SUPPORTED_CURRENCIES = Set.of("EUR", "USD", "PLN", "AOA");
 
     private final AccountRepository accountRepository;
+    private final BankRepository bankRepository;
     private final CategoryRepository categoryRepository;
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
@@ -80,6 +83,7 @@ public class AccountServiceImpl implements AccountService {
                 .currency(accountCurrency)
                 .balance(request.getInitialBalance() != null ? request.getInitialBalance() : BigDecimal.ZERO)
                 .provider(request.getProvider())
+                .bank(resolveBank(request.getBankId()))
                 .maskedNumber(request.getMaskedNumber())
                 .accountType(request.getAccountType())
                 .category(request.getCategory())
@@ -126,6 +130,7 @@ public class AccountServiceImpl implements AccountService {
             account.setBalance(request.getBalance());
         }
         account.setProvider(request.getProvider());
+        account.setBank(resolveBank(request.getBankId()));
         account.setMaskedNumber(request.getMaskedNumber());
         account.setAccountType(request.getAccountType());
         account.setCategory(request.getCategory());
@@ -170,6 +175,7 @@ public class AccountServiceImpl implements AccountService {
                 .currency(account.getCurrency())
                 .balance(account.getBalance())
                 .provider(account.getProvider())
+                .bankId(account.getBank() != null ? account.getBank().getId() : null)
                 .maskedNumber(account.getMaskedNumber())
                 .accountType(account.getAccountType())
                 .category(account.getCategory())
@@ -177,6 +183,14 @@ public class AccountServiceImpl implements AccountService {
                 .authorName(account.getCreatedBy() != null ? account.getCreatedBy().getDisplayName() : null)
                 .updatedByName(account.getUpdatedBy() != null ? account.getUpdatedBy().getDisplayName() : null)
                 .build();
+    }
+
+    private Bank resolveBank(UUID bankId) {
+        if (bankId == null) {
+            return null;
+        }
+        return bankRepository.findById(bankId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bank not found"));
     }
 
     private String resolveAndValidateCurrency(String rawCurrency, String fallbackCurrency) {

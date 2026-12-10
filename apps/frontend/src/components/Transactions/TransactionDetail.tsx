@@ -16,7 +16,7 @@ import { useTransactions } from '../../contexts/TransactionsContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import { resolveCategoryVisual } from '../../lib/categoryColor';
 import { formatMoney, getCurrencySymbol } from '../../lib/currency';
-import { getInstitutionByProvider, BankMark } from '../../lib/bankInstitutions';
+import { BankMark, findInstitution, useBankCatalog } from '../../lib/bankInstitutions';
 import { mapApiTransactionToTransaction } from '../../lib/transactions';
 import { presentLineItem } from '../../lib/itemView';
 import { updateTransactionDetails } from '../../api/transactionService';
@@ -145,9 +145,10 @@ export default function TransactionDetail({
   const { currentEnvironment } = useEnvironment();
   const baseCurrency = currentEnvironment?.baseCurrency || 'PLN';
   const categoryVisual = resolveCategoryVisual(transaction?.categoryClass);
+  const banks = useBankCatalog();
   const institution = useMemo(
-    () => getInstitutionByProvider(transaction?.accountProvider),
-    [transaction?.accountProvider],
+    () => findInstitution(banks, transaction?.accountProvider),
+    [banks, transaction?.accountProvider],
   );
   const [logoAccent, setLogoAccent] = useState<RgbColor | null>(null);
   const [draftName, setDraftName] = useState<string | null>(null);

@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchAccounts } from '../../api/accountService';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
-import { getInstitutionByProvider, BankMark } from '../../lib/bankInstitutions';
+import { BankMark, findInstitution, useBankCatalog } from '../../lib/bankInstitutions';
 import type { AccountRecord } from '../../types/accounts';
 
 interface AccountPickerProps {
@@ -15,6 +15,7 @@ interface AccountPickerProps {
 
 export function AccountPicker({ onSelect, onClose, anchorRect, selectedAccountId, note }: AccountPickerProps) {
   const { currentEnvironmentId } = useEnvironment();
+  const banks = useBankCatalog();
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const ref = useRef<HTMLDivElement>(null);
@@ -68,7 +69,7 @@ export function AccountPicker({ onSelect, onClose, anchorRect, selectedAccountId
       <div className="flex-1 overflow-y-auto no-scrollbar">
         <div className="flex flex-col gap-0.5 p-1.5">
           {filtered.map((a) => {
-            const institution = getInstitutionByProvider(a.provider);
+            const institution = findInstitution(banks, a.provider, a.bankId);
             const isSelected = a.id === selectedAccountId;
             return (
               <button

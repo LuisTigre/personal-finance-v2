@@ -4,7 +4,7 @@
  * then the institution's brand colour, then the app blue.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { getInstitutionByProvider, type BankInstitution } from './bankInstitutions';
+import { findInstitution, useBankCatalog, type BankInstitution } from './bankInstitutions';
 
 export type RgbColor = { r: number; g: number; b: number };
 
@@ -134,8 +134,9 @@ export function accountChipStyle(accent: RgbColor) {
 }
 
 /** Institution and accent colour for an account provider, following the policy above. */
-export function useAccountAccent(provider?: string): { institution?: BankInstitution; accent: RgbColor } {
-  const institution = useMemo(() => getInstitutionByProvider(provider), [provider]);
+export function useAccountAccent(provider?: string, bankId?: string): { institution?: BankInstitution; accent: RgbColor } {
+  const banks = useBankCatalog();
+  const institution = useMemo(() => findInstitution(banks, provider, bankId), [banks, provider, bankId]);
   const src = institution?.logoFile;
   const [fromLogo, setFromLogo] = useState<{ src: string; accent: RgbColor | null } | null>(null);
   useEffect(() => {

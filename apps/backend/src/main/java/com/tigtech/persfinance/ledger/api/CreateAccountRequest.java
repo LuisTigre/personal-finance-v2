@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 @Data
 public class CreateAccountRequest {
@@ -24,6 +25,9 @@ public class CreateAccountRequest {
     private BigDecimal initialBalance;
 
     private String provider;
+
+    /** Registry bank. Null when the account is cash or an unmatched provider. */
+    private UUID bankId;
 
     private String maskedNumber;
 

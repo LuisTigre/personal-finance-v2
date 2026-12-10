@@ -7,6 +7,7 @@ export interface AccountResponse {
   currency: string;
   balance: number;
   provider?: string;
+  bankId?: string;
   maskedNumber?: string;
   accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT';
   category: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS';
@@ -62,6 +63,7 @@ function toAccountRecord(account: AccountResponse): AccountRecord {
     accountCategory: account.category,
     currency: account.currency,
     provider: account.provider,
+    bankId: account.bankId,
   };
 }
 

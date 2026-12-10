@@ -33,6 +33,9 @@ public class Bank {
     @Column(nullable = false, length = 2)
     private String country;
 
+    @Column(name = "default_currency", length = 3)
+    private String defaultCurrency;
+
     @Column(name = "primary_color", length = 7)
     private String primaryColor;
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { INSTITUTIONS as POLISH_INSTITUTIONS, BankMark, displayAcronym, type BankInstitution as Institution } from '../lib/bankInstitutions';
+import { BankMark, displayAcronym, useBankCatalog, type BankInstitution as Institution } from '../lib/bankInstitutions';
 import PanelDivider from '../components/PanelDivider';
 import NetWorthChartCard from '../components/Accounts/NetWorthChartCard';
 import AccountListItem from '../components/Accounts/AccountListItem';
@@ -149,6 +149,7 @@ export default function Accounts() {
   const [manualMasked, setManualMasked] = useState('');
 
   const categories = ['Depository', 'Credit cards', 'Investments'] as const;
+  const institutions = useBankCatalog();
 
   const [pickedType, setPickedType] = useState<typeof ACCOUNT_TYPES[number] | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -178,6 +179,7 @@ export default function Accounts() {
         currency: editCurrency,
         balance: editAccount.balance,
         provider: editAccount.provider ?? null,
+        bankId: editAccount.bankId ?? null,
         maskedNumber: editMasked.trim() || null,
         accountType: editAccount.accountType,
         category: editAccount.accountCategory,
@@ -590,6 +592,7 @@ export default function Accounts() {
         currency: manualCurrency,
         initialBalance: parseFloat(manualValue),
         provider: pickedInst?.id || null,
+        bankId: pickedInst?.bankId || null,
         maskedNumber: manualMasked.trim() || null,
         accountType: resolvedType.accountType,
         category: resolvedType.category
@@ -760,9 +763,9 @@ export default function Accounts() {
 
             {/* 3-column grid */}
             <div className="grid grid-cols-3 gap-3 mb-6">
-              {POLISH_INSTITUTIONS.map((inst) => (
+              {institutions.map((inst) => (
                 <button
-                  key={inst.id}
+                  key={inst.bankId}
                   onClick={() => pickInstitution(inst)}
                   className="flex flex-col items-center justify-center py-6 px-3 rounded-xl bg-white/5 border border-white/8 hover:border-[#5b96f1]/40 hover:bg-white/10 transition-all group"
                 >

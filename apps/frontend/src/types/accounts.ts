@@ -15,6 +15,7 @@ export interface AccountRecord {
   accountCategory: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS';
   currency: string;
   provider?: string;
+  bankId?: string;
 }
 
 export interface AccountTransaction {
