@@ -1,6 +1,7 @@
 package com.tigtech.persfinance.ledger.infrastructure;
 import com.tigtech.persfinance.identity.domain.EnvironmentMember;
 
+import com.tigtech.persfinance.ledger.application.AccountSpending;
 import com.tigtech.persfinance.ledger.domain.Transaction;
 import com.tigtech.persfinance.ledger.domain.TransactionStatus;
 import com.tigtech.persfinance.ledger.domain.TransactionType;
@@ -40,22 +41,26 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             "AND t.type = com.tigtech.persfinance.ledger.domain.TransactionType.EXPENSE " +
             "AND t.isItemized = false " +
             "AND t.category.id = :categoryId " +
-            "AND t.transactionDate >= :start AND t.transactionDate < :end")
+            "AND t.transactionDate >= :start AND t.transactionDate < :end" +
+            AccountSpending.EXPENSE_PREDICATE)
     java.math.BigDecimal sumNonItemizedExpenses(@Param("envId") UUID envId,
                                                 @Param("categoryId") UUID categoryId,
                                                 @Param("start") Instant start,
-                                                @Param("end") Instant end);
+                                                @Param("end") Instant end,
+                                                @Param("expenseRuleStart") Instant expenseRuleStart);
 
     @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t " +
             "WHERE t.environment.id = :envId " +
             "AND t.parent IS NOT NULL " +
             "AND t.type = com.tigtech.persfinance.ledger.domain.TransactionType.EXPENSE " +
             "AND t.category.id = :categoryId " +
-            "AND t.transactionDate >= :start AND t.transactionDate < :end")
+            "AND t.transactionDate >= :start AND t.transactionDate < :end" +
+            AccountSpending.EXPENSE_PREDICATE)
     java.math.BigDecimal sumChildExpensesByCategoryId(@Param("envId") UUID envId,
                                                        @Param("categoryId") UUID categoryId,
                                                        @Param("start") Instant start,
-                                                       @Param("end") Instant end);
+                                                       @Param("end") Instant end,
+                                                       @Param("expenseRuleStart") Instant expenseRuleStart);
 
     @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t " +
             "WHERE t.environment.id = :envId " +
@@ -79,10 +84,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             "AND t.isItemized = false " +
             "AND t.status = com.tigtech.persfinance.ledger.domain.TransactionStatus.POSTED " +
             "AND t.transactionDate >= :start AND t.transactionDate < :end " +
+            AccountSpending.EXPENSE_PREDICATE +
             "GROUP BY t.category.name")
     List<Object[]> sumNonItemizedExpensesByCategory(@Param("envId") UUID envId,
                                                       @Param("start") Instant start,
-                                                      @Param("end") Instant end);
+                                                      @Param("end") Instant end,
+                                                      @Param("expenseRuleStart") Instant expenseRuleStart);
 
     @Query("SELECT t.category.name, SUM(t.amount) " +
             "FROM Transaction t " +
@@ -91,10 +98,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             "AND t.type = com.tigtech.persfinance.ledger.domain.TransactionType.EXPENSE " +
             "AND t.status = com.tigtech.persfinance.ledger.domain.TransactionStatus.POSTED " +
             "AND t.transactionDate >= :start AND t.transactionDate < :end " +
+            AccountSpending.EXPENSE_PREDICATE +
             "GROUP BY t.category.name")
     List<Object[]> sumChildExpensesByCategory(@Param("envId") UUID envId,
                                               @Param("start") Instant start,
-                                              @Param("end") Instant end);
+                                              @Param("end") Instant end,
+                                              @Param("expenseRuleStart") Instant expenseRuleStart);
 
     @Query("SELECT t.category.name, SUM(t.amount) " +
             "FROM Transaction t " +
@@ -110,16 +119,23 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
     @Query(value = "SELECT CAST(t.transaction_date AS DATE) as tdate, SUM(t.amount) " +
             "FROM transactions t " +
+            "LEFT JOIN accounts a ON a.id = t.account_id " +
+            "LEFT JOIN transactions parent ON parent.id = t.parent_id " +
+            "LEFT JOIN accounts pa ON pa.id = parent.account_id " +
             "WHERE t.environment_id = :envId " +
             "AND t.parent_id IS NULL " +
             "AND t.type = 'EXPENSE' " +
             "AND t.status = 'POSTED' " +
             "AND t.transaction_date >= :start AND t.transaction_date < :end " +
+            "AND (t.created_at < :expenseRuleStart " +
+            "OR COALESCE(a.account_type, pa.account_type) IS NULL " +
+            "OR COALESCE(a.account_type, pa.account_type) NOT IN ('SAVINGS', 'CREDIT_CARD')) " +
             "GROUP BY CAST(t.transaction_date AS DATE) " +
             "ORDER BY tdate ASC", nativeQuery = true)
     List<Object[]> getDailyExpenseTrendNative(@Param("envId") UUID envId,
                                                @Param("start") Instant start,
-                                               @Param("end") Instant end);
+                                               @Param("end") Instant end,
+                                               @Param("expenseRuleStart") Instant expenseRuleStart);
 
     @Query("SELECT t.merchant, SUM(t.amount) " +
             "FROM Transaction t " +
@@ -129,11 +145,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             "AND t.status = com.tigtech.persfinance.ledger.domain.TransactionStatus.POSTED " +
             "AND t.merchant IS NOT NULL " +
             "AND t.transactionDate >= :start AND t.transactionDate < :end " +
+            AccountSpending.EXPENSE_PREDICATE +
             "GROUP BY t.merchant " +
             "ORDER BY SUM(t.amount) DESC")
     List<Object[]> getTopMerchants(@Param("envId") UUID envId,
                                    @Param("start") Instant start,
                                    @Param("end") Instant end,
+                                   @Param("expenseRuleStart") Instant expenseRuleStart,
                                    org.springframework.data.domain.Pageable pageable);
 
     @Query("""

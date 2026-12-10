@@ -16,6 +16,7 @@ import com.tigtech.persfinance.ledger.domain.Transaction;
 import com.tigtech.persfinance.ledger.domain.TransactionType;
 import com.tigtech.persfinance.ledger.domain.TransactionStatus;
 import com.tigtech.persfinance.ledger.domain.Account;
+import com.tigtech.persfinance.ledger.domain.AccountType;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.domain.User;
@@ -69,6 +70,13 @@ public class TransactionServiceImpl implements TransactionService {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
         }
 
+        if (isOwnAccountTransfer(request) || isCreditCardPayment(request)) {
+            if (request.getFromAccountId() == null) {
+                request.setFromAccountId(request.getAccountId());
+            }
+            return createTransfer(env, user, category, request);
+        }
+
         return switch (request.getType()) {
             case EXPENSE -> createExpense(env, user, category, request);
             case INCOME -> createIncome(env, user, category, request);
@@ -115,7 +123,7 @@ public class TransactionServiceImpl implements TransactionService {
         for (TransactionResponse row : rows) {
             if (row.getStatus() != TransactionStatus.POSTED) continue;
             if (row.getType() == TransactionType.INCOME) totalIncome = totalIncome.add(row.getAmount());
-            if (row.getType() == TransactionType.EXPENSE) totalExpense = totalExpense.add(row.getAmount());
+            if (row.getType() == TransactionType.EXPENSE && expenseCounts(row, txs)) totalExpense = totalExpense.add(row.getAmount());
         }
 
         return ListTransactionsResponse.builder()
@@ -381,7 +389,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         for (Transaction t : txs) {
             if (t.getType() == TransactionType.INCOME) totalIncome = totalIncome.add(t.getAmount());
-            if (t.getType() == TransactionType.EXPENSE) totalExpense = totalExpense.add(t.getAmount());
+            if (AccountSpending.countsAsExpense(t)) totalExpense = totalExpense.add(t.getAmount());
         }
 
         return ListTransactionsResponse.builder()
@@ -413,7 +421,7 @@ public class TransactionServiceImpl implements TransactionService {
         BigDecimal totalExpense = BigDecimal.ZERO;
         for (Transaction t : txs) {
             if (t.getType() == TransactionType.INCOME) totalIncome = totalIncome.add(t.getAmount());
-            if (t.getType() == TransactionType.EXPENSE) totalExpense = totalExpense.add(t.getAmount());
+            if (AccountSpending.countsAsExpense(t)) totalExpense = totalExpense.add(t.getAmount());
         }
 
         return ListTransactionsResponse.builder()
@@ -575,6 +583,32 @@ public class TransactionServiceImpl implements TransactionService {
             accountRepository.save(from);
             accountRepository.save(to);
         }
+    }
+
+    private boolean isOwnAccountTransfer(CreateTransactionRequest request) {
+        return request.getType() == TransactionType.EXPENSE
+                && request.getFromAccountId() != null
+                && request.getToAccountId() != null;
+    }
+
+    private boolean isCreditCardPayment(CreateTransactionRequest request) {
+        if (request.getType() != TransactionType.EXPENSE || request.getToAccountId() == null) {
+            return false;
+        }
+        return accountRepository.findByIdAndActiveTrue(request.getToAccountId())
+                .map(account -> account.getAccountType() == AccountType.CREDIT_CARD)
+                .orElse(false);
+    }
+
+    private boolean expenseCounts(TransactionResponse row, List<Transaction> txs) {
+        if (row.getId() == null) {
+            return true;
+        }
+        return txs.stream()
+                .filter(tx -> row.getId().equals(tx.getId()))
+                .findFirst()
+                .map(AccountSpending::countsAsExpense)
+                .orElse(true);
     }
 
     private void requireWriteAccess(UUID envId, UUID userId) {

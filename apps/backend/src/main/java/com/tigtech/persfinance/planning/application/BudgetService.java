@@ -168,8 +168,8 @@ public class BudgetService {
         UUID categoryId = period.getBudgetDefinition().getCategory().getId();
         UUID envId = period.getBudgetDefinition().getEnvironment().getId();
 
-        BigDecimal nonItemized = transactionRepository.sumNonItemizedExpenses(envId, categoryId, start, end);
-        BigDecimal itemized = transactionRepository.sumChildExpensesByCategoryId(envId, categoryId, start, end);
+        BigDecimal nonItemized = transactionRepository.sumNonItemizedExpenses(envId, categoryId, start, end, com.tigtech.persfinance.ledger.application.AccountSpending.RULE_START);
+        BigDecimal itemized = transactionRepository.sumChildExpensesByCategoryId(envId, categoryId, start, end, com.tigtech.persfinance.ledger.application.AccountSpending.RULE_START);
         
         if (nonItemized == null) nonItemized = BigDecimal.ZERO;
         if (itemized == null) itemized = BigDecimal.ZERO;

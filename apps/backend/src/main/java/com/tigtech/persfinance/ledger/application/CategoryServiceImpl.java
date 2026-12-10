@@ -100,6 +100,7 @@ public class CategoryServiceImpl implements CategoryService {
         List<Transaction> allValidTx = transactionRepository.findAllByEnvironmentId(environmentId).stream()
             .filter(tx -> tx.getStatus() == TransactionStatus.POSTED)
             .filter(tx -> tx.getType() != TransactionType.TRANSFER)
+            .filter(tx -> tx.getType() != TransactionType.EXPENSE || AccountSpending.countsAsExpense(tx))
             .filter(tx -> tx.getCategory() != null)
             .filter(tx -> !tx.isItemized() || tx.getParent() != null)
             .collect(Collectors.toList());

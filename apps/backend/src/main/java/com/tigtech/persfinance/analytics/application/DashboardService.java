@@ -15,6 +15,7 @@ import com.tigtech.persfinance.ledger.domain.TransactionType;
 import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
+import com.tigtech.persfinance.ledger.application.AccountSpending;
 import com.tigtech.persfinance.ledger.application.CurrencyConversionService;
 import com.tigtech.persfinance.planning.application.BudgetService;
 import com.tigtech.persfinance.planning.application.BudgetPeriodSummaryResponse;
@@ -125,9 +126,9 @@ public class DashboardService {
 
         // Spend by Category
         Map<String, BigDecimal> spendMap = new HashMap<>();
-        List<Object[]> nonItemized = transactionRepository.sumNonItemizedExpensesByCategory(environmentId, start, end);
+        List<Object[]> nonItemized = transactionRepository.sumNonItemizedExpensesByCategory(environmentId, start, end, AccountSpending.RULE_START);
         mergeIntoMap(spendMap, nonItemized);
-        List<Object[]> itemized = transactionRepository.sumChildExpensesByCategory(environmentId, start, end);
+        List<Object[]> itemized = transactionRepository.sumChildExpensesByCategory(environmentId, start, end, AccountSpending.RULE_START);
         mergeIntoMap(spendMap, itemized);
 
         // Income by Category
@@ -137,7 +138,7 @@ public class DashboardService {
 
         // Trend
         Map<String, BigDecimal> trendMap = new TreeMap<>(); 
-        List<Object[]> dailyData = transactionRepository.getDailyExpenseTrendNative(environmentId, start, end);
+        List<Object[]> dailyData = transactionRepository.getDailyExpenseTrendNative(environmentId, start, end, AccountSpending.RULE_START);
         for (Object[] row : dailyData) {
             Object dateObj = row[0];
             BigDecimal amount = (BigDecimal) row[1];
@@ -148,7 +149,7 @@ public class DashboardService {
 
         // Top Merchants
         Map<String, BigDecimal> topMerchants = new LinkedHashMap<>();
-        List<Object[]> merchantsData = transactionRepository.getTopMerchants(environmentId, start, end, PageRequest.of(0, 10));
+        List<Object[]> merchantsData = transactionRepository.getTopMerchants(environmentId, start, end, AccountSpending.RULE_START, PageRequest.of(0, 10));
         for (Object[] row : merchantsData) {
             String merchant = (String) row[0];
             BigDecimal amount = (BigDecimal) row[1];
@@ -190,6 +191,7 @@ public class DashboardService {
         List<Transaction> txs = transactionRepository.findPostedByTypeAndDate(environmentId, type, start, end);
         LocalDate today = LocalDate.now();
         return txs.stream()
+                .filter(t -> type != TransactionType.EXPENSE || AccountSpending.countsAsExpense(t))
                 .map(t -> conversionService.convert(t.getAmount(), t.getCurrency(), baseCurrency, today))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
