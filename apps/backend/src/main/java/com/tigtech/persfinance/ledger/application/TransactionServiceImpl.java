@@ -1,6 +1,5 @@
 package com.tigtech.persfinance.ledger.application;
 import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
-import com.tigtech.persfinance.ledger.domain.ExpenseIdempotency;
 import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.ledger.domain.Category;

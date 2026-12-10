@@ -2,7 +2,7 @@ package com.tigtech.persfinance.receipts.application;
 import com.tigtech.persfinance.receipts.infrastructure.ReceiptObjectKeys;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.ledger.domain.Category;
-import com.tigtech.persfinance.ledger.domain.ExpenseIdempotency;
+import com.tigtech.persfinance.ledger.application.ExpenseIdempotency;
 import com.tigtech.persfinance.ledger.application.IdempotentParentWriter;
 import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
 import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;

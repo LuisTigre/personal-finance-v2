@@ -1,5 +1,4 @@
-package com.tigtech.persfinance.ledger.domain;
-import com.tigtech.persfinance.ledger.domain.ExpenseIdempotency;
+package com.tigtech.persfinance.ledger.application;
 
 import com.tigtech.persfinance.ledger.domain.Transaction;
 import com.tigtech.persfinance.ledger.domain.TransactionType;
