@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.analytics;
+package com.tigtech.persfinance.analytics.application;
 import com.tigtech.persfinance.analytics.api.TransactionPreviewDto;
 import com.tigtech.persfinance.analytics.api.DashboardOverviewResponse;
 import com.tigtech.persfinance.analytics.api.DashboardBudgetsResponse;

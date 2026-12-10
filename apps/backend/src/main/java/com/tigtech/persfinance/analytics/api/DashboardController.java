@@ -1,9 +1,7 @@
-package com.tigtech.persfinance.analytics;
+package com.tigtech.persfinance.analytics.api;
+import com.tigtech.persfinance.analytics.application.DashboardService;
 
 import com.tigtech.persfinance.identity.application.UserService;
-import com.tigtech.persfinance.analytics.api.DashboardAnalyticsResponse;
-import com.tigtech.persfinance.analytics.api.DashboardBudgetsResponse;
-import com.tigtech.persfinance.analytics.api.DashboardOverviewResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
