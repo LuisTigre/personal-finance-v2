@@ -45,6 +45,7 @@ public class SecurityConfig {
                 "http://localhost:*", "https://localhost:*",
                 "http://127.0.0.1:*", "https://127.0.0.1:*",
                 "http://192.168.8.157:*", "https://192.168.8.157:*",
+                "http://10.*:*", "https://10.*:*",
                 "https://*.vercel.app",
                 "https://personal-finance-v2-eosin.vercel.app"
         ));
