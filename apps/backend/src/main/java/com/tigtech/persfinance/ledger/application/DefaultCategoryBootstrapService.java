@@ -1,17 +1,13 @@
 package com.tigtech.persfinance.ledger.application;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 
-import com.tigtech.persfinance.planning.domain.BudgetDefinition;
-import com.tigtech.persfinance.planning.domain.BudgetPeriodType;
 import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.identity.domain.Environment;
 import com.tigtech.persfinance.ledger.domain.TransactionType;
-import com.tigtech.persfinance.planning.infrastructure.BudgetDefinitionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,7 +20,7 @@ import java.util.UUID;
 public class DefaultCategoryBootstrapService {
 
     private final CategoryRepository categoryRepository;
-    private final BudgetDefinitionRepository budgetDefinitionRepository;
+    private final CategoryBudgetPort categoryBudgetPort;
 
     private static final List<DefaultCategorySeed> DEFAULT_CATEGORIES = List.of(
             new DefaultCategorySeed("Donations", "🏆", "#f97316", true, TransactionType.EXPENSE, List.of()),
@@ -177,30 +173,7 @@ public class DefaultCategoryBootstrapService {
     }
 
     private void createDefaultBudget(Environment environment, Category category) {
-        // Check if budget already exists
-        boolean alreadyExists = budgetDefinitionRepository
-            .findFirstByEnvironmentIdAndCategoryIdAndActiveTrueOrderByUpdatedAtDesc(environment.getId(), category.getId())
-            .isPresent();
-
-        if (alreadyExists) {
-            return;
-        }
-
-        String currency = (environment.getBaseCurrency() == null || environment.getBaseCurrency().isBlank())
-            ? "PLN"
-            : environment.getBaseCurrency();
-
-        BudgetDefinition budget = BudgetDefinition.builder()
-            .environment(environment)
-            .category(category)
-            .name(category.getName())
-            .currency(currency)
-            .limitAmount(BigDecimal.ZERO)
-            .periodType(BudgetPeriodType.MONTHLY)
-            .active(true)
-            .build();
-
-        budgetDefinitionRepository.save(budget);
+        categoryBudgetPort.ensureZeroMonthlyBudget(environment, category);
     }
 
     private record DefaultCategorySeed(

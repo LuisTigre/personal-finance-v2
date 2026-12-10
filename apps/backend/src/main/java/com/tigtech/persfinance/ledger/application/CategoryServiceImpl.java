@@ -2,8 +2,6 @@ package com.tigtech.persfinance.ledger.application;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 
 import com.tigtech.persfinance.ledger.domain.Category;
-import com.tigtech.persfinance.planning.domain.BudgetDefinition;
-import com.tigtech.persfinance.planning.domain.BudgetPeriodType;
 import com.tigtech.persfinance.identity.domain.Environment;
 import com.tigtech.persfinance.identity.domain.EnvironmentMember;
 import com.tigtech.persfinance.identity.domain.EnvironmentRole;
@@ -12,8 +10,6 @@ import com.tigtech.persfinance.ledger.domain.Transaction;
 import com.tigtech.persfinance.ledger.domain.TransactionStatus;
 import com.tigtech.persfinance.ledger.domain.TransactionType;
 import com.tigtech.persfinance.identity.domain.User;
-import com.tigtech.persfinance.planning.infrastructure.BudgetDefinitionRepository;
-import com.tigtech.persfinance.planning.infrastructure.BudgetPeriodRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
@@ -32,7 +28,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -58,8 +53,7 @@ public class CategoryServiceImpl implements CategoryService {
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final TransactionRepository transactionRepository;
-    private final BudgetDefinitionRepository budgetDefinitionRepository;
-    private final BudgetPeriodRepository budgetPeriodRepository;
+    private final CategoryBudgetPort categoryBudgetPort;
     private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
 
     @Override
@@ -68,14 +62,7 @@ public class CategoryServiceImpl implements CategoryService {
 
         ensurePersonalWorkspaceDefaults(environmentId);
 
-        Map<UUID, BigDecimal> budgetByCategoryId = budgetDefinitionRepository.findAllByEnvironmentIdAndActiveTrue(environmentId)
-            .stream()
-            .collect(Collectors.toMap(
-                definition -> definition.getCategory().getId(),
-                BudgetDefinition::getLimitAmount,
-                (left, right) -> right,
-                HashMap::new
-            ));
+        Map<UUID, BigDecimal> budgetByCategoryId = categoryBudgetPort.activeLimitsByCategory(environmentId);
 
         return categoryRepository.findAllByEnvironmentId(environmentId).stream()
             .filter(Category::isActive)
@@ -324,13 +311,7 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         // Budget-only references are configuration data and should not block hard delete.
-        // Must delete budget_periods first (FK: budget_periods.budget_definition_id → budget_definitions.id).
-        List<UUID> budgetDefinitionIds = budgetDefinitionRepository.findAllByCategoryIdIn(categoryIds)
-                .stream().map(bd -> bd.getId()).collect(Collectors.toList());
-        if (!budgetDefinitionIds.isEmpty()) {
-            budgetPeriodRepository.deleteAllByBudgetDefinitionIdIn(budgetDefinitionIds);
-        }
-        budgetDefinitionRepository.deleteByCategoryIdIn(categoryIds);
+        categoryBudgetPort.deleteForCategories(categoryIds);
 
         // Delete cascades to subcategories due to orphanRemoval = true
         categoryRepository.delete(category);
@@ -529,44 +510,13 @@ public class CategoryServiceImpl implements CategoryService {
         }
     }
 
-        private Map<UUID, BigDecimal> loadBudgetLookup(UUID environmentId) {
-        return budgetDefinitionRepository.findAllByEnvironmentIdAndActiveTrue(environmentId)
-            .stream()
-            .collect(Collectors.toMap(
-                definition -> definition.getCategory().getId(),
-                BudgetDefinition::getLimitAmount,
-                (left, right) -> right,
-                HashMap::new
-            ));
-        }
+    private Map<UUID, BigDecimal> loadBudgetLookup(UUID environmentId) {
+        return categoryBudgetPort.activeLimitsByCategory(environmentId);
+    }
 
-        private void upsertCategoryBudget(Environment environment, Category category, BigDecimal budget) {
-        if (budget == null) {
-            return;
-        }
-
-        BigDecimal normalizedBudget = budget.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
-            String currency = (environment.getBaseCurrency() == null || environment.getBaseCurrency().isBlank())
-                ? "PLN"
-                : environment.getBaseCurrency();
-
-        BudgetDefinition definition = budgetDefinitionRepository
-            .findFirstByEnvironmentIdAndCategoryIdAndActiveTrueOrderByUpdatedAtDesc(environment.getId(), category.getId())
-            .orElseGet(() -> BudgetDefinition.builder()
-                .environment(environment)
-                .category(category)
-                .name(category.getName())
-                    .currency(currency)
-                .periodType(BudgetPeriodType.MONTHLY)
-                .active(true)
-                .build());
-
-        definition.setName(category.getName());
-            definition.setCurrency(currency);
-        definition.setLimitAmount(normalizedBudget);
-        definition.setActive(true);
-        budgetDefinitionRepository.save(definition);
-        }
+    private void upsertCategoryBudget(Environment environment, Category category, BigDecimal budget) {
+        categoryBudgetPort.upsertMonthlyLimit(environment, category, budget);
+    }
 
     private void collectCategoryIds(Category category, Set<UUID> categoryIds) {
         categoryIds.add(category.getId());
