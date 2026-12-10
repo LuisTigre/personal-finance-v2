@@ -1,6 +1,8 @@
 package com.tigtech.persfinance.identity.application;
+import com.tigtech.persfinance.identity.infrastructure.RefreshTokenRepository;
 import com.tigtech.persfinance.identity.infrastructure.UserRepository;
 
+import com.tigtech.persfinance.identity.domain.RefreshToken;
 import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.identity.domain.UserStatus;
 import com.tigtech.persfinance.identity.api.AuthResponse;
@@ -19,8 +21,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.UUID;
 
@@ -28,12 +34,18 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthService {
 
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
 
-    @Value("${app.jwt.expiration-hours:168}")
-    private long expirationHours;
+    @Value("${app.jwt.access-expiration-minutes:30}")
+    private long accessExpirationMinutes;
+
+    @Value("${app.jwt.refresh-expiration-days:30}")
+    private long refreshExpirationDays;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -67,7 +79,7 @@ public class AuthService {
         return issue(user);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase();
         User user = findAccount(email);
@@ -97,13 +109,49 @@ public class AuthService {
                 .orElse(null);
     }
 
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public AuthResponse refresh(String rawRefreshToken) {
+        Instant now = Instant.now();
+        RefreshToken stored = refreshTokenRepository.findByTokenHash(hash(rawRefreshToken))
+                .orElseThrow(this::invalidRefresh);
+        if (stored.getRevokedAt() != null) {
+            refreshTokenRepository.revokeFamily(stored.getFamilyId(), now);
+            throw invalidRefresh();
+        }
+        if (!stored.getExpiresAt().isAfter(now) || stored.getUser().getStatus() == UserStatus.DELETED) {
+            stored.setRevokedAt(now);
+            refreshTokenRepository.save(stored);
+            throw invalidRefresh();
+        }
+        stored.setLastUsedAt(now);
+        stored.setRevokedAt(now);
+        refreshTokenRepository.save(stored);
+        String nextRefresh = persistRefreshToken(stored.getUser(), stored.getFamilyId(), now);
+        return response(stored.getUser(), nextRefresh, now);
+    }
+
+    @Transactional
+    public void logout(String rawRefreshToken) {
+        refreshTokenRepository.findByTokenHash(hash(rawRefreshToken)).ifPresent(stored -> {
+            if (stored.getRevokedAt() == null) {
+                stored.setRevokedAt(Instant.now());
+                refreshTokenRepository.save(stored);
+            }
+        });
+    }
+
     private AuthResponse issue(User user) {
         Instant now = Instant.now();
+        String refreshToken = persistRefreshToken(user, UUID.randomUUID(), now);
+        return response(user, refreshToken, now);
+    }
+
+    private AuthResponse response(User user, String refreshToken, Instant now) {
         String name = user.getDisplayName() != null ? user.getDisplayName() : user.getEmail();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(user.getAuthId())
                 .issuedAt(now)
-                .expiresAt(now.plus(expirationHours, ChronoUnit.HOURS))
+                .expiresAt(now.plus(accessExpirationMinutes, ChronoUnit.MINUTES))
                 .claim("email", user.getEmail())
                 .claim("name", name)
                 .claim("role", "authenticated")
@@ -114,6 +162,38 @@ public class AuthService {
                 claims
         )).getTokenValue();
 
-        return new AuthResponse(token, user.getEmail(), name);
+        return new AuthResponse(token, user.getEmail(), name, refreshToken);
+    }
+
+    private String persistRefreshToken(User user, UUID familyId, Instant now) {
+        byte[] raw = new byte[32];
+        RANDOM.nextBytes(raw);
+        String refreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+        refreshTokenRepository.save(RefreshToken.builder()
+                .user(user)
+                .tokenHash(hash(refreshToken))
+                .familyId(familyId)
+                .expiresAt(now.plus(refreshExpirationDays, ChronoUnit.DAYS))
+                .createdAt(now)
+                .build());
+        return refreshToken;
+    }
+
+    private static String hash(String refreshToken) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(refreshToken.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte value : digest) {
+                hex.append(Character.forDigit((value >> 4) & 0xF, 16));
+                hex.append(Character.forDigit(value & 0xF, 16));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is not available", exception);
+        }
+    }
+
+    private ResponseStatusException invalidRefresh() {
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
     }
 }

@@ -3,6 +3,9 @@ import com.tigtech.persfinance.identity.domain.User;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -70,5 +73,91 @@ class AuthFlowIT {
                                 """))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Invalid login credentials"));
+    }
+
+    @Test
+    void login_returnsAccessAndRefresh_andRefreshRotates() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"refresh.user@example.com","password":"password123","fullName":"Refresh User"}
+                                """))
+                .andExpect(status().isOk());
+
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"refresh.user@example.com","password":"password123"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.email").value("refresh.user@example.com"))
+                .andReturn();
+
+        String access = jsonField(login.getResponse().getContentAsString(), "token");
+        String refresh = jsonField(login.getResponse().getContentAsString(), "refreshToken");
+        long lifetimeSeconds = jwtClaim(access, "exp") - jwtClaim(access, "iat");
+        org.junit.jupiter.api.Assertions.assertTrue(lifetimeSeconds >= 29 * 60 && lifetimeSeconds <= 31 * 60);
+
+        MvcResult rotated = mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refresh + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andReturn();
+
+        String nextAccess = jsonField(rotated.getResponse().getContentAsString(), "token");
+        String nextRefresh = jsonField(rotated.getResponse().getContentAsString(), "refreshToken");
+        org.junit.jupiter.api.Assertions.assertNotEquals(refresh, nextRefresh);
+
+        mockMvc.perform(get("/api/me")
+                        .header("Authorization", "Bearer " + nextAccess))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("refresh.user@example.com"));
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + nextRefresh + "\"}"))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + nextRefresh + "\"}"))
+                .andExpect(status().isUnauthorized());
+
+        MvcResult secondLogin = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"refresh.user@example.com","password":"password123"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        String familyRefresh = jsonField(secondLogin.getResponse().getContentAsString(), "refreshToken");
+        MvcResult familyRotation = mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + familyRefresh + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String replacement = jsonField(familyRotation.getResponse().getContentAsString(), "refreshToken");
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + familyRefresh + "\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + replacement + "\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private static String jsonField(String body, String field) {
+        return body.replaceAll("(?s).*\\\"" + field + "\\\"\\s*:\\s*\\\"([^\\\"]+)\\\".*", "$1");
+    }
+
+    private static long jwtClaim(String jwt, String claim) {
+        String payload = new String(Base64.getUrlDecoder().decode(jwt.split("\\.")[1]), StandardCharsets.UTF_8);
+        return Long.parseLong(payload.replaceAll("(?s).*\"" + claim + "\"\\s*:\\s*(\\d+).*", "$1"));
     }
 }
