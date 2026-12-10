@@ -48,6 +48,13 @@ public class Account {
     @Column(name = "masked_number", length = 4)
     private String maskedNumber;
 
+    @Column(name = "account_number", length = 34)
+    private String accountNumber;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "bank_id")
+    private Bank bank;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "environment_id", nullable = false)
     private Environment environment;

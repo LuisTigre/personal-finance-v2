@@ -14,12 +14,12 @@ export interface BankInstitution {
 
 // ─── Master catalog ───────────────────────────────────────────────────────────
 export const INSTITUTIONS: BankInstitution[] = [
-  { id: 'pko-bp',      displayName: 'PKO Bank Polski', badge: 'PKO BP',     color: '#0b4ea2', brandColor: '#0b4ea2', brandRgb: { r: 11,  g: 78,  b: 162 }, logoFile: '/bank-logos/pko-bp.svg',        bg: '#dbeafe' },
+  { id: 'pko-bp',      displayName: 'PKO Bank Polski', badge: 'PKO',        color: '#0b4ea2', brandColor: '#0b4ea2', brandRgb: { r: 11,  g: 78,  b: 162 }, logoFile: '/bank-logos/pko-bp.svg',        bg: '#dbeafe' },
   { id: 'pekao',       displayName: 'Bank Pekao',      badge: 'Pekao',      color: '#e11d2f', brandColor: '#e11d2f', brandRgb: { r: 225, g: 29,  b: 47  }, logoFile: '/bank-logos/pekao.svg',       bg: '#fee2e2' },
   { id: 'mbank',       displayName: 'mBank',           badge: 'mBank',      color: '#e2001a', brandColor: '#e2001a', brandRgb: { r: 226, g: 0,   b: 26  }, logoFile: '/bank-logos/mbank.svg',      bg: '#fff1f2' },
   { id: 'ing',         displayName: 'ING Bank Śląski', badge: 'ING',        color: '#ff6200', brandColor: '#ff6200', brandRgb: { r: 255, g: 98,  b: 0   }, logoFile: '/bank-logos/ing.svg',         bg: '#fff7ed' },
   { id: 'santander',   displayName: 'Santander',       badge: 'Santander',  color: '#ec0000', brandColor: '#ec0000', brandRgb: { r: 236, g: 0,   b: 0   }, logoFile: '/bank-logos/santander.svg',   bg: '#fef2f2' },
-  { id: 'millennium',  displayName: 'Bank Millennium',  badge: 'Millennium', color: '#c8102e', brandColor: '#c8102e', brandRgb: { r: 200, g: 16,  b: 46  }, logoFile: '/bank-logos/millennium.svg',  bg: '#fce7f3' },
+  { id: 'millennium',  displayName: 'Bank Millennium',  badge: 'BM',         color: '#c8102e', brandColor: '#c8102e', brandRgb: { r: 200, g: 16,  b: 46  }, logoFile: '/bank-logos/millennium.svg',  bg: '#fce7f3' },
   { id: 'alior',       displayName: 'Alior Bank',      badge: 'Alior',      color: '#C41230', brandColor: '#C41230', brandRgb: { r: 196, g: 18,  b: 48  }, logoFile: '/bank-logos/alior.svg',       bg: '#fff1f2' },
   { id: 'bnp',         displayName: 'BNP Paribas',     badge: 'BNP',        color: '#007744', brandColor: '#007744', brandRgb: { r: 0,   g: 119, b: 68  }, logoFile: '/bank-logos/bnp.svg',         bg: '#d1fae5' },
   { id: 'credit-agri', displayName: 'Crédit Agricole', badge: 'CA',         color: '#00A651', brandColor: '#00A651', brandRgb: { r: 0,   g: 166, b: 81  }, logoFile: '/bank-logos/credit-agri.svg', bg: '#dcfce7' },
@@ -57,8 +57,16 @@ export function getInstitutionByProvider(provider?: string): BankInstitution | u
   return key ? getInstitutionById(key) : undefined;
 }
 
+/** Short label: the acronym, or the first letter of the name when the acronym is missing. */
+export function displayAcronym(name: string, acronym?: string | null): string {
+  const short = acronym?.trim();
+  if (short) return short;
+  const letter = name.trim().charAt(0);
+  return letter ? letter.toUpperCase() : '';
+}
+
 // ─── Full-size marks (institution picker cards) ───────────────────────────────
-function FullMark({ id, badge, brandColor }: { id: string; badge: string; brandColor: string }) {
+function FullMark({ id, name, badge, brandColor }: { id: string; name: string; badge: string; brandColor: string }) {
   switch (id) {
     case 'pko-bp':
       return (
@@ -117,14 +125,14 @@ function FullMark({ id, badge, brandColor }: { id: string; badge: string; brandC
     default:
       return (
         <span className="text-sm font-bold tracking-wide" style={{ color: brandColor }}>
-          {badge}
+          {displayAcronym(name, badge)}
         </span>
       );
   }
 }
 
 // ─── Compact marks (transaction chip, ~16px height) ───────────────────────────
-function CompactMark({ id, badge, brandColor, logoFile }: { id: string; badge: string; brandColor: string; logoFile?: string }) {
+function CompactMark({ id, name, badge, brandColor, logoFile }: { id: string; name: string; badge: string; brandColor: string; logoFile?: string }) {
   // Banks with a real logo file always use it in compact mode
   if (logoFile) {
     return <img src={logoFile} alt={badge} className="h-4 w-auto object-contain" draggable={false} />;
@@ -200,7 +208,7 @@ function CompactMark({ id, badge, brandColor, logoFile }: { id: string; badge: s
     default:
       return (
         <span className="text-[8px] font-extrabold leading-none tracking-tight" style={{ color: brandColor }}>
-          {badge.slice(0, 3).toUpperCase()}
+          {displayAcronym(name, badge)}
         </span>
       );
   }
@@ -211,7 +219,7 @@ export function BankMark({ institutionId, compact = false }: { institutionId: st
   const inst = getInstitutionById(institutionId);
   if (!inst) return null;
   if (compact) {
-    return <CompactMark id={inst.id} badge={inst.badge} brandColor={inst.brandColor} logoFile={inst.logoFile} />;
+    return <CompactMark id={inst.id} name={inst.displayName} badge={inst.badge} brandColor={inst.brandColor} logoFile={inst.logoFile} />;
   }
-  return <FullMark id={inst.id} badge={inst.badge} brandColor={inst.brandColor} />;
+  return <FullMark id={inst.id} name={inst.displayName} badge={inst.badge} brandColor={inst.brandColor} />;
 }

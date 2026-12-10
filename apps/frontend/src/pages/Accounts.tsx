@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { INSTITUTIONS as POLISH_INSTITUTIONS, BankMark, type BankInstitution as Institution } from '../lib/bankInstitutions';
+import { INSTITUTIONS as POLISH_INSTITUTIONS, BankMark, displayAcronym, type BankInstitution as Institution } from '../lib/bankInstitutions';
 import PanelDivider from '../components/PanelDivider';
 import NetWorthChartCard from '../components/Accounts/NetWorthChartCard';
 import AccountListItem from '../components/Accounts/AccountListItem';
@@ -626,7 +626,7 @@ export default function Accounts() {
 
   const pickAccountType = (type: typeof ACCOUNT_TYPES[number]) => {
     setPickedType(type);
-    setManualName(`${pickedInst?.badge ?? ''} ${type.label}`.trim());
+    setManualName(`${displayAcronym(pickedInst?.displayName ?? '', pickedInst?.badge)} ${type.label}`.trim());
     setIsTypeOpen(false);
     setIsManualOpen(true);
   };
@@ -804,7 +804,7 @@ export default function Accounts() {
             </div>
             <p className="text-[#4e617d] text-xs mb-6">
               What kind of account do you have at{' '}
-              <span className="text-white font-medium">{pickedInst?.badge}</span>?
+              <span className="text-white font-medium">{pickedInst ? displayAcronym(pickedInst.displayName, pickedInst.badge) : ''}</span>?
             </p>
 
             <div className="grid grid-cols-2 gap-3 mb-5">

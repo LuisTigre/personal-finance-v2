@@ -1,0 +1,44 @@
+package com.tigtech.persfinance.smartshop.domain;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.UUID;
+
+@Entity
+@Table(name = "stores")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Store {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(name = "external_id", nullable = false, unique = true, length = 64)
+    private String externalId;
+
+    @Column(name = "full_name", nullable = false)
+    private String fullName;
+
+    @Column(length = 32)
+    private String acronym;
+
+    @Column(length = 2)
+    private String country;
+
+    @Column(name = "tax_id", unique = true, length = 32)
+    private String taxId;
+
+    @Column(name = "primary_color", length = 7)
+    private String primaryColor;
+
+    @Column(name = "secondary_color", length = 7)
+    private String secondaryColor;
+
+    @Column(name = "logo_url", length = 512)
+    private String logoUrl;
+}
