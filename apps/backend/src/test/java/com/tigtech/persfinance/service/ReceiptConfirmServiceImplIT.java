@@ -1,5 +1,5 @@
 package com.tigtech.persfinance.service;
-import com.tigtech.persfinance.receipts.api.ReceiptConfirmService;
+import com.tigtech.persfinance.receipts.application.ReceiptConfirmService;
 import com.tigtech.persfinance.ledger.application.TransactionService;
 
 import com.tigtech.persfinance.ledger.domain.Account;

@@ -3,7 +3,7 @@ import com.tigtech.persfinance.identity.domain.UserStatus;
 
 import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.identity.infrastructure.UserRepository;
-import com.tigtech.persfinance.receipts.api.StorageService;
+import com.tigtech.persfinance.shared.infrastructure.StorageService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
