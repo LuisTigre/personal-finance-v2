@@ -1,7 +1,6 @@
 package com.tigtech.persfinance.planning.application;
 import com.tigtech.persfinance.planning.api.UpdateBudgetDefinitionRequest;
 import com.tigtech.persfinance.planning.api.CreateBudgetDefinitionRequest;
-import com.tigtech.persfinance.planning.api.BudgetPeriodSummaryResponse;
 import com.tigtech.persfinance.planning.api.BudgetDefinitionResponse;
 import com.tigtech.persfinance.planning.domain.BudgetPeriod;
 import com.tigtech.persfinance.planning.domain.BudgetDefinition;
