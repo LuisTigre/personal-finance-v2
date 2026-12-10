@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.config;
+package com.tigtech.persfinance.shared.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;

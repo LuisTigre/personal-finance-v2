@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.infra.security;
+package com.tigtech.persfinance.shared.infrastructure.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

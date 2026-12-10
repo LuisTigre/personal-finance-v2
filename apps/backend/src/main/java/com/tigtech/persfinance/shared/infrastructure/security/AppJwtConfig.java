@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.infra.security;
+package com.tigtech.persfinance.shared.infrastructure.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;

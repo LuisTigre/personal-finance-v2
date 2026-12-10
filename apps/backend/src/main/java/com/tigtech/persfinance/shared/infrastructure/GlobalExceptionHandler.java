@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.web;
+package com.tigtech.persfinance.shared.infrastructure;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

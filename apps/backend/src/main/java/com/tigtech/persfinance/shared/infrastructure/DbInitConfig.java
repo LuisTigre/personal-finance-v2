@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.infra;
+package com.tigtech.persfinance.shared.infrastructure;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;

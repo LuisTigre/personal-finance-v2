@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.infra;
+package com.tigtech.persfinance.shared.infrastructure;
 
 import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;

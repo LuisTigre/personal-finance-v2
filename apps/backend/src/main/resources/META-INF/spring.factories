@@ -1,1 +1,1 @@
-org.springframework.boot.EnvironmentPostProcessor=com.tigtech.persfinance.infra.DotenvEnvironmentPostProcessor,com.tigtech.persfinance.infra.NeonDatabaseUrlPostProcessor
+org.springframework.boot.EnvironmentPostProcessor=com.tigtech.persfinance.shared.infrastructure.DotenvEnvironmentPostProcessor,com.tigtech.persfinance.shared.infrastructure.NeonDatabaseUrlPostProcessor
