@@ -1,8 +1,8 @@
 package com.tigtech.persfinance.security;
 
-import com.tigtech.persfinance.domain.User;
-import com.tigtech.persfinance.domain.UserStatus;
-import com.tigtech.persfinance.repository.UserRepository;
+import com.tigtech.persfinance.identity.domain.User;
+import com.tigtech.persfinance.identity.domain.UserStatus;
+import com.tigtech.persfinance.identity.infrastructure.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

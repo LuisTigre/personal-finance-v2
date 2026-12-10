@@ -1,2 +1,2 @@
-com.tigtech.persfinance.config.DotenvEnvironmentPostProcessor
-com.tigtech.persfinance.config.NeonDatabaseUrlPostProcessor
+com.tigtech.persfinance.infra.DotenvEnvironmentPostProcessor
+com.tigtech.persfinance.infra.NeonDatabaseUrlPostProcessor

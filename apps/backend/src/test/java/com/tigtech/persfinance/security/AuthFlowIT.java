@@ -1,4 +1,5 @@
 package com.tigtech.persfinance.security;
+import com.tigtech.persfinance.identity.domain.User;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

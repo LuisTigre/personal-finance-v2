@@ -1,7 +1,19 @@
 package com.tigtech.persfinance.integration;
+import com.tigtech.persfinance.analytics.CategoryRepository;
+import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
+import com.tigtech.persfinance.ledger.AccountRepository;
+import com.tigtech.persfinance.ledger.TransactionRepository;
+import com.tigtech.persfinance.ledger.api.Account;
+import com.tigtech.persfinance.identity.infrastructure.UserRepository;
+import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
+import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
+import com.tigtech.persfinance.identity.domain.User;
+import com.tigtech.persfinance.identity.domain.UserStatus;
+import com.tigtech.persfinance.identity.domain.Environment;
+import com.tigtech.persfinance.identity.domain.EnvironmentRole;
+import com.tigtech.persfinance.identity.domain.EnvironmentType;
+import com.tigtech.persfinance.identity.domain.EnvironmentMember;
 
-import com.tigtech.persfinance.domain.*;
-import com.tigtech.persfinance.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,7 +48,7 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppC
  *  2. Member (READ) of a shared workspace → soft-delete: status=DELETED, membership removed, data kept.
  *  3. Admin of a shared workspace → rejected with 409 Conflict.
  */
-@SpringBootTest
+@SpringBootTest(properties = "spring.main.allow-bean-definition-overriding=true")
 @ActiveProfiles("test")
 @DisplayName("Account Deletion Integration Tests")
 class AccountDeletionIntegrationTest {

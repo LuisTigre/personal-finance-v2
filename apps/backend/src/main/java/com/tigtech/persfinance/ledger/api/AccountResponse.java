@@ -1,0 +1,24 @@
+package com.tigtech.persfinance.ledger.api;
+
+import lombok.Builder;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+@Data
+@Builder
+public class AccountResponse {
+    private UUID id;
+    private String name;
+    private String currency;
+    private BigDecimal balance;
+    private String provider;
+    private String maskedNumber;
+    private AccountType accountType;
+    private AccountCategory category;
+    private Instant createdAt;
+    private String authorName;
+    private String updatedByName;
+}

@@ -1,8 +1,18 @@
 package com.tigtech.persfinance.integration;
+import com.tigtech.persfinance.analytics.CategoryRepository;
+import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
+import com.tigtech.persfinance.ledger.AccountRepository;
+import com.tigtech.persfinance.ledger.TransactionRepository;
+import com.tigtech.persfinance.identity.infrastructure.UserRepository;
+import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
+import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
+import com.tigtech.persfinance.identity.domain.User;
+import com.tigtech.persfinance.identity.domain.UserStatus;
+import com.tigtech.persfinance.identity.domain.Environment;
+import com.tigtech.persfinance.identity.domain.EnvironmentRole;
+import com.tigtech.persfinance.identity.domain.EnvironmentMember;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.tigtech.persfinance.domain.*;
-import com.tigtech.persfinance.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +38,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.main.allow-bean-definition-overriding=true")
 @ActiveProfiles("test")
 public class WorkspaceIntegrationTest {
 
