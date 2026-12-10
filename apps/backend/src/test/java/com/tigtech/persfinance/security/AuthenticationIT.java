@@ -5,7 +5,9 @@ import com.tigtech.persfinance.identity.domain.UserStatus;
 import com.tigtech.persfinance.identity.infrastructure.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.tigtech.persfinance.support.TestDatabase;
 import org.springframework.beans.factory.annotation.Autowired;
+import javax.sql.DataSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -28,7 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.main.allow-bean-definition-overriding=true")
 @ActiveProfiles("test")
 public class AuthenticationIT {
 
@@ -40,11 +42,15 @@ public class AuthenticationIT {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private DataSource dataSource;
+
     @BeforeEach
     void setup() {
         // build MockMvc with Spring Security support instead of @AutoConfigureMockMvc
         this.mockMvc = webAppContextSetup(this.wac).apply(springSecurity()).build();
 
+        TestDatabase.wipe(dataSource);
         userRepository.deleteAll();
         User u = User.builder()
                 .displayName("Alice Doe")
@@ -108,6 +114,8 @@ public class AuthenticationIT {
                     Map<String, Object> realmAccess = new HashMap<>();
                     realmAccess.put("roles", new String[]{"user"});
                     claims.put("realm_access", realmAccess);
+                    // App JWTs carry a single "role" claim; see SecurityConfig.jwtAuthoritiesConverter.
+                    claims.put("role", "user");
                     Instant now = Instant.now();
                     return new Jwt(token, now, now.plusSeconds(600), Map.of("alg", "RS256"), claims);
                 }
@@ -119,6 +127,8 @@ public class AuthenticationIT {
                     Map<String, Object> realmAccess = new HashMap<>();
                     realmAccess.put("roles", new String[]{"admin"});
                     claims.put("realm_access", realmAccess);
+                    // App JWTs carry a single "role" claim; see SecurityConfig.jwtAuthoritiesConverter.
+                    claims.put("role", "admin");
                     Instant now = Instant.now();
                     return new Jwt(token, now, now.plusSeconds(600), Map.of("alg", "RS256"), claims);
                 }

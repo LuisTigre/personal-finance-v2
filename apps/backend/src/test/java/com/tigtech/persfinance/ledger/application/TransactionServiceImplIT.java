@@ -20,6 +20,8 @@ import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberReposito
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.identity.infrastructure.UserRepository;
+import com.tigtech.persfinance.planning.infrastructure.BudgetDefinitionRepository;
+import com.tigtech.persfinance.planning.infrastructure.BudgetPeriodRepository;
 import com.tigtech.persfinance.ledger.api.CreateTransactionRequest;
 import com.tigtech.persfinance.ledger.api.ListTransactionsResponse;
 import com.tigtech.persfinance.ledger.api.ReplaceTransactionItemsRequest;
@@ -64,6 +66,12 @@ class TransactionServiceImplIT {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private BudgetPeriodRepository budgetPeriodRepository;
+
+    @Autowired
+    private BudgetDefinitionRepository budgetDefinitionRepository;
+
     private User user;
     private Environment environment;
     private Account account;
@@ -72,6 +80,8 @@ class TransactionServiceImplIT {
     @BeforeEach
     void setup() {
         transactionRepository.deleteAll();
+        budgetPeriodRepository.deleteAll();
+        budgetDefinitionRepository.deleteAll();
         accountRepository.deleteAll();
         categoryRepository.deleteAll();
         environmentMemberRepository.deleteAll();

@@ -15,7 +15,9 @@ import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.identity.infrastructure.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.tigtech.persfinance.support.TestDatabase;
 import org.springframework.beans.factory.annotation.Autowired;
+import javax.sql.DataSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -51,8 +53,12 @@ class DefaultCategoryBootstrapServiceIT {
 
     private Environment environment;
 
+    @Autowired
+    private DataSource dataSource;
+
     @BeforeEach
     void setup() {
+        TestDatabase.wipe(dataSource);
         transactionRepository.deleteAll();
         budgetDefinitionRepository.deleteAll();
         categoryRepository.deleteAll();
