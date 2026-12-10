@@ -11,7 +11,7 @@ import com.tigtech.persfinance.identity.domain.EnvironmentType;
 import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.identity.domain.UserStatus;
 import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
-import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
+import com.tigtech.persfinance.planning.infrastructure.BudgetDefinitionRepository;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;

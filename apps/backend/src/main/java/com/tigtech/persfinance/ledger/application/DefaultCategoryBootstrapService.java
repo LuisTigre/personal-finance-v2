@@ -1,12 +1,12 @@
 package com.tigtech.persfinance.ledger.application;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 
-import com.tigtech.persfinance.planning.api.BudgetDefinition;
-import com.tigtech.persfinance.planning.api.BudgetPeriodType;
+import com.tigtech.persfinance.planning.domain.BudgetDefinition;
+import com.tigtech.persfinance.planning.domain.BudgetPeriodType;
 import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.identity.domain.Environment;
 import com.tigtech.persfinance.ledger.domain.TransactionType;
-import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
+import com.tigtech.persfinance.planning.infrastructure.BudgetDefinitionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

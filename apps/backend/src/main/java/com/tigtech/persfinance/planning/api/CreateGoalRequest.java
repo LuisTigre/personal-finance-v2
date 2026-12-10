@@ -1,4 +1,5 @@
 package com.tigtech.persfinance.planning.api;
+import com.tigtech.persfinance.planning.domain.Goal;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

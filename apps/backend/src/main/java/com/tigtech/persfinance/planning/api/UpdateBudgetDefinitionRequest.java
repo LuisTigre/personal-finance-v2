@@ -1,4 +1,5 @@
 package com.tigtech.persfinance.planning.api;
+import com.tigtech.persfinance.planning.domain.BudgetPeriodType;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Size;

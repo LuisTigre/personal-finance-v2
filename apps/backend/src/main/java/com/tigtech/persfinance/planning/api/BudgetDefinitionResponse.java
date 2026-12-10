@@ -1,4 +1,5 @@
 package com.tigtech.persfinance.planning.api;
+import com.tigtech.persfinance.planning.domain.BudgetPeriodType;
 
 import lombok.Builder;
 import lombok.Data;

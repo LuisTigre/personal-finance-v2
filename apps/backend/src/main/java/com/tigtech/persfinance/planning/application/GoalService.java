@@ -1,4 +1,7 @@
-package com.tigtech.persfinance.planning.api;
+package com.tigtech.persfinance.planning.application;
+import com.tigtech.persfinance.planning.api.UpdateGoalRequest;
+import com.tigtech.persfinance.planning.api.GoalResponse;
+import com.tigtech.persfinance.planning.api.CreateGoalRequest;
 
 import com.tigtech.persfinance.identity.domain.User;
 

@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.planning.api;
+package com.tigtech.persfinance.planning.domain;
 import com.tigtech.persfinance.identity.domain.Environment;
 
 import jakarta.persistence.*;

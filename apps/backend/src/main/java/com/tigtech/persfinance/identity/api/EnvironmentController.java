@@ -7,7 +7,7 @@ import com.tigtech.persfinance.identity.domain.EnvironmentMember;
 import com.tigtech.persfinance.identity.domain.EnvironmentRole;
 import com.tigtech.persfinance.identity.domain.EnvironmentType;
 import com.tigtech.persfinance.identity.domain.User;
-import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
+import com.tigtech.persfinance.planning.infrastructure.BudgetDefinitionRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentInvitationRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;

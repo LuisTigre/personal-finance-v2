@@ -1,11 +1,11 @@
-package com.tigtech.persfinance.planning;
+package com.tigtech.persfinance.planning.application;
+import com.tigtech.persfinance.planning.infrastructure.GoalRepository;
 
 import com.tigtech.persfinance.identity.domain.Environment;
-import com.tigtech.persfinance.planning.api.Goal;
+import com.tigtech.persfinance.planning.domain.Goal;
 import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
-import com.tigtech.persfinance.planning.api.GoalService;
 import com.tigtech.persfinance.planning.api.CreateGoalRequest;
 import com.tigtech.persfinance.planning.api.GoalResponse;
 import com.tigtech.persfinance.planning.api.UpdateGoalRequest;

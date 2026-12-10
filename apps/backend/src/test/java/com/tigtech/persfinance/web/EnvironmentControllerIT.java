@@ -1,8 +1,8 @@
 package com.tigtech.persfinance.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.tigtech.persfinance.planning.api.BudgetDefinition;
-import com.tigtech.persfinance.planning.api.BudgetPeriodType;
+import com.tigtech.persfinance.planning.domain.BudgetDefinition;
+import com.tigtech.persfinance.planning.domain.BudgetPeriodType;
 import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.identity.domain.Environment;
 import com.tigtech.persfinance.identity.domain.EnvironmentMember;
@@ -12,7 +12,7 @@ import com.tigtech.persfinance.ledger.domain.Transaction;
 import com.tigtech.persfinance.ledger.domain.TransactionType;
 import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.identity.domain.UserStatus;
-import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
+import com.tigtech.persfinance.planning.infrastructure.BudgetDefinitionRepository;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;

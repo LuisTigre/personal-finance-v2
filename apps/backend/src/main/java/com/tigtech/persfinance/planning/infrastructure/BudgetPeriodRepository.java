@@ -1,7 +1,7 @@
-package com.tigtech.persfinance.planning;
+package com.tigtech.persfinance.planning.infrastructure;
 
-import com.tigtech.persfinance.planning.api.BudgetPeriod;
-import com.tigtech.persfinance.planning.api.BudgetDefinition;
+import com.tigtech.persfinance.planning.domain.BudgetPeriod;
+import com.tigtech.persfinance.planning.domain.BudgetDefinition;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

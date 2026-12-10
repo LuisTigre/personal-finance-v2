@@ -1,11 +1,8 @@
-package com.tigtech.persfinance.planning;
+package com.tigtech.persfinance.planning.api;
 
 import com.tigtech.persfinance.identity.domain.User;
-import com.tigtech.persfinance.planning.api.GoalService;
+import com.tigtech.persfinance.planning.application.GoalService;
 import com.tigtech.persfinance.identity.application.UserService;
-import com.tigtech.persfinance.planning.api.CreateGoalRequest;
-import com.tigtech.persfinance.planning.api.GoalResponse;
-import com.tigtech.persfinance.planning.api.UpdateGoalRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;

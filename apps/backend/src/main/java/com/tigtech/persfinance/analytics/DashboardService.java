@@ -16,7 +16,7 @@ import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.ledger.application.CurrencyConversionService;
-import com.tigtech.persfinance.planning.api.BudgetService;
+import com.tigtech.persfinance.planning.application.BudgetService;
 import com.tigtech.persfinance.planning.api.BudgetPeriodSummaryResponse;
 import com.tigtech.persfinance.analytics.api.*;
 import lombok.RequiredArgsConstructor;

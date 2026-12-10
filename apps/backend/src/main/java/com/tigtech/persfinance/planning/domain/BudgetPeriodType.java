@@ -1,4 +1,4 @@
-package com.tigtech.persfinance.planning.api;
+package com.tigtech.persfinance.planning.domain;
 
 public enum BudgetPeriodType {
     MONTHLY,
