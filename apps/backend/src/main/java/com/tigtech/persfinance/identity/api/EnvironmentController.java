@@ -7,12 +7,13 @@ import com.tigtech.persfinance.identity.domain.EnvironmentMember;
 import com.tigtech.persfinance.identity.domain.EnvironmentRole;
 import com.tigtech.persfinance.identity.domain.EnvironmentType;
 import com.tigtech.persfinance.identity.domain.User;
-import com.tigtech.persfinance.planning.infrastructure.BudgetDefinitionRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentInvitationRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
-import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
-import com.tigtech.persfinance.ledger.application.DefaultCategoryBootstrapService;
+import com.tigtech.persfinance.identity.application.EnvironmentDataInspector;
+import com.tigtech.persfinance.shared.events.EnvironmentBaseCurrencyChangedEvent;
+import com.tigtech.persfinance.shared.events.EnvironmentCreatedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.tigtech.persfinance.identity.application.EnvironmentDataService;
 import com.tigtech.persfinance.identity.application.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -41,10 +42,9 @@ public class EnvironmentController {
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final EnvironmentInvitationRepository environmentInvitationRepository;
-    private final BudgetDefinitionRepository budgetDefinitionRepository;
-    private final TransactionRepository transactionRepository;
+    private final EnvironmentDataInspector environmentDataInspector;
     private final EnvironmentDataService environmentDataService;
-    private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
+    private final ApplicationEventPublisher eventPublisher;
     private final UserService userService;
 
     @GetMapping
@@ -88,7 +88,8 @@ public class EnvironmentController {
         environmentMemberRepository.save(member);
 
         if (firstWorkspace != null) {
-            defaultCategoryBootstrapService.copyExpenseCategoriesFromEnvironment(firstWorkspace, saved);
+            // The ledger copies the expense categories of the first workspace into the new one.
+            eventPublisher.publishEvent(new EnvironmentCreatedEvent(saved.getId(), firstWorkspace.getId()));
         }
 
         return EnvironmentView.from(member);
@@ -116,7 +117,7 @@ public class EnvironmentController {
         String requestedBaseCurrency = resolveBaseCurrency(request.baseCurrency(), currentBaseCurrency);
         boolean currencyChanged = !currentBaseCurrency.equals(requestedBaseCurrency);
 
-        if (currencyChanged && transactionRepository.existsByEnvironmentId(environmentId)) {
+        if (currencyChanged && environmentDataInspector.hasTransactions(environmentId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Workspace currency cannot be changed after transactions exist");
         }
@@ -127,11 +128,8 @@ public class EnvironmentController {
         environmentRepository.save(environment);
 
         if (currencyChanged) {
-            var definitions = budgetDefinitionRepository.findAllByEnvironmentId(environmentId);
-            for (var definition : definitions) {
-                definition.setCurrency(requestedBaseCurrency);
-            }
-            budgetDefinitionRepository.saveAll(definitions);
+            // Planning moves the workspace's budget definitions to the new currency.
+            eventPublisher.publishEvent(new EnvironmentBaseCurrencyChangedEvent(environmentId, requestedBaseCurrency));
         }
 
         return EnvironmentView.from(membership);

@@ -3,7 +3,6 @@ import com.tigtech.persfinance.identity.infrastructure.UserRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentInvitationRepository;
-import com.tigtech.persfinance.ledger.domain.Transaction;
 import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.identity.domain.UserStatus;
 import com.tigtech.persfinance.identity.domain.Environment;
@@ -11,9 +10,8 @@ import com.tigtech.persfinance.identity.domain.EnvironmentRole;
 import com.tigtech.persfinance.identity.domain.EnvironmentType;
 import com.tigtech.persfinance.identity.domain.EnvironmentMember;
 
-import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
-import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
-import com.tigtech.persfinance.ledger.application.DefaultCategoryBootstrapService;
+import com.tigtech.persfinance.shared.events.PersonalEnvironmentCreatedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -39,9 +37,8 @@ public class UserServiceImpl implements UserService {
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final EnvironmentInvitationRepository invitationRepository;
     private final EnvironmentDataService environmentDataService;
-    private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
-    private final AccountRepository accountRepository;
-    private final TransactionRepository transactionRepository;
+    private final EnvironmentDataInspector environmentDataInspector;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * Per-user lock used to serialize "ensure personal workspace" on first login,
@@ -141,7 +138,7 @@ public class UserServiceImpl implements UserService {
                 .build());
 
             // Seed default categories for the new personal workspace
-            defaultCategoryBootstrapService.seedDefaults(personalEnv);
+            eventPublisher.publishEvent(new PersonalEnvironmentCreatedEvent(personalEnv.getId()));
             
             personalWorkspaceLocks.remove(user.getAuthId(), lock);
         }
@@ -178,8 +175,8 @@ public class UserServiceImpl implements UserService {
                         // Keep the oldest, drop the rest if they are empty.
                         for (int i = 1; i < personalEnvs.size(); i++) {
                             Environment dup = personalEnvs.get(i);
-                            boolean hasAccounts = !accountRepository.findAllByEnvironmentId(dup.getId()).isEmpty();
-                            boolean hasTransactions = transactionRepository.existsByEnvironmentId(dup.getId());
+                            boolean hasAccounts = environmentDataInspector.hasAccounts(dup.getId());
+                            boolean hasTransactions = environmentDataInspector.hasTransactions(dup.getId());
                             if (hasAccounts || hasTransactions) {
                                 continue;
                             }
