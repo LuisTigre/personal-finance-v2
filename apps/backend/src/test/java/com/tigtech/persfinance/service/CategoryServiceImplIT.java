@@ -1,6 +1,6 @@
 package com.tigtech.persfinance.service;
-import com.tigtech.persfinance.analytics.api.CategoryService;
-import com.tigtech.persfinance.analytics.api.Category;
+import com.tigtech.persfinance.ledger.application.CategoryService;
+import com.tigtech.persfinance.ledger.domain.Category;
 
 import com.tigtech.persfinance.identity.domain.Environment;
 import com.tigtech.persfinance.identity.domain.EnvironmentMember;
@@ -8,12 +8,12 @@ import com.tigtech.persfinance.identity.domain.EnvironmentRole;
 import com.tigtech.persfinance.identity.domain.EnvironmentType;
 import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.identity.domain.UserStatus;
-import com.tigtech.persfinance.ledger.AccountRepository;
+import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
 import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
-import com.tigtech.persfinance.analytics.CategoryRepository;
+import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
-import com.tigtech.persfinance.ledger.TransactionRepository;
+import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.identity.infrastructure.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

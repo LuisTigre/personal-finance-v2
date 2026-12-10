@@ -1,4 +1,6 @@
 package com.tigtech.persfinance.ledger.api;
+import com.tigtech.persfinance.ledger.domain.AccountType;
+import com.tigtech.persfinance.ledger.domain.AccountCategory;
 
 import lombok.Builder;
 import lombok.Data;

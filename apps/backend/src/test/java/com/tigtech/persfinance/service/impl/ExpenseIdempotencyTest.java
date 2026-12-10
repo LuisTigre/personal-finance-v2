@@ -1,9 +1,9 @@
 package com.tigtech.persfinance.service.impl;
-import com.tigtech.persfinance.ledger.ExpenseIdempotency;
+import com.tigtech.persfinance.ledger.domain.ExpenseIdempotency;
 
-import com.tigtech.persfinance.ledger.api.Transaction;
-import com.tigtech.persfinance.ledger.api.TransactionType;
-import com.tigtech.persfinance.ledger.TransactionRepository;
+import com.tigtech.persfinance.ledger.domain.Transaction;
+import com.tigtech.persfinance.ledger.domain.TransactionType;
+import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

@@ -1,17 +1,17 @@
 package com.tigtech.persfinance.service;
-import com.tigtech.persfinance.analytics.DefaultCategoryBootstrapService;
+import com.tigtech.persfinance.ledger.application.DefaultCategoryBootstrapService;
 
-import com.tigtech.persfinance.analytics.api.Category;
+import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.identity.domain.Environment;
 import com.tigtech.persfinance.identity.domain.EnvironmentType;
-import com.tigtech.persfinance.ledger.api.TransactionType;
+import com.tigtech.persfinance.ledger.domain.TransactionType;
 import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.identity.domain.UserStatus;
 import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
-import com.tigtech.persfinance.analytics.CategoryRepository;
+import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
-import com.tigtech.persfinance.ledger.TransactionRepository;
+import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.identity.infrastructure.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -121,7 +121,7 @@ class DefaultCategoryBootstrapServiceIT {
     void seedDefaults_restores_archived_matching_category() {
         Category archivedTransport = Category.builder()
                 .name("Gas & Tolls")
-                .type(com.tigtech.persfinance.ledger.api.TransactionType.EXPENSE)
+                .type(com.tigtech.persfinance.ledger.domain.TransactionType.EXPENSE)
                 .emoji("🚕")
                 .colorClass("#000000")
                 .environment(environment)

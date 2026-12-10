@@ -1,4 +1,7 @@
 package com.tigtech.persfinance.ledger.api;
+import com.tigtech.persfinance.ledger.domain.Account;
+import com.tigtech.persfinance.ledger.domain.AccountType;
+import com.tigtech.persfinance.ledger.domain.AccountCategory;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;

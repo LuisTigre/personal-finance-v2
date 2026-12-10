@@ -1,7 +1,7 @@
 package com.tigtech.persfinance.receipts;
 
-import com.tigtech.persfinance.ledger.api.Transaction;
-import com.tigtech.persfinance.ledger.TransactionRepository;
+import com.tigtech.persfinance.ledger.domain.Transaction;
+import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.receipts.api.ReceiptDuplicateService;
 import com.tigtech.persfinance.receipts.api.ReceiptDuplicateCandidateResponse;
 import com.tigtech.persfinance.receipts.api.ReceiptDuplicateCheckRequest;

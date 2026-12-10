@@ -1,5 +1,5 @@
 package com.tigtech.persfinance.planning.api;
-import com.tigtech.persfinance.analytics.api.Category;
+import com.tigtech.persfinance.ledger.domain.Category;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;

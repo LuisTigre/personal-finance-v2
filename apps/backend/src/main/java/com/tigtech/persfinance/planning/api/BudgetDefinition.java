@@ -1,5 +1,5 @@
 package com.tigtech.persfinance.planning.api;
-import com.tigtech.persfinance.analytics.api.Category;
+import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.identity.domain.Environment;
 
 import jakarta.persistence.*;

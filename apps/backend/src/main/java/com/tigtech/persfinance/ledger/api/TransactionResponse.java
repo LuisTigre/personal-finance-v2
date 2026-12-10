@@ -1,4 +1,6 @@
 package com.tigtech.persfinance.ledger.api;
+import com.tigtech.persfinance.ledger.domain.TransactionType;
+import com.tigtech.persfinance.ledger.domain.TransactionStatus;
 
 import lombok.Builder;
 import lombok.Data;

@@ -1,10 +1,10 @@
 package com.tigtech.persfinance.receipts;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.tigtech.persfinance.analytics.api.Category;
+import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.receipts.api.PendingReceipt;
 import com.tigtech.persfinance.receipts.api.PendingReceiptItem;
-import com.tigtech.persfinance.analytics.CategoryRepository;
+import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.receipts.api.OllamaService;
 import com.tigtech.persfinance.receipts.api.PendingReceiptService;
 import com.tigtech.persfinance.receipts.api.ReceiptObjectStorage;

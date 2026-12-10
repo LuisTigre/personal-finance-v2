@@ -1,10 +1,10 @@
 package com.tigtech.persfinance.receipts;
 import com.tigtech.persfinance.receipts.api.ReceiptObjectStorage;
 import com.tigtech.persfinance.receipts.api.AiService;
-import com.tigtech.persfinance.ledger.api.TransactionType;
+import com.tigtech.persfinance.ledger.domain.TransactionType;
 
-import com.tigtech.persfinance.analytics.api.Category;
-import com.tigtech.persfinance.analytics.CategoryRepository;
+import com.tigtech.persfinance.ledger.domain.Category;
+import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.receipts.api.ReceiptAiDraftResponse;
 import com.tigtech.persfinance.receipts.api.ReceiptDraftItem;
 import lombok.extern.slf4j.Slf4j;
@@ -299,7 +299,7 @@ public class ReceiptAiExtractionService {
 
     private List<Category> expenseCategories(UUID environmentId) {
         return categoryRepository.findAllByEnvironmentId(environmentId).stream()
-                .filter(category -> category.isActive() && category.getType() == com.tigtech.persfinance.ledger.api.TransactionType.EXPENSE)
+                .filter(category -> category.isActive() && category.getType() == com.tigtech.persfinance.ledger.domain.TransactionType.EXPENSE)
                 .toList();
     }
 

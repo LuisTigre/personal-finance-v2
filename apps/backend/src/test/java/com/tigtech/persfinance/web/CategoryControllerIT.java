@@ -1,12 +1,12 @@
 package com.tigtech.persfinance.web;
-import com.tigtech.persfinance.analytics.CategoryRepository;
-import com.tigtech.persfinance.analytics.api.Category;
+import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
+import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
 import com.tigtech.persfinance.planning.api.BudgetDefinition;
 import com.tigtech.persfinance.planning.api.BudgetPeriodType;
-import com.tigtech.persfinance.ledger.TransactionRepository;
-import com.tigtech.persfinance.ledger.api.Transaction;
-import com.tigtech.persfinance.ledger.api.TransactionType;
+import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
+import com.tigtech.persfinance.ledger.domain.Transaction;
+import com.tigtech.persfinance.ledger.domain.TransactionType;
 import com.tigtech.persfinance.identity.infrastructure.UserRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;

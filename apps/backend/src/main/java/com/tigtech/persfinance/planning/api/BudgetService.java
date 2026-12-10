@@ -1,9 +1,9 @@
 package com.tigtech.persfinance.planning.api;
-import com.tigtech.persfinance.analytics.CategoryRepository;
-import com.tigtech.persfinance.analytics.api.Category;
+import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
+import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.planning.BudgetPeriodRepository;
 import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
-import com.tigtech.persfinance.ledger.TransactionRepository;
+import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.identity.domain.Environment;
 

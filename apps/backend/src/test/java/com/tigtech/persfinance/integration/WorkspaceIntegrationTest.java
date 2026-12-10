@@ -1,8 +1,8 @@
 package com.tigtech.persfinance.integration;
-import com.tigtech.persfinance.analytics.CategoryRepository;
+import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.planning.BudgetDefinitionRepository;
-import com.tigtech.persfinance.ledger.AccountRepository;
-import com.tigtech.persfinance.ledger.TransactionRepository;
+import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
+import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.identity.infrastructure.UserRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
