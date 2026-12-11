@@ -173,6 +173,8 @@ export default function Dashboard() {
     id: string;
     parentId: string;
     merchant: string;
+    merchantAcronym?: string;
+    merchantLogoUrl?: string;
     category: string;
     categoryEmoji: string;
     categoryClass: string;
@@ -243,6 +245,8 @@ export default function Dashboard() {
                       id: `${item.id}::${child.id || index}`,
                       parentId: item.id,
                       merchant: (child.name || item.merchant).trim(),
+                      merchantAcronym: item.merchantAcronym,
+                      merchantLogoUrl: item.merchantLogoUrl,
                       category,
                       categoryEmoji: child.categoryEmoji || item.categoryEmoji || resolveCategoryEmoji(category),
                       categoryClass: resolveCategoryClass(category) || item.categoryClass || 'bg-white/5 text-[#486e9e]',
@@ -264,6 +268,8 @@ export default function Dashboard() {
               id: item.id,
               parentId: item.id,
               merchant: item.merchant,
+              merchantAcronym: item.merchantAcronym,
+              merchantLogoUrl: item.merchantLogoUrl,
               category: item.category,
               categoryEmoji: item.categoryEmoji || resolveCategoryEmoji(item.category || ''),
               categoryClass: item.categoryClass || resolveCategoryClass(item.category || ''),

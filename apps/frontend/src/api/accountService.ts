@@ -64,6 +64,7 @@ function toAccountRecord(account: AccountResponse): AccountRecord {
     currency: account.currency,
     provider: account.provider,
     bankId: account.bankId,
+    createdAt: account.createdAt,
   };
 }
 

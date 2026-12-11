@@ -16,12 +16,14 @@ export interface AccountRecord {
   currency: string;
   provider?: string;
   bankId?: string;
+  createdAt?: string;
 }
 
 export interface AccountTransaction {
   id: string;
   date: string;
   transactionDate: string;
+  createdAt?: string;
   merchant: string;
   amount: number;
   category: string;

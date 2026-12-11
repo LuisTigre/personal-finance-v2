@@ -33,8 +33,18 @@
     --red: #dc2626;
     --amber: #b45309;
     color-scheme: light; }
-.vx-activity, .vx-activity * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-.vx-activity input, .vx-activity textarea { user-select: text; -webkit-user-select: text; }
+.vx-activity, .vx-activity * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+.vx-activity .tx-row,
+.vx-activity .tx-check,
+.vx-activity .hero-tile,
+.vx-activity .tx-initial { user-select: none; -webkit-user-select: none; }
+.vx-activity input,
+.vx-activity textarea,
+.vx-activity .sheet,
+.vx-activity .merchant-popover {
+  user-select: text;
+  -webkit-user-select: text;
+}
 .vx-activity, .vx-activity { margin: 0; padding: 0; background: var(--bg); font-family: 'Inter', sans-serif; color: var(--text); }
 .vx-activity .shell { max-width: 390px; width: 100%; margin: 0 auto;
     min-height: 100dvh;
@@ -509,7 +519,12 @@
 .vx-activity .sheet-hero .sheet-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vx-activity .hero-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vx-activity .hero-amount-row { align-items: center; justify-content: space-between; padding-top: 2px; }
-.vx-activity .hero-merchant-link { background: none; border: 0; padding: 4px 0; font-size: 12px; font-weight: 500; color: var(--accent); cursor: pointer; }
+.vx-activity .hero-merchant-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface2); border: 1px solid var(--border2); color: var(--text);
+  border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: border-color .1s, color .1s; }
+.vx-activity .hero-merchant-link:hover { border-color: var(--accent); color: var(--accent); }
 .vx-activity .chip-caret { font-size: 15px; margin-left: -2px; opacity: .6; }
 
 .vx-activity .sheet-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 4px 12px 12px;

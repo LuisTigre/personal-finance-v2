@@ -23,7 +23,7 @@ class NotificationRulesCatalogTest {
                 .collect(Collectors.toSet());
         assertThat(codes).containsExactlyInAnyOrder(
                 "millennium-bcp", "millennium", "pko-bp", "pekao", "mbank", "ing",
-                "santander", "alior", "bnp", "credit-agri", "citi", "nest", "velobank", "revolut");
+                "erste", "alior", "bnp", "credit-agri", "citi", "nest", "velobank", "revolut");
         assertThat(document.rules()).allSatisfy(rule -> {
             assertThat(rule.keywordPayment()).contains("payment");
             assertThat(rule.keywordIncome()).contains("received", "credit", "incoming");

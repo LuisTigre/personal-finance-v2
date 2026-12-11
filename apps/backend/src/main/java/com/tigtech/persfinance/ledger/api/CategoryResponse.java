@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
@@ -29,6 +30,8 @@ public class CategoryResponse {
     private UUID parentCategoryId;
 
     private BigDecimal budget;
+
+    private Instant createdAt;
 
     private Set<CategoryResponse> subcategories;
 }

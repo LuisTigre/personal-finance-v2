@@ -1,6 +1,28 @@
 import React from 'react';
 import type { AccountRecord } from '../../types/accounts';
 import { formatMoney } from '../../lib/currency';
+import { BankMark, findInstitution, useBankCatalog } from '../../lib/bankInstitutions';
+
+const TYPE_LABEL: Record<AccountRecord['accountType'], string> = {
+  CHECKING: 'Checking',
+  SAVINGS: 'Savings',
+  CREDIT_CARD: 'Card',
+  INVESTMENT: 'Investment',
+};
+
+const TYPE_VISUAL: Record<AccountRecord['accountType'], { icon: string; accent: string }> = {
+  CHECKING: { icon: 'account_balance', accent: '#5b96f1' },
+  SAVINGS: { icon: 'savings', accent: '#22c55e' },
+  CREDIT_CARD: { icon: 'credit_card', accent: '#ef4444' },
+  INVESTMENT: { icon: 'trending_up', accent: '#a78bfa' },
+};
+
+function registeredDay(iso?: string): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date);
+}
 
 interface AccountListItemProps {
   account: AccountRecord;
@@ -10,61 +32,75 @@ interface AccountListItemProps {
 }
 
 export default function AccountListItem({ account, isSelected, onClick, onEdit }: AccountListItemProps) {
-  const fmt = (num: number) => formatMoney(num, account.currency);
+  const banks = useBankCatalog();
+  const institution = findInstitution(banks, account.provider, account.bankId);
+  const type = TYPE_VISUAL[account.accountType];
+  const accent = institution?.brandColor || type.accent;
+  const bankName = institution?.displayName;
+  const meta = [bankName || (account.provider ? 'Linked' : 'Manual'), TYPE_LABEL[account.accountType], registeredDay(account.createdAt)]
+    .filter(Boolean)
+    .join(' · ');
+  const up = account.trend === 'up';
 
   return (
     <div
       onClick={onClick}
-      className={`table-row-condensed border-l-4 group box-border w-full min-w-0 justify-between !px-4 md:!px-6 ${isSelected ? 'is-selected' : ''}`}
+      className={`group flex items-center gap-3 mx-3 md:mx-6 mb-2 px-3 py-3 md:px-4 rounded-2xl cursor-pointer transition-colors border ${
+        isSelected
+          ? 'bg-[#13233d] border-[#5b96f1]/40'
+          : 'bg-white/[0.03] border-white/[0.06] hover:bg-white/[0.05] hover:border-white/10'
+      }`}
     >
-      {/* Left: Metadata */}
-      <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1 md:flex-[1.5]">
-        <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center transition-transform group-hover:scale-110 shadow-lg overflow-hidden select-none ${isSelected ? 'bg-[#5b96f1] text-white' : 'bg-white/5 text-[#8a94a6]'}`}>
-          <span className={account.icon.length > 2 ? "material-symbols-outlined text-[18px] pointer-events-none" : "text-[18px] pointer-events-none"}>
-            {account.icon}
-          </span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 min-w-0">
-            <h4 className="table-text-primary leading-tight truncate">{account.name}</h4>
-              {account.maskedNumber && (
-                <span className="table-text-secondary tabular-nums opacity-70 shrink-0">{account.maskedNumber}</span>
-              )}
-          </div>
-          <p className="table-text-secondary opacity-50 truncate">{account.connectionAge}</p>
-        </div>
+      <div
+        className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center overflow-hidden"
+        style={{ background: `${accent}22`, color: accent }}
+      >
+        {institution ? (
+          <BankMark institutionId={institution.id} />
+        ) : (
+          <span className="material-symbols-outlined text-[22px]">{type.icon}</span>
+        )}
       </div>
 
-      {/* Center: Sparkline (desktop). Hidden on mobile so the balance stays on screen. */}
-      <div className="hidden md:block flex-1 h-6 px-4 opacity-70 group-hover:opacity-100 transition-opacity">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h4 className="text-[14px] font-semibold text-white leading-tight truncate">{account.name}</h4>
+          {account.maskedNumber && (
+            <span className="text-[11px] text-[#6b7c94] tabular-nums shrink-0">··{account.maskedNumber}</span>
+          )}
+        </div>
+        <p className="mt-0.5 text-[11px] text-[#6b7c94] truncate">{meta}</p>
+      </div>
+
+      <div className="hidden md:block w-20 h-7 opacity-70 shrink-0">
         <svg className="w-full h-full overflow-visible" viewBox="0 0 100 40" preserveAspectRatio="none">
-          <path 
-            d={account.sparklinePath} 
-            fill="none" 
-            stroke={account.trend === 'up' ? '#22c55e' : '#ef4444'} 
-            strokeWidth="3" 
-            strokeLinecap="round" 
-            strokeLinejoin="round" 
+          <path
+            d={account.sparklinePath}
+            fill="none"
+            stroke={up ? '#22c55e' : '#ef4444'}
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
         </svg>
       </div>
 
-      {/* Right: Balance, Change & Edit */}
-      <div className="flex items-center gap-2 md:gap-6 justify-end shrink-0">
-        <div className={`px-2 py-0.5 rounded-full app-text-label border shrink-0 ${account.trend === 'up' ? 'bg-[#22c55e]/10 !text-[#22c55e] border-[#22c55e]/10' : 'bg-[#ef4444]/10 !text-[#ef4444] border-[#ef4444]/10'}`}>
-          <span className="text-[7px] mr-1 lowercase tracking-normal font-normal">●</span> {Math.abs(account.changePercent).toFixed(1)}%
-        </div>
-        <span className="table-text-amount !w-auto md:!w-24 text-right whitespace-nowrap shrink-0">
-          {fmt(account.balance)}
+      <div className="flex flex-col items-end shrink-0 min-w-[4.5rem]">
+        <span className="text-[14px] font-extrabold tabular-nums text-white leading-tight">
+          {formatMoney(account.balance, account.currency)}
         </span>
-        <button
-          onClick={onEdit}
-          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity text-[#4e617d] hover:text-[#5b96f1] p-1 rounded"
-          title="Edit account"
-        >
-          <span className="material-symbols-outlined text-[16px]">edit</span>
-        </button>
+        <span className={`mt-0.5 text-[10px] font-semibold tabular-nums ${up ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
+          {up ? '+' : '−'}{Math.abs(account.changePercent).toFixed(1)}%
+        </span>
       </div>
+
+      <button
+        onClick={onEdit}
+        className="text-[#3d4d63] hover:text-[#5b96f1] p-1 rounded md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+        title="Edit account"
+      >
+        <span className="material-symbols-outlined text-[16px]">edit</span>
+      </button>
     </div>
   );
 }

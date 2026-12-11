@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { BankMark, displayAcronym, useBankCatalog, type BankInstitution as Institution } from '../lib/bankInstitutions';
+import { BankMark, displayAcronym, toInstitution, updateBankLogo, useBankCatalog, type BankInstitution as Institution } from '../lib/bankInstitutions';
+import { readClipboardLink, textFromClipboardEvent } from '../lib/clipboardText';
+import { normalizeLogoLink } from '../lib/logoLink';
+import WebLogo from '../components/WebLogo';
 import PanelDivider from '../components/PanelDivider';
 import NetWorthChartCard from '../components/Accounts/NetWorthChartCard';
 import AccountListItem from '../components/Accounts/AccountListItem';
@@ -20,6 +23,7 @@ import {
 import api from '../api/client';
 import { SUPPORTED_CURRENCIES, normalizeCurrency } from '../lib/currency';
 import { resolveCategoryEmoji } from '../lib/transactions';
+import { partitionFresh, pinId, registrationTimeOf } from '../lib/listDates';
 
 type RangeKey = '1W' | '1M' | '3M' | 'YTD' | '1Y' | 'ALL';
 
@@ -102,13 +106,6 @@ function resolveTransactionLabel(tx: ApiTransactionResponse): string {
   return tx.type === 'TRANSFER' ? 'Transfer' : 'Unnamed transaction';
 }
 
-// ─── Institution data sourced from shared lib (bankInstitutions.tsx) ───────────
-function renderBankMark(inst: Institution) {
-  return <BankMark institutionId={inst.id} />;
-}
-
-const MANUAL_TYPES = ['Cash Wallet', 'Piggy Bank', 'Foreign Account', 'Term Deposit', 'Other'];
-
 const ACCOUNT_TYPES = [
   { id: 'credit_card', label: 'Credit Card',      sub: 'Visa, Mastercard, etc.',  icon: 'credit_card',     accent: '#ef4444', category: 'Credit cards' as const },
   { id: 'checking',    label: 'Checking Account', sub: 'Day-to-day spending',     icon: 'account_balance', accent: '#5b96f1', category: 'Depository'   as const },
@@ -124,6 +121,7 @@ export default function Accounts() {
   const isMobile = useMediaQuery('(max-width: 767px)');
   const selectedId = id || '';
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
+  const [freshAccountIds, setFreshAccountIds] = useState<string[]>([]);
 
   const setSelectedId = (newId: string) => {
     if (newId) {
@@ -142,10 +140,11 @@ export default function Accounts() {
   const [isTypeOpen, setIsTypeOpen]     = useState(false);
   const [isManualOpen, setIsManualOpen] = useState(false);
   const [pickedInst, setPickedInst]     = useState<Institution | null>(null);
+  const [bankLogo, setBankLogo]         = useState('');
+  const [bankLogoError, setBankLogoError] = useState<string | null>(null);
   const [manualName, setManualName]     = useState('');
   const [manualValue, setManualValue]   = useState('');
   const [manualCurrency, setManualCurrency] = useState(currentEnvironment?.baseCurrency ?? 'PLN');
-  const [manualType, setManualType]     = useState(MANUAL_TYPES[0]);
   const [manualMasked, setManualMasked] = useState('');
 
   const categories = ['Depository', 'Credit cards', 'Investments'] as const;
@@ -521,6 +520,7 @@ export default function Accounts() {
             day: 'numeric',
           }).format(new Date(tx.transactionDate)),
           transactionDate: tx.transactionDate,
+          createdAt: tx.createdAt || undefined,
           merchant: resolveTransactionLabel(tx),
           amount: Math.abs(Number(tx.amount) || 0),
           category: effectiveCategory.toUpperCase(),
@@ -543,8 +543,9 @@ export default function Accounts() {
       alert('Please enter an account name');
       return;
     }
-    if (!manualValue || parseFloat(manualValue) < 0) {
-      alert('Please enter a valid balance');
+    const balance = parseFloat(manualValue.replace(',', '.'));
+    if (manualValue.trim() === '' || Number.isNaN(balance)) {
+      alert('Please enter a valid balance. Negative amounts are allowed.');
       return;
     }
     try {
@@ -566,31 +567,20 @@ export default function Accounts() {
         'Investments': 'INVESTMENTS'
       };
 
-      // Manual flow does not set pickedType, so resolve the backend type/category from manualType.
-      const manualTypeMap: Record<string, { accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT'; category: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' }> = {
-        'Cash Wallet': { accountType: 'CHECKING', category: 'DEPOSITORY' },
-        'Piggy Bank': { accountType: 'SAVINGS', category: 'DEPOSITORY' },
-        'Foreign Account': { accountType: 'CHECKING', category: 'DEPOSITORY' },
-        'Term Deposit': { accountType: 'SAVINGS', category: 'DEPOSITORY' },
-        'Other': { accountType: 'CHECKING', category: 'DEPOSITORY' },
-      };
-
-      const resolvedType = pickedType
-        ? {
-            accountType: typeMap[pickedType.id],
-            category: categoryMap[pickedType.category],
-          }
-        : manualTypeMap[manualType];
-
-      if (!resolvedType) {
+      if (!pickedType) {
         alert('Please select an account type');
         return;
       }
 
+      const resolvedType = {
+        accountType: typeMap[pickedType.id],
+        category: categoryMap[pickedType.category],
+      };
+
       const payload = {
         name: manualName.trim(),
         currency: manualCurrency,
-        initialBalance: parseFloat(manualValue),
+        initialBalance: balance,
         provider: pickedInst?.id || null,
         bankId: pickedInst?.bankId || null,
         maskedNumber: manualMasked.trim() || null,
@@ -601,7 +591,10 @@ export default function Accounts() {
       await api.post(`/api/v1/environments/${environmentId}/accounts`, payload);
 
       // Reload accounts
+      const previousIds = new Set(accounts.map((account) => account.id));
       const updatedAccounts = await fetchAccounts(environmentId);
+      const added = updatedAccounts.find((account) => !previousIds.has(account.id));
+      if (added) setFreshAccountIds((prev) => pinId(prev, added.id));
       setAccounts(updatedAccounts);
       window.dispatchEvent(new Event('accounts:updated'));
 
@@ -623,13 +616,48 @@ export default function Accounts() {
 
   const pickInstitution = (inst: Institution) => {
     setPickedInst(inst);
+    setBankLogo(inst.logoFile || '');
+    setBankLogoError(null);
     setIsInstOpen(false);
     setIsTypeOpen(true);
   };
 
+  const applyBankLogo = (raw: string) => {
+    const result = normalizeLogoLink(raw);
+    if ('error' in result) {
+      setBankLogoError(result.error);
+      return;
+    }
+    setBankLogo(result.url);
+    setBankLogoError(null);
+    saveBankLogo(result.url);
+  };
+
+  const saveBankLogo = (value = bankLogo) => {
+    if (!pickedInst) return;
+    const parsed = normalizeLogoLink(value);
+    if ('error' in parsed) {
+      setBankLogoError(parsed.error);
+      return;
+    }
+    const next = parsed.url;
+    if (next === (pickedInst.logoFile || '')) return;
+    void updateBankLogo(pickedInst.bankId, next)
+      .then((data) => {
+        const updated = toInstitution(data);
+        setPickedInst(updated);
+        setBankLogo(updated.logoFile || '');
+        setBankLogoError(null);
+      })
+      .catch((error) => {
+        console.error('Failed to save bank logo:', error);
+        setBankLogoError('Could not save the logo link.');
+      });
+  };
+
   const pickAccountType = (type: typeof ACCOUNT_TYPES[number]) => {
     setPickedType(type);
-    setManualName(`${displayAcronym(pickedInst?.displayName ?? '', pickedInst?.badge)} ${type.label}`.trim());
+    setManualName(`${pickedInst?.displayName ?? ''} ${type.label}`.trim());
     setIsTypeOpen(false);
     setIsManualOpen(true);
   };
@@ -651,7 +679,7 @@ export default function Accounts() {
         
         <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto no-scrollbar pt-10">
           {/* Net Worth Summary Chart */}
-          <div className="px-4 md:px-8 mb-12">
+          <div className="px-4 md:px-8 mb-6 md:mb-10">
             <NetWorthChartCard
               data={summaryData}
               currency={currentEnvironment?.baseCurrency ?? selectedAccount?.currency ?? 'PLN'}
@@ -668,7 +696,10 @@ export default function Accounts() {
               </div>
             ) : (
               categories.map(cat => {
-                const items = computedAccounts.filter(a => a.category === cat);
+                const inSection = computedAccounts.filter(a => a.category === cat);
+                const { fresh, rest } = partitionFresh(inSection, freshAccountIds);
+                rest.sort((a, b) => registrationTimeOf(b.createdAt) - registrationTimeOf(a.createdAt));
+                const items = [...fresh, ...rest];
                 if (items.length === 0) return null;
                 const isCollapsed = !!collapsed[cat];
 
@@ -684,10 +715,10 @@ export default function Accounts() {
                       >
                         expand_more
                       </span>
-                      <h5 className="app-text-label !text-[#486e9e] group-hover:text-white transition-colors">
+                      <h5 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6b7c94] group-hover:text-white transition-colors">
                         {cat}
                       </h5>
-                      <span className="material-symbols-outlined text-[16px] text-[#486e9e] opacity-0 group-hover:opacity-100 transition-opacity ml-1">visibility</span>
+                      <span className="text-[11px] tabular-nums text-[#3d4d63]">{items.length}</span>
                     </div>
                     
                     {!isCollapsed && (
@@ -761,15 +792,18 @@ export default function Accounts() {
               </button>
             </div>
 
-            {/* 3-column grid */}
+            {/* 3-column grid — logo or letter plus the bank name so tiles are identifiable */}
             <div className="grid grid-cols-3 gap-3 mb-6">
               {institutions.map((inst) => (
                 <button
                   key={inst.bankId}
                   onClick={() => pickInstitution(inst)}
-                  className="flex flex-col items-center justify-center py-6 px-3 rounded-xl bg-white/5 border border-white/8 hover:border-[#5b96f1]/40 hover:bg-white/10 transition-all group"
+                  className="flex flex-col items-center justify-center gap-2 py-4 px-2 rounded-xl bg-white/5 border border-white/8 hover:border-[#5b96f1]/40 hover:bg-white/10 transition-all group min-h-[96px]"
                 >
                   <BankMark institutionId={inst.id} />
+                  <span className="text-[11px] leading-tight text-center text-white/80 font-medium line-clamp-2">
+                    {inst.displayName}
+                  </span>
                 </button>
               ))}
             </div>
@@ -805,10 +839,59 @@ export default function Accounts() {
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
-            <p className="text-[#4e617d] text-xs mb-6">
+            <p className="text-[#4e617d] text-xs mb-4">
               What kind of account do you have at{' '}
-              <span className="text-white font-medium">{pickedInst ? displayAcronym(pickedInst.displayName, pickedInst.badge) : ''}</span>?
+              <span className="text-white font-medium">{pickedInst?.displayName || ''}</span>?
             </p>
+
+            <div className="flex flex-col gap-1.5 mb-5">
+              <label className="text-xs text-[#486e9e] font-medium">Bank logo</label>
+              <div className="flex items-center gap-2">
+                <div
+                  className="shrink-0 w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden"
+                  style={pickedInst ? { color: pickedInst.brandColor } : undefined}
+                >
+                  <WebLogo
+                    src={bankLogo}
+                    fallback={pickedInst ? displayAcronym(pickedInst.displayName, pickedInst.badge) : '?'}
+                    style={{ height: 32, width: 'auto' }}
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={bankLogo}
+                  onChange={(e) => {
+                    setBankLogo(e.target.value);
+                    setBankLogoError(null);
+                  }}
+                  onPaste={(e) => {
+                    const text = textFromClipboardEvent(e);
+                    if (!text) return;
+                    e.preventDefault();
+                    applyBankLogo(text);
+                  }}
+                  onBlur={() => saveBankLogo()}
+                  placeholder="Direct image link, not a Google page"
+                  className="min-w-0 flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2.5 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    void readClipboardLink().then((result) => {
+                      if ('error' in result) {
+                        setBankLogoError('Paste into the field, or type the image address.');
+                        return;
+                      }
+                      applyBankLogo(result.text);
+                    });
+                  }}
+                  className="shrink-0 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-white hover:border-[#5b96f1]/50"
+                >
+                  Paste link
+                </button>
+              </div>
+              {bankLogoError && <p className="text-xs text-red-400">{bankLogoError}</p>}
+            </div>
 
             <div className="grid grid-cols-2 gap-3 mb-5">
               {ACCOUNT_TYPES.map((type) => (
@@ -875,9 +958,10 @@ export default function Accounts() {
                 <label className="text-xs text-[#486e9e] font-medium">Current value ({manualCurrency})</label>
                 <input
                   type="number"
+                  step="0.01"
                   value={manualValue}
                   onChange={(e) => setManualValue(e.target.value)}
-                  placeholder="0.00"
+                  placeholder="0.00 or -40.00"
                   className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
                 />
               </div>
@@ -908,30 +992,33 @@ export default function Accounts() {
                 />
               </div>
 
-              {/* Type */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs text-[#486e9e] font-medium">Account type</label>
-                {pickedType ? (
-                  <div className="flex items-center gap-2.5 bg-white/5 border border-white/10 rounded-lg px-4 py-3">
-                    <span
-                      className="w-6 h-6 rounded-md flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: `${pickedType.accent}22`, color: pickedType.accent }}
-                    >
-                      <span className="material-symbols-outlined text-[14px]">{pickedType.icon}</span>
-                    </span>
-                    <span className="text-white text-sm">{pickedType.label}</span>
-                  </div>
-                ) : (
-                  <select
-                    value={manualType}
-                    onChange={(e) => setManualType(e.target.value)}
-                    className="bg-[#0d1e35] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
-                  >
-                    {MANUAL_TYPES.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
-                )}
+                <div className="grid grid-cols-2 gap-2">
+                  {ACCOUNT_TYPES.map((type) => {
+                    const selected = pickedType?.id === type.id;
+                    return (
+                      <button
+                        key={type.id}
+                        type="button"
+                        onClick={() => setPickedType(type)}
+                        className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all ${
+                          selected
+                            ? 'border-[#5b96f1]/60 bg-[#5b96f1]/10'
+                            : 'border-white/8 bg-white/5 hover:border-white/20'
+                        }`}
+                      >
+                        <span
+                          className="w-7 h-7 rounded-md flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: `${type.accent}22`, color: type.accent }}
+                        >
+                          <span className="material-symbols-outlined text-[16px]">{type.icon}</span>
+                        </span>
+                        <span className="text-white text-xs font-medium leading-tight">{type.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Actions */}

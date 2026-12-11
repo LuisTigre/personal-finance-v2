@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom';
 import type { RecurringEvent } from '../../contexts/RecurringEventsContext';
 import RecurringSummaryCard from './RecurringSummaryCard';
 import { formatMoney } from '../../lib/currency';
+import { formatRegistered, partitionFresh } from '../../lib/listDates';
 
 interface RecurringFeedProps {
   events: RecurringEvent[];
+  freshIds?: string[];
   currencyCode: string;
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -27,7 +29,7 @@ function formatDate(isoDate: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-export default function RecurringFeed({ events, currencyCode, selectedId, onSelect, onNewEvent, onEdit, onRemove }: RecurringFeedProps) {
+export default function RecurringFeed({ events, freshIds = [], currencyCode, selectedId, onSelect, onNewEvent, onEdit, onRemove }: RecurringFeedProps) {
   const newBtnRef = useRef<HTMLButtonElement>(null);
   const fmt = (num: number) => formatMoney(num, currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
@@ -43,10 +45,11 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
   }, 0);
 
   const today = new Date().toISOString().split('T')[0];
-  const upcoming = events
+  const { fresh, rest } = partitionFresh(events, freshIds);
+  const upcoming = rest
     .filter(e => e.isActive && e.nextDate >= today)
     .sort((a, b) => a.nextDate.localeCompare(b.nextDate));
-  const overdue = events
+  const overdue = rest
     .filter(e => e.isActive && e.nextDate < today)
     .sort((a, b) => b.nextDate.localeCompare(a.nextDate));
 
@@ -83,6 +86,20 @@ export default function RecurringFeed({ events, currencyCode, selectedId, onSele
 
           {/* Feed Sections */}
           <div className="space-y-10 pb-32">
+
+            {fresh.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 px-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#3fb950]" />
+                  <h5 className="app-text-label !text-[#3fb950]">Just added</h5>
+                </div>
+                <div className="space-y-px">
+                  {fresh.map(event => (
+                    <EventRow key={event.id} event={event} isSelected={selectedId === event.id} onSelect={onSelect} fmt={fmt} onEdit={onEdit} onRemove={onRemove} />
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Upcoming Section */}
             {upcoming.length > 0 && (
@@ -201,6 +218,9 @@ function EventRow({
         {/* Info */}
         <div className="flex flex-col min-w-0">
           <span className="text-[15px] font-black text-white leading-tight mb-1 truncate">{event.name}</span>
+          {event.createdAt && (
+            <span className="text-[10px] font-medium text-[#4e617d] mb-1">Registered {formatRegistered(event.createdAt)}</span>
+          )}
           <div className="flex items-center gap-2">
             <span className={`text-[9px] font-black uppercase tracking-[1px] px-2 py-0.5 rounded-full ${overdue ? 'bg-[#ef4444]/10 text-[#ef4444]' : 'bg-white/5 text-[#4e617d]'}`}>
               {FREQ_LABEL[event.frequency] ?? event.frequency}

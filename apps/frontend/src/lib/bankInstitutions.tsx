@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import WebLogo from '../components/WebLogo';
 import api from '../api/client';
 
 export interface BankInstitution {
@@ -44,13 +45,38 @@ export function toInstitution(bank: BankResponse): BankInstitution {
     id: bank.externalId,
     bankId: bank.id,
     displayName: bank.fullName,
-    badge: bank.acronym || bank.fullName.slice(0, 3).toUpperCase(),
+    badge: bank.acronym?.trim().slice(0, 5) || '',
     color,
     brandColor: color,
     brandRgb: hexToRgb(color),
     logoFile: bank.logoUrl || undefined,
     bg: bank.secondaryColor || '#ffffff',
   };
+}
+
+export function reloadBankCatalog(): Promise<BankInstitution[]> {
+  loading = null;
+  catalog = [];
+  return ensureBankCatalog().then((list) => {
+    window.dispatchEvent(new Event('banks:updated'));
+    return list;
+  });
+}
+
+export async function updateBankLogo(bankId: string, logoUrl: string): Promise<BankResponse> {
+  const response = await api.patch<BankResponse>(`/api/v1/banks/${bankId}`, { logoUrl });
+  const updated = toInstitution(response.data);
+  catalog = catalog.map((bank) => (bank.bankId === updated.bankId ? updated : bank));
+  window.dispatchEvent(new Event('banks:updated'));
+  return response.data;
+}
+
+export async function updateBankAcronym(bankId: string, acronym: string): Promise<BankResponse> {
+  const response = await api.patch<BankResponse>(`/api/v1/banks/${bankId}`, { acronym });
+  const updated = toInstitution(response.data);
+  catalog = catalog.map((bank) => (bank.bankId === updated.bankId ? updated : bank));
+  window.dispatchEvent(new Event('banks:updated'));
+  return response.data;
 }
 
 export function ensureBankCatalog(): Promise<BankInstitution[]> {
@@ -72,16 +98,24 @@ export function useBankCatalog(): BankInstitution[] {
   const [banks, setBanks] = useState<BankInstitution[]>(catalog);
   useEffect(() => {
     let live = true;
-    ensureBankCatalog()
-      .then((list) => { if (live) setBanks(list); })
-      .catch(() => { if (live) setBanks([]); });
-    return () => { live = false; };
+    const load = () => {
+      ensureBankCatalog()
+        .then((list) => { if (live) setBanks(list); })
+        .catch(() => { if (live) setBanks([]); });
+    };
+    load();
+    const onUpdated = () => { if (live) setBanks([...catalog]); };
+    window.addEventListener('banks:updated', onUpdated);
+    return () => {
+      live = false;
+      window.removeEventListener('banks:updated', onUpdated);
+    };
   }, []);
   return banks;
 }
 
 export function displayAcronym(name: string, acronym?: string | null): string {
-  const short = acronym?.trim();
+  const short = acronym?.trim().slice(0, 5);
   if (short) return short;
   const letter = name.trim().charAt(0);
   return letter ? letter.toUpperCase() : '';
@@ -102,7 +136,7 @@ export function findInstitution(
   }
   const raw = fold(provider);
   if (!raw) return undefined;
-  const exact = banks.find((bank) => bank.id === raw || fold(bank.displayName) === raw || fold(bank.badge) === raw);
+  const exact = banks.find((bank) => bank.id === raw || fold(bank.displayName) === raw || (fold(bank.badge) !== '' && fold(bank.badge) === raw));
   if (exact) return exact;
   return banks.find((bank) => raw.includes(bank.id) || fold(bank.displayName).includes(raw) || raw.includes(fold(bank.displayName)));
 }
@@ -112,22 +146,22 @@ export function getInstitutionByProvider(provider?: string | null, bankId?: stri
 }
 
 function Mark({ institution, compact }: { institution: BankInstitution; compact: boolean }) {
-  if (institution.logoFile) {
-    return (
-      <img
-        src={institution.logoFile}
-        alt={institution.displayName}
-        className={compact ? 'h-4 w-auto object-contain' : 'h-8 w-auto object-contain'}
-        draggable={false}
-      />
-    );
-  }
+  const letters = displayAcronym(institution.displayName, institution.badge);
+  const letterStyle = {
+    color: institution.brandColor,
+  };
   return (
     <span
-      className={compact ? 'text-[8px] font-extrabold leading-none tracking-tight' : 'text-sm font-bold tracking-wide'}
-      style={{ color: institution.brandColor }}
+      className={compact
+        ? 'inline-flex h-4 min-w-4 items-center justify-center overflow-hidden text-[8px] font-extrabold leading-none tracking-tight'
+        : 'inline-flex h-8 min-w-8 items-center justify-center overflow-hidden text-sm font-bold tracking-wide'}
+      style={letterStyle}
     >
-      {displayAcronym(institution.displayName, institution.badge)}
+      <WebLogo
+        src={institution.logoFile}
+        fallback={letters}
+        style={compact ? { height: 16, width: 'auto' } : { height: 32, width: 'auto' }}
+      />
     </span>
   );
 }

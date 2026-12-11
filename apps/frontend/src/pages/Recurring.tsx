@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { pinId } from '../lib/listDates';
 import PanelDivider from '../components/PanelDivider';
 import RecurringFeed from '../components/Recurring/RecurringFeed';
 import RecurringDetail from '../components/Recurring/RecurringDetail';
@@ -26,6 +27,7 @@ export default function Recurring() {
   const { setOnEditRecurring, setOnRemoveRecurring, setOnAddRecurring, setRecurringHeaderTitle } = useHeaderSetters();
   
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [freshEventIds, setFreshEventIds] = useState<string[]>([]);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [newEventAnchor, setNewEventAnchor] = useState<DOMRect | null | undefined>(undefined);
   const [editingEvent, setEditingEvent] = useState<RecurringEvent | null>(null);
@@ -47,7 +49,8 @@ export default function Recurring() {
   };
 
   const handleSaveNewEvent = (event: Omit<RecurringEvent, 'id' | 'occurrences'>) => {
-    addEvent(event);
+    const created = addEvent(event);
+    setFreshEventIds((prev) => pinId(prev, created.id));
     setNewEventAnchor(undefined);
   };
 
@@ -116,6 +119,7 @@ export default function Recurring() {
       <div className="flex-1 flex flex-col overflow-hidden bg-[#010810] md:w-1/2">
         <RecurringFeed
           events={events}
+          freshIds={freshEventIds}
           currencyCode={currencyCode}
           selectedId={selectedId}
           onSelect={(id) => {

@@ -1,6 +1,10 @@
+import WebLogo from '../WebLogo';
+
 interface ReviewTransaction {
   id: string;
   merchant: string;
+  merchantAcronym?: string;
+  merchantLogoUrl?: string;
   category: string;
   categoryEmoji?: string;
   categoryClass?: string;
@@ -41,8 +45,8 @@ export default function TransactionsReviewWidget({ items, dateLabel, loading = f
             className="group flex items-center px-5 py-4 rounded-2xl bg-white/[0.02] border border-transparent hover:bg-white/[0.04] hover:border-white/5 transition-all cursor-pointer"
           >
             <div className="flex-1 flex items-center min-w-0 pr-4">
-              <div className="w-9 h-9 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center mr-4 text-[14px] font-bold text-white/50 group-hover:text-white transition-all">
-                {item.merchant.charAt(0)}
+              <div className="w-9 h-9 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center mr-4 overflow-hidden text-[14px] font-bold text-white/50 group-hover:text-white transition-all">
+                <WebLogo src={item.merchantLogoUrl} fallback={item.merchantAcronym?.trim().slice(0, 5) || item.merchant.charAt(0)} />
               </div>
               <span className="text-[15px] font-bold text-white truncate">{item.merchant}</span>
             </div>

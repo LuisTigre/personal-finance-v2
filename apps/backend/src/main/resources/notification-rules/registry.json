@@ -44,8 +44,8 @@
       "keywordDeclined": ["declined"]
     },
     {
-      "bankCode": "santander",
-      "displayName": "Santander Bank Polska",
+      "bankCode": "erste",
+      "displayName": "Erste",
       "keywordPayment": ["debit", "payment", "compra"],
       "keywordIncome": ["received", "credit", "incoming"],
       "keywordDeclined": ["declined"]

@@ -17,7 +17,7 @@ import { useRecurringEvents } from '../contexts/RecurringEventsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import FilterMenu from '../components/Transactions/FilterMenu';
-import { getNumericAmount } from '../lib/transactions';
+import { getNumericAmount, registrationTime } from '../lib/transactions';
 import { inDatePreset } from '../lib/datePresets';
 import {
   createTransaction,
@@ -137,6 +137,12 @@ export default function TransactionsV2() {
   const [menu, setMenu] = useState<'add' | 'split' | null>(null);
   /** Receipt pop-up: open, and the transaction it attaches to (null = new transaction). */
   const [receipt, setReceipt] = useState<{ open: boolean; txId: string | null }>({ open: false, txId: null });
+  /**
+   * Receipts registered during this visit. They sit above the purchase-date
+   * list, ordered by when they were saved. Leaving the page or refreshing clears it.
+   */
+  const [freshReceiptIds, setFreshReceiptIds] = useState<string[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
   const { state: scan, start: startScan, reset: resetScan, notifyMinimized } = useBackgroundReceiptScan();
   const scanStatusRef = useRef(scan.status);
   const [splitTx, setSplitTx] = useState<Transaction | null>(null);
@@ -174,7 +180,7 @@ export default function TransactionsV2() {
     window.setTimeout(() => {
       if (scanStatusRef.current === 'processing') {
         notifyMinimized();
-        setReceipt({ open: false, txId: null });
+        setReceipt((current) => ({ open: false, txId: current.txId }));
       }
     }, 5000);
   }, [startScan, notifyMinimized]);
@@ -233,38 +239,61 @@ export default function TransactionsV2() {
   const visibleGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
     const items = allTx.filter((tx) => (!q || matches(tx, q)) && passesFilters(tx, filters, itemTags, leaving));
-    items.sort((a, b) => {
+    const fresh = new Set(freshReceiptIds);
+    const pinned = sortConfig?.key === 'amount' ? [] : items.filter((tx) => fresh.has(tx.id));
+    const rest = sortConfig?.key === 'amount' ? items : items.filter((tx) => !fresh.has(tx.id));
+    const purchaseTime = (tx: Transaction) => {
+      const value = new Date(tx.transactionDate || tx.date).getTime();
+      return Number.isNaN(value) ? 0 : value;
+    };
+    pinned.sort((a, b) => {
+      const byRegistration = registrationTime(b) - registrationTime(a);
+      if (byRegistration !== 0) return byRegistration;
+      return freshReceiptIds.indexOf(a.id) - freshReceiptIds.indexOf(b.id);
+    });
+    rest.sort((a, b) => {
       if (sortConfig?.key === 'amount') {
         const diff = getNumericAmount(a) - getNumericAmount(b);
         return sortConfig.direction === 'desc' ? -diff : diff;
       }
-      const diff = new Date(a.transactionDate || a.date).getTime() - new Date(b.transactionDate || b.date).getTime();
+      const diff = purchaseTime(a) - purchaseTime(b);
       return (sortConfig?.key === 'date' ? sortConfig.direction : 'desc') === 'desc' ? -diff : diff;
     });
     // Sorted by amount: one flat list, as on /transactions.
     if (sortConfig?.key === 'amount') {
       return items.length ? [{ key: 'sorted', label: `Sorted by ${sortConfig.label}`, items }] : [];
     }
+    const thisYear = new Date().getFullYear();
+    const purchaseLabel = (tx: Transaction) => {
+      const d = new Date(tx.transactionDate || tx.date);
+      const valid = !Number.isNaN(d.getTime());
+      return valid
+        ? `${dateHeader(tx.transactionDate || tx.date)}${d.getFullYear() !== thisYear ? `, ${d.getFullYear()}` : ''}`
+        : tx.date || 'Other';
+    };
+    // Just-saved receipts stay above the purchase-date groups, newest registration first.
+    // Each header still names the purchase date on the receipt.
+    const freshGroups = pinned.map((tx) => ({
+      key: `fresh:${tx.id}`,
+      label: `Just added · ${purchaseLabel(tx)}`,
+      items: [tx],
+    }));
     // One group per calendar day, keyed by the day itself: labels like "Mon, Nov 30"
     // repeat across years, and a repeated key makes React keep stale rows.
-    const thisYear = new Date().getFullYear();
     const byDay = new Map<string, { key: string; label: string; items: Transaction[] }>();
-    items.forEach((tx) => {
+    rest.forEach((tx) => {
       const d = new Date(tx.transactionDate || tx.date);
       const valid = !Number.isNaN(d.getTime());
       const key = valid ? `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` : `other:${tx.date}`;
       let group = byDay.get(key);
       if (!group) {
-        const label = valid
-          ? `${dateHeader(tx.transactionDate || tx.date)}${d.getFullYear() !== thisYear ? `, ${d.getFullYear()}` : ''}`
-          : tx.date || 'Other';
-        group = { key, label, items: [] };
+        group = { key, label: purchaseLabel(tx), items: [] };
         byDay.set(key, group);
       }
       group.items.push(tx);
     });
-    return Array.from(byDay.values());
-  }, [allTx, search, filters, sortConfig, itemTags, leaving]);
+    return [...freshGroups, ...Array.from(byDay.values())];
+  }, [allTx, search, filters, sortConfig, itemTags, leaving, freshReceiptIds]);
 
   function addFilter(f: ActiveFilter) {
     setFilters((prev) => (prev.some((x) => x.label === f.label) ? prev : [...prev, f]));
@@ -310,11 +339,15 @@ export default function TransactionsV2() {
       accountProvider: tx.accountProvider,
       accountNote: tx.isItemized && tx.itemCount ? `Applies to all ${tx.itemCount} items — paid as one transaction` : undefined,
       merchant: title,
+      merchantAcronym: tx.merchantAcronym,
+      merchantLogoUrl: tx.merchantLogoUrl,
+      merchantPrimaryColor: tx.merchantPrimaryColor,
+      merchantSecondaryColor: tx.merchantSecondaryColor,
       tagIds: tx.tagIds || [],
       goalId: tx.goalId,
       name: tx.description || '',
       notes: tx.description || '',
-      // The title is the merchant (no merchant endpoint yet); the description is edited as the note.
+      // The title is the merchant. The description is edited as the note.
       nameEditable: false,
       // An itemized total is the sum of its lines.
       amountEditable: !tx.isItemized,
@@ -343,6 +376,10 @@ export default function TransactionsV2() {
       accountProvider: parent.accountProvider,
       accountNote: parent.itemCount ? `Applies to all ${parent.itemCount} items — paid as one transaction` : 'Applies to the whole receipt — paid as one transaction',
       merchant: parentName,
+      merchantAcronym: parent.merchantAcronym,
+      merchantLogoUrl: parent.merchantLogoUrl,
+      merchantPrimaryColor: parent.merchantPrimaryColor,
+      merchantSecondaryColor: parent.merchantSecondaryColor,
       tagIds: item.tagIds ?? [],
       goalId: parent.goalId,
       name: item.name,
@@ -380,6 +417,20 @@ export default function TransactionsV2() {
         patchItem(target.id, { categoryId, categoryName: label, categoryEmoji: emoji });
       }
       patchDetail({ category: label, categoryEmoji: emoji, categoryId });
+    },
+    async onMerchant(name, acronym, logoUrl, primaryColor, secondaryColor) {
+      if (!target || !currentEnvironmentId) return;
+      const id = target.kind === 'tx' ? target.id : target.parentId;
+      const saved = await updateTransactionDetails(currentEnvironmentId, id, { merchant: name, acronym, logoUrl, primaryColor, secondaryColor });
+      const merchant = saved.merchant?.trim() || name;
+      const merchantAcronym = saved.merchantAcronym?.trim() || undefined;
+      const merchantLogoUrl = saved.merchantLogoUrl?.trim() || undefined;
+      const merchantPrimaryColor = saved.merchantPrimaryColor?.trim() || undefined;
+      const merchantSecondaryColor = saved.merchantSecondaryColor?.trim() || undefined;
+      updateTransaction(id, { merchant, merchantAcronym, merchantLogoUrl, merchantPrimaryColor, merchantSecondaryColor });
+      patchDetail(target.kind === 'tx'
+        ? { merchant, merchantAcronym, merchantLogoUrl, merchantPrimaryColor, merchantSecondaryColor, title: merchant }
+        : { merchant, merchantAcronym, merchantLogoUrl, merchantPrimaryColor, merchantSecondaryColor });
     },
     async onDetails(patch) {
       if (!target || !currentEnvironmentId) return;
@@ -665,7 +716,7 @@ export default function TransactionsV2() {
           )}
 
           {/* ── LIST ── */}
-          <div className={`tx-list${selectMode ? ' select-mode' : ''}`}>
+          <div ref={listRef} className={`tx-list${selectMode ? ' select-mode' : ''}`}>
             {isDesktop && visibleIds.length > 0 && (
               <div className="desk-colhead">
                 <label className="desk-colhead-check" title="Select all · Ctrl/⌘-click to pick rows · Shift-click for a range">
@@ -707,6 +758,7 @@ export default function TransactionsV2() {
                     onCategoryClick={(row, anchor) => { if (!row.recurringOccurrenceId) setRowCategory({ id: row.id, anchor }); }}
                     itemPatches={itemPatches}
                     leaving={leaving.has(tx.id)}
+                    showPurchaseDate={g.key.startsWith('fresh:')}
                     active={isDesktop && target?.kind === 'tx' && target.id === tx.id}
                     activeItemId={isDesktop && target?.kind === 'item' && target.parentId === tx.id ? target.id : null}
                   />
@@ -861,11 +913,16 @@ export default function TransactionsV2() {
             backgroundError={scan.error}
             onProcessInBackground={handleProcessInBackground}
             onPersisted={() => reloadTransactions()}
-            onSaved={async () => {
-              await reloadTransactions();
-              closeReceipt();
+            onSaved={async (transactionId) => {
+              const attachedToTransaction = Boolean(receipt.txId);
+              if (transactionId) {
+                setFreshReceiptIds((prev) => [transactionId, ...prev.filter((id) => id !== transactionId)]);
+              }
               resetScan();
-              finish(receipt.txId ? 'Receipt added' : 'Transaction added from receipt');
+              setReceipt({ open: false, txId: null });
+              await reloadTransactions();
+              listRef.current?.scrollTo({ top: 0 });
+              finish(attachedToTransaction ? 'Receipt added' : 'Transaction added from receipt');
             }}
             onOpenTransaction={(id) => {
               closeReceipt();

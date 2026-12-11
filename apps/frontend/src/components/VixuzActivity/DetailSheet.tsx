@@ -6,7 +6,7 @@
  * Tags and Goals list what is linked; "Add tag" / "Link to goal" open the
  * pickers of pre-registered tags and goals, as on /transactions.
  * The goal link is kept in the app only, as on /transactions (no API for it).
- * Edit merchant opens the mockup's merchant sheet as a demo (no merchant API yet).
+ * Edit merchant saves the name on the transaction and links it to a store.
  * Account: the chip takes the bank's colour (logo → brand → blue, lib/accountAccent) and
  * opens the account picker; the change is kept in the app only, as on /transactions.
  * Still as in the mockup: download.
@@ -18,8 +18,9 @@ import type { Tag } from '../../data/tags';
 import { CategoryPicker } from '../Transactions/CategoryPicker';
 import { TagPicker } from '../Transactions/TagPicker';
 import { GoalPicker } from '../Transactions/GoalPicker';
-import { chipLabel, merchantTile, money } from './format';
+import { acronymSize, chipLabel, merchantTile, money } from './format';
 import MerchantSheet from './MerchantSheet';
+import WebLogo from '../WebLogo';
 import { AccountPicker } from '../Transactions/AccountPicker';
 import { BankMark } from '../../lib/bankInstitutions';
 import { accountChipStyle, rgbToCss, useAccountAccent } from '../../lib/accountAccent';
@@ -43,6 +44,10 @@ export interface DetailData {
   /** Shown in the account picker, e.g. for a receipt line whose account is the receipt's. */
   accountNote?: string;
   merchant: string;
+  merchantAcronym?: string;
+  merchantLogoUrl?: string;
+  merchantPrimaryColor?: string;
+  merchantSecondaryColor?: string;
   tagIds: string[];
   goalId?: string;
   /** Name shown in the name editor (transaction description or item name). */
@@ -58,6 +63,7 @@ export interface DetailEditors {
   onTags: (tagIds: string[]) => Promise<void>;
   onCategory: (label: string, emoji: string, cls: string, categoryId?: string) => Promise<void>;
   onDetails: (patch: { description?: string; amount?: number }) => Promise<void>;
+  onMerchant: (name: string, acronym: string, logoUrl: string, primaryColor: string, secondaryColor: string) => Promise<void>;
   onNotes: (notes: string) => Promise<void>;
   onGoal: (goalId: string | undefined) => void;
   onAccount: (account: { id: string; name: string; provider?: string }) => void;
@@ -126,7 +132,10 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
   const [error, setError] = useState<string | null>(null);
 
   if (!data) return null;
-  const tile = merchantTile(data.merchant, data.account);
+  const tile = merchantTile(data.merchant, data.account, data.merchantAcronym, {
+    primary: data.merchantPrimaryColor,
+    secondary: data.merchantSecondaryColor,
+  });
   const canEdit = data.nameEditable || data.amountEditable;
   const goal = data.goalId ? getGoalById(data.goalId) : undefined;
 
@@ -175,8 +184,8 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
         {!inline && <div className="sheet-handle" />}
         {/* Hero: merchant tile (opens Edit merchant) · name · meta and date, actions on the right */}
         <div className="sheet-header sheet-hero">
-          <button type="button" className="hero-tile" title="Edit merchant" aria-label="Edit merchant" onClick={(e) => { setMerchantAnchor(e.currentTarget.getBoundingClientRect()); setMerchantOpen(true); }} style={{ background: tile.bg, color: tile.fg }}>
-            {tile.initial}
+          <button type="button" className="hero-tile" title="Edit merchant" aria-label="Edit merchant" onClick={(e) => { setMerchantAnchor(e.currentTarget.getBoundingClientRect()); setMerchantOpen(true); }} style={{ background: tile.bg, color: tile.fg, fontSize: acronymSize(tile.initial), overflow: 'hidden' }}>
+            <WebLogo src={data.merchantLogoUrl} fallback={tile.initial} />
           </button>
           <div className="hero-main">
             <div className="sheet-title">{data.title}</div>
@@ -223,7 +232,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
         ) : (
           <div className="sheet-amount-row hero-amount-row">
             <div className={`sheet-amount ${data.isCredit ? 'credit' : 'debit'}`}>{data.isCredit ? '+' : ''}{money(data.amount, data.currency)}</div>
-            <button type="button" className="hero-merchant-link" onClick={(e) => { setMerchantAnchor(e.currentTarget.getBoundingClientRect()); setMerchantOpen(true); }}>Edit merchant ›</button>
+            <button type="button" className="hero-merchant-link" onClick={(e) => { setMerchantAnchor(e.currentTarget.getBoundingClientRect()); setMerchantOpen(true); }}>Edit merchant</button>
           </div>
         )}
 
@@ -328,7 +337,16 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
       </div>
 
       {merchantOpen && (
-        <MerchantSheet name={data.merchant} initial={tile.initial} bg={tile.bg} fg={tile.fg} anchor={merchantAnchor} onClose={() => setMerchantOpen(false)} />
+        <MerchantSheet
+          name={data.merchant}
+          logoUrl={data.merchantLogoUrl}
+          initial={tile.initial}
+          bg={tile.bg}
+          fg={tile.fg}
+          anchor={merchantAnchor}
+          onClose={() => setMerchantOpen(false)}
+          onSave={editors.onMerchant}
+        />
       )}
       {picker?.kind === 'category' && (
         <CategoryPicker

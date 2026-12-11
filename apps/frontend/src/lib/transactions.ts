@@ -77,6 +77,10 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse, fallb
     id: tx.id,
     parentId: tx.parentId || undefined,
     merchant,
+    merchantAcronym: tx.merchantAcronym?.trim() || undefined,
+    merchantLogoUrl: tx.merchantLogoUrl?.trim() || undefined,
+    merchantPrimaryColor: tx.merchantPrimaryColor?.trim() || undefined,
+    merchantSecondaryColor: tx.merchantSecondaryColor?.trim() || undefined,
     account,
     category,
     categoryEmoji,
@@ -88,6 +92,7 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse, fallb
     dateKey: getDateKey(transactionDate),
     dateLabel: formatDateGroupLabel(transactionDate),
     transactionDate,
+    createdAt: tx.createdAt || undefined,
     income: tx.type === 'INCOME',
     type: tx.type,
     isReviewed: Boolean(tx.isReviewed),
@@ -103,6 +108,12 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse, fallb
     isItemized: tx.itemized,
     itemCount: tx.itemCount,
   };
+}
+
+/** When the transaction was saved. Missing values sort as unknown. */
+export function registrationTime(tx: Transaction): number {
+  const value = new Date(tx.createdAt || '').getTime();
+  return Number.isNaN(value) ? 0 : value;
 }
 
 export function groupTransactions(items: Transaction[]): TransactionGroup[] {

@@ -9,7 +9,8 @@ import type { Transaction } from '../../data/transactions';
 import type { ApiTransactionItemResponse } from '../../api/transactionService';
 import { getTransactionDetails } from '../../api/transactionService';
 import { useTags } from '../../contexts/TagsContext';
-import { badgeCount, chipClass, chipLabel, merchantTile, money, plainAmount, qtyLabel, txName } from './format';
+import { acronymSize, badgeCount, chipClass, chipLabel, dateLong, merchantTile, money, plainAmount, qtyLabel, txName } from './format';
+import WebLogo from '../WebLogo';
 
 export interface SubItemOpen {
   item: ApiTransactionItemResponse;
@@ -36,6 +37,8 @@ interface ActivityRowProps {
   activeItemId?: string | null;
   /** Desktop category column: opens the category picker for this row. */
   onCategoryClick?: (tx: Transaction, anchor: DOMRect) => void;
+  /** Show the purchase date on the row. Used when the row is lifted out of its date group. */
+  showPurchaseDate?: boolean;
 }
 
 /** Longest tag name shown in the desktop Tags column. */
@@ -47,7 +50,7 @@ const Chevron = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
 );
 
-export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, onSelectGesture, itemPatches, leaving, active, activeItemId, onCategoryClick }: ActivityRowProps) {
+export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, onSelectGesture, itemPatches, leaving, active, activeItemId, onCategoryClick, showPurchaseDate }: ActivityRowProps) {
   const isBundle = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ApiTransactionItemResponse[] | null>(null);
@@ -56,7 +59,10 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
   const { getTagById } = useTags();
   const rowTags = (tx.tagIds || []).map((id) => getTagById(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
   const name = txName(tx);
-  const tile = merchantTile(name, tx.account);
+  const tile = merchantTile(name, tx.account, tx.merchantAcronym, {
+    primary: tx.merchantPrimaryColor,
+    secondary: tx.merchantSecondaryColor,
+  });
   const amount = tx.amountValue ?? 0;
   const currency = tx.currency || 'PLN';
 
@@ -106,12 +112,14 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
         </div>
         <div className={`tx-chevron${isBundle ? ' bundle' : ''}${open ? ' open' : ''}`}>{isBundle && <Chevron />}</div>
         <div className="tx-icon">
-          <span className="tx-initial" style={{ background: tile.bg, color: tile.fg }}>{tile.initial}</span>
+          <span className="tx-initial" style={{ background: tile.bg, color: tile.fg, fontSize: acronymSize(tile.initial), overflow: 'hidden' }}>
+            <WebLogo src={tx.merchantLogoUrl} fallback={tile.initial} />
+          </span>
           {isBundle && <div className="bundle-badge">{badgeCount(tx.itemCount ?? 0)}</div>}
         </div>
         <div className="tx-info">
           <div className="tx-name">{!tx.isReviewed && <span className="tx-review" title="To review" />}{name}</div>
-          <div className="tx-meta">{tx.account}</div>
+          <div className="tx-meta">{[showPurchaseDate ? dateLong(tx.transactionDate) : null, tx.account].filter(Boolean).join(' · ')}</div>
           <span className={`chip ${chipClass(tx.category)}`}>{chipLabel(tx.category)}</span>
         </div>
         <div className="tx-col tx-col-account" title={tx.account}>{tx.account}</div>

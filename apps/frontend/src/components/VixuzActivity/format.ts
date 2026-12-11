@@ -73,16 +73,40 @@ const KNOWN_BRANDS: Array<[RegExp, { bg: string; fg: string }]> = [
 ];
 const PALETTE = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#059669', '#0891b2', '#ca8a04', '#4f46e5'];
 
-export function merchantTile(name: string, account?: string): { initial: string; bg: string; fg: string } {
+function hexColor(value?: string | null): string | undefined {
+  const c = value?.trim();
+  return c && /^#[0-9a-f]{6}$/i.test(c) ? c : undefined;
+}
+
+export function merchantTile(
+  name: string,
+  account?: string,
+  acronym?: string | null,
+  colors?: { primary?: string | null; secondary?: string | null },
+): { initial: string; bg: string; fg: string } {
   const label = name.trim() || '?';
   // Transfers have no merchant: the mockup shows the bank's tile
   const brandSource = /^transfer/i.test(label) && account ? account : label;
   const brand = KNOWN_BRANDS.find(([re]) => re.test(brandSource))?.[1];
-  const initial = (brand && brandSource !== label ? brandSource : label).charAt(0).toUpperCase();
-  if (brand) return { initial, ...brand };
-  let h = 0;
-  for (const ch of label) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return { initial, bg: PALETTE[h % PALETTE.length], fg: '#fff' };
+  const custom = acronym?.trim().slice(0, 5);
+  const initial = custom || (brand && brandSource !== label ? brandSource : label).charAt(0).toUpperCase();
+  const fallback = brand ?? (() => {
+    let h = 0;
+    for (const ch of label) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return { bg: PALETTE[h % PALETTE.length], fg: '#fff' };
+  })();
+  return {
+    initial,
+    bg: hexColor(colors?.primary) || fallback.bg,
+    fg: hexColor(colors?.secondary) || fallback.fg,
+  };
+}
+
+/** Five letters need a smaller tile than a single initial. */
+export function acronymSize(text: string): number | undefined {
+  if (text.length > 3) return 9;
+  if (text.length > 1) return 12;
+  return undefined;
 }
 
 // ── Row text ─────────────────────────────────────────────────────────────────

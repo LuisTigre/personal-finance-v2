@@ -11,6 +11,7 @@ export interface ApiCategoryResponse {
   recurring?: boolean;
   active: boolean;
   budget?: number;
+  createdAt?: string;
   parentCategoryId?: string;
   subcategories?: ApiCategoryResponse[];
 }
@@ -36,6 +37,7 @@ export interface ApiCategorySummaryResponse {
   recurring?: boolean;
   active: boolean;
   budget?: number;
+  createdAt?: string;
   spent?: number;
   outcome?: string;
   parentCategoryId?: string;
@@ -56,6 +58,7 @@ export interface Category {
   subcategories?: Category[];
   spent: number;
   budget: number;
+  createdAt?: string;
   color: string;
   outcome?: string;
   merchants?: MerchantSummary[];
@@ -102,6 +105,7 @@ class CategoryService {
       subcategories: (category.subcategories ?? []).map((subcategory) => this.mapCategory(subcategory)),
       spent: 0,
       budget: typeof category.budget === 'number' ? category.budget : 0,
+      createdAt: category.createdAt,
       color: category.colorClass || '#4e617d',
     };
   }
@@ -119,6 +123,7 @@ class CategoryService {
       subcategories: (category.subcategories ?? []).map((subcategory) => this.mapCategorySummary(subcategory)),
       spent: typeof category.spent === 'number' ? category.spent : 0,
       budget: typeof category.budget === 'number' ? category.budget : 0,
+      createdAt: category.createdAt,
       color: category.colorClass || '#4e617d',
       outcome: category.outcome,
       merchants: category.merchants ?? [],

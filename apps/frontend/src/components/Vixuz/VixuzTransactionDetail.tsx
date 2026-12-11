@@ -147,7 +147,7 @@ export default function VixuzTransactionDetail({
           {/* Edit merchant row */}
           <div
             onClick={onEditMerchant}
-            style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 16px 8px', cursor: 'pointer' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, margin: '4px 16px 8px', padding: '6px 10px', cursor: 'pointer', background: '#1c2128', border: '1px solid #30363d', borderRadius: 8, width: 'fit-content' }}
           >
             <div style={{
               width: 26, height: 26, borderRadius: 7,
@@ -157,8 +157,8 @@ export default function VixuzTransactionDetail({
             }}>
               {displayText}
             </div>
-            <div style={{ fontSize: 12, color: '#3b82f6', fontWeight: 500 }}>Edit merchant</div>
-            <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: 10, height: 10 }}>
+            <div style={{ fontSize: 12, color: '#e6edf3', fontWeight: 600 }}>Edit merchant</div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#e6edf3" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: 10, height: 10 }}>
               <polyline points="9 18 15 12 9 6"/>
             </svg>
           </div>

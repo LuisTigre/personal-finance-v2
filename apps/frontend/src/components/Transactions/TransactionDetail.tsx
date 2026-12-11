@@ -635,7 +635,7 @@ export default function TransactionDetail({
   }
 
   return (
-    <div className="w-full h-full flex flex-col bg-[radial-gradient(130%_90%_at_0%_0%,#0a1730_0%,#020914_40%,#020914_100%)] md:bg-[#020914] font-manrope overflow-hidden relative select-none">
+    <div className="w-full h-full flex flex-col bg-[radial-gradient(130%_90%_at_0%_0%,#0a1730_0%,#020914_40%,#020914_100%)] md:bg-[#020914] font-manrope overflow-hidden relative">
 
       {/* ── Transitioning Scroll Indicator (Visible ONLY on Action) ── */}
       <div className="absolute top-[48px] bottom-4 left-0 w-px z-[100] pointer-events-none">

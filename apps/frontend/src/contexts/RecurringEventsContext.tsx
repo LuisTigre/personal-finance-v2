@@ -23,6 +23,7 @@ export interface RecurringEvent {
   amount: number;
   frequency: Frequency;
   nextDate: string; // ISO YYYY-MM-DD
+  createdAt?: string;
   source: 'rule' | 'manual';
   ruleId?: string;
   amountMode?: 'range' | 'exact' | 'any';
@@ -34,7 +35,7 @@ export interface RecurringEvent {
 
 interface RecurringEventsContextType {
   events: RecurringEvent[];
-  addEvent: (event: Omit<RecurringEvent, 'id' | 'occurrences'>) => void;
+  addEvent: (event: Omit<RecurringEvent, 'id' | 'occurrences'>) => RecurringEvent;
   updateEvent: (id: string, updates: Partial<Omit<RecurringEvent, 'id'>>) => void;
   removeEvent: (id: string) => void;
   markOccurred: (id: string, amount?: number) => RecurringOccurrence;
@@ -186,11 +187,15 @@ export function RecurringEventsProvider({ children }: { children: React.ReactNod
     };
   }, [isAuthenticated, currentEnvironmentId, events]);
 
-  const addEvent = useCallback((event: Omit<RecurringEvent, 'id' | 'occurrences'>) => {
-    setEvents(prev => [
-      ...prev,
-      { ...event, id: Math.random().toString(36).substr(2, 9), occurrences: [] },
-    ]);
+  const addEvent = useCallback((event: Omit<RecurringEvent, 'id' | 'occurrences'>): RecurringEvent => {
+    const created: RecurringEvent = {
+      ...event,
+      id: Math.random().toString(36).substr(2, 9),
+      occurrences: [],
+      createdAt: event.createdAt || new Date().toISOString(),
+    };
+    setEvents(prev => [...prev, created]);
+    return created;
   }, []);
 
   const updateEvent = useCallback((id: string, updates: Partial<Omit<RecurringEvent, 'id'>>) => {

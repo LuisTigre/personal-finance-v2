@@ -93,6 +93,7 @@ function mapApiCategoryToUi(category: Awaited<ReturnType<typeof categoryService.
     outcome: category.outcome,
     merchants: category.merchants,
     monthlyHistory: category.monthlyHistory,
+    createdAt: category.createdAt,
     subcategories: (category.subcategories ?? []).map((subcategory) => ({
       id: subcategory.id,
       label: subcategory.name,
@@ -105,6 +106,7 @@ function mapApiCategoryToUi(category: Awaited<ReturnType<typeof categoryService.
       outcome: subcategory.outcome,
       merchants: subcategory.merchants,
       monthlyHistory: subcategory.monthlyHistory,
+      createdAt: subcategory.createdAt,
     })),
   };
 }
@@ -122,6 +124,7 @@ export default function Categories() {
   const [isInlineEditMode, setIsInlineEditMode] = useState(false);
   const [saveTrigger, setSaveTrigger] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [freshCategoryIds, setFreshCategoryIds] = useState<string[]>([]);
 
   const { setOnEditCategory, setOnDeleteCategory, setOnAddCategory, setOnToggleCategoryInlineEdit, setIsCategoryEditing, setIsCategoryInlineEditMode } = useHeaderSetters();
 
@@ -406,13 +409,14 @@ export default function Categories() {
     const parentType = parent?.categoryType === 'INCOME' ? 'INCOME' : 'EXPENSE';
 
     try {
-      await categoryService.createSubcategory(currentEnvironmentId, parentId, {
+      const created = await categoryService.createSubcategory(currentEnvironmentId, parentId, {
         name: payload.label,
         type: parentType,
         emoji: payload.emoji,
         colorClass: payload.color,
         recurring: false,
       });
+      setFreshCategoryIds((prev) => [created.id, ...prev.filter((id) => id !== created.id)]);
       await refreshCategories(currentEnvironmentId);
     } catch (err) {
       console.error('Failed to create subcategory:', err);
@@ -478,6 +482,7 @@ export default function Categories() {
       });
 
       const mapped = mapApiCategoryToUi(newCat);
+      setFreshCategoryIds((prev) => [mapped.id, ...prev.filter((id) => id !== mapped.id)]);
       if (mapped.categoryType === 'INCOME') {
         setIncomeCategories(prev => [...prev, mapped]);
       } else {
@@ -540,6 +545,7 @@ export default function Categories() {
           totalSpent={totalSpent}
           totalBudget={totalBudget}
           currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
+          freshIds={freshCategoryIds}
         />
       </div>
 

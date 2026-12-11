@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface StoreRepository extends JpaRepository<Store, UUID> {
     Optional<Store> findByExternalId(String externalId);
+
+    Optional<Store> findFirstByFullNameIgnoreCase(String fullName);
 }

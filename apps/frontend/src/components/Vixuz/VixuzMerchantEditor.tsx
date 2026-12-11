@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { readClipboardLink, textFromClipboardEvent } from '../../lib/clipboardText';
 
 export interface MerchantData {
   name: string;
@@ -26,6 +27,8 @@ export default function VixuzMerchantEditor({
   const [display, setDisplay] = useState(initial?.display ?? '');
   const [primary, setPrimary] = useState(initial?.primaryColor ?? '#3b82f6');
   const [secondary, setSecondary] = useState(initial?.secondaryColor ?? '#6366f1');
+  const [logo, setLogo] = useState('');
+  const [logoError, setLogoError] = useState<string | null>(null);
 
   useEffect(() => {
     if (initial) {
@@ -180,22 +183,40 @@ export default function VixuzMerchantEditor({
             <div style={labelStyle}>Logo</div>
           </div>
           <div style={{ display: 'flex', gap: 8, padding: '0 16px', marginBottom: 14 }}>
-            <div style={logoBtnStyle}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-                <polyline points="17 8 12 3 7 8"/>
-                <line x1="12" y1="3" x2="12" y2="15"/>
-              </svg>
-              Upload logo
-            </div>
-            <div style={{ ...logoBtnStyle, flex: '0 0 auto', padding: '10px 16px' }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
-                <circle cx="11" cy="11" r="8"/>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-              </svg>
-              Search
-            </div>
+            <input
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              placeholder="Paste an image link"
+              value={logo}
+              onChange={(e) => setLogo(e.target.value)}
+              onPaste={(e) => {
+                const text = textFromClipboardEvent(e);
+                if (!text) return;
+                e.preventDefault();
+                setLogo(text);
+                setLogoError(null);
+              }}
+              style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', background: '#0d1117', border: '1px solid #30363d', borderRadius: 6, padding: '8px 10px', color: '#e6edf3', fontSize: 13 }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                void readClipboardLink().then((result) => {
+                  if ('error' in result) {
+                    setLogoError(result.error);
+                    return;
+                  }
+                  setLogo(result.text);
+                  setLogoError(null);
+                });
+              }}
+              style={{ flex: '0 0 auto', background: '#1c2128', border: '1px solid #30363d', borderRadius: 6, padding: '8px 10px', color: '#e6edf3', fontSize: 12, cursor: 'pointer' }}
+            >
+              Paste link
+            </button>
           </div>
+          {logoError && <div style={{ padding: '0 16px 10px', color: '#f85149', fontSize: 12 }}>{logoError}</div>}
 
           {/* Save */}
           <button
@@ -244,12 +265,4 @@ const colorSwatchStyle: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: 8,
   background: '#1c2128', border: '1px solid #30363d',
   borderRadius: 6, padding: '9px 12px', cursor: 'pointer',
-};
-
-const logoBtnStyle: React.CSSProperties = {
-  flex: 1,
-  background: '#1c2128', border: '1px dashed #30363d',
-  borderRadius: 6, padding: 10,
-  display: 'flex', alignItems: 'center', justifyContent: 'center',
-  gap: 8, color: '#7d8590', fontSize: 12, cursor: 'pointer',
 };

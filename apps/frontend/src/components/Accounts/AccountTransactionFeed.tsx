@@ -1,13 +1,15 @@
 import React from 'react';
 import type { AccountTransaction } from '../../types/accounts';
 import { formatMoney } from '../../lib/currency';
+import { formatRegistered, partitionFresh } from '../../lib/listDates';
 
 interface AccountTransactionFeedProps {
   transactions: AccountTransaction[];
+  freshIds?: string[];
   currency: string;
 }
 
-export default function AccountTransactionFeed({ transactions, currency }: AccountTransactionFeedProps) {
+export default function AccountTransactionFeed({ transactions, freshIds = [], currency }: AccountTransactionFeedProps) {
   const fmt = (num: number) => formatMoney(num, currency);
 
   const stripTime = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -27,12 +29,13 @@ export default function AccountTransactionFeed({ transactions, currency }: Accou
     }).format(date);
   };
 
-  const sorted = [...transactions].sort((a, b) =>
+  const { fresh, rest } = partitionFresh(transactions, freshIds);
+  rest.sort((a, b) =>
     new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime(),
   );
 
   const groupMap = new Map<string, { title: string; items: AccountTransaction[]; total: number }>();
-  sorted.forEach((tx) => {
+  rest.forEach((tx) => {
     const key = tx.transactionDate.slice(0, 10);
     const existing = groupMap.get(key);
     if (existing) {
@@ -48,7 +51,15 @@ export default function AccountTransactionFeed({ transactions, currency }: Accou
     });
   });
 
-  const groups = Array.from(groupMap.values());
+  const groups = [
+    ...fresh.map((tx) => ({
+      key: `fresh:${tx.id}`,
+      title: `Just added · ${getDateLabel(tx.transactionDate)}`,
+      items: [tx],
+      total: tx.income ? tx.amount : -tx.amount,
+    })),
+    ...Array.from(groupMap.entries()).map(([key, group]) => ({ key, ...group })),
+  ];
 
   // Color mapping helper for vivid tags
   const getCategoryStyle = (category: string) => {
@@ -62,8 +73,8 @@ export default function AccountTransactionFeed({ transactions, currency }: Accou
 
   return (
     <div className="px-8 pb-24 space-y-8">
-      {groups.map((group, idx) => (
-        <div key={idx} className="space-y-3">
+      {groups.map((group) => (
+        <div key={group.key} className="space-y-3">
           <div className="flex justify-between items-center px-4 border-b border-white/[0.03] pb-2 mb-2">
             <h5 className="app-text-label !text-[#486e9e]">{group.title}</h5>
             <span className={`app-text-data tabular-nums ${group.total >= 0 ? '!text-[#22c55e]' : '!text-[#ef4444]'}`}>
@@ -81,8 +92,11 @@ export default function AccountTransactionFeed({ transactions, currency }: Accou
 
                 {/* Main Content: Merchant & Badges */}
                 <div className="flex-1 flex items-center justify-between min-w-0">
-                  <span className="table-text-primary">
-                    {tx.merchant}
+                  <span className="table-text-primary min-w-0">
+                    <span className="block truncate">{tx.merchant}</span>
+                    {tx.createdAt && (
+                      <span className="block truncate text-[10px] font-medium text-[#4e617d]">Registered {formatRegistered(tx.createdAt)}</span>
+                    )}
                   </span>
 
                   <div className="flex items-center gap-4 flex-shrink-0">

@@ -10,12 +10,18 @@ export interface ApiTransactionResponse {
   amount: number;
   currency: string;
   transactionDate: string;
+  /** When the transaction was saved. Purchase date stays on transactionDate. */
+  createdAt?: string | null;
   categoryId?: string | null;
   categoryName?: string | null;
   categoryEmoji?: string | null;
   tagIds?: string[] | null;
   description?: string | null;
   merchant?: string | null;
+  merchantAcronym?: string | null;
+  merchantLogoUrl?: string | null;
+  merchantPrimaryColor?: string | null;
+  merchantSecondaryColor?: string | null;
   isReviewed: boolean;
   itemized: boolean;
   itemCount: number;
@@ -203,7 +209,7 @@ export async function updateTransactionCategory(
 export async function updateTransactionDetails(
   environmentId: string,
   transactionId: string,
-  payload: { description?: string; amount?: number },
+  payload: { description?: string; amount?: number; merchant?: string; acronym?: string; logoUrl?: string; primaryColor?: string; secondaryColor?: string },
 ): Promise<ApiTransactionResponse> {
   const response = await api.put<ApiTransactionResponse>(
     `/api/v1/environments/${environmentId}/transactions/${transactionId}/details`,

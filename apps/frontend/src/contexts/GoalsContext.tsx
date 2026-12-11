@@ -11,6 +11,7 @@ export interface SavedGoal {
   description?: string;
   targetAmount: number;
   initialAmount: number;
+  createdAt?: string;
 }
 
 interface GoalsContextType {
@@ -25,7 +26,7 @@ interface GoalsContextType {
 
 const GoalsContext = createContext<GoalsContextType | undefined>(undefined);
 
-function mapGoal(raw: { id: string; name: string; emoji?: string; description?: string; targetAmount: number; initialAmount: number }): SavedGoal {
+function mapGoal(raw: { id: string; name: string; emoji?: string; description?: string; targetAmount: number; initialAmount: number; createdAt?: string }): SavedGoal {
   return {
     id: raw.id,
     name: raw.name,
@@ -33,6 +34,7 @@ function mapGoal(raw: { id: string; name: string; emoji?: string; description?: 
     description: raw.description,
     targetAmount: raw.targetAmount,
     initialAmount: raw.initialAmount,
+    createdAt: raw.createdAt,
   };
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AccountRecord } from '../../types/accounts';
 import { fetchAccounts } from '../../api/accountService';
 import categoryService from '../../api/categoryService';
@@ -43,7 +43,7 @@ interface EditableItem {
 
 interface ReceiptScanFormProps {
   environmentId: string;
-  onSaved: () => void | Promise<void>;
+  onSaved: (transactionId?: string) => void | Promise<void>;
   onPersisted?: () => void | Promise<void>;
   onCancel: () => void;
   onOpenTransaction?: (transactionId: string) => void;
@@ -161,6 +161,46 @@ function findCategoryIdBySuggestion(options: CategoryOption[], suggestion?: stri
   return canonicalDisplayIncludes?.id || '';
 }
 
+function localCalendarDay(date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** Calendar day from a scan field, including a date nested under `transaction`. */
+function calendarDayFromDraft(draft: ReceiptAiDraftResponse): { day: string; scanned?: string } {
+  const extra = draft as ReceiptAiDraftResponse & {
+    date?: string;
+    transactionDate?: string;
+    transaction?: { date?: string; receiptDate?: string; transactionDate?: string };
+  };
+  const nested = extra.transaction;
+  const raw = extra.receiptDate
+    || extra.transactionDate
+    || extra.date
+    || nested?.transactionDate
+    || nested?.receiptDate
+    || nested?.date;
+  if (!raw) {
+    return { day: localCalendarDay() };
+  }
+  const iso = String(raw).match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) {
+    return { day: `${iso[1]}-${iso[2]}-${iso[3]}`, scanned: `${iso[1]}-${iso[2]}-${iso[3]}` };
+  }
+  const dmy = String(raw).match(/(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+  if (dmy) {
+    const day = `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    return { day, scanned: day };
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) {
+    return { day: localCalendarDay() };
+  }
+  const day = localCalendarDay(parsed);
+  return { day, scanned: day };
+}
+
 export default function ReceiptScanForm({
   environmentId,
   onSaved,
@@ -222,13 +262,16 @@ export default function ReceiptScanForm({
 
   const [merchant, setMerchant] = useState('');
   const [description, setDescription] = useState('Created from receipt scan');
-  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().slice(0, 10));
+  const [transactionDate, setTransactionDate] = useState(localCalendarDay);
   const [totalAmount, setTotalAmount] = useState('0.00');
   const [accountId, setAccountId] = useState('');
   const [items, setItems] = useState<EditableItem[]>([]);
   const [receiptObjectKey, setReceiptObjectKey] = useState<string | null>(null);
   const [taxIncluded, setTaxIncluded] = useState<number | null>(null);
   const [savedTransactionId, setSavedTransactionId] = useState<string | null>(null);
+  const registeredRef = useRef(false);
+  const linkedTransactionId = useRef(existingTransactionId);
+  const linkedReceiptKey = useRef<string | null>(null);
   const [viewingReceipt, setViewingReceipt] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewKind, setPreviewKind] = useState<'image' | 'pdf' | 'other' | null>(null);
@@ -356,22 +399,11 @@ export default function ReceiptScanForm({
     );
   }, [categories]);
 
-  const formatAsDateInput = (rawDate?: string): string => {
-    if (!rawDate) {
-      return new Date().toISOString().slice(0, 10);
+  useEffect(() => {
+    if (existingTransactionId) {
+      linkedTransactionId.current = existingTransactionId;
     }
-
-    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
-      return rawDate;
-    }
-
-    const parsed = new Date(rawDate);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed.toISOString().slice(0, 10);
-    }
-
-    return new Date().toISOString().slice(0, 10);
-  };
+  }, [existingTransactionId]);
 
   const runDuplicateCheck = async (merchantName: string, receiptDate: string, amount?: number) => {
     const normalizedMerchant = merchantName.trim();
@@ -407,24 +439,37 @@ export default function ReceiptScanForm({
           : 0;
 
     const nextMerchant = draft.merchant || (fallbackFileName || 'Receipt Upload').replace(/\.[^.]+$/, '');
-    const draftDate = formatAsDateInput(draft.receiptDate);
+    const scanned = calendarDayFromDraft(draft);
+    const filedDate = scanned.day;
+    if (draft.objectKey) {
+      linkedReceiptKey.current = draft.objectKey;
+    }
 
     setReceiptObjectKey(draft.objectKey || null);
     setTaxIncluded(typeof draft.taxIncluded === 'number' ? round2(draft.taxIncluded) : null);
     setMerchant(nextMerchant);
     setDescription(`Receipt from ${nextMerchant}`);
     setTotalAmount(round2(extractedTotal).toFixed(2));
-    setTransactionDate(draftDate);
-    setItemsFromDraft({ ...draft, items: draft.items || [] });
+    setTransactionDate(filedDate);
+    const missingCategories = setItemsFromDraft({ ...draft, items: draft.items || [] });
 
     await runDuplicateCheck(
       nextMerchant,
-      draft.receiptDate || draftDate,
+      filedDate,
       extractedTotal > 0 ? extractedTotal : undefined,
     );
 
+    const notes: string[] = [];
     if (draft.warnings && draft.warnings.length > 0) {
-      setWarning(draft.warnings.join(' '));
+      notes.push(...draft.warnings);
+    }
+    if (notes.length > 0) {
+      setWarning(notes.join(' '));
+    }
+    if (missingCategories > 0) {
+      setError(missingCategories === 1
+        ? 'Categorization failed for a line. Choose a category before saving.'
+        : `Categorization failed for ${missingCategories} lines. Choose a category before saving.`);
     }
 
     setStep('review');
@@ -445,7 +490,7 @@ export default function ReceiptScanForm({
   }, [initialFile]);
 
   useEffect(() => {
-    if (!initialDraft) {
+    if (!initialDraft || registeredRef.current) {
       return;
     }
 
@@ -456,7 +501,7 @@ export default function ReceiptScanForm({
     void applyDraftToReview(initialDraft, initialFileName);
   }, [initialDraft, initialFileName]);
 
-  const setItemsFromDraft = (draft: ReceiptAiDraftResponse) => {
+  const setItemsFromDraft = (draft: ReceiptAiDraftResponse): number => {
     const mapped = (draft.items || []).filter((item) => !isVatBreakdown(item.name || '')).map((item, index) => {
       const quantity = item.quantity && item.quantity > 0 ? item.quantity : 1;
       const amount = typeof item.amount === 'number' ? item.amount : 0;
@@ -509,21 +554,21 @@ export default function ReceiptScanForm({
         : item
     ));
 
-    setItems(
-      withCategories.length > 0
-        ? withCategories
-        : [
-            {
-              id: crypto.randomUUID(),
-              lineType: 'item',
-              name: 'Receipt Item',
-              quantity: '1.00',
-              unitPrice: totalAmount,
-              amount: totalAmount,
-              categoryId: '',
-            },
-          ],
-    );
+    const nextItems = withCategories.length > 0
+      ? withCategories
+      : [
+          {
+            id: crypto.randomUUID(),
+            lineType: 'item' as const,
+            name: 'Receipt Item',
+            quantity: '1.00',
+            unitPrice: totalAmount,
+            amount: totalAmount,
+            categoryId: '',
+          },
+        ];
+    setItems(nextItems);
+    return nextItems.filter((item) => item.lineType === 'item' && !item.categoryId).length;
   };
 
   const handleProcess = () => {
@@ -767,7 +812,7 @@ export default function ReceiptScanForm({
     }
 
     if (
-      !existingTransactionId
+      !(linkedTransactionId.current || existingTransactionId)
       && (normalizedItems.some((item) => !item.categoryId) || discounts.some((discount) => !discount.categoryId))
     ) {
       setError('Every line item must have a category selected.');
@@ -777,6 +822,9 @@ export default function ReceiptScanForm({
     setSaving(true);
     setError(null);
 
+    const receiptKey = linkedReceiptKey.current || receiptObjectKey || initialDraft?.objectKey || undefined;
+    const transactionId = linkedTransactionId.current || existingTransactionId;
+
     try {
       const saved = await confirmReceipt(environmentId, {
         accountId,
@@ -785,18 +833,20 @@ export default function ReceiptScanForm({
         description: description.trim() || 'Created from receipt scan',
         totalAmount: totalNumeric,
         currency: accounts.find((account) => account.id === accountId)?.currency || 'PLN',
-        receiptObjectKey: receiptObjectKey || undefined,
-        existingTransactionId,
+        receiptObjectKey: receiptKey,
+        existingTransactionId: transactionId,
         items: normalizedItems,
         discounts,
       });
 
+      registeredRef.current = true;
       setSavedTransactionId(saved.transactionId);
       if (saved.receiptObjectKey) {
+        linkedReceiptKey.current = saved.receiptObjectKey;
         setReceiptObjectKey(saved.receiptObjectKey);
       }
-      setStep('saved');
       await onPersisted?.();
+      await onSaved(saved.transactionId);
     } catch (confirmError) {
       console.error('Receipt confirmation failed:', confirmError);
       const apiMessage = (confirmError as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -840,7 +890,7 @@ export default function ReceiptScanForm({
           </button>
           <button
             type="button"
-            onClick={() => void onSaved()}
+            onClick={() => void onSaved(savedTransactionId)}
             className="flex-1 py-3 rounded-xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight transition-all"
           >
             Done
@@ -1002,7 +1052,7 @@ export default function ReceiptScanForm({
           </select>
         </div>
         <div>
-          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Date</label>
+          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Purchase date</label>
           <input
             type="date"
             value={transactionDate}

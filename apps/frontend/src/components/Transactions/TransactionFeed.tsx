@@ -283,7 +283,7 @@ export default function TransactionFeed({
         )}
 
         {!loading && !error && groups.map((group) => (
-          <div key={group.dateLabel}>
+          <div key={group.key || group.dateLabel}>
             <DateGroupHeader label={group.dateLabel} />
 
             <div className="px-0">

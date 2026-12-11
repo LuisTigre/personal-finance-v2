@@ -20,11 +20,21 @@ public class TransactionResponse {
     private BigDecimal amount;
     private String currency;
     private Instant transactionDate;
+    /** When the transaction was saved. The purchase date stays on transactionDate. */
+    private Instant createdAt;
     private UUID categoryId;
     private String categoryName;
     private String categoryEmoji;
     private String description;
     private String merchant;
+    /** Store badge when one is set. Empty means the client shows the first letter of the merchant. */
+    private String merchantAcronym;
+    /** Store theme: tile background. */
+    private String merchantPrimaryColor;
+    /** Store theme: tile text. */
+    private String merchantSecondaryColor;
+    /** Store logo image link. Empty means the tile shows the acronym or first letter. */
+    private String merchantLogoUrl;
     private String receiptObjectKey;
     private UUID clientRef;
     @com.fasterxml.jackson.annotation.JsonProperty("isReviewed")

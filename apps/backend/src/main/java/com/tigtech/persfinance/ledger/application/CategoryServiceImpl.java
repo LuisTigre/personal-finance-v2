@@ -349,6 +349,7 @@ public class CategoryServiceImpl implements CategoryService {
                 .active(category.isActive())
                 .parentCategoryId(category.getParentCategory() != null ? category.getParentCategory().getId() : null)
             .budget(budgetByCategoryId.getOrDefault(category.getId(), BigDecimal.ZERO))
+                .createdAt(category.getCreatedAt())
                 .subcategories(category.getSubcategories() != null 
                         ? category.getSubcategories().stream()
                                 .filter(Category::isActive)
@@ -430,6 +431,7 @@ public class CategoryServiceImpl implements CategoryService {
             .active(category.isActive())
             .parentCategoryId(category.getParentCategory() != null ? category.getParentCategory().getId() : null)
             .budget(budget)
+            .createdAt(category.getCreatedAt())
             .spent(totalSpent)
             .outcome(determineOutcome(category.getType(), totalSpent, budget))
             .merchants(merchants)

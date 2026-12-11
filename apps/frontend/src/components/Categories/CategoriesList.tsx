@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatMoney } from '../../lib/currency';
+import { formatRegistered, partitionFresh } from '../../lib/listDates';
 
 export type SubCategory = {
   id: string;
@@ -11,6 +12,7 @@ export type SubCategory = {
   isRecurring?: boolean;
   outcome?: string;
   merchants?: Array<{ name: string; amount: number; transactionCount: number }>;
+  createdAt?: string;
 };
 
 export interface Category {
@@ -26,6 +28,7 @@ export interface Category {
   merchants?: Array<{ name: string; amount: number; transactionCount: number }>;
   subcategories?: SubCategory[];
   monthlyHistory?: Array<{ year: number; month: number; spent: number }>;
+  createdAt?: string;
 }
 
 function fmt(num: number, currencyCode: string) {
@@ -132,6 +135,8 @@ interface CategoriesListProps {
   totalSpent: number;
   totalBudget: number;
   currencyCode: string;
+  /** Categories created during this visit. Cleared by leaving the page or refreshing. */
+  freshIds?: string[];
 }
 
 type EditingSubState = {
@@ -164,6 +169,7 @@ export default function CategoriesList({
   totalSpent, 
   totalBudget,
   currencyCode,
+  freshIds = [],
 }: CategoriesListProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [search, setSearch] = useState('');
@@ -339,12 +345,17 @@ export default function CategoriesList({
 
         {!isCollapsed && (
           <div className="pb-8">
-            {sectionCategories
-              .filter(cat => cat.label.toLowerCase().includes(search.toLowerCase()))
-              .slice()
-              .sort(compareByActivity)
+            {(() => {
+              const matched = sectionCategories.filter(cat => cat.label.toLowerCase().includes(search.toLowerCase()));
+              const { fresh, rest } = partitionFresh(matched, freshIds);
+              rest.sort(compareByActivity);
+              return [...fresh, ...rest];
+            })()
               .map(cat => {
-                const subcategories = [...(cat.subcategories ?? [])].sort(compareByActivity);
+                const matchedSubs = [...(cat.subcategories ?? [])];
+                const { fresh: freshSubs, rest: restSubs } = partitionFresh(matchedSubs, freshIds);
+                restSubs.sort(compareByActivity);
+                const subcategories = [...freshSubs, ...restSubs];
                 const hasSubcategories = subcategories.length > 0;
                 const isExpanded = expandedIds.has(scopedKey(section, cat.id));
                 const isParentSelected = selectedCategoryId === cat.id;
@@ -377,7 +388,14 @@ export default function CategoriesList({
                           ) : null}
                         </div>
                         <span className="text-[16px] md:text-[13px] leading-none shrink-0">{cat.emoji}</span>
-                        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight text-white">{cat.label}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] font-semibold tracking-tight text-white">{cat.label}</span>
+                          {cat.createdAt && (
+                            <span className="block truncate text-[10px] font-medium text-[#4e617d]">
+                              Registered {formatRegistered(cat.createdAt)}
+                            </span>
+                          )}
+                        </span>
                         {isMobile && (
                           <div className="w-20 shrink-0 text-right text-[13px] font-semibold tabular-nums text-white">
                             {fmt(cat.spent, currencyCode)}
@@ -429,7 +447,12 @@ export default function CategoriesList({
                                 <div className="w-3 h-px bg-white/[0.07] shrink-0" />
                                 <div className="flex items-center gap-2 ml-1 min-w-0">
                                   <span className="text-[14px] leading-none opacity-60 shrink-0">{sub.emoji}</span>
-                                  <span className="text-[12px] text-white/60 font-medium tracking-tight truncate">{sub.label}</span>
+                                  <span className="min-w-0">
+                                    <span className="block text-[12px] text-white/60 font-medium tracking-tight truncate">{sub.label}</span>
+                                    {sub.createdAt && (
+                                      <span className="block truncate text-[10px] text-[#4e617d]">Registered {formatRegistered(sub.createdAt)}</span>
+                                    )}
+                                  </span>
                                 </div>
                               </div>
                               <div className="w-20 text-right shrink-0 font-semibold text-[12px] tabular-nums text-white/70">{fmt(sub.spent, currencyCode)}</div>

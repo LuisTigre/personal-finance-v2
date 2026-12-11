@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { pinId } from '../lib/listDates';
 import { useParams, useNavigate } from 'react-router-dom';
 import AddGoalModal from '../components/Goals/AddGoalModal';
 import GoalFeed from '../components/Goals/GoalFeed';
@@ -20,6 +21,7 @@ export default function Goals() {
   const { currentEnvironmentId } = useEnvironment();
   const selectedId = id || null;
   const [showModal, setShowModal] = useState(false);
+  const [freshGoalIds, setFreshGoalIds] = useState<string[]>([]);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const { setOnAddGoal } = useHeaderSetters();
 
@@ -69,6 +71,7 @@ export default function Goals() {
         targetAmount: targetNum,
         initialAmount: saved,
       });
+      setFreshGoalIds((prev) => pinId(prev, created.id));
       setSelectedId(created.id);
       setShowModal(false);
     } catch (err) {
@@ -86,6 +89,7 @@ export default function Goals() {
       `}>
         <GoalFeed
           goals={goals}
+          freshIds={freshGoalIds}
           selectedId={selectedId}
           onSelect={setSelectedId}
           totalSaved={totalSaved}

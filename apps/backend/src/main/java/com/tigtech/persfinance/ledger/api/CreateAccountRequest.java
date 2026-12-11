@@ -3,7 +3,6 @@ import com.tigtech.persfinance.ledger.domain.Account;
 import com.tigtech.persfinance.ledger.domain.AccountType;
 import com.tigtech.persfinance.ledger.domain.AccountCategory;
 
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -21,7 +20,7 @@ public class CreateAccountRequest {
     @Size(min = 3, max = 3)
     private String currency;
 
-    @DecimalMin(value = "0.00")
+    /** Opening balance. Negative is allowed (overdraft or credit-card debt). */
     private BigDecimal initialBalance;
 
     private String provider;

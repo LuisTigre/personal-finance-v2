@@ -1,0 +1,236 @@
+package com.tigtech.persfinance.smartshop.application;
+
+import com.tigtech.persfinance.smartshop.domain.Invoice;
+import com.tigtech.persfinance.smartshop.domain.Store;
+import com.tigtech.persfinance.smartshop.domain.StoreAlias;
+import com.tigtech.persfinance.smartshop.infrastructure.InvoiceRepository;
+import com.tigtech.persfinance.smartshop.infrastructure.StoreAliasRepository;
+import com.tigtech.persfinance.shared.domain.Acronyms;
+import com.tigtech.persfinance.shared.domain.BrandColors;
+import com.tigtech.persfinance.shared.domain.LogoUrls;
+import com.tigtech.persfinance.smartshop.infrastructure.StoreRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.text.Normalizer;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Cleans a receipt merchant, matches it to a canonical store, and links the invoice.
+ * Product aliases stay line-item mappings. Store names use store_aliases.
+ */
+@Service
+@RequiredArgsConstructor
+public class StoreMerchantLink {
+
+    private static final int MERCHANT_MAX = 120;
+    private static final int STORE_NAME_MAX = 255;
+
+    private final StoreRepository storeRepository;
+    private final StoreAliasRepository storeAliasRepository;
+    private final InvoiceRepository invoiceRepository;
+
+    /** Clean name of the matched or newly created store. Blank input comes back blank. */
+    @Transactional
+    public String canonicalize(String merchantName) {
+        return canonicalize(merchantName, null, null);
+    }
+
+    /**
+     * @param acronym custom badge, max 5 letters. Null leaves the store's acronym unchanged.
+     *                Blank clears it so the tile falls back to the first letter of the name.
+     */
+    @Transactional
+    public String canonicalize(String merchantName, String acronym) {
+        return canonicalize(merchantName, acronym, null);
+    }
+
+    /**
+     * @param acronym custom badge, max 5 letters. Null leaves the store's acronym unchanged.
+     *                Blank clears it so the tile falls back to the first letter of the name.
+     * @param logoUrl http(s) image link. Null leaves the store logo unchanged. Blank clears it.
+     */
+    @Transactional
+    public String canonicalize(String merchantName, String acronym, String logoUrl) {
+        return canonicalize(merchantName, acronym, logoUrl, null, null);
+    }
+
+    /**
+     * @param primaryColor tile background, #RRGGBB. Null or blank leaves it unchanged.
+     * @param secondaryColor tile text, #RRGGBB. Null or blank leaves it unchanged.
+     */
+    @Transactional
+    public String canonicalize(String merchantName, String acronym, String logoUrl, String primaryColor, String secondaryColor) {
+        if (merchantName == null || merchantName.isBlank()) {
+            return merchantName == null ? null : "";
+        }
+        Store store = recognize(merchantName);
+        boolean changed = false;
+        if (acronym != null) {
+            store.setAcronym(Acronyms.normalize(acronym));
+            changed = true;
+        }
+        if (logoUrl != null) {
+            store.setLogoUrl(logoUrl(logoUrl));
+            changed = true;
+        }
+        String primary = color(primaryColor);
+        if (primary != null) {
+            store.setPrimaryColor(primary);
+            changed = true;
+        }
+        String secondary = color(secondaryColor);
+        if (secondary != null) {
+            store.setSecondaryColor(secondary);
+            changed = true;
+        }
+        if (changed) {
+            storeRepository.save(store);
+        }
+        return label(store);
+    }
+
+    private static String logoUrl(String raw) {
+        try {
+            return LogoUrls.normalize(raw);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+    }
+
+    private static String color(String raw) {
+        try {
+            return BrandColors.normalize(raw);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+    }
+
+    @Transactional
+    public void associate(UUID environmentId, UUID transactionId, String merchantName) {
+        if (environmentId == null || transactionId == null || merchantName == null || merchantName.isBlank()) {
+            return;
+        }
+        Store store = recognize(merchantName);
+        Invoice invoice = invoiceRepository.findFirstByTransactionId(transactionId)
+                .orElseGet(() -> Invoice.builder()
+                        .environmentId(environmentId)
+                        .transactionId(transactionId)
+                        .build());
+        invoice.setStore(store);
+        invoiceRepository.save(invoice);
+    }
+
+    private Store recognize(String merchantName) {
+        String raw = clip(merchantName.trim(), STORE_NAME_MAX);
+        String extracted = StoreNameMatch.clean(raw);
+        String cleaned = extracted.isEmpty() ? raw : extracted;
+        String display = clip(StoreNameMatch.displayForm(cleaned), STORE_NAME_MAX);
+        Store store = exact(cleaned)
+                .or(() -> exact(display))
+                .or(() -> exact(raw))
+                .or(() -> tokenMatch(cleaned))
+                .orElseGet(() -> create(display));
+        rememberAlias(store, raw);
+        if (!cleaned.equalsIgnoreCase(raw)) {
+            rememberAlias(store, clip(cleaned, STORE_NAME_MAX));
+        }
+        return store;
+    }
+
+    private Optional<Store> exact(String name) {
+        if (name == null || name.isBlank()) {
+            return Optional.empty();
+        }
+        Optional<Store> byName = storeRepository.findFirstByFullNameIgnoreCase(name.trim());
+        if (byName.isPresent()) {
+            return byName;
+        }
+        return storeAliasRepository.findFirstByRawNameIgnoreCase(name.trim()).map(StoreAlias::getStore);
+    }
+
+    private Optional<Store> tokenMatch(String cleaned) {
+        Store best = null;
+        int bestLength = 0;
+        for (Store store : storeRepository.findAll()) {
+            if (StoreNameMatch.mentions(cleaned, store.getFullName())) {
+                int length = StoreNameMatch.normalize(store.getFullName()).length();
+                if (length > bestLength) {
+                    best = store;
+                    bestLength = length;
+                }
+            }
+        }
+        for (StoreAlias alias : storeAliasRepository.findAll()) {
+            String needle = StoreNameMatch.normalize(alias.getRawName());
+            if (needle.contains(" ") || needle.length() < 4) {
+                continue;
+            }
+            if (StoreNameMatch.mentions(cleaned, alias.getRawName()) && needle.length() > bestLength) {
+                best = alias.getStore();
+                bestLength = needle.length();
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    private Store create(String displayName) {
+        return storeRepository.save(Store.builder()
+                .externalId(uniqueExternalId(slug(displayName)))
+                .fullName(displayName)
+                .acronym(Acronyms.fromName(displayName))
+                .build());
+    }
+
+    private void rememberAlias(Store store, String raw) {
+        if (raw == null || raw.isBlank()) {
+            return;
+        }
+        String alias = clip(raw.trim(), STORE_NAME_MAX);
+        if (storeAliasRepository.findFirstByRawNameIgnoreCase(alias).isPresent()) {
+            return;
+        }
+        if (store.getFullName() != null && store.getFullName().equalsIgnoreCase(alias)) {
+            return;
+        }
+        storeAliasRepository.save(StoreAlias.builder().store(store).rawName(alias).build());
+    }
+
+    private static String label(Store store) {
+        String name = store.getFullName() == null ? "" : store.getFullName().trim();
+        return clip(name, MERCHANT_MAX);
+    }
+
+    private static String clip(String value, int max) {
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    private String uniqueExternalId(String base) {
+        String candidate = base;
+        int suffix = 2;
+        while (storeRepository.findByExternalId(candidate).isPresent()) {
+            String tail = "-" + suffix;
+            candidate = base.substring(0, Math.min(base.length(), 64 - tail.length())) + tail;
+            suffix++;
+        }
+        return candidate;
+    }
+
+    static String slug(String name) {
+        String normalized = Normalizer.normalize(name, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-|-$", "");
+        if (normalized.isEmpty()) {
+            normalized = "store";
+        }
+        return normalized.length() > 60 ? normalized.substring(0, 60).replaceAll("-$", "") : normalized;
+    }
+
+}

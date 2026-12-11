@@ -2,16 +2,18 @@ import { useTransactions } from '../../contexts/TransactionsContext';
 import { useGoals } from '../../contexts/GoalsContext';
 import { useCurrency } from '../../hooks/useCurrency';
 import type { SavedGoal } from '../../contexts/GoalsContext';
+import { formatRegistered, partitionFresh, registrationTimeOf } from '../../lib/listDates';
 
 interface Props {
   goals: SavedGoal[];
+  freshIds?: string[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   totalSaved: number;
   totalTarget: number;
 }
 
-export default function GoalFeed({ goals, selectedId, onSelect, totalSaved: _totalSaved, totalTarget }: Props) {
+export default function GoalFeed({ goals, freshIds = [], selectedId, onSelect, totalSaved: _totalSaved, totalTarget }: Props) {
   const { groups } = useTransactions();
   const { calculateGoalProgress } = useGoals();
   const { fmt } = useCurrency();
@@ -84,7 +86,11 @@ export default function GoalFeed({ goals, selectedId, onSelect, totalSaved: _tot
           </div>
         ) : (
           <div className="space-y-2">
-            {goals.map((g) => (
+            {(() => {
+              const { fresh, rest } = partitionFresh(goals, freshIds);
+              rest.sort((a, b) => registrationTimeOf(b.createdAt) - registrationTimeOf(a.createdAt));
+              return [...fresh, ...rest];
+            })().map((g) => (
               <GoalRow
                 key={g.id}
                 goal={g}
@@ -110,7 +116,7 @@ function GoalRow({ goal, currentSaved, isSelected, onSelect }: { goal: SavedGoal
   return (
     <div
       onClick={onSelect}
-      className={`table-row-condensed !h-[60px] ${isSelected ? 'is-selected' : ''}`}
+      className={`table-row-condensed min-h-[60px] ${isSelected ? 'is-selected' : ''}`}
     >
       {/* Emoji */}
       <span className="text-xl flex-shrink-0 ml-1">{goal.emoji ?? '🎯'}</span>
@@ -118,6 +124,9 @@ function GoalRow({ goal, currentSaved, isSelected, onSelect }: { goal: SavedGoal
       {/* Name + progress */}
       <div className="flex-1 min-w-0">
         <p className="table-text-primary text-[14px]">{goal.name}</p>
+        {goal.createdAt && (
+          <p className="app-text-label !text-[#4e617d] text-[10px] font-medium mt-0.5">Registered {formatRegistered(goal.createdAt)}</p>
+        )}
         <div className="flex items-center gap-2 mt-1.5">
           <div className="flex-1 h-1 rounded-full bg-[#1e293b] overflow-hidden">
             <div

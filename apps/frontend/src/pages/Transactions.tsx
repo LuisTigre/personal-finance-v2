@@ -12,7 +12,7 @@ import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsCon
 import { useTransactions } from '../contexts/TransactionsContext';
 import type { Transaction } from '../data/transactions';
 import { resolveReceiptLineName } from '../lib/itemView';
-import { getNumericAmount, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
+import { getNumericAmount, registrationTime, resolveCategoryEmoji, resolveCategoryClass } from '../lib/transactions';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { createTransaction, getTransactionDetails, replaceTransactionItems, replaceTransactionTags, updateTransactionCategory, type CreateTransactionPayload } from '../api/transactionService';
 import { consumePendingRetryReceipt, clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
@@ -64,6 +64,8 @@ export default function Transactions() {
   const [isSplitModalOpen, setIsSplitModalOpen] = useState(false);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
   const [receiptEditTransactionId, setReceiptEditTransactionId] = useState<string | null>(null);
+  /** Receipts saved this visit. Cleared by leaving the page or refreshing. */
+  const [freshReceiptIds, setFreshReceiptIds] = useState<string[]>([]);
   const [pendingRetryFile, setPendingRetryFile] = useState<File | null>(null);
   const [splitMode, setSplitMode] = useState<'even' | 'custom'>('custom');
   const [searchQuery, setSearchQuery] = useState('');
@@ -177,17 +179,26 @@ export default function Transactions() {
       });
     });
 
-    // 3. Apply Sorting
-    allItems.sort((a, b) => {
+    const fresh = new Set(freshReceiptIds);
+    const pinned = sortConfig?.key === 'amount' ? [] : allItems.filter((tx) => fresh.has(tx.id));
+    const rest = sortConfig?.key === 'amount' ? allItems : allItems.filter((tx) => !fresh.has(tx.id));
+    pinned.sort((a, b) => {
+      const byRegistration = registrationTime(b) - registrationTime(a);
+      if (byRegistration !== 0) return byRegistration;
+      return freshReceiptIds.indexOf(a.id) - freshReceiptIds.indexOf(b.id);
+    });
+
+    // 3. Apply Sorting to the purchase-date list
+    rest.sort((a, b) => {
       if (sortConfig?.key === 'amount') {
         const valA = getNumericAmount(a);
         const valB = getNumericAmount(b);
         return sortConfig.direction === 'desc' ? valB - valA : valA - valB;
       }
 
-      // Default: Date sorting
-      const dateA = new Date(a.date).getTime();
-      const dateB = new Date(b.date).getTime();
+      // Default: purchase date
+      const dateA = new Date(a.transactionDate || a.date).getTime();
+      const dateB = new Date(b.transactionDate || b.date).getTime();
       const dir = sortConfig?.key === 'date' ? sortConfig.direction : 'desc'; // Default to newest if no sort set
       return dir === 'desc' ? dateB - dateA : dateA - dateB;
     });
@@ -196,31 +207,36 @@ export default function Transactions() {
     if (sortConfig?.key === 'amount') {
       return [{
         dateLabel: `SORTED BY ${sortConfig.label.toUpperCase()}`,
-        items: allItems
+        items: rest
       }];
     }
 
-    // Standard date grouping (if not already grouped or if we need to re-group after filtering)
-    // For simplicity, if we are date-sorting, we'll re-group by the unique date labels from the original data
-    const grouped: { [key: string]: any[] } = {};
-    allItems.forEach(item => {
-      const label = item.dateLabel || item.date; // Use existing label if possible
+    const freshGroups = pinned.map((item) => ({
+      key: `fresh:${item.id}`,
+      dateLabel: `Just added · ${item.dateLabel || item.date}`,
+      items: [item],
+    }));
+
+    // Standard date grouping by the purchase date
+    const grouped: { [key: string]: Transaction[] } = {};
+    rest.forEach(item => {
+      const label = item.dateLabel || item.date;
       if (!grouped[label]) grouped[label] = [];
       grouped[label].push(item);
     });
 
-    // Sort the groups themselves by date if needed
-    return Object.entries(grouped).map(([label, items]) => ({
+    const dated = Object.entries(grouped).map(([label, items]) => ({
       dateLabel: label,
       items
     })).sort((a, b) => {
-      const dateA = new Date(a.items[0].date).getTime();
-      const dateB = new Date(b.items[0].date).getTime();
+      const dateA = new Date(a.items[0].transactionDate || a.items[0].date).getTime();
+      const dateB = new Date(b.items[0].transactionDate || b.items[0].date).getTime();
       const dir = sortConfig?.key === 'date' ? sortConfig.direction : 'desc';
       return dir === 'desc' ? dateB - dateA : dateA - dateB;
     });
+    return [...freshGroups, ...dated];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups, searchQuery, activeFilters, sortConfig, ghostIds, itemChildrenByParent]);
+  }, [groups, searchQuery, activeFilters, sortConfig, ghostIds, itemChildrenByParent, freshReceiptIds]);
 
   const allTransactions = useMemo(() => filteredGroups.flatMap(g => g.items), [filteredGroups]);
   // Unfiltered universe — used to resolve the parent of a selected item even
@@ -1390,13 +1406,16 @@ export default function Transactions() {
             backgroundError={backgroundReceiptScan.error}
             onProcessInBackground={handleProcessInBackground}
             onPersisted={() => reloadTransactions()}
-            onSaved={async () => {
-              await reloadTransactions();
+            onSaved={async (transactionId) => {
+              if (transactionId) {
+                setFreshReceiptIds((prev) => [transactionId, ...prev.filter((id) => id !== transactionId)]);
+              }
               resetBackgroundReceiptScan();
               setPendingRetryFile(null);
               clearPendingRetryReceipt();
               setReceiptEditTransactionId(null);
               setIsReceiptModalOpen(false);
+              await reloadTransactions();
             }}
             onOpenTransaction={(transactionId) => {
               setPendingRetryFile(null);

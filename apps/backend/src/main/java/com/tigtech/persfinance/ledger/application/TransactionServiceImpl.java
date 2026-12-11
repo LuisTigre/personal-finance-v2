@@ -23,6 +23,9 @@ import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.identity.domain.Environment;
 import com.tigtech.persfinance.identity.domain.EnvironmentRole;
 import com.tigtech.persfinance.identity.domain.EnvironmentMember;
+import com.tigtech.persfinance.smartshop.application.StoreMerchantLink;
+import com.tigtech.persfinance.smartshop.domain.Store;
+import com.tigtech.persfinance.smartshop.infrastructure.InvoiceRepository;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -55,6 +58,9 @@ public class TransactionServiceImpl implements TransactionService {
     private final EnvironmentRepository environmentRepository;
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final CategoryRepository categoryRepository;
+    private final StoreMerchantLink storeMerchantLink;
+    private final InvoiceRepository invoiceRepository;
+    private final MerchantDefaultCategory merchantDefaultCategory;
 
     @Override
     public TransactionResponse createTransaction(UUID environmentId, User user, CreateTransactionRequest request) {
@@ -68,6 +74,9 @@ public class TransactionServiceImpl implements TransactionService {
         if (request.getCategoryId() != null) {
             category = categoryRepository.findById(request.getCategoryId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+        }
+        if (category == null) {
+            category = merchantDefaultCategory.forMerchant(environmentId, request.getMerchant());
         }
 
         if (isOwnAccountTransfer(request) || isCreditCardPayment(request)) {
@@ -229,10 +238,8 @@ public class TransactionServiceImpl implements TransactionService {
             transactionRepository.save(child);
         }
 
-        // Itemized parents are aggregators only — category lives on each item.
-        tx.setCategory(null);
         tx.setItemized(true);
-        tx = transactionRepository.save(tx);
+        applyParentCategory(tx);
         return toResponse(tx);
     }
 
@@ -328,12 +335,22 @@ public class TransactionServiceImpl implements TransactionService {
             tx.setAmount(signed);
             changed = true;
         }
+        if (request != null && request.getMerchant() != null) {
+            renameMerchant(tx, user, request.getMerchant(), request.getAcronym(), request.getLogoUrl(),
+                    request.getPrimaryColor(), request.getSecondaryColor());
+            changed = true;
+        }
         if (!changed) {
             return toResponse(tx);
         }
 
         tx.setUpdatedBy(user);
-        tx = transactionRepository.save(tx);
+        try {
+            tx = transactionRepository.save(tx);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A transaction with this merchant, amount, and time already exists");
+        }
 
         Transaction parent = tx.getParent();
         if (parent != null && request.getAmount() != null) {
@@ -347,6 +364,48 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         return toResponse(tx);
+    }
+
+    private void renameMerchant(Transaction tx, User user, String raw, String acronym, String logoUrl,
+                                 String primaryColor, String secondaryColor) {
+        String name = storeMerchantLink.canonicalize(raw.trim(), acronym, logoUrl, primaryColor, secondaryColor);
+        if (name == null || name.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Merchant name is required");
+        }
+        if (name.length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Merchant name is too long");
+        }
+        Transaction root = tx.getParent() != null ? tx.getParent() : tx;
+        root.setMerchant(name);
+        root.setUpdatedBy(user);
+        try {
+            transactionRepository.save(root);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A transaction with this merchant, amount, and time already exists");
+        }
+        for (Transaction child : transactionRepository.findAllByParentId(root.getId())) {
+            child.setMerchant(name);
+            child.setUpdatedBy(user);
+            transactionRepository.save(child);
+        }
+        storeMerchantLink.associate(root.getEnvironment().getId(), root.getId(), name);
+        if (root.getCategory() == null) {
+            applyParentCategory(root);
+        }
+    }
+
+    private void applyParentCategory(Transaction tx) {
+        List<Category> childCategories = transactionRepository.findAllByParentId(tx.getId()).stream()
+                .map(Transaction::getCategory)
+                .toList();
+        Category display = merchantDefaultCategory.displayCategory(
+                tx.getEnvironment().getId(), tx.getMerchant(), childCategories);
+        if (display == null && childCategories.isEmpty()) {
+            display = merchantDefaultCategory.forMerchant(tx.getEnvironment().getId(), tx.getMerchant());
+        }
+        tx.setCategory(display);
+        transactionRepository.save(tx);
     }
 
     @Override
@@ -632,6 +691,7 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private TransactionResponse toResponse(Transaction t) {
+        Store store = linkedStore(t);
         return TransactionResponse.builder()
                 .id(t.getId())
             .parentId(t.getParent() != null ? t.getParent().getId() : null)
@@ -640,11 +700,16 @@ public class TransactionServiceImpl implements TransactionService {
                 .amount(t.getAmount())
                 .currency(t.getCurrency())
                 .transactionDate(t.getTransactionDate())
+                .createdAt(t.getCreatedAt())
                 .categoryId(t.getCategory() != null ? t.getCategory().getId() : null)
                 .categoryName(t.getCategory() != null ? t.getCategory().getName() : null)
                 .categoryEmoji(t.getCategory() != null ? t.getCategory().getEmoji() : null)
                 .description(t.getDescription())
                 .merchant(t.getMerchant())
+                .merchantAcronym(store == null ? null : present(store.getAcronym()))
+                .merchantPrimaryColor(store == null ? null : present(store.getPrimaryColor()))
+                .merchantSecondaryColor(store == null ? null : present(store.getSecondaryColor()))
+                .merchantLogoUrl(store == null ? null : present(store.getLogoUrl()))
                 .receiptObjectKey(t.getReceiptObjectKey())
                 .clientRef(t.getClientRef())
                 .isReviewed(t.isReviewed())
@@ -663,6 +728,17 @@ public class TransactionServiceImpl implements TransactionService {
                 .authorName(t.getCreatedBy() != null ? t.getCreatedBy().getDisplayName() : null)
                 .updatedByName(t.getUpdatedBy() != null ? t.getUpdatedBy().getDisplayName() : null)
                 .build();
+    }
+
+    private Store linkedStore(Transaction t) {
+        UUID id = t.getParent() != null ? t.getParent().getId() : t.getId();
+        return invoiceRepository.findFirstByTransactionId(id)
+                .map(invoice -> invoice.getStore())
+                .orElse(null);
+    }
+
+    private static String present(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     private boolean isItemView(String view) {

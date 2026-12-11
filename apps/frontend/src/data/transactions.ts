@@ -17,6 +17,10 @@ export interface Transaction {
   recurringEventId?: string;
   recurringOccurrenceId?: string;
   merchant: string;
+  /** Store badge when one is set. Empty means the tile shows the first letter. */
+  merchantAcronym?: string;
+  /** Web image used as the store logo. Blank falls back to the acronym or first letter. */
+  merchantLogoUrl?: string;
   account: string;
   category: string;
   categoryEmoji: string;
@@ -27,7 +31,10 @@ export interface Transaction {
   date: string;
   dateKey?: string;
   dateLabel?: string;
+  /** Purchase date: the date on the receipt or invoice. */
   transactionDate?: string;
+  /** Registration time: when this transaction was saved. */
+  createdAt?: string;
   income: boolean;
   type?: 'EXPENSE' | 'INCOME' | 'TRANSFER';
   tagIds?: string[];
@@ -56,6 +63,8 @@ export interface Transaction {
 export interface TransactionGroup {
   dateLabel: string;
   items: Transaction[];
+  /** Stable React key when two groups share a label. */
+  key?: string;
 }
 
 export const TRANSACTIONS: TransactionGroup[] = [

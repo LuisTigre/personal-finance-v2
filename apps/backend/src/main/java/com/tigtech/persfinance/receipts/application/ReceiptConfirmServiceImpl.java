@@ -16,6 +16,8 @@ import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.identity.domain.Environment;
 import com.tigtech.persfinance.identity.domain.EnvironmentRole;
 import com.tigtech.persfinance.identity.domain.EnvironmentMember;
+import com.tigtech.persfinance.ledger.application.MerchantDefaultCategory;
+import com.tigtech.persfinance.smartshop.application.StoreMerchantLink;
 
 import com.tigtech.persfinance.receipts.api.ConfirmReceiptDiscount;
 import com.tigtech.persfinance.receipts.api.ConfirmReceiptItem;
@@ -45,11 +47,16 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
     private final EnvironmentRepository environmentRepository;
     private final ExpenseIdempotency expenseIdempotency;
     private final IdempotentParentWriter idempotentParentWriter;
+    private final StoreMerchantLink storeMerchantLink;
+    private final MerchantDefaultCategory merchantDefaultCategory;
 
     @Override
     @Transactional
     public ConfirmReceiptResponse confirm(UUID environmentId, User user, ConfirmReceiptRequest request) {
-        
+        if (request.getMerchant() != null && !request.getMerchant().isBlank()) {
+            request.setMerchant(storeMerchantLink.canonicalize(request.getMerchant()));
+        }
+
         // Products and deposits stay positive. Discounts are a separate deduction.
         List<ConfirmReceiptItem> payableLines = new ArrayList<>();
         List<ConfirmReceiptDiscount> discounts = new ArrayList<>();
@@ -129,6 +136,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             return itemizeExistingTransaction(user, request, account, payableLines, discounts);
         }
 
+        fillMissingCategories(environmentId, request.getMerchant(), payableLines, discounts);
         requireCategories(payableLines, discounts);
 
         // 3. Create parent transaction (EXPENSE)
@@ -178,6 +186,8 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             return itemizeExistingTransaction(user, request, account, payableLines, discounts);
         }
         saveReceiptChildren(tx, user, account, payableLines, discounts);
+        applyParentCategory(tx);
+        storeMerchantLink.associate(environmentId, tx.getId(), tx.getMerchant());
 
         return ConfirmReceiptResponse.builder()
                 .transactionId(tx.getId())
@@ -211,7 +221,6 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         tx.setMerchant(request.getMerchant());
         tx.setDescription(request.getDescription());
         tx.setItemized(true);
-        tx.setCategory(null);
         tx.setReviewed(false);
         tx.setUpdatedBy(user);
         if (tx.getClientRef() == null && request.getClientRef() != null
@@ -231,9 +240,12 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             tx.setReceiptObjectKey(request.getReceiptObjectKey());
         }
 
+        fillMissingCategories(tx.getEnvironment().getId(), tx.getMerchant(), payableLines, discounts);
         tx = transactionRepository.save(tx);
         saveReceiptChildren(tx, user, tx.getType() == TransactionType.TRANSFER ? tx.getAccount() : account, payableLines, discounts);
+        applyParentCategory(tx);
         movePostedBalance(tx, previousAccount, previousAmount, account, request.getTotalAmount());
+        storeMerchantLink.associate(tx.getEnvironment().getId(), tx.getId(), tx.getMerchant());
 
         return ConfirmReceiptResponse.builder()
                 .transactionId(tx.getId())
@@ -347,6 +359,36 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         BigDecimal current = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
         account.setBalance(current.add(delta));
         accountRepository.save(account);
+    }
+
+    private void fillMissingCategories(
+            UUID environmentId,
+            String merchant,
+            List<ConfirmReceiptItem> payableLines,
+            List<ConfirmReceiptDiscount> discounts) {
+        Category grocery = merchantDefaultCategory.forMerchant(environmentId, merchant);
+        if (grocery == null) {
+            return;
+        }
+        for (ConfirmReceiptItem item : payableLines) {
+            if (item.getCategoryId() == null) {
+                item.setCategoryId(grocery.getId());
+            }
+        }
+        for (ConfirmReceiptDiscount discount : discounts) {
+            if (discount.getCategoryId() == null) {
+                discount.setCategoryId(grocery.getId());
+            }
+        }
+    }
+
+    private void applyParentCategory(Transaction tx) {
+        List<Category> childCategories = transactionRepository.findAllByParentId(tx.getId()).stream()
+                .map(Transaction::getCategory)
+                .toList();
+        tx.setCategory(merchantDefaultCategory.displayCategory(
+                tx.getEnvironment().getId(), tx.getMerchant(), childCategories));
+        transactionRepository.save(tx);
     }
 
     private void requireCategories(List<ConfirmReceiptItem> payableLines, List<ConfirmReceiptDiscount> discounts) {

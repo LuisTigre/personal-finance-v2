@@ -51,7 +51,7 @@ export default function NetWorthChartCard({ data, currency, activeRange, onRange
       </div>
 
       {/* Dual line Chart */}
-      <div className="w-[90vw] md:w-full h-32 relative mb-6 self-center">
+      <div className="w-full h-32 relative mb-6 self-center">
         <svg className="w-full h-full overflow-visible" viewBox="-10 0 420 120" preserveAspectRatio="none">
           <defs>
             <linearGradient id="assetGrad" x1="0" y1="0" x2="0" y2="1">
