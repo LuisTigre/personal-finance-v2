@@ -91,9 +91,9 @@ class CategoryServiceImplIT {
 
         var categories = categoryService.listCategories(personalEnvironment.getId(), user);
 
-        assertThat(categories).hasSize(18);
-        assertThat(categoryRepository.findAllByEnvironmentId(personalEnvironment.getId())).hasSize(21);
-        assertThat(budgetDefinitionRepository.findAllByEnvironmentId(personalEnvironment.getId())).hasSize(21);
+        assertThat(categories).hasSize(19);
+        assertThat(categoryRepository.findAllByEnvironmentId(personalEnvironment.getId())).hasSize(22);
+        assertThat(budgetDefinitionRepository.findAllByEnvironmentId(personalEnvironment.getId())).hasSize(22);
         assertThat(budgetDefinitionRepository.findAllByEnvironmentId(personalEnvironment.getId()))
                 .allMatch(definition -> "EUR".equals(definition.getCurrency()));
     }

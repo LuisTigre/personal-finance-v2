@@ -40,6 +40,7 @@ public class DefaultCategoryBootstrapService {
             new DefaultCategorySeed("Personal Care", "✂️", "#4e617d", false, TransactionType.EXPENSE, List.of()),
             new DefaultCategorySeed("Work Expenses", "💼", "#4e617d", false, TransactionType.EXPENSE, List.of()),
             new DefaultCategorySeed("Insurance", "☂️", "#4e617d", false, TransactionType.EXPENSE, List.of()),
+            new DefaultCategorySeed("Financial Institution", "🏦", "#1d4ed8", false, TransactionType.EXPENSE, "FINANCIAL_INSTITUTION", List.of()),
             new DefaultCategorySeed("Travel & Vacation", "🏖️", "#4e617d", false, TransactionType.EXPENSE, List.of()),
             new DefaultCategorySeed("Salary", "💼", "#22c55e", false, TransactionType.INCOME, List.of()),
             new DefaultCategorySeed("Freelance", "🧑‍💻", "#2dd4bf", false, TransactionType.INCOME, List.of()),
@@ -49,12 +50,12 @@ public class DefaultCategoryBootstrapService {
 
     public void seedDefaults(Environment environment) {
         for (DefaultCategorySeed topLevelSeed : DEFAULT_CATEGORIES) {
-            Category parent = upsertCategory(environment, topLevelSeed.name(), topLevelSeed.emoji(), topLevelSeed.colorClass(), topLevelSeed.recurring(), topLevelSeed.type(), null);
+            Category parent = upsertCategory(environment, topLevelSeed.name(), topLevelSeed.emoji(), topLevelSeed.colorClass(), topLevelSeed.recurring(), topLevelSeed.type(), topLevelSeed.internalGroup(), null);
             // Create default budget for parent category (0 budget)
             createDefaultBudget(environment, parent);
 
             for (DefaultSubcategorySeed subcategorySeed : topLevelSeed.subcategories()) {
-                Category subcategory = upsertCategory(environment, subcategorySeed.name(), subcategorySeed.emoji(), subcategorySeed.colorClass(), subcategorySeed.recurring(), subcategorySeed.type(), parent);
+                Category subcategory = upsertCategory(environment, subcategorySeed.name(), subcategorySeed.emoji(), subcategorySeed.colorClass(), subcategorySeed.recurring(), subcategorySeed.type(), null, parent);
                 // Create default budget for subcategory (0 budget)
                 createDefaultBudget(environment, subcategory);
             }
@@ -87,6 +88,7 @@ public class DefaultCategoryBootstrapService {
                             topLevel.getColorClass(),
                             topLevel.isRecurring(),
                             topLevel.getType(),
+                            topLevel.getInternalGroup(),
                             null
                     );
                     copiedBySourceId.put(topLevel.getId(), copied);
@@ -113,6 +115,7 @@ public class DefaultCategoryBootstrapService {
                         sourceCategory.getColorClass(),
                         sourceCategory.isRecurring(),
                         sourceCategory.getType(),
+                        sourceCategory.getInternalGroup(),
                         copiedParent
                 );
 
@@ -134,6 +137,7 @@ public class DefaultCategoryBootstrapService {
             String colorClass,
             boolean recurring,
             TransactionType type,
+            String internalGroup,
             Category parentCategory
     ) {
         UUID parentCategoryId = parentCategory != null ? parentCategory.getId() : null;
@@ -151,6 +155,7 @@ public class DefaultCategoryBootstrapService {
             existing.setEmoji(emoji);
             existing.setColorClass(colorClass);
             existing.setRecurring(recurring);
+            existing.setInternalGroup(internalGroup);
             existing.setParentCategory(parentCategory);
             existing.setActive(true);
             existing.setArchivedAt(null);
@@ -164,6 +169,7 @@ public class DefaultCategoryBootstrapService {
                 .emoji(emoji)
                 .colorClass(colorClass)
                 .recurring(recurring)
+                .internalGroup(internalGroup)
                 .environment(environment)
                 .parentCategory(parentCategory)
                 .active(true)
@@ -182,8 +188,20 @@ public class DefaultCategoryBootstrapService {
             String colorClass,
             boolean recurring,
             TransactionType type,
+            String internalGroup,
             List<DefaultSubcategorySeed> subcategories
-    ) {}
+    ) {
+        DefaultCategorySeed(
+                String name,
+                String emoji,
+                String colorClass,
+                boolean recurring,
+                TransactionType type,
+                List<DefaultSubcategorySeed> subcategories
+        ) {
+            this(name, emoji, colorClass, recurring, type, null, subcategories);
+        }
+    }
 
     private record DefaultSubcategorySeed(
             String name,

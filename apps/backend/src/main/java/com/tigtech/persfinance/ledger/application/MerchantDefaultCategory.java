@@ -23,14 +23,16 @@ public class MerchantDefaultCategory {
     private final CategoryRepository categoryRepository;
 
     public Category forMerchant(UUID environmentId, String merchant) {
-        if (environmentId == null || !isGroceryMerchant(merchant)) {
+        if (environmentId == null) {
             return null;
         }
-        List<Category> matches = categoryRepository.findAllByEnvironmentId(environmentId).stream()
-                .filter(Category::isActive)
-                .filter(category -> category.getType() == TransactionType.EXPENSE)
-                .filter(category -> "groceries".equalsIgnoreCase(category.getName()))
-                .toList();
+        if (isFinancialInstitutionMerchant(merchant)) {
+            return namedExpense(environmentId, "FINANCIAL_INSTITUTION", "Financial Institution");
+        }
+        if (!isGroceryMerchant(merchant)) {
+            return null;
+        }
+        List<Category> matches = namedExpenses(environmentId, null, "groceries");
         return matches.stream()
                 .filter(category -> category.getParentCategory() != null)
                 .findFirst()
@@ -46,6 +48,18 @@ public class MerchantDefaultCategory {
         return forMerchant(environmentId, merchant);
     }
 
+    static boolean isFinancialInstitutionMerchant(String merchant) {
+        if (merchant == null || merchant.isBlank()) {
+            return false;
+        }
+        String folded = Normalizer.normalize(merchant, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .toLowerCase(Locale.ROOT);
+        return folded.contains("bank millennium")
+                || folded.contains("ersteforcesim")
+                || folded.contains("millenniumforcesim");
+    }
+
     static boolean isGroceryMerchant(String merchant) {
         if (merchant == null || merchant.isBlank()) {
             return false;
@@ -58,6 +72,23 @@ public class MerchantDefaultCategory {
                 || folded.contains("zabka")
                 || folded.contains("interspar")
                 || folded.contains("spar");
+    }
+
+    private Category namedExpense(UUID environmentId, String internalGroup, String name) {
+        List<Category> matches = namedExpenses(environmentId, internalGroup, name);
+        return matches.stream()
+                .filter(category -> category.getParentCategory() == null)
+                .findFirst()
+                .orElse(matches.isEmpty() ? null : matches.get(0));
+    }
+
+    private List<Category> namedExpenses(UUID environmentId, String internalGroup, String name) {
+        return categoryRepository.findAllByEnvironmentId(environmentId).stream()
+                .filter(Category::isActive)
+                .filter(category -> category.getType() == TransactionType.EXPENSE)
+                .filter(category -> (internalGroup != null && internalGroup.equalsIgnoreCase(category.getInternalGroup()))
+                        || (name != null && name.equalsIgnoreCase(category.getName())))
+                .toList();
     }
 
     private static Category unanimous(List<Category> childCategories) {

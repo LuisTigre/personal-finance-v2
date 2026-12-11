@@ -41,6 +41,8 @@ export default function AccountListItem({ account, isSelected, onClick, onEdit }
     .filter(Boolean)
     .join(' · ');
   const up = account.trend === 'up';
+  const negative = account.balance < 0;
+  const showChange = Math.abs(account.changePercent) >= 0.05;
 
   return (
     <div
@@ -86,12 +88,16 @@ export default function AccountListItem({ account, isSelected, onClick, onEdit }
       </div>
 
       <div className="flex flex-col items-end shrink-0 min-w-[4.5rem]">
-        <span className="text-[14px] font-extrabold tabular-nums text-white leading-tight">
+        <span className={`text-[14px] font-extrabold tabular-nums leading-tight ${negative ? 'text-[#ef4444]' : 'text-white'}`}>
           {formatMoney(account.balance, account.currency)}
         </span>
-        <span className={`mt-0.5 text-[10px] font-semibold tabular-nums ${up ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
-          {up ? '+' : '−'}{Math.abs(account.changePercent).toFixed(1)}%
-        </span>
+        {showChange ? (
+          <span className={`mt-0.5 text-[10px] font-semibold tabular-nums ${up ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
+            {up ? '+' : '−'}{Math.abs(account.changePercent).toFixed(1)}%
+          </span>
+        ) : (
+          <span className="mt-0.5 text-[10px] text-[#3d4d63]">—</span>
+        )}
       </div>
 
       <button

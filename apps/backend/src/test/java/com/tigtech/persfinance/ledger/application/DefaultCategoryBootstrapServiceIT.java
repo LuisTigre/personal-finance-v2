@@ -88,11 +88,11 @@ class DefaultCategoryBootstrapServiceIT {
         defaultCategoryBootstrapService.seedDefaults(environment);
 
         var all = categoryRepository.findAllByEnvironmentId(environment.getId());
-                assertThat(all).hasSize(21);
+                assertThat(all).hasSize(22);
         assertThat(all).allMatch(Category::isActive);
 
         var topLevel = all.stream().filter(category -> category.getParentCategory() == null).toList();
-                assertThat(topLevel).hasSize(18);
+                assertThat(topLevel).hasSize(19);
 
         Category food = topLevel.stream()
                 .filter(category -> "Food".equals(category.getName()))
@@ -120,7 +120,7 @@ class DefaultCategoryBootstrapServiceIT {
         defaultCategoryBootstrapService.seedDefaults(environment);
 
         var all = categoryRepository.findAllByEnvironmentId(environment.getId());
-                assertThat(all).hasSize(21);
+                assertThat(all).hasSize(22);
     }
 
     @Test
@@ -140,7 +140,7 @@ class DefaultCategoryBootstrapServiceIT {
         defaultCategoryBootstrapService.seedDefaults(environment);
 
         var all = categoryRepository.findAllByEnvironmentId(environment.getId());
-        assertThat(all).hasSize(21);
+        assertThat(all).hasSize(22);
 
         Category restored = categoryRepository.findById(archivedId).orElseThrow();
         assertThat(restored.isActive()).isTrue();

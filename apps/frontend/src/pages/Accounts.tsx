@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { BankMark, displayAcronym, toInstitution, updateBankLogo, useBankCatalog, type BankInstitution as Institution } from '../lib/bankInstitutions';
-import { readClipboardLink, textFromClipboardEvent } from '../lib/clipboardText';
+import { BankMark, findInstitution, updateBankLogo, useBankCatalog, type BankInstitution as Institution } from '../lib/bankInstitutions';
 import { normalizeLogoLink } from '../lib/logoLink';
-import WebLogo from '../components/WebLogo';
 import PanelDivider from '../components/PanelDivider';
 import NetWorthChartCard from '../components/Accounts/NetWorthChartCard';
 import AccountListItem from '../components/Accounts/AccountListItem';
+import BankLogoField from '../components/Accounts/BankLogoField';
 import AccountDetailView from '../components/Accounts/AccountDetailView';
 import AccountTransactionFeed from '../components/Accounts/AccountTransactionFeed';
 import type { AccountRecord, AccountTransaction, AccountSummaryData } from '../types/accounts';
@@ -159,13 +158,25 @@ export default function Accounts() {
   const [editName, setEditName] = useState('');
   const [editMasked, setEditMasked] = useState('');
   const [editCurrency, setEditCurrency] = useState('PLN');
+  const [editInst, setEditInst] = useState<Institution | null>(null);
+  const [logoBank, setLogoBank] = useState<Institution | null>(null);
 
   const openEdit = (acc: AccountRecord) => {
+    const inst = findInstitution(institutions, acc.provider, acc.bankId) ?? null;
     setEditAccount(acc);
     setEditName(acc.name);
     setEditMasked(acc.maskedNumber ?? '');
     setEditCurrency(normalizeCurrency(acc.currency));
+    setEditInst(inst);
+    setBankLogo(inst?.logoFile || '');
+    setBankLogoError(null);
     setIsEditOpen(true);
+  };
+
+  const openBankLogoEditor = (inst: Institution) => {
+    setLogoBank(inst);
+    setBankLogo(inst.logoFile || '');
+    setBankLogoError(null);
   };
 
   const handleSaveEdit = async () => {
@@ -173,12 +184,13 @@ export default function Accounts() {
     try {
       const environmentId = currentEnvironmentId || '';
       if (!environmentId) { alert('No active workspace. Please reload.'); return; }
+      if (editInst) saveBankLogo(editInst, bankLogo);
       await api.put(`/api/v1/environments/${environmentId}/accounts/${editAccount.id}`, {
         name: editName.trim(),
         currency: editCurrency,
         balance: editAccount.balance,
-        provider: editAccount.provider ?? null,
-        bankId: editAccount.bankId ?? null,
+        provider: editInst?.id ?? null,
+        bankId: editInst?.bankId ?? null,
         maskedNumber: editMasked.trim() || null,
         accountType: editAccount.accountType,
         category: editAccount.accountCategory,
@@ -421,13 +433,15 @@ export default function Accounts() {
     const debtAccounts = computedAccounts.filter((account) => account.accountCategory === 'CREDIT_CARDS');
 
     const currentAssets = assetAccounts.reduce((sum, account) => sum + account.balance, 0);
-    const currentDebt = debtAccounts.reduce((sum, account) => sum + account.balance, 0);
+    const creditSum = debtAccounts.reduce((sum, account) => sum + account.balance, 0);
+    const currentDebt = Math.abs(Math.min(0, creditSum));
 
     const assetDelta = assetAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
-    const debtDelta = debtAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
+    const creditDelta = debtAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
 
     const startAssets = currentAssets - assetDelta;
-    const startDebt = currentDebt - debtDelta;
+    const startCreditSum = creditSum - creditDelta;
+    const startDebt = Math.abs(Math.min(0, startCreditSum));
 
     const assetsSeries = dayAxis.map((_, idx) =>
       assetAccounts.reduce((sum, account) => sum + ((accountSeriesById.get(account.id) || [account.balance])[idx] || 0), 0),
@@ -436,8 +450,8 @@ export default function Accounts() {
       debtAccounts.reduce((sum, account) => sum + ((accountSeriesById.get(account.id) || [account.balance])[idx] || 0), 0),
     );
 
-    const currentNet = currentAssets - currentDebt;
-    const startNet = startAssets - startDebt;
+    const currentNet = currentAssets + creditSum;
+    const startNet = startAssets + startCreditSum;
 
     return {
       totalNetWorth: currentNet,
@@ -535,7 +549,14 @@ export default function Accounts() {
       .sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime());
   }, [filteredTransactions, itemDetailsByParent, selectedAccount]);
 
-  const closeAll = () => { setIsInstOpen(false); setIsTypeOpen(false); setIsManualOpen(false); setPickedInst(null); setPickedType(null); };
+  const closeAll = () => {
+    setIsInstOpen(false);
+    setIsTypeOpen(false);
+    setIsManualOpen(false);
+    setPickedInst(null);
+    setPickedType(null);
+    setLogoBank(null);
+  };
 
   const handleAddAccount = async () => {
     // Validate form
@@ -606,9 +627,15 @@ export default function Accounts() {
       setPickedType(null);
       setPickedInst(null);
       closeAll();
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Failed to create account:', error);
-      alert('Failed to create account. Please try again.');
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      if (status === 401) {
+        alert('Your session expired. Log in again, then add the account with the negative balance.');
+        return;
+      }
+      alert(message ? `Failed to create account: ${message}` : 'Failed to create account. Please try again.');
     }
   };
 
@@ -622,36 +649,46 @@ export default function Accounts() {
     setIsTypeOpen(true);
   };
 
+  const logoTarget = (): Institution | null => {
+    if (logoBank) return logoBank;
+    if (isEditOpen) return editInst;
+    return pickedInst;
+  };
+
   const applyBankLogo = (raw: string) => {
+    const inst = logoTarget();
     const result = normalizeLogoLink(raw);
     if ('error' in result) {
       setBankLogoError(result.error);
-      return;
+      return Promise.resolve(false);
     }
     setBankLogo(result.url);
     setBankLogoError(null);
-    saveBankLogo(result.url);
+    return saveBankLogo(inst, result.url);
   };
 
-  const saveBankLogo = (value = bankLogo) => {
-    if (!pickedInst) return;
+  const saveBankLogo = (inst: Institution | null, value = bankLogo): Promise<boolean> => {
+    if (!inst) return Promise.resolve(false);
     const parsed = normalizeLogoLink(value);
     if ('error' in parsed) {
       setBankLogoError(parsed.error);
-      return;
+      return Promise.resolve(false);
     }
     const next = parsed.url;
-    if (next === (pickedInst.logoFile || '')) return;
-    void updateBankLogo(pickedInst.bankId, next)
-      .then((data) => {
-        const updated = toInstitution(data);
-        setPickedInst(updated);
-        setBankLogo(updated.logoFile || '');
+    const persist = updateBankLogo(inst.bankId, next);
+    return persist
+      .then(() => {
+        setBankLogo(next);
         setBankLogoError(null);
+        if (pickedInst?.bankId === inst.bankId) setPickedInst({ ...pickedInst, logoFile: next });
+        if (editInst?.bankId === inst.bankId) setEditInst({ ...editInst, logoFile: next });
+        if (logoBank?.bankId === inst.bankId) setLogoBank({ ...logoBank, logoFile: next });
+        return true;
       })
       .catch((error) => {
         console.error('Failed to save bank logo:', error);
         setBankLogoError('Could not save the logo link.');
+        return false;
       });
   };
 
@@ -795,16 +832,30 @@ export default function Accounts() {
             {/* 3-column grid — logo or letter plus the bank name so tiles are identifiable */}
             <div className="grid grid-cols-3 gap-3 mb-6">
               {institutions.map((inst) => (
-                <button
+                <div
                   key={inst.bankId}
-                  onClick={() => pickInstitution(inst)}
-                  className="flex flex-col items-center justify-center gap-2 py-4 px-2 rounded-xl bg-white/5 border border-white/8 hover:border-[#5b96f1]/40 hover:bg-white/10 transition-all group min-h-[96px]"
+                  className="relative rounded-xl bg-white/5 border border-white/8 hover:border-[#5b96f1]/40 hover:bg-white/10 transition-all min-h-[96px]"
                 >
-                  <BankMark institutionId={inst.id} />
-                  <span className="text-[11px] leading-tight text-center text-white/80 font-medium line-clamp-2">
-                    {inst.displayName}
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => pickInstitution(inst)}
+                    className="flex flex-col items-center justify-center gap-2 py-4 px-2 w-full min-h-[96px]"
+                  >
+                    <BankMark institution={inst} />
+                    <span className="text-[11px] leading-tight text-center text-white/80 font-medium line-clamp-2">
+                      {inst.displayName}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    title={`Change ${inst.displayName} logo`}
+                    aria-label={`Change ${inst.displayName} logo`}
+                    onClick={() => openBankLogoEditor(inst)}
+                    className="absolute top-1.5 right-1.5 w-7 h-7 rounded-md bg-black/40 text-[#9eb6d4] hover:text-white hover:bg-[#5b96f1]/40 flex items-center justify-center"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">add_photo_alternate</span>
+                  </button>
+                </div>
               ))}
             </div>
 
@@ -844,54 +895,21 @@ export default function Accounts() {
               <span className="text-white font-medium">{pickedInst?.displayName || ''}</span>?
             </p>
 
-            <div className="flex flex-col gap-1.5 mb-5">
-              <label className="text-xs text-[#486e9e] font-medium">Bank logo</label>
-              <div className="flex items-center gap-2">
-                <div
-                  className="shrink-0 w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden"
-                  style={pickedInst ? { color: pickedInst.brandColor } : undefined}
-                >
-                  <WebLogo
-                    src={bankLogo}
-                    fallback={pickedInst ? displayAcronym(pickedInst.displayName, pickedInst.badge) : '?'}
-                    style={{ height: 32, width: 'auto' }}
-                  />
-                </div>
-                <input
-                  type="text"
+            {pickedInst && (
+              <div className="mb-5">
+                <BankLogoField
+                  institution={pickedInst}
                   value={bankLogo}
-                  onChange={(e) => {
-                    setBankLogo(e.target.value);
+                  error={bankLogoError}
+                  onValueChange={(value) => {
+                    setBankLogo(value);
                     setBankLogoError(null);
                   }}
-                  onPaste={(e) => {
-                    const text = textFromClipboardEvent(e);
-                    if (!text) return;
-                    e.preventDefault();
-                    applyBankLogo(text);
-                  }}
-                  onBlur={() => saveBankLogo()}
-                  placeholder="Direct image link, not a Google page"
-                  className="min-w-0 flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2.5 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+                  onApply={applyBankLogo}
+                  onError={setBankLogoError}
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    void readClipboardLink().then((result) => {
-                      if ('error' in result) {
-                        setBankLogoError('Paste into the field, or type the image address.');
-                        return;
-                      }
-                      applyBankLogo(result.text);
-                    });
-                  }}
-                  className="shrink-0 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-white hover:border-[#5b96f1]/50"
-                >
-                  Paste link
-                </button>
               </div>
-              {bankLogoError && <p className="text-xs text-red-400">{bankLogoError}</p>}
-            </div>
+            )}
 
             <div className="grid grid-cols-2 gap-3 mb-5">
               {ACCOUNT_TYPES.map((type) => (
@@ -957,8 +975,8 @@ export default function Accounts() {
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs text-[#486e9e] font-medium">Current value ({manualCurrency})</label>
                 <input
-                  type="number"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={manualValue}
                   onChange={(e) => setManualValue(e.target.value)}
                   placeholder="0.00 or -40.00"
@@ -1067,6 +1085,39 @@ export default function Accounts() {
               </div>
 
               <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-[#486e9e] font-medium">Bank</label>
+                <select
+                  value={editInst?.bankId ?? ''}
+                  onChange={(e) => {
+                    const next = institutions.find((bank) => bank.bankId === e.target.value) ?? null;
+                    setEditInst(next);
+                    setBankLogo(next?.logoFile || '');
+                    setBankLogoError(null);
+                  }}
+                  className="bg-[#0d1e35] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+                >
+                  <option value="">None (manual)</option>
+                  {institutions.map((bank) => (
+                    <option key={bank.bankId} value={bank.bankId}>{bank.displayName}</option>
+                  ))}
+                </select>
+              </div>
+
+              {editInst && (
+                <BankLogoField
+                  institution={editInst}
+                  value={bankLogo}
+                  error={bankLogoError}
+                  onValueChange={(value) => {
+                    setBankLogo(value);
+                    setBankLogoError(null);
+                  }}
+                  onApply={applyBankLogo}
+                  onError={setBankLogoError}
+                />
+              )}
+
+              <div className="flex flex-col gap-1.5">
                 <label className="text-xs text-[#486e9e] font-medium">Last 4 digits <span className="opacity-50">(optional)</span></label>
                 <input
                   type="text"
@@ -1100,6 +1151,46 @@ export default function Accounts() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {logoBank && (
+        <div
+          className="fixed inset-0 z-[110] flex items-end md:items-center justify-center bg-dark-neutral-overlay"
+          onClick={(e) => { if (e.target === e.currentTarget) setLogoBank(null); }}
+        >
+          <div className="bg-dark-neutral-surface border-t md:border border-dark-neutral-border rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md shadow-2xl pb-[max(env(safe-area-inset-bottom),80px)] md:pb-8">
+            <div className="flex items-center justify-between mb-6">
+              <p className="text-[11px] font-semibold tracking-[0.15em] text-[#486e9e] uppercase">
+                {logoBank.displayName} logo
+              </p>
+              <button onClick={() => setLogoBank(null)} className="text-[#486e9e] hover:text-white transition-colors">
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+            <BankLogoField
+              institution={logoBank}
+              value={bankLogo}
+              error={bankLogoError}
+              onValueChange={(value) => {
+                setBankLogo(value);
+                setBankLogoError(null);
+              }}
+              onApply={applyBankLogo}
+              onError={setBankLogoError}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                void applyBankLogo(bankLogo).then((ok) => {
+                  if (ok) setLogoBank(null);
+                });
+              }}
+              className="mt-6 w-full py-3 rounded-lg bg-[#5b96f1] hover:bg-[#4a7fd8] text-white text-sm font-medium transition-colors"
+            >
+              Done
+            </button>
           </div>
         </div>
       )}

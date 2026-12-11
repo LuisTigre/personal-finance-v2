@@ -24,6 +24,7 @@ export default function WebLogo({
       alt=""
       className={className}
       draggable={false}
+      referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       style={{ width: '100%', height: '100%', objectFit: 'contain', ...style }}
     />

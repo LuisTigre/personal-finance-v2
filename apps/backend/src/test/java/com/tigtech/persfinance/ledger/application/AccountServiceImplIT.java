@@ -112,7 +112,7 @@ class AccountServiceImplIT {
 
         Environment reloadedEnvironment = environmentRepository.findById(personalEnvironment.getId()).orElseThrow();
         assertThat(reloadedEnvironment.getBaseCurrency()).isEqualTo("EUR");
-        assertThat(categoryRepository.findAllByEnvironmentId(personalEnvironment.getId())).hasSize(21);
-        assertThat(budgetDefinitionRepository.findAllByEnvironmentId(personalEnvironment.getId())).hasSize(21);
+        assertThat(categoryRepository.findAllByEnvironmentId(personalEnvironment.getId())).hasSize(22);
+        assertThat(budgetDefinitionRepository.findAllByEnvironmentId(personalEnvironment.getId())).hasSize(22);
     }
 }

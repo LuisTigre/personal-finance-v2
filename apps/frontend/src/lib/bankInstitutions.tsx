@@ -63,19 +63,25 @@ export function reloadBankCatalog(): Promise<BankInstitution[]> {
   });
 }
 
+function upsertCatalog(updated: BankInstitution) {
+  const i = catalog.findIndex((bank) => bank.bankId === updated.bankId || bank.id === updated.id);
+  catalog = i >= 0
+    ? catalog.map((bank, idx) => (idx === i ? updated : bank))
+    : [...catalog, updated];
+  window.dispatchEvent(new Event('banks:updated'));
+}
+
 export async function updateBankLogo(bankId: string, logoUrl: string): Promise<BankResponse> {
   const response = await api.patch<BankResponse>(`/api/v1/banks/${bankId}`, { logoUrl });
-  const updated = toInstitution(response.data);
-  catalog = catalog.map((bank) => (bank.bankId === updated.bankId ? updated : bank));
-  window.dispatchEvent(new Event('banks:updated'));
+  upsertCatalog(toInstitution(response.data));
+  void reloadBankCatalog();
   return response.data;
 }
 
 export async function updateBankAcronym(bankId: string, acronym: string): Promise<BankResponse> {
   const response = await api.patch<BankResponse>(`/api/v1/banks/${bankId}`, { acronym });
-  const updated = toInstitution(response.data);
-  catalog = catalog.map((bank) => (bank.bankId === updated.bankId ? updated : bank));
-  window.dispatchEvent(new Event('banks:updated'));
+  upsertCatalog(toInstitution(response.data));
+  void reloadBankCatalog();
   return response.data;
 }
 
@@ -158,6 +164,7 @@ function Mark({ institution, compact }: { institution: BankInstitution; compact:
       style={letterStyle}
     >
       <WebLogo
+        key={institution.logoFile || institution.bankId}
         src={institution.logoFile}
         fallback={letters}
         style={compact ? { height: 16, width: 'auto' } : { height: 32, width: 'auto' }}
