@@ -7,7 +7,7 @@ function sanitize(raw: string | null | undefined): string {
   return (raw ?? '').replace(/\u0000/g, '').trim();
 }
 
-export function textFromClipboardEvent(event: ClipboardEvent): string {
+export function textFromClipboardEvent(event: { clipboardData: DataTransfer | null }): string {
   const data = event.clipboardData;
   if (!data) return '';
   return sanitize(data.getData('text/plain') || data.getData('text'));

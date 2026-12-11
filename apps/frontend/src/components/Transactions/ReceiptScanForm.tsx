@@ -890,7 +890,7 @@ export default function ReceiptScanForm({
           </button>
           <button
             type="button"
-            onClick={() => void onSaved(savedTransactionId)}
+            onClick={() => void onSaved(savedTransactionId ?? undefined)}
             className="flex-1 py-3 rounded-xl bg-[#5b96f1] hover:bg-[#6da2f3] text-white font-extrabold tracking-tight transition-all"
           >
             Done
