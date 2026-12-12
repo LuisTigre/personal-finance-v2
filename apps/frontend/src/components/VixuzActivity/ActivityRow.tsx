@@ -4,7 +4,7 @@
  * and a .sub-list loaded from the API (transaction details) when first opened.
  * Desktop (≥768px) shows the same row as columns: merchant · account · category · tags · amount.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Transaction } from '../../data/transactions';
 import type { ApiTransactionItemResponse } from '../../api/transactionService';
 import { getTransactionDetails } from '../../api/transactionService';
@@ -39,6 +39,16 @@ interface ActivityRowProps {
   onCategoryClick?: (tx: Transaction, anchor: DOMRect) => void;
   /** Show the purchase date on the row. Used when the row is lifted out of its date group. */
   showPurchaseDate?: boolean;
+  /**
+   * Search matched this row only through receipt lines: their ids.
+   * The row opens, those lines are highlighted and the others dimmed.
+   * Back to null (search cleared or the row matches itself): the row returns to how it was.
+   */
+  searchItemIds?: string[] | null;
+  /** Opened by the user before (the page remembers it, so a row hidden by a search comes back open). */
+  defaultOpen?: boolean;
+  /** The user opened or closed the row (not the search). */
+  onOpenChange?: (id: string, open: boolean) => void;
 }
 
 /** Longest tag name shown in the desktop Tags column. */
@@ -50,9 +60,9 @@ const Chevron = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
 );
 
-export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, onSelectGesture, itemPatches, leaving, active, activeItemId, onCategoryClick, showPurchaseDate }: ActivityRowProps) {
+export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, onSelectGesture, itemPatches, leaving, active, activeItemId, onCategoryClick, showPurchaseDate, searchItemIds, defaultOpen, onOpenChange }: ActivityRowProps) {
   const isBundle = Boolean(tx.isItemized && (tx.itemCount ?? 0) > 0);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(defaultOpen && isBundle));
   const [items, setItems] = useState<ApiTransactionItemResponse[] | null>(null);
   const [itemsError, setItemsError] = useState(false);
 
@@ -66,18 +76,51 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
   const amount = tx.amountValue ?? 0;
   const currency = tx.currency || 'PLN';
 
+  /** Search matched this row only through its receipt lines. */
+  const searchOpened = isBundle && Boolean(searchItemIds?.length);
+
+  async function loadItems() {
+    if (items !== null || !environmentId) return;
+    try {
+      const res = await getTransactionDetails(environmentId, tx.id);
+      setItems(res.items);
+    } catch {
+      setItemsError(true);
+    }
+  }
+
   async function toggleBundle() {
     const next = !open;
     setOpen(next);
-    if (next && items === null && environmentId) {
-      try {
-        const res = await getTransactionDetails(environmentId, tx.id);
-        setItems(res.items);
-      } catch {
-        setItemsError(true);
-      }
-    }
+    // While a search holds the row open, the user's toggle is not remembered: clearing the search restores the earlier state.
+    if (!searchOpened) onOpenChange?.(tx.id, next);
+    if (next) await loadItems();
   }
+
+  // Back open after being hidden: load its lines again.
+  useEffect(() => {
+    if (open) void loadItems();
+    // Only on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Search through receipt lines: open the row, and put it back as it was when the search no longer needs it.
+  const openBeforeSearch = useRef<boolean | null>(null);
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => {
+    if (searchOpened) {
+      if (openBeforeSearch.current === null) openBeforeSearch.current = openRef.current;
+      setOpen(true);
+      void loadItems();
+    } else if (openBeforeSearch.current !== null) {
+      setOpen(openBeforeSearch.current);
+      openBeforeSearch.current = null;
+    }
+    // loadItems reads the latest state; only the search state should trigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchOpened]);
+  const searchHit = searchOpened ? new Set(searchItemIds) : null;
 
   function handleClick(e: React.MouseEvent) {
     if (onSelectGesture && (e.shiftKey || e.metaKey || e.ctrlKey)) {
@@ -153,7 +196,7 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
           {items === null && !itemsError && <div className="sub-row"><div className="sub-name">Loading…</div></div>}
           {itemsError && <div className="sub-row"><div className="sub-name">Could not load items</div></div>}
           {items?.map((raw) => ({ ...raw, ...itemPatches?.[raw.id] })).map((item) => (
-            <div key={item.id} className={`sub-row${activeItemId === item.id ? ' active' : ''}`} onClick={() => onOpenItem({ item, parent: tx })}>
+            <div key={item.id} className={`sub-row${activeItemId === item.id ? ' active' : ''}${searchHit ? (searchHit.has(item.id) ? ' search-hit' : ' search-dim') : ''}`} onClick={() => onOpenItem({ item, parent: tx })}>
               <div className="sub-name">{item.name}</div>
               <div className="sub-qty">{qtyLabel(item.quantity, item.unitPrice)}</div>
               <span className={`chip ${chipClass(item.categoryName ?? undefined)} sub-chip`}>{chipLabel(item.categoryName ?? undefined)}</span>

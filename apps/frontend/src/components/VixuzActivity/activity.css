@@ -205,6 +205,10 @@
 .vx-activity .sub-row { display: flex; align-items: center; gap: 7px; padding: 6px 10px 6px 48px; border-bottom: 1px solid var(--border); font-size: 12px; cursor: pointer; transition: background .1s; }
 .vx-activity .sub-row:last-child { border-bottom: none; }
 .vx-activity .sub-row:hover { background: var(--border); }
+/* Search matched through receipt lines: matching lines stand out, the rest stay visible but dimmed. */
+.vx-activity .sub-row.search-hit { box-shadow: inset 2px 0 0 var(--accent); }
+.vx-activity .sub-row.search-hit .sub-name { color: var(--accent); font-weight: 600; }
+.vx-activity .sub-row.search-dim { opacity: .45; }
 .vx-activity .sub-name { flex: 1; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vx-activity .sub-qty { color: var(--text-dim); font-size: 10.5px; flex-shrink: 0; }
 .vx-activity .sub-chip { flex-shrink: 0; }

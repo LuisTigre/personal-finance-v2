@@ -34,6 +34,10 @@ export interface ApiTransactionResponse {
   toAccountId?: string | null;
   toAccountName?: string | null;
   toAccountProvider?: string | null;
+  /** Search only (q of 2+ characters): ids of the receipt lines that matched the term. */
+  matchedItemIds?: string[] | null;
+  /** Search only: true when the transaction's own text matched the term. */
+  matchedOnParent?: boolean | null;
 }
 
 export interface TransactionTotalsResponse {

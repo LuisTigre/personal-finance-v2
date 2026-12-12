@@ -22,6 +22,7 @@ import { inDatePreset } from '../lib/datePresets';
 import {
   createTransaction,
   getTransactionDetails,
+  listTransactions,
   replaceTransactionItems,
   replaceTransactionTags,
   updateTransactionCategory,
@@ -102,6 +103,13 @@ function passesFilters(tx: Transaction, filters: ActiveFilter[], itemTags: Recor
   }));
 }
 
+/** Server search starts at this many characters (same rule as the API). */
+const SEARCH_MIN_CHARS = 2;
+const SEARCH_DEBOUNCE_MS = 300;
+
+/** Result of the server search: per transaction id, the receipt lines that matched (null when the transaction itself matched). */
+type SearchHits = { term: string; byId: Map<string, string[] | null> };
+
 function matches(tx: Transaction, q: string) {
   return [tx.merchant, tx.description, tx.account, tx.category].filter(Boolean).join(' ').toLowerCase().includes(q);
 }
@@ -116,6 +124,42 @@ export default function TransactionsV2() {
   const currency = currentEnvironment?.baseCurrency || 'PLN';
 
   const [search, setSearch] = useState('');
+  /**
+   * Server search (debounced): also finds transactions through their receipt lines.
+   * While the user keeps typing the same word, the last answer stays until the next arrives,
+   * so rows don't flicker (see usableHits).
+   */
+  const [searchHits, setSearchHits] = useState<SearchHits | null>(null);
+  useEffect(() => {
+    const term = search.trim();
+    if (term.length < SEARCH_MIN_CHARS || !currentEnvironmentId) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      listTransactions(currentEnvironmentId, { q: term })
+        .then((res) => {
+          if (cancelled) return;
+          const byId: SearchHits['byId'] = new Map();
+          res.items.forEach((row) => {
+            byId.set(row.id, row.matchedOnParent === false ? (row.matchedItemIds ?? []) : null);
+          });
+          setSearchHits({ term: term.toLowerCase(), byId });
+        })
+        .catch(() => {
+          // Search by receipt lines is extra: on failure the page keeps matching on its own.
+          if (!cancelled) setSearchHits(null);
+        });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [search, currentEnvironmentId]);
+  /** Server hits that fit what is typed now: same term, or the user is still typing it. */
+  const usableHits = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (q.length < SEARCH_MIN_CHARS || !searchHits || !q.startsWith(searchHits.term)) return null;
+    return searchHits.byId;
+  }, [search, searchHits]);
   /** Filters and sort: same menu, filter types and rules as /transactions. */
   const [filters, setFilters] = useState<ActiveFilter[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -238,7 +282,8 @@ export default function TransactionsV2() {
 
   const visibleGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const items = allTx.filter((tx) => (!q || matches(tx, q)) && passesFilters(tx, filters, itemTags, leaving));
+    // Search: the page's own match as before, or a server hit (which also looks inside receipt lines).
+    const items = allTx.filter((tx) => (!q || matches(tx, q) || Boolean(usableHits?.has(tx.id))) && passesFilters(tx, filters, itemTags, leaving));
     const fresh = new Set(freshReceiptIds);
     const pinned = sortConfig?.key === 'amount' ? [] : items.filter((tx) => fresh.has(tx.id));
     const rest = sortConfig?.key === 'amount' ? items : items.filter((tx) => !fresh.has(tx.id));
@@ -293,7 +338,26 @@ export default function TransactionsV2() {
       group.items.push(tx);
     });
     return [...freshGroups, ...Array.from(byDay.values())];
-  }, [allTx, search, filters, sortConfig, itemTags, leaving, freshReceiptIds]);
+  }, [allTx, search, usableHits, filters, sortConfig, itemTags, leaving, freshReceiptIds]);
+
+  /** Bundles the user opened, so a row hidden by a search comes back as it was. */
+  const [openRows, setOpenRows] = useState<Set<string>>(new Set());
+  const rememberOpen = useCallback((id: string, isOpen: boolean) => {
+    setOpenRows((prev) => {
+      const next = new Set(prev);
+      if (isOpen) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  /** Rows shown only because receipt lines matched: those line ids (the row opens and highlights them). */
+  const itemOnlyHits = useCallback((tx: Transaction): string[] | null => {
+    const q = search.trim().toLowerCase();
+    if (!usableHits || matches(tx, q)) return null;
+    const ids = usableHits.get(tx.id);
+    return ids && ids.length > 0 ? ids : null;
+  }, [search, usableHits]);
 
   function addFilter(f: ActiveFilter) {
     setFilters((prev) => (prev.some((x) => x.label === f.label) ? prev : [...prev, f]));
@@ -761,6 +825,9 @@ export default function TransactionsV2() {
                     showPurchaseDate={g.key.startsWith('fresh:')}
                     active={isDesktop && target?.kind === 'tx' && target.id === tx.id}
                     activeItemId={isDesktop && target?.kind === 'item' && target.parentId === tx.id ? target.id : null}
+                    searchItemIds={itemOnlyHits(tx)}
+                    defaultOpen={openRows.has(tx.id)}
+                    onOpenChange={rememberOpen}
                   />
                 ))}
               </div>
