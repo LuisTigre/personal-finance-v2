@@ -7,6 +7,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -57,4 +58,9 @@ public class TransactionResponse {
 
     private String authorName;
     private String updatedByName;
+
+    /** Set only when the list was searched (q): ids of the line items whose text matched. */
+    private List<UUID> matchedItemIds;
+    /** Set only when the list was searched (q): true when the transaction's own text matched. */
+    private Boolean matchedOnParent;
 }

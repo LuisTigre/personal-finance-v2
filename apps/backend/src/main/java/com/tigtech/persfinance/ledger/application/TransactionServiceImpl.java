@@ -1,6 +1,8 @@
 package com.tigtech.persfinance.ledger.application;
 import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
 import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
+import com.tigtech.persfinance.ledger.infrastructure.TransactionSearchRepository;
+import com.tigtech.persfinance.ledger.domain.SearchText;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
 import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.ledger.api.TransactionResponse;
@@ -37,6 +39,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.List;
@@ -61,6 +66,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final StoreMerchantLink storeMerchantLink;
     private final InvoiceRepository invoiceRepository;
     private final MerchantDefaultCategory merchantDefaultCategory;
+    private final TransactionSearchRepository transactionSearchRepository;
 
     @Override
     public TransactionResponse createTransaction(UUID environmentId, User user, CreateTransactionRequest request) {
@@ -108,6 +114,10 @@ public class TransactionServiceImpl implements TransactionService {
         Instant toDate = (to != null) ? to : Instant.ofEpochSecond(253402300799L);
         String query = (q != null) ? q.trim() : "";
 
+        if (SearchText.normalize(query).trim().length() >= SearchText.MIN_LENGTH) {
+            return searchTransactions(environmentId, accountId, fromDate, toDate, type, query, parsedStatus, view);
+        }
+
         List<Transaction> txs;
         if (accountId != null) {
             txs = transactionRepository.findAllInAccount(environmentId, accountId, fromDate, toDate, query, parsedStatus);
@@ -126,6 +136,10 @@ public class TransactionServiceImpl implements TransactionService {
                 ? expandItemView(txs)
                 : txs.stream().map(this::toResponse).toList();
 
+        return buildListResponse(rows, txs);
+    }
+
+    private ListTransactionsResponse buildListResponse(List<TransactionResponse> rows, List<Transaction> txs) {
         BigDecimal totalIncome = BigDecimal.ZERO;
         BigDecimal totalExpense = BigDecimal.ZERO;
 
@@ -143,6 +157,103 @@ public class TransactionServiceImpl implements TransactionService {
                 .net(totalIncome.subtract(totalExpense))
                 .build())
             .build();
+    }
+
+    /**
+     * Search path of listTransactions: returns parents whose own text or any item's
+     * text contains every word of the term (case and accent insensitive). Parents that
+     * contain the whole phrase come first, then the rest; each group keeps date order.
+     * Each row says whether the parent itself matched and which items matched.
+     * In item view a parent that matched itself shows all its items, as without a
+     * search; a parent found only through its items shows only the matching items.
+     */
+    private ListTransactionsResponse searchTransactions(UUID environmentId,
+                                                       UUID accountId,
+                                                       Instant fromDate,
+                                                       Instant toDate,
+                                                       String type,
+                                                       String query,
+                                                       TransactionStatus status,
+                                                       String view) {
+        boolean itemView = isItemView(view);
+        List<String> words = SearchText.words(query);
+        String phrase = SearchText.phrase(query);
+
+        List<Transaction> parents = transactionSearchRepository.searchParents(
+                environmentId, accountId, fromDate, toDate, status, words);
+
+        if (type != null && !type.isBlank()) {
+            TransactionType tType = TransactionType.valueOf(type.toUpperCase());
+            parents = parents.stream().filter(t -> t.getType() == tType).collect(Collectors.toList());
+        }
+
+        Map<UUID, List<Transaction>> childrenByParent = parents.isEmpty()
+                ? Map.of()
+                : transactionRepository.findAllByParentIdIn(parents.stream().map(Transaction::getId).toList())
+                    .stream()
+                    .collect(Collectors.groupingBy(child -> child.getParent().getId(), LinkedHashMap::new, Collectors.toList()));
+
+        List<SearchHit> hits = new ArrayList<>();
+        for (Transaction parent : parents) {
+            String parentText = searchableParentText(parent);
+            List<Transaction> children = childrenByParent.getOrDefault(parent.getId(), List.of());
+            List<Transaction> matchedChildren = children.stream()
+                    .filter(child -> SearchText.containsAllWords(searchableItemText(child), words))
+                    .toList();
+            boolean matchedOnParent = SearchText.containsAllWords(parentText, words);
+            boolean phraseMatch = SearchText.containsPhrase(parentText, phrase)
+                    || matchedChildren.stream().anyMatch(child -> SearchText.containsPhrase(searchableItemText(child), phrase));
+            hits.add(new SearchHit(parent, children, matchedChildren, matchedOnParent, phraseMatch));
+        }
+        // Stable sort: phrase matches first, date order kept inside each group.
+        hits.sort(Comparator.comparing(hit -> hit.phraseMatch() ? 0 : 1));
+
+        List<Transaction> orderedParents = hits.stream().map(SearchHit::parent).toList();
+        List<TransactionResponse> rows = new ArrayList<>();
+        for (SearchHit hit : hits) {
+            if (itemView) {
+                List<Transaction> shown = hit.matchedOnParent() ? hit.children() : hit.matchedChildren();
+                if (hit.children().isEmpty()) {
+                    rows.add(toResponse(hit.parent()));
+                }
+                for (Transaction child : shown) {
+                    rows.add(toItemViewResponse(child, hit.parent()));
+                }
+            } else {
+                TransactionResponse row = toResponse(hit.parent());
+                row.setMatchedOnParent(hit.matchedOnParent());
+                row.setMatchedItemIds(hit.matchedChildren().stream().map(Transaction::getId).toList());
+                rows.add(row);
+            }
+        }
+        return buildListResponse(rows, orderedParents);
+    }
+
+    private record SearchHit(Transaction parent,
+                             List<Transaction> children,
+                             List<Transaction> matchedChildren,
+                             boolean matchedOnParent,
+                             boolean phraseMatch) {
+    }
+
+    /** Same fields, in the same order, as TransactionSearchRepository's parent text. */
+    private String searchableParentText(Transaction t) {
+        return String.join(" ",
+                nullToEmpty(t.getMerchant()),
+                nullToEmpty(t.getDescription()),
+                t.getAccount() != null ? nullToEmpty(t.getAccount().getName()) : "",
+                t.getFromAccount() != null ? nullToEmpty(t.getFromAccount().getName()) : "",
+                t.getToAccount() != null ? nullToEmpty(t.getToAccount().getName()) : "",
+                t.getCategory() != null ? nullToEmpty(t.getCategory().getName()) : "");
+    }
+
+    /** Same fields, in the same order, as TransactionSearchRepository's item text. */
+    private String searchableItemText(Transaction item) {
+        return nullToEmpty(item.getDescription()) + " " + nullToEmpty(item.getMerchant());
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     @Override

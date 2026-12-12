@@ -27,6 +27,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
         List<Transaction> findAllByParentId(UUID parentId);
 
+        List<Transaction> findAllByParentIdIn(java.util.Collection<UUID> parentIds);
+
         long countByParentId(UUID parentId);
 
         void deleteAllByParentId(UUID parentId);
