@@ -17,9 +17,11 @@ public final class TestDatabase {
 
     public static void wipe(DataSource dataSource) {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-        if (isPostgres(jdbc)) {
-            wipePostgres(jdbc);
-            return;
+        // Guard: this empties every table, so it only ever runs on the in-memory test database,
+        // even if spring.datasource.* points somewhere else (for example a real PostgreSQL).
+        String url = jdbc.execute((java.sql.Connection c) -> c.getMetaData().getURL());
+        if (url == null || !url.startsWith("jdbc:h2:mem:")) {
+            throw new IllegalStateException("TestDatabase.wipe only runs on the in-memory H2 test database, not " + url);
         }
         List<String> tables = jdbc.queryForList(
                 "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'PUBLIC' AND TABLE_TYPE = 'BASE TABLE'",
@@ -31,21 +33,6 @@ public final class TestDatabase {
             }
         } finally {
             jdbc.execute("SET REFERENTIAL_INTEGRITY TRUE");
-        }
-    }
-
-    /** Lets the same tests run against a local PostgreSQL (spring.datasource.* overridden). */
-    private static boolean isPostgres(JdbcTemplate jdbc) {
-        String product = jdbc.execute((java.sql.Connection c) -> c.getMetaData().getDatabaseProductName());
-        return "PostgreSQL".equalsIgnoreCase(product);
-    }
-
-    private static void wipePostgres(JdbcTemplate jdbc) {
-        List<String> tables = jdbc.queryForList(
-                "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'",
-                String.class);
-        if (!tables.isEmpty()) {
-            jdbc.execute("TRUNCATE TABLE " + String.join(", ", tables.stream().map(t -> "\"" + t + "\"").toList()) + " CASCADE");
         }
     }
 }
