@@ -197,6 +197,20 @@ export async function replaceTransactionTags(
   return response.data;
 }
 
+/** Moves an expense or income (and its receipt lines) to another existing account; the balances follow. */
+export async function updateTransactionAccount(
+  environmentId: string,
+  transactionId: string,
+  accountId: string,
+): Promise<ApiTransactionResponse> {
+  const response = await api.put<ApiTransactionResponse>(
+    `/api/v1/environments/${environmentId}/transactions/${transactionId}/account`,
+    { accountId },
+  );
+
+  return response.data;
+}
+
 export async function updateTransactionCategory(
   environmentId: string,
   transactionId: string,

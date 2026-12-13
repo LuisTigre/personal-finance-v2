@@ -25,6 +25,7 @@ import {
   listTransactions,
   replaceTransactionItems,
   replaceTransactionTags,
+  updateTransactionAccount,
   updateTransactionCategory,
   updateTransactionDetails,
   type ApiTransactionItemResponse,
@@ -532,11 +533,22 @@ export default function TransactionsV2() {
       updateTransaction(target.kind === 'tx' ? target.id : target.parentId, { goalId });
       patchDetail({ goalId });
     },
-    onAccount({ id, name, provider }) {
-      if (!target) return;
-      // No API to move a transaction yet: kept in the app, as on /transactions. An item moves its receipt.
-      updateTransaction(target.kind === 'tx' ? target.id : target.parentId, { accountId: id, account: name, accountProvider: provider });
+    async onAccount({ id, name, provider }) {
+      if (!target || !currentEnvironmentId) return;
+      // Saved on the server (balances move with it). A receipt line moves its whole receipt.
+      const txId = target.kind === 'tx' ? target.id : target.parentId;
+      const before = allTx.find((tx) => tx.id === txId);
+      updateTransaction(txId, { accountId: id, account: name, accountProvider: provider });
       patchDetail({ accountId: id, account: name, accountProvider: provider });
+      try {
+        await updateTransactionAccount(currentEnvironmentId, txId, id);
+      } catch (e) {
+        // Refused (transfer, other currency, closed account…): back to the account it had.
+        const previous = { accountId: before?.accountId, account: before?.account, accountProvider: before?.accountProvider };
+        updateTransaction(txId, previous);
+        patchDetail(previous);
+        throw e;
+      }
     },
     async onNotes(notes) {
       if (!target || target.kind !== 'tx' || !currentEnvironmentId) return;

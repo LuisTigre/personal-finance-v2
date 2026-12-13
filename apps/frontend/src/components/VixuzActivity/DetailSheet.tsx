@@ -8,7 +8,7 @@
  * The goal link is kept in the app only, as on /transactions (no API for it).
  * Edit merchant saves the name on the transaction and links it to a store.
  * Account: the chip takes the bank's colour (logo → brand → blue, lib/accountAccent) and
- * opens the account picker; the change is kept in the app only, as on /transactions.
+ * opens the account picker; the change is saved (the amount moves between the two balances).
  * Still as in the mockup: download.
  */
 import { useState } from 'react';
@@ -66,7 +66,7 @@ export interface DetailEditors {
   onMerchant: (name: string, acronym: string, logoUrl: string, primaryColor: string, secondaryColor: string) => Promise<void>;
   onNotes: (notes: string) => Promise<void>;
   onGoal: (goalId: string | undefined) => void;
-  onAccount: (account: { id: string; name: string; provider?: string }) => void;
+  onAccount: (account: { id: string; name: string; provider?: string }) => Promise<void>;
 }
 
 /** Account chip in the bank's colours, as on /transactions. */
@@ -388,7 +388,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
           onClose={() => setPicker(null)}
           onSelect={(account) => {
             setPicker(null);
-            editors.onAccount(account);
+            void run('account', () => editors.onAccount(account));
           }}
         />
       )}
