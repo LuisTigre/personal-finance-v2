@@ -34,6 +34,9 @@ public interface TransactionService {
     TransactionResponse updateTransactionCategory(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.ledger.api.UpdateTransactionCategoryRequest request);
     TransactionResponse updateTransactionReviewStatus(UUID environmentId, UUID transactionId, User user, boolean isReviewed);
 
+    /** Moves an expense or income (and its receipt lines) to another account; balances follow. */
+    TransactionResponse updateTransactionAccount(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.ledger.api.UpdateTransactionAccountRequest request);
+
     TransactionResponse updateTransactionDetails(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.ledger.api.UpdateTransactionDetailsRequest request);
 
     ListTransactionsResponse getTransactionHistory(UUID environmentId, UUID categoryId, String merchant);

@@ -417,6 +417,68 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
+    public TransactionResponse updateTransactionAccount(UUID environmentId, UUID transactionId, User user,
+                                                        com.tigtech.persfinance.ledger.api.UpdateTransactionAccountRequest request) {
+        requireWriteAccess(environmentId, user.getId());
+
+        Transaction tx = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+        if (!tx.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
+        }
+        if (request == null || request.getAccountId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Account is required");
+        }
+        if (tx.getParent() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A receipt line uses its receipt's account: change the account on the receipt");
+        }
+        if (tx.getType() == TransactionType.TRANSFER) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The accounts of a transfer can't be changed here");
+        }
+        if (tx.getStatus() == TransactionStatus.DELETED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Transaction is deleted");
+        }
+
+        Account next = accountRepository.findById(request.getAccountId())
+                .filter(a -> a.getEnvironment() != null && environmentId.equals(a.getEnvironment().getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+        Account previous = tx.getAccount();
+        if (previous != null && previous.getId().equals(next.getId())) {
+            return toResponse(tx);
+        }
+        if (!next.isActive()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This account is closed");
+        }
+        if (tx.getCurrency() != null && next.getCurrency() != null && !tx.getCurrency().equalsIgnoreCase(next.getCurrency())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This account is in " + next.getCurrency() + " and the transaction in " + tx.getCurrency());
+        }
+
+        // The balance moves with the transaction: out of the old account, into the new one.
+        if (previous != null) {
+            applyBalanceImpact(tx, true);
+        }
+        tx.setAccount(next);
+        applyBalanceImpact(tx, false);
+
+        // Receipt lines carry their receipt's account.
+        List<Transaction> items = transactionRepository.findAllByParentId(tx.getId());
+        items.forEach(item -> item.setAccount(next));
+        transactionRepository.saveAll(items);
+
+        tx.setUpdatedBy(user);
+        try {
+            tx = transactionRepository.saveAndFlush(tx);
+        } catch (DataIntegrityViolationException ex) {
+            // Same merchant, amount and time already in that account (idempotency index); nothing is kept.
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "That account already has a transaction with this merchant, amount, and time");
+        }
+        return toResponse(tx);
+    }
+
+    @Override
     public TransactionResponse updateTransactionDetails(UUID environmentId, UUID transactionId, User user, UpdateTransactionDetailsRequest request) {
         requireWriteAccess(environmentId, user.getId());
 
