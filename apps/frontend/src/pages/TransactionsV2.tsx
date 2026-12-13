@@ -110,8 +110,17 @@ const SEARCH_DEBOUNCE_MS = 300;
 /** Result of the server search: per transaction id, the receipt lines that matched (null when the transaction itself matched). */
 type SearchHits = { term: string; byId: Map<string, string[] | null> };
 
+/**
+ * Lower case without accents, so "za" finds "Żabka" and "agua" finds "Água", as on the server.
+ * NFD splits most accented letters into letter + mark; ł, đ and ø have no split form.
+ */
+const NO_SPLIT: Record<string, string> = { ł: 'l', đ: 'd', ø: 'o' };
+function fold(text: string) {
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[łđø]/g, (c) => NO_SPLIT[c]);
+}
+
 function matches(tx: Transaction, q: string) {
-  return [tx.merchant, tx.description, tx.account, tx.category].filter(Boolean).join(' ').toLowerCase().includes(q);
+  return fold([tx.merchant, tx.description, tx.account, tx.category].filter(Boolean).join(' ')).includes(fold(q));
 }
 
 export default function TransactionsV2() {
