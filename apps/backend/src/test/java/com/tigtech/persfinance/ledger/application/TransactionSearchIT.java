@@ -122,10 +122,14 @@ class TransactionSearchIT {
         Transaction plain = parent("Lidl", checking, food, "2026-12-02T10:00:00Z");
         item(plain, "Agua con gas");
         Transaction polish = parent("Żabka", checking, food, "2026-12-03T10:00:00Z");
+        Transaction shouting = parent("Kiosk", checking, food, "2026-12-04T10:00:00Z");
+        item(shouting, "ŻYWIEC ZDRÓJ");
 
         assertThat(ids(search("AGUA"))).containsExactlyInAnyOrder(accented.getId(), plain.getId());
         assertThat(ids(search("água"))).containsExactlyInAnyOrder(accented.getId(), plain.getId());
         assertThat(ids(search("zabka"))).containsExactly(polish.getId());
+        // Accented capitals are mapped too, not left to LOWER (see SearchText).
+        assertThat(ids(search("zywiec zdroj"))).containsExactly(shouting.getId());
     }
 
     @Test

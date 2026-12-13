@@ -9,13 +9,16 @@ import java.util.Locale;
  * so "Água" and "agua" compare equal. The database applies the same mapping with
  * TRANSLATE(LOWER(x), FROM_CHARS, TO_CHARS), which exists in PostgreSQL and H2
  * without any extension; Java and SQL must therefore use these two strings.
- * Covers Portuguese, Polish, Spanish and French letters. Add a letter by appending
- * it to FROM_CHARS and its plain form at the same position in TO_CHARS.
+ * Covers Portuguese, Polish, Spanish and French letters, in lower and upper case:
+ * with some PostgreSQL collations (such as "C") LOWER leaves non-ASCII capitals
+ * as they are ("ŻABKA" becomes "Żabka"), so the capitals are mapped here too.
+ * Add a letter by appending it to FROM_CHARS and its plain form at the same
+ * position in TO_CHARS (lower case first half, upper case second half).
  */
 public final class SearchText {
 
-    public static final String FROM_CHARS = "áàâãäåāăąçćčďđéèêëēęěíìîïīłľńñňóòôõöøōőřśšşťúùûüūůűýÿźżž";
-    public static final String TO_CHARS   = "aaaaaaaaacccddeeeeeeeiiiiillnnnoooooooorssstuuuuuuuyyzzz";
+    public static final String FROM_CHARS = "áàâãäåāăąçćčďđéèêëēęěíìîïīłľńñňóòôõöøōőřśšşťúùûüūůűýÿźżžÁÀÂÃÄÅĀĂĄÇĆČĎĐÉÈÊËĒĘĚÍÌÎÏĪŁĽŃÑŇÓÒÔÕÖØŌŐŘŚŠŞŤÚÙÛÜŪŮŰÝŸŹŻŽ";
+    public static final String TO_CHARS   = "aaaaaaaaacccddeeeeeeeiiiiillnnnoooooooorssstuuuuuuuyyzzzaaaaaaaaacccddeeeeeeeiiiiillnnnoooooooorssstuuuuuuuyyzzz";
 
     /** Shortest term the search accepts. */
     public static final int MIN_LENGTH = 2;
