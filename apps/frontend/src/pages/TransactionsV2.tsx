@@ -692,6 +692,12 @@ export default function TransactionsV2() {
     setReceipt({ open: true, txId });
   }
 
+  /** Detail sheet's Upload receipt: the sheet closes, the receipt pop-up attaches to that transaction. */
+  const receiptTarget = target?.kind === 'tx' ? allTx.find((tx) => tx.id === target.id) : undefined;
+  const uploadReceiptFromDetail = receiptTarget && !receiptTarget.recurringOccurrenceId
+    ? () => { const id = receiptTarget.id; closeDetail(); openReceipt(id); }
+    : undefined;
+
   function closeReceipt() {
     clearPendingRetryReceipt();
     // Closing a finished background scan discards its draft (otherwise it would reopen).
@@ -955,14 +961,14 @@ export default function TransactionsV2() {
             <CategoryPicker anchorRect={bulkPicker.anchor} onClose={() => setBulkPicker(null)} onSelect={(label, emoji, cls, categoryId) => { void bulkCategory(label, emoji, cls, categoryId); }} />
           )}
 
-          {!isDesktop && <DetailSheet key={detail?.key ?? 'none'} data={detail} editors={editors} onClose={closeDetail} />}
+          {!isDesktop && <DetailSheet key={detail?.key ?? 'none'} data={detail} editors={editors} onClose={closeDetail} onUploadReceipt={uploadReceiptFromDetail} />}
         </div>
 
         {/* Desktop: the detail is the right-hand panel, as on /transactions */}
         {isDesktop && (
           <aside className="desk-detail">
             {detail ? (
-              <DetailSheet key={detail.key} data={detail} editors={editors} onClose={closeDetail} inline />
+              <DetailSheet key={detail.key} data={detail} editors={editors} onClose={closeDetail} inline onUploadReceipt={uploadReceiptFromDetail} />
             ) : (
               <div className="desk-empty">
                 <span className="material-symbols-outlined">monitoring</span>

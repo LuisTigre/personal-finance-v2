@@ -9,6 +9,7 @@
  * Edit merchant saves the name on the transaction and links it to a store.
  * Account: the chip takes the bank's colour (logo → brand → blue, lib/accountAccent) and
  * opens the account picker; the change is saved (the amount moves between the two balances).
+ * Receipt: "Upload receipt" attaches a receipt to the transaction (when the page passes onUploadReceipt).
  * Still as in the mockup: download.
  */
 import { useState } from 'react';
@@ -118,7 +119,8 @@ const Plus = ({ w = 2 }: { w?: number }) => (
 
 /** Mount with `key={data.key}` so edit state resets for each opened row. */
 /** `inline`: rendered as the desktop right-hand panel instead of a bottom sheet. */
-export default function DetailSheet({ data, editors, onClose, inline = false }: { data: DetailData | null; editors: DetailEditors; onClose: () => void; inline?: boolean }) {
+/** `onUploadReceipt`: shows the Receipt section (transactions only; the page leaves it out where a receipt can't be attached). */
+export default function DetailSheet({ data, editors, onClose, inline = false, onUploadReceipt }: { data: DetailData | null; editors: DetailEditors; onClose: () => void; inline?: boolean; onUploadReceipt?: () => void }) {
   const { tags } = useTags();
   const { getGoalById } = useGoals();
   const [editing, setEditing] = useState(false);
@@ -299,6 +301,19 @@ export default function DetailSheet({ data, editors, onClose, inline = false }: 
             />
           </div>
         </div>
+
+        {onUploadReceipt && (
+          <>
+            <div className="sheet-sep" />
+            <div className="sheet-section sec-receipt">
+              <div className="sheet-section-label">Receipt</div>
+              <div className="goal-row" role="button" style={{ cursor: 'pointer' }} onClick={onUploadReceipt}>
+                <div className="goal-emoji">📷</div>
+                <div className="goal-label">Upload receipt</div>
+              </div>
+            </div>
+          </>
+        )}
 
         <div className="sheet-sep" />
         <div className="sheet-section sec-notes">
