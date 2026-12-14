@@ -65,7 +65,7 @@ export default function CategoryDetailSheet({ category, level = 0, currencyCode,
               {editing ? <span className="material-symbols-outlined text-[17px]">check</span> : <EditIcon size={15} />}
             </SheetAction>
             <SheetAction label="Delete category" danger onClick={() => onDelete(category)}>
-              <span className="material-symbols-outlined text-[17px]">delete</span>
+              <span className="material-symbols-outlined text-[16px] leading-none">delete</span>
             </SheetAction>
           </>
         }

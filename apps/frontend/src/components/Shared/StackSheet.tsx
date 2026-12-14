@@ -4,6 +4,7 @@
  * `level` raises each sheet above the one under it (0 = first sheet).
  * Rendered into <body> so a page's overflow or layout never clips it.
  */
+import RoundAction from './RoundAction';
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { sheetZ } from './sheetStack';
@@ -64,14 +65,9 @@ export default function StackSheet({ level = 0, title, subtitle, leading, action
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {actions}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="w-8 h-8 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-[#8a94a6] hover:text-white"
-            >
-              <span className="material-symbols-outlined text-[18px]">close</span>
-            </button>
+            <RoundAction label="Close" onClick={onClose}>
+              <span className="material-symbols-outlined text-[16px] leading-none">close</span>
+            </RoundAction>
           </div>
         </div>
         <div className="h-px bg-white/[0.06] mx-4 shrink-0" />
@@ -85,22 +81,6 @@ export default function StackSheet({ level = 0, title, subtitle, leading, action
 }
 
 /** Round icon button for a sheet header (edit, delete…). */
-export function SheetAction({ label, onClick, danger = false, active = false, children }: { label: string; onClick: () => void; danger?: boolean; active?: boolean; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${
-        active
-          ? 'bg-[#5b96f1]/15 border-[#5b96f1]/40 text-[#5b96f1]'
-          : danger
-            ? 'bg-white/[0.06] border-white/10 text-[#8a94a6] hover:text-red-400'
-            : 'bg-white/[0.06] border-white/10 text-[#8a94a6] hover:text-white'
-      }`}
-    >
-      {children}
-    </button>
-  );
+export function SheetAction(props: { label: string; onClick: () => void; danger?: boolean; active?: boolean; children: ReactNode }) {
+  return <RoundAction {...props} />;
 }

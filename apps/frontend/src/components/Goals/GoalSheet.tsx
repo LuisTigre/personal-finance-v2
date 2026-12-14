@@ -98,7 +98,7 @@ export default function GoalSheet({ goal, onClose }: { goal: SavedGoal; onClose:
               <EditIcon size={15} />
             </SheetAction>
             <SheetAction label="Delete goal" danger onClick={() => { void remove(); }}>
-              <span className="material-symbols-outlined text-[17px]">delete</span>
+              <span className="material-symbols-outlined text-[16px] leading-none">delete</span>
             </SheetAction>
           </>
         }

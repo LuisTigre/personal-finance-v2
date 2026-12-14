@@ -7,6 +7,7 @@ import RecurringLineChart from '../Recurring/RecurringLineChart';
 import { useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import type { HistoryEntry } from '../../data/recurrings';
 import { formatMoney } from '../../lib/currency';
+import RoundAction, { RoundIcon } from '../Shared/RoundAction';
 import EditIcon from '../Shared/EditIcon';
 
 interface Props {
@@ -147,21 +148,12 @@ export default function GoalDetail({ goal, onDeleted, onBack }: Props) {
               <span className="material-symbols-outlined text-[20px]">arrow_back</span>
             </button>
 
-            <button
-              onClick={startEdit}
-              className="p-1.5 rounded-lg text-[#4e617d] hover:text-white hover:bg-[#1e293b] transition-colors"
-              title="Edit goal"
-            >
-              <EditIcon size={18} />
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={deleting}
-              className="p-1.5 rounded-lg text-[#4e617d] hover:text-red-400 hover:bg-red-400/10 transition-colors disabled:opacity-50"
-              title="Delete goal"
-            >
-              <span className="material-symbols-outlined text-[18px]">delete</span>
-            </button>
+            <RoundAction label="Edit goal" onClick={startEdit}>
+              <EditIcon size={15} />
+            </RoundAction>
+            <RoundAction label="Delete goal" danger onClick={deleting ? undefined : handleDelete}>
+              <RoundIcon name="delete" />
+            </RoundAction>
           </div>
         </div>
 

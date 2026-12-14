@@ -7,6 +7,7 @@ import FilterMenu from './Transactions/FilterMenu';
 import SectionHeader from './SectionHeader';
 import ProfileMenu from './Vixuz/ProfileMenu';
 import TransactionMoreMenu from './Transactions/TransactionMoreMenu';
+import RoundAction, { RoundIcon } from './Shared/RoundAction';
 import EditIcon from './Shared/EditIcon';
 
 // ── Reusable icon button ──────────────────────────────────────────────────────
@@ -52,11 +53,7 @@ export default function Header() {
 
   const { 
     onAddGoal, 
-    onEditGoal,
-    onDeleteGoal,
     onAddAccount,
-    onEditCategory, 
-    onDeleteCategory,
     onAddCategory, 
     onAddTransaction, 
     onRebalance, 
@@ -75,7 +72,6 @@ export default function Header() {
     isSplitMenuOpen,
     isRecurringMenuOpen,
     isMoreMenuOpen,
-    isCategoryEditing
   } = useHeaderActions();
   
   const {
@@ -132,7 +128,7 @@ export default function Header() {
   const path = location.pathname;
   const isTransactions = path === '/transactions' || path.startsWith('/transactions/');
   const isActivity     = path.startsWith('/transactions-v2');
-  const isGoals        = path === '/goals';
+  const isGoals        = path === '/goals' || path.startsWith('/goals/');
   const isCashFlow     = path === '/cashflow';
   const isAccounts     = path === '/accounts';
   const isCategories   = path === '/categories';
@@ -276,19 +272,12 @@ export default function Header() {
                 title="Categories"
                 actions={
                   <div className="flex items-center gap-2">
-                    <button 
-                      onClick={onRebalance}
-                      className="flex items-center gap-1.5 h-7 px-3 rounded-md bg-white/[0.06] hover:bg-white/10 text-[12px] font-bold text-[#8a94a6] hover:text-white transition-all"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">rebase_edit</span>
-                      Rebalance
-                    </button>
-                    <button 
-                      onClick={onAddCategory}
-                      className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">add</span>
-                    </button>
+                    <RoundAction label="Rebalance budgets" onClick={onRebalance}>
+                      <RoundIcon name="rebase_edit" />
+                    </RoundAction>
+                    <RoundAction label="Add category" onClick={onAddCategory}>
+                      <RoundIcon name="add" />
+                    </RoundAction>
                   </div>
                 }
                 showBorder={false}
@@ -299,11 +288,9 @@ export default function Header() {
               <SectionHeader 
                 title="Recurrings"
                 actions={
-                  <button
-                    onClick={() => onAddRecurring?.()}
-                    className="w-5 h-5 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors">
-                    <span className="material-symbols-outlined text-[16px] text-[#8a94a6]">add</span>
-                  </button>
+                  <RoundAction label="Add recurring" onClick={() => onAddRecurring?.()}>
+                    <RoundIcon name="add" />
+                  </RoundAction>
                 }
                 showBorder={false}
               />
@@ -313,12 +300,9 @@ export default function Header() {
               <SectionHeader 
                 title="Accounts"
                 actions={
-                  <button
-                    onClick={onAddAccount}
-                    className="w-5 h-5 flex items-center justify-center bg-white/[0.06] hover:bg-white/10 rounded-md transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[14px] text-[#8a94a6]">add</span>
-                  </button>
+                  <RoundAction label="Add account" onClick={onAddAccount}>
+                    <RoundIcon name="add" />
+                  </RoundAction>
                 }
                 showBorder={false}
               />
@@ -328,13 +312,9 @@ export default function Header() {
               <SectionHeader 
                 title="Goals"
                 actions={
-                  <button
-                    onClick={onAddGoal}
-                    className="flex items-center gap-1 app-text-data !text-[#8a94a6] hover:text-white transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[15px]">add</span>
-                    Add a goal
-                  </button>
+                  <RoundAction label="Add goal" onClick={onAddGoal}>
+                    <RoundIcon name="add" />
+                  </RoundAction>
                 }
                 showBorder={false}
               />
@@ -438,45 +418,6 @@ export default function Header() {
           {/* RIGHT BUCKET (flex-1) */}
           {isSplitPage && (
             <div className="hidden md:flex flex-1 flex-col justify-center">
-              {/* Categories Header (Right Side) */}
-              {isCategories && (
-                <SectionHeader 
-                  actions={
-                    <div className="flex items-center gap-2">
-                        <button 
-                          onClick={onEditCategory}
-                          className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
-                        >
-                           {isCategoryEditing ? <span className="material-symbols-outlined text-[16px]">save_alt</span> : <EditIcon size={16} />}
-                           {isCategoryEditing ? 'Save Budget' : 'Budget'}
-                        </button>
-
-                          {onDeleteCategory && (
-                            <button
-                              onClick={onDeleteCategory}
-                              className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
-                            >
-                              <span className="material-symbols-outlined text-[16px]">delete</span>
-                              Delete Category
-                            </button>
-                          )}
-                        
-                        {isCategoryEditing ? (
-                          <button className="w-7 h-7 flex items-center justify-center rounded-md border border-white/10 text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all">
-                            <span className="material-symbols-outlined text-[16px]">more_horiz</span>
-                          </button>
-                        ) : (
-                          <button className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all">
-                             <span className="material-symbols-outlined text-[16px]">info</span>
-                             Turn Off Budgeting
-                          </button>
-                        )}
-                    </div>
-                  }
-                  showBorder={false}
-                />
-              )}
-
               {/* Accounts Header (Right Side) */}
               {isAccounts && (
                 <SectionHeader 
@@ -622,34 +563,6 @@ export default function Header() {
                 />
               )}
 
-              {/* Goals Header (Right Side actions) */}
-              {isGoals && (onEditGoal || onDeleteGoal) && (
-                <SectionHeader 
-                  actions={
-                    <div className="flex items-center gap-2">
-                      {onEditGoal && (
-                        <button
-                          onClick={onEditGoal}
-                          className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
-                        >
-                          <EditIcon size={16} />
-                          Edit
-                        </button>
-                      )}
-                      {onDeleteGoal && (
-                        <button
-                          onClick={onDeleteGoal}
-                          className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
-                        >
-                          <span className="material-symbols-outlined text-[16px]">delete</span>
-                          Delete
-                        </button>
-                      )}
-                    </div>
-                  }
-                  showBorder={false}
-                />
-              )}
             </div>
           )}
 

@@ -616,6 +616,7 @@ export default function Categories() {
               setIsEditing(true);
             }
           }}
+          onDelete={selectedCategory ? () => { void handleDeleteCategory(selectedCategory); } : undefined}
         />
         {selectedCategoryId && (
           <div className="md:hidden fixed left-0 right-0 bottom-0 z-[110] border-t border-white/5 bg-[#050b14]/95 backdrop-blur-sm pb-[max(env(safe-area-inset-bottom),16px)] pt-3 px-4 grid grid-cols-3 items-center">

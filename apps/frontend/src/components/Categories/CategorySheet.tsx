@@ -5,6 +5,7 @@ import CategoryHistoryRow from './CategoryHistoryRow';
 import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { formatMoney, normalizeCurrency } from '../../lib/currency';
 import EmojiPicker from '../Shared/EmojiPicker';
+import RoundAction, { RoundIcon } from '../Shared/RoundAction';
 import EditIcon from '../Shared/EditIcon';
 
 interface LegacyTransaction {
@@ -36,6 +37,8 @@ interface CategorySheetProps {
   currencyCode?: string;
   onClose?: () => void;
   onToggleEdit?: () => void;
+  /** Deletes the shown category (desktop panel action). */
+  onDelete?: () => void;
   /** Shown inside a bottom sheet: no back bar or close button (the sheet has them), no own scrolling, no merchant list. */
   embedded?: boolean;
 }
@@ -163,6 +166,7 @@ export default function CategorySheet({
   currencyCode = 'PLN',
   onClose,
   onToggleEdit,
+  onDelete,
   embedded = false,
 }: CategorySheetProps) {
   const [isMobile, setIsMobile] = useState(false);
@@ -339,14 +343,6 @@ export default function CategorySheet({
 
   return (
     <div className={embedded ? 'flex flex-col relative' : 'flex-1 flex flex-col overflow-y-auto overflow-x-hidden no-scrollbar bg-[#020914]/30 relative'}>
-      {onClose && !embedded && (
-        <button 
-          onClick={onClose}
-          className="absolute top-4 right-4 z-[80] hidden md:flex lg:hidden w-10 h-10 rounded-full bg-white/5 items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all"
-        >
-          <span className="material-symbols-outlined">close</span>
-        </button>
-      )}
 
       <div className={embedded ? 'px-4 pt-4 pb-2 flex flex-col gap-6' : 'px-4 md:px-6 py-6 flex flex-col gap-8 md:gap-6'}>
          {!embedded && (
@@ -373,6 +369,28 @@ export default function CategorySheet({
          </div>
          )}
          
+         {!embedded && (category || onClose) && (
+         <div className="hidden md:flex items-center justify-end gap-2 -mb-2">
+           {category && onToggleEdit && (
+             <RoundAction label={isEditing ? 'Save category' : 'Edit category'} active={isEditing} onClick={onToggleEdit}>
+               {isEditing ? <RoundIcon name="check" /> : <EditIcon size={15} />}
+             </RoundAction>
+           )}
+           {category && onDelete && (
+             <RoundAction label="Delete category" danger onClick={onDelete}>
+               <RoundIcon name="delete" />
+             </RoundAction>
+           )}
+           {category && onClose && (
+             <span className="lg:hidden">
+               <RoundAction label="Close" onClick={onClose}>
+                 <RoundIcon name="close" />
+               </RoundAction>
+             </span>
+           )}
+         </div>
+         )}
+
          {/* ── IDENTITY SECTION (DYNAMIC EDIT) ── */}
          <div className={`flex ${isMobile ? 'flex-col gap-4' : 'justify-between items-start'}`}>
             <div className={`space-y-6 flex-1 ${isMobile ? 'pr-0' : 'pr-12'}`}>
