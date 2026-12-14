@@ -1,8 +1,9 @@
 /**
  * The spending ring on the Categories page, which can be tapped:
- * - tapping a category's slice picks it: the centre shows its name, amount and
- *   share; a category with subcategories opens up into its subcategories;
- * - tapping the picked slice again opens that category's details;
+ * - the first tap on a slice only describes it: the centre shows its name,
+ *   amount and share, and the other slices fade;
+ * - a second tap on the same slice opens a category with subcategories into
+ *   them, and opens the details of anything else;
  * - tapping the centre goes back up one step.
  * At the top the ring is filled against the month's budget (as before); inside
  * a category it is split by its subcategories, so the whole ring is that
@@ -72,6 +73,12 @@ export default function CategoryDonut({ categories, totalBudget, focusId, onFocu
   const spentTotal = slices.reduce((sum, s) => sum + s.amount, 0);
 
   const tapSlice = (slice: Slice) => {
+    // First tap only describes the slice.
+    if (activeId !== slice.id) {
+      setActiveId(slice.id);
+      return;
+    }
+    // Second tap: a category with subcategories opens up into them; anything else opens its details.
     if (!focused) {
       const cat = categories.find((c) => c.id === slice.id);
       if ((cat?.subcategories ?? []).some((s) => s.spent > 0)) {
@@ -80,11 +87,7 @@ export default function CategoryDonut({ categories, totalBudget, focusId, onFocu
         return;
       }
     }
-    if (activeId === slice.id) {
-      if (slice.openId) onOpen(slice.openId);
-      return;
-    }
-    setActiveId(slice.id);
+    if (slice.openId) onOpen(slice.openId);
   };
 
   const tapCentre = () => {
