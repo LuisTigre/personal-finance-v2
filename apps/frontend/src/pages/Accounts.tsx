@@ -8,6 +8,8 @@ import AccountListItem from '../components/Accounts/AccountListItem';
 import BankLogoField from '../components/Accounts/BankLogoField';
 import AccountDetailView from '../components/Accounts/AccountDetailView';
 import AccountDetailSheet from '../components/Accounts/AccountDetailSheet';
+import RoundAction from '../components/Shared/RoundAction';
+import EditIcon from '../components/Shared/EditIcon';
 import AccountTransactionFeed from '../components/Accounts/AccountTransactionFeed';
 import type { AccountRecord, AccountTransaction, AccountSummaryData } from '../types/accounts';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
@@ -125,6 +127,8 @@ export default function Accounts() {
   const [freshAccountIds, setFreshAccountIds] = useState<string[]>([]);
 
   const setSelectedId = (newId: string) => {
+    // Opening another account (or closing this one) cancels an edit in progress.
+    setIsEditOpen(false);
     if (newId) {
       navigate(`/accounts/${newId}`);
     } else {
@@ -767,8 +771,18 @@ export default function Accounts() {
 
     </>
   );
-  // On a phone, editing happens inside the account's sheet (pencil turns into ✓).
-  const sheetEditing = isMobile && isEditOpen && editAccount?.id === selectedId;
+  // Editing happens in place, in the account's sheet (phones) or its detail panel
+  // (desktop): the pencil turns into ✓, ✓ saves, and closing or leaving cancels.
+  const inlineEditing = isEditOpen && !!editAccount && editAccount.id === selectedAccount?.id && (!isMobile || selectedId === editAccount.id);
+  /** The list's pencil: opens the account and starts editing it; as ✓ it saves. */
+  const editFromList = (acc: AccountRecord) => {
+    if (inlineEditing && editAccount?.id === acc.id) {
+      if (editName.trim()) void handleSaveEdit();
+      return;
+    }
+    if (selectedId !== acc.id) setSelectedId(acc.id);
+    openEdit(acc);
+  };
 
   return (
     <div className="flex flex-1 overflow-hidden bg-[#010810] font-manrope">
@@ -832,7 +846,8 @@ export default function Accounts() {
                             account={acc}
                             isSelected={selectedId === acc.id}
                             onClick={() => setSelectedId(acc.id)}
-                            onEdit={(e) => { e.stopPropagation(); openEdit(acc); }}
+                            onEdit={(e) => { e.stopPropagation(); editFromList(acc); }}
+                            editing={inlineEditing && editAccount?.id === acc.id}
                           />
                         ))}
                       </div>
@@ -855,6 +870,31 @@ export default function Accounts() {
       `}>
         {selectedAccount ? (
           <>
+            {/* Actions: the pencil turns into ✓ and saves; the fields show below while editing. */}
+            <div className="flex justify-end gap-2 px-8 pt-6 -mb-4">
+              <RoundAction
+                label={inlineEditing ? 'Save account' : 'Edit account'}
+                active={inlineEditing}
+                onClick={() => {
+                  if (!inlineEditing) openEdit(selectedAccount);
+                  else if (editName.trim()) void handleSaveEdit();
+                }}
+              >
+                {inlineEditing ? <span className="material-symbols-outlined text-[16px] leading-none">check</span> : <EditIcon size={15} />}
+              </RoundAction>
+              <RoundAction label="Delete account" danger onClick={() => void handleDeleteAccount(selectedAccount)}>
+                <span className="material-symbols-outlined text-[16px] leading-none">delete</span>
+              </RoundAction>
+            </div>
+            {inlineEditing && (
+              <form
+                className="flex flex-col gap-4 px-8 pt-8 pb-2"
+                onSubmit={(e) => { e.preventDefault(); if (editName.trim()) void handleSaveEdit(); }}
+              >
+                {editFields}
+                <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
+              </form>
+            )}
             {/* Account Detail Header & Visuals */}
             <AccountDetailView
               account={selectedAccount}
@@ -882,7 +922,7 @@ export default function Accounts() {
           transactions={selectedAccountTransactions}
           activeRange={activeRange}
           onRangeChange={setActiveRange}
-          editing={sheetEditing}
+          editing={inlineEditing}
           editForm={editFields}
           canSave={editName.trim().length > 0}
           onEdit={() => openEdit(selectedAccount)}
@@ -1135,48 +1175,6 @@ export default function Accounts() {
                   className="flex-1 py-3 rounded-lg bg-[#5b96f1] hover:bg-[#4a7fd8] text-white text-sm font-medium transition-colors"
                 >
                   Add account
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── EDIT ACCOUNT MODAL ── */}
-      {isEditOpen && editAccount && !sheetEditing && (
-        <div
-          className="fixed inset-0 z-[200] flex items-end md:items-center justify-center bg-dark-neutral-overlay"
-          onClick={(e) => { if (e.target === e.currentTarget) setIsEditOpen(false); }}
-        >
-          <div className="bg-dark-neutral-surface border-t md:border border-dark-neutral-border rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[85vh] md:max-h-[72vh] overflow-y-auto shadow-2xl pb-[max(env(safe-area-inset-bottom),80px)] md:pb-8">
-            <div className="flex items-center justify-between mb-6">
-              <p className="text-[11px] font-semibold tracking-[0.15em] text-[#486e9e] uppercase">Edit Account</p>
-              <button onClick={() => setIsEditOpen(false)} className="text-[#486e9e] hover:text-white transition-colors">
-                <span className="material-symbols-outlined text-[20px]">close</span>
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-4">
-              {editFields}
-              <div className="flex gap-3 mt-2">
-                <button
-                  onClick={() => handleDeleteAccount()}
-                  className="py-3 px-4 rounded-lg border border-[#ef4444]/30 text-[#ef4444] hover:bg-[#ef4444]/10 transition-all text-sm font-medium"
-                >
-                  Delete
-                </button>
-                <button
-                  onClick={() => setIsEditOpen(false)}
-                  className="flex-1 py-3 rounded-lg border border-white/10 text-[#486e9e] hover:text-white hover:border-white/20 transition-all text-sm font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSaveEdit}
-                  disabled={!editName.trim()}
-                  className="flex-1 py-3 rounded-lg bg-[#5b96f1] hover:bg-[#4a7fd8] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
-                >
-                  Save
                 </button>
               </div>
             </div>

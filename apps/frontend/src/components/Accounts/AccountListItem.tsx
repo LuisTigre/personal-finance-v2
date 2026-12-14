@@ -30,9 +30,11 @@ interface AccountListItemProps {
   isSelected: boolean;
   onClick: () => void;
   onEdit: (e: React.MouseEvent) => void;
+  /** This account is being edited: the pencil shows ✓, and tapping it saves. */
+  editing?: boolean;
 }
 
-export default function AccountListItem({ account, isSelected, onClick, onEdit }: AccountListItemProps) {
+export default function AccountListItem({ account, isSelected, onClick, onEdit, editing = false }: AccountListItemProps) {
   const banks = useBankCatalog();
   const institution = findInstitution(banks, account.provider, account.bankId);
   const type = TYPE_VISUAL[account.accountType];
@@ -103,10 +105,11 @@ export default function AccountListItem({ account, isSelected, onClick, onEdit }
 
       <button
         onClick={onEdit}
-        className="text-[#3d4d63] hover:text-[#5b96f1] p-1 rounded md:opacity-0 md:group-hover:opacity-100 transition-opacity"
-        title="Edit account"
+        className={`p-1 rounded transition-opacity ${editing ? 'text-[#5b96f1] bg-[#5b96f1]/15' : 'text-[#3d4d63] hover:text-[#5b96f1] md:opacity-0 md:group-hover:opacity-100'}`}
+        title={editing ? 'Save account' : 'Edit account'}
+        aria-label={editing ? 'Save account' : 'Edit account'}
       >
-        <EditIcon size={16} />
+        {editing ? <span className="material-symbols-outlined text-[16px] leading-none block">check</span> : <EditIcon size={16} />}
       </button>
     </div>
   );
