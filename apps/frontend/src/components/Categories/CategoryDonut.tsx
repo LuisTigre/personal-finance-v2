@@ -4,12 +4,14 @@
  *   amount and share, and the other slices fade;
  * - a second tap on the same slice opens a category with subcategories into
  *   them, and opens the details of anything else;
+ * - moving the mouse over the ring, or sliding a finger around it, shows each
+ *   slice it passes in the centre;
  * - tapping the centre goes back up one step.
  * At the top the ring is filled against the month's budget (as before); inside
  * a category it is split by its subcategories, so the whole ring is that
  * category's spending.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Category } from './CategoriesList';
 
 interface Slice {
@@ -39,6 +41,9 @@ const GAP = 1.2;
 
 export default function CategoryDonut({ categories, totalBudget, focusId, onFocusChange, onOpen, formatAmount }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  // Slice under the mouse or a sliding finger: shown in the centre without picking it.
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
   const focused = focusId ? categories.find((c) => c.id === focusId) ?? null : null;
 
   let slices: Slice[];
@@ -69,7 +74,31 @@ export default function CategoryDonut({ categories, totalBudget, focusId, onFocu
     whole = Math.max(totalBudget, spent);
   }
 
-  const active = slices.find((s) => s.id === activeId) ?? null;
+  // Where each slice sits along the ring (in the same units as the circumference).
+  const arcs: Array<{ slice: Slice; start: number; length: number }> = [];
+  let along = 0;
+  for (const slice of slices) {
+    const length = whole > 0 ? (slice.amount / whole) * CIRCUMFERENCE : 0;
+    arcs.push({ slice, start: along, length });
+    along += length;
+  }
+
+  /** The slice under a screen point, if the point is on the ring. */
+  const sliceAt = (svg: SVGSVGElement, clientX: number, clientY: number): Slice | null => {
+    const box = svg.getBoundingClientRect();
+    const scale = box.width / 100;
+    const dx = (clientX - (box.left + box.width / 2)) / scale;
+    const dy = (clientY - (box.top + box.height / 2)) / scale;
+    const distance = Math.hypot(dx, dy);
+    if (distance < RADIUS - 10 || distance > RADIUS + 10) return null;
+    // The ring starts at the top and runs clockwise.
+    let angle = Math.atan2(dx, -dy);
+    if (angle < 0) angle += 2 * Math.PI;
+    const pos = (angle / (2 * Math.PI)) * CIRCUMFERENCE;
+    return arcs.find((a) => pos >= a.start && pos < a.start + a.length)?.slice ?? null;
+  };
+
+  const active = slices.find((s) => s.id === (hoverId ?? activeId)) ?? null;
   const spentTotal = slices.reduce((sum, s) => sum + s.amount, 0);
 
   const tapSlice = (slice: Slice) => {
@@ -83,6 +112,7 @@ export default function CategoryDonut({ categories, totalBudget, focusId, onFocu
       const cat = categories.find((c) => c.id === slice.id);
       if ((cat?.subcategories ?? []).some((s) => s.spent > 0)) {
         setActiveId(null);
+        setHoverId(null);
         onFocusChange(slice.id);
         return;
       }
@@ -91,21 +121,50 @@ export default function CategoryDonut({ categories, totalBudget, focusId, onFocu
   };
 
   const tapCentre = () => {
+    setHoverId(null);
     if (activeId) setActiveId(null);
     else if (focused) onFocusChange(null);
   };
 
-  let offset = 0;
   return (
     <div className="relative w-40 h-40" onClick={(e) => e.stopPropagation()}>
-      <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+      <svg
+        className="w-full h-full -rotate-90"
+        viewBox="0 0 100 100"
+        // Lets a finger slide around the ring instead of scrolling the page.
+        style={{ touchAction: 'none' }}
+        onPointerDown={(e) => {
+          pressStart.current = { x: e.clientX, y: e.clientY };
+          setHoverId(sliceAt(e.currentTarget, e.clientX, e.clientY)?.id ?? null);
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType !== 'mouse' && !pressStart.current) return;
+          setHoverId(sliceAt(e.currentTarget, e.clientX, e.clientY)?.id ?? null);
+        }}
+        onPointerUp={(e) => {
+          const start = pressStart.current;
+          pressStart.current = null;
+          if (e.pointerType !== 'mouse') setHoverId(null);
+          const slice = sliceAt(e.currentTarget, e.clientX, e.clientY);
+          if (!slice || !start) return;
+          const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10;
+          // A slide ends by describing the slice it stopped on; a tap counts as a tap.
+          if (moved) setActiveId(slice.id);
+          else tapSlice(slice);
+        }}
+        onPointerLeave={() => {
+          if (!pressStart.current) setHoverId(null);
+        }}
+        onPointerCancel={() => {
+          pressStart.current = null;
+          setHoverId(null);
+        }}
+      >
         <circle cx="50" cy="50" r={RADIUS} fill="none" stroke="white" strokeWidth="10" strokeOpacity="0.05" />
         {whole > 0 &&
-          slices.map((slice) => {
-            const length = (slice.amount / whole) * CIRCUMFERENCE;
+          arcs.map(({ slice, start, length }) => {
             const drawn = slices.length > 1 ? Math.max(0.6, length - GAP) : length;
-            const dashOffset = -offset;
-            offset += length;
+            const dashOffset = -start;
             const dimmed = active && active.id !== slice.id;
             return (
               <circle
@@ -120,7 +179,6 @@ export default function CategoryDonut({ categories, totalBudget, focusId, onFocu
                 strokeDasharray={`${drawn} ${CIRCUMFERENCE}`}
                 strokeDashoffset={dashOffset}
                 className="cursor-pointer transition-all duration-300"
-                onClick={() => tapSlice(slice)}
               >
                 <title>{`${slice.label}: ${formatAmount(slice.amount)}`}</title>
               </circle>
