@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatMoney } from '../../lib/currency';
 import { colorTile } from '../../lib/categoryColors';
+import { budgetStatusColor } from '../../lib/budgetStatus';
 import { formatRegistered, partitionFresh } from '../../lib/listDates';
 
 export type SubCategory = {
@@ -53,8 +54,10 @@ function compareByActivity<T extends { spent: number; label: string; merchants?:
   return a.label.localeCompare(b.label);
 }
 
-function ProgressBar({ spent, budget, color, recurring = false }: { spent: number; budget: number; color: string; recurring?: boolean }) {
+function ProgressBar({ spent, budget, recurring = false }: { spent: number; budget: number; recurring?: boolean }) {
   if (budget <= 0) return <div className="flex-1 h-[6px] bg-[#151d29] rounded-full" />;
+  // Green / amber / red by how the budget is going, not the category's colour.
+  const color = budgetStatusColor(spent, budget, recurring);
   const rawPct = (spent / budget) * 100;
   const pct = Math.min(100, rawPct);
   const isFullOrOver = spent >= budget;
@@ -416,7 +419,7 @@ export default function CategoriesList({
                       </div>
                       {isMobile && (
                         <div className="mt-2 ml-7">
-                          <ProgressBar spent={cat.spent} budget={cat.budget} color={cat.color} recurring={cat.isRecurring} />
+                          <ProgressBar spent={cat.spent} budget={cat.budget} recurring={cat.isRecurring} />
                         </div>
                       )}
 
@@ -428,7 +431,7 @@ export default function CategoriesList({
 
                       {!isMobile && (
                         <>
-                          <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={cat.spent} budget={cat.budget} color={cat.color} recurring={cat.isRecurring} /></div>
+                          <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={cat.spent} budget={cat.budget} recurring={cat.isRecurring} /></div>
                           <div className="w-20 text-right shrink-0 font-bold text-[12px] tabular-nums text-[#4e617d]">{fmt(cat.budget, currencyCode)}</div>
                         </>
                       )}
@@ -473,7 +476,7 @@ export default function CategoriesList({
                               )}
                               {!isMobile && (
                                 <>
-                                  <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={sub.spent} budget={sub.budget} color={sub.color} recurring={sub.isRecurring} /></div>
+                                  <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={sub.spent} budget={sub.budget} recurring={sub.isRecurring} /></div>
                                   <div className="w-20 text-right shrink-0 font-bold text-[11px] tabular-nums text-white/35">{fmt(sub.budget, currencyCode)}</div>
                                 </>
                               )}

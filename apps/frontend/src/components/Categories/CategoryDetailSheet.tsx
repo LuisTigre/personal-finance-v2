@@ -15,6 +15,7 @@ import EditIcon from '../Shared/EditIcon';
 import { useTransactions } from '../../contexts/TransactionsContext';
 import { formatMoney } from '../../lib/currency';
 import { colorTile } from '../../lib/categoryColors';
+import { budgetStatusColor } from '../../lib/budgetStatus';
 
 interface MonthlySpend {
   month: string;
@@ -110,7 +111,6 @@ export default function CategoryDetailSheet({ category, level = 0, currencyCode,
             <div className="mt-1">
               {subs.map((sub) => {
                 const pct = sub.budget > 0 ? Math.min(100, (sub.spent / sub.budget) * 100) : 0;
-                const over = sub.budget > 0 && sub.spent > sub.budget;
                 return (
                   <button
                     key={sub.id}
@@ -128,7 +128,7 @@ export default function CategoryDetailSheet({ category, level = 0, currencyCode,
                         </span>
                       </span>
                       <span className="mt-1.5 block h-1 rounded-full bg-[#1e293b] overflow-hidden">
-                        <span className={`block h-full rounded-full ${over ? 'bg-red-400' : 'bg-[#4e96f1]'}`} style={{ width: `${pct}%` }} />
+                        <span className="block h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: budgetStatusColor(sub.spent, sub.budget, sub.isRecurring) }} />
                       </span>
                     </span>
                     <span className="material-symbols-outlined text-[16px] text-[#484f58] shrink-0">chevron_right</span>
