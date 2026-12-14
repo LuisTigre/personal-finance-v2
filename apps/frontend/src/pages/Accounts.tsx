@@ -7,6 +7,7 @@ import NetWorthChartCard from '../components/Accounts/NetWorthChartCard';
 import AccountListItem from '../components/Accounts/AccountListItem';
 import BankLogoField from '../components/Accounts/BankLogoField';
 import AccountDetailView from '../components/Accounts/AccountDetailView';
+import AccountDetailSheet from '../components/Accounts/AccountDetailSheet';
 import AccountTransactionFeed from '../components/Accounts/AccountTransactionFeed';
 import type { AccountRecord, AccountTransaction, AccountSummaryData } from '../types/accounts';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
@@ -712,7 +713,7 @@ export default function Accounts() {
       {/* ── LEFT PANEL: Account Feed ── */}
       <div className={`
         flex-1 flex flex-col overflow-hidden 
-        ${selectedId ? 'hidden md:flex' : 'flex'}
+        flex
         md:w-1/2
       `}>
         
@@ -785,8 +786,8 @@ export default function Accounts() {
 
       {/* ── RIGHT PANEL: Account Detail ── */}
       <div className={`
-        flex-1 flex flex-col overflow-y-auto no-scrollbar bg-[#020914]/40 
-        ${!selectedId ? 'hidden md:flex' : 'flex'}
+        flex-1 flex-col overflow-y-auto no-scrollbar bg-[#020914]/40 
+        hidden md:flex
         md:w-1/2
       `}>
         {selectedAccount ? (
@@ -810,6 +811,18 @@ export default function Accounts() {
           </div>
         )}
       </div>
+
+      {/* ── PHONES: the account opens in a sheet over the list ── */}
+      {isMobile && selectedId && selectedAccount?.id === selectedId && (
+        <AccountDetailSheet
+          account={selectedAccount}
+          transactions={selectedAccountTransactions}
+          activeRange={activeRange}
+          onRangeChange={setActiveRange}
+          onEdit={() => openEdit(selectedAccount)}
+          onClose={() => setSelectedId('')}
+        />
+      )}
 
       {/* ── INSTITUTION PICKER MODAL ── */}
       {isInstOpen && (
@@ -1064,7 +1077,7 @@ export default function Accounts() {
       {/* ── EDIT ACCOUNT MODAL ── */}
       {isEditOpen && editAccount && (
         <div
-          className="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-dark-neutral-overlay"
+          className="fixed inset-0 z-[200] flex items-end md:items-center justify-center bg-dark-neutral-overlay"
           onClick={(e) => { if (e.target === e.currentTarget) setIsEditOpen(false); }}
         >
           <div className="bg-dark-neutral-surface border-t md:border border-dark-neutral-border rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[85vh] md:max-h-[72vh] overflow-y-auto shadow-2xl pb-[max(env(safe-area-inset-bottom),80px)] md:pb-8">
@@ -1159,7 +1172,7 @@ export default function Accounts() {
 
       {logoBank && (
         <div
-          className="fixed inset-0 z-[110] flex items-end md:items-center justify-center bg-dark-neutral-overlay"
+          className="fixed inset-0 z-[210] flex items-end md:items-center justify-center bg-dark-neutral-overlay"
           onClick={(e) => { if (e.target === e.currentTarget) setLogoBank(null); }}
         >
           <div className="bg-dark-neutral-surface border-t md:border border-dark-neutral-border rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md shadow-2xl pb-[max(env(safe-area-inset-bottom),80px)] md:pb-8">
