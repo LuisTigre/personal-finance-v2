@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatMoney } from '../../lib/currency';
+import { colorTile } from '../../lib/categoryColors';
 import { formatRegistered, partitionFresh } from '../../lib/listDates';
 
 export type SubCategory = {
@@ -29,19 +30,6 @@ export interface Category {
   subcategories?: SubCategory[];
   monthlyHistory?: Array<{ year: number; month: number; spent: number }>;
   createdAt?: string;
-}
-
-/**
- * The category's colour behind its icon, so every row shows its colour (and a
- * repeat is easy to spot) even when the progress bar is empty. A subcategory
- * shows its parent's colour, fainter.
- */
-function colorTile(color: string | undefined, faint = false): React.CSSProperties {
-  const hex = /^#[0-9a-f]{6}$/i.test(color ?? '') ? color! : '#4e617d';
-  return {
-    backgroundColor: `${hex}${faint ? '14' : '24'}`,
-    boxShadow: `inset 0 0 0 1px ${hex}${faint ? '40' : '73'}`,
-  };
 }
 
 function fmt(num: number, currencyCode: string) {

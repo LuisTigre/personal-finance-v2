@@ -95,3 +95,17 @@ export function uniqueCategoryColors(categories: ColoredCategory[]): Map<string,
   }
   return result;
 }
+
+/**
+ * The category's colour behind its icon, so every row shows its colour (and a
+ * repeat is easy to spot) even when the progress bar is empty. A subcategory
+ * shows its parent's colour, fainter.
+ */
+export function colorTile(color: string | undefined, faint = false): { backgroundColor: string; boxShadow: string } {
+  const hex = /^#[0-9a-f]{6}$/i.test(color ?? '') ? color! : '#4e617d';
+  return {
+    backgroundColor: `${hex}${faint ? '14' : '24'}`,
+    boxShadow: `inset 0 0 0 1px ${hex}${faint ? '40' : '73'}`,
+  };
+}
+

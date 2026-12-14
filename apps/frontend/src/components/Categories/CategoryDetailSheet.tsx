@@ -14,6 +14,7 @@ import TxDetailSheet from '../VixuzActivity/TxDetailSheet';
 import EditIcon from '../Shared/EditIcon';
 import { useTransactions } from '../../contexts/TransactionsContext';
 import { formatMoney } from '../../lib/currency';
+import { colorTile } from '../../lib/categoryColors';
 
 interface MonthlySpend {
   month: string;
@@ -117,7 +118,7 @@ export default function CategoryDetailSheet({ category, level = 0, currencyCode,
                     onClick={() => setOpenSubId(sub.id)}
                     className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-white/[0.03] active:bg-white/[0.05]"
                   >
-                    <span className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.06] flex items-center justify-center text-[16px] shrink-0">{sub.emoji || '🏷️'}</span>
+                    <span className="w-9 h-9 rounded-xl flex items-center justify-center text-[16px] shrink-0" style={colorTile(category.color, true)}>{sub.emoji || '🏷️'}</span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="text-[13px] font-semibold truncate">{sub.label}</span>
