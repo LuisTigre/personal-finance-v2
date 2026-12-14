@@ -37,7 +37,14 @@ interface Props {
 
 const RADIUS = 40;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const GAP = 1.2;
+/** Round ends reach this far past each slice, so even a small slice shows as a dot. */
+const CAP = 6;
+
+/** Share of spending, with "<1%" for a sliver rather than a misleading 0%. */
+function shareLabel(share: number): string {
+  const pct = Math.round(share * 100);
+  return pct === 0 && share > 0 ? '<1%' : `${pct}%`;
+}
 
 export default function CategoryDonut({ categories, totalBudget, focusId, onFocusChange, onOpen, formatAmount }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -95,7 +102,10 @@ export default function CategoryDonut({ categories, totalBudget, focusId, onFocu
     let angle = Math.atan2(dx, -dy);
     if (angle < 0) angle += 2 * Math.PI;
     const pos = (angle / (2 * Math.PI)) * CIRCUMFERENCE;
-    return arcs.find((a) => pos >= a.start && pos < a.start + a.length)?.slice ?? null;
+    // Later slices are drawn on top, and each slice's round ends reach past it,
+    // so look from the top down and count the round ends as part of the slice.
+    const hit = [...arcs].reverse().find((a) => pos >= a.start - CAP && pos < a.start + a.length + CAP);
+    return hit?.slice ?? null;
   };
 
   const active = slices.find((s) => s.id === (hoverId ?? activeId)) ?? null;
@@ -163,7 +173,6 @@ export default function CategoryDonut({ categories, totalBudget, focusId, onFocu
         <circle cx="50" cy="50" r={RADIUS} fill="none" stroke="white" strokeWidth="10" strokeOpacity="0.05" />
         {whole > 0 &&
           arcs.map(({ slice, start, length }) => {
-            const drawn = slices.length > 1 ? Math.max(0.6, length - GAP) : length;
             const dashOffset = -start;
             const dimmed = active && active.id !== slice.id;
             return (
@@ -176,7 +185,8 @@ export default function CategoryDonut({ categories, totalBudget, focusId, onFocu
                 stroke={slice.color}
                 strokeOpacity={dimmed ? 0.25 : slice.opacity}
                 strokeWidth={active?.id === slice.id ? 15 : 12}
-                strokeDasharray={`${drawn} ${CIRCUMFERENCE}`}
+                strokeDasharray={`${length} ${CIRCUMFERENCE}`}
+                strokeLinecap="round"
                 strokeDashoffset={dashOffset}
                 className="cursor-pointer transition-all duration-300"
               >
@@ -196,7 +206,7 @@ export default function CategoryDonut({ categories, totalBudget, focusId, onFocu
             <span className="text-[18px]">{active.emoji}</span>
             <span className="max-w-full truncate text-[10px] font-semibold text-white/80">{active.label}</span>
             <span className="text-[12px] font-bold text-white tabular-nums">{formatAmount(active.amount)}</span>
-            {spentTotal > 0 && <span className="text-[9px] text-[#7d8590]">{Math.round((active.amount / spentTotal) * 100)}%</span>}
+            {spentTotal > 0 && <span className="text-[9px] text-[#7d8590]">{shareLabel(active.amount / spentTotal)}</span>}
           </>
         ) : focused ? (
           <>
