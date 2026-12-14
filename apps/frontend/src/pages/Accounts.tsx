@@ -28,41 +28,13 @@ import api from '../api/client';
 import { SUPPORTED_CURRENCIES, formatMoney, normalizeCurrency } from '../lib/currency';
 import { isBalanceAdjustment, resolveCategoryEmoji } from '../lib/transactions';
 import { partitionFresh, pinId, registrationTimeOf } from '../lib/listDates';
+import { accountEffect, buildBalanceHistory, rangeStart } from '../lib/balanceHistory';
 import { confirmDialog } from '../components/Shared/confirmDialog';
 
 type RangeKey = '1W' | '1M' | '3M' | 'YTD' | '1Y' | 'ALL';
 
-function toDayKey(value: string): string {
-  const date = new Date(value);
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
 function getRangeStartDate(range: RangeKey): Date | null {
-  const now = new Date();
-  const start = new Date(now);
-  switch (range) {
-    case '1W':
-      start.setDate(now.getDate() - 6);
-      return start;
-    case '1M':
-      start.setMonth(now.getMonth() - 1);
-      return start;
-    case '3M':
-      start.setMonth(now.getMonth() - 3);
-      return start;
-    case 'YTD':
-      return new Date(now.getFullYear(), 0, 1);
-    case '1Y':
-      start.setFullYear(now.getFullYear() - 1);
-      return start;
-    case 'ALL':
-      return null;
-    default:
-      return null;
-  }
+  return rangeStart(range, new Date());
 }
 
 function getMinFromSeries(values: number[]): number {
@@ -322,107 +294,39 @@ export default function Accounts() {
     loadAccounts();
   }, [currentEnvironmentId]);
 
-  const rangeStart = useMemo(() => getRangeStartDate(activeRange), [activeRange]);
+  const rangeStartDate = useMemo(() => getRangeStartDate(activeRange), [activeRange]);
 
   const filteredTransactions = useMemo(() => {
-    if (!rangeStart) return transactions;
-    const startTs = rangeStart.getTime();
+    if (!rangeStartDate) return transactions;
+    const startTs = rangeStartDate.getTime();
     return transactions.filter((tx) => new Date(tx.transactionDate).getTime() >= startTs);
-  }, [transactions, rangeStart]);
+  }, [transactions, rangeStartDate]);
 
-  const accountEffect = (tx: ApiTransactionResponse, accountId: string): number => {
-    const amount = Math.abs(Number(tx.amount) || 0);
-    if (tx.type === 'TRANSFER') {
-      if (tx.fromAccountId === accountId) return -amount;
-      if (tx.toAccountId === accountId) return amount;
-      return 0;
-    }
-
-    if (tx.accountId !== accountId) return 0;
-    return tx.type === 'INCOME' ? amount : -amount;
-  };
-
-  const dayAxis = useMemo(() => {
-    const keys = new Set<string>();
-    const start = rangeStart || (transactions.length > 0 ? new Date(Math.min(...transactions.map((tx) => new Date(tx.transactionDate).getTime()))) : new Date());
-    const end = new Date();
-
-    if (activeRange === 'ALL') {
-      filteredTransactions.forEach((tx) => keys.add(toDayKey(tx.transactionDate)));
-      keys.add(toDayKey(start.toISOString()));
-      keys.add(toDayKey(end.toISOString()));
-      return Array.from(keys).sort();
-    }
-
-    const cursor = new Date(start);
-    while (cursor <= end) {
-      keys.add(toDayKey(cursor.toISOString()));
-      cursor.setDate(cursor.getDate() + 1);
-    }
-
-    return Array.from(keys).sort();
-  }, [activeRange, filteredTransactions, rangeStart, transactions]);
-
-  const accountDeltaById = useMemo(() => {
-    const deltas = new Map<string, number>();
-    accounts.forEach((account) => deltas.set(account.id, 0));
-
-    filteredTransactions.forEach((tx) => {
-      accounts.forEach((account) => {
-        const effect = accountEffect(tx, account.id);
-        if (effect !== 0) {
-          deltas.set(account.id, (deltas.get(account.id) || 0) + effect);
-        }
-      });
-    });
-
-    return deltas;
-  }, [accounts, filteredTransactions]);
-
-  const accountSeriesById = useMemo(() => {
-    const byAccount = new Map<string, number[]>();
-
-    accounts.forEach((account) => {
-      const byDay = new Map<string, number>();
-      filteredTransactions.forEach((tx) => {
-        const effect = accountEffect(tx, account.id);
-        if (!effect) return;
-        const day = toDayKey(tx.transactionDate);
-        byDay.set(day, (byDay.get(day) || 0) + effect);
-      });
-
-      const delta = accountDeltaById.get(account.id) || 0;
-      const startBalance = account.balance - delta;
-      let running = startBalance;
-      const series: number[] = [];
-
-      dayAxis.forEach((day) => {
-        running += byDay.get(day) || 0;
-        series.push(running);
-      });
-
-      byAccount.set(account.id, series.length > 0 ? series : [account.balance, account.balance]);
-    });
-
-    return byAccount;
-  }, [accounts, filteredTransactions, dayAxis, accountDeltaById]);
+  // Day-by-day balances, rebuilt from today's real balances and the transactions (see lib/balanceHistory).
+  const history = useMemo(
+    () => buildBalanceHistory(accounts, transactions, activeRange),
+    [accounts, transactions, activeRange],
+  );
 
   const computedAccounts = useMemo(() => {
     return accounts.map((account) => {
-      const delta = accountDeltaById.get(account.id) || 0;
-      const startBalance = account.balance - delta;
+      const series = history.byAccount.get(account.id) ?? [];
+      // An account added during the range starts from zero on the chart.
+      const startBalance = series.length > 0 ? series[0] ?? 0 : account.balance;
+      const drawn = series.filter((value): value is number => value !== null);
+      const line = drawn.length > 1 ? drawn : [account.balance, account.balance];
       const trend: 'up' | 'down' = account.balance >= startBalance ? 'up' : 'down';
-      const series = accountSeriesById.get(account.id) || [account.balance, account.balance];
 
       return {
         ...account,
         changePercent: percentChange(account.balance, startBalance),
+        changeAmount: Math.round((account.balance - startBalance) * 100) / 100,
         trend,
-        sparklinePath: buildPath(series, 100, 40),
-        detailChartPath: buildPath(series, 1000, 100),
+        sparklinePath: buildPath(line, 100, 40),
+        detailChartPath: buildPath(line, 1000, 100),
       };
     });
-  }, [accounts, accountDeltaById, accountSeriesById]);
+  }, [accounts, history]);
 
   const selectedAccount = computedAccounts.find((account) => account.id === selectedId) || computedAccounts[0];
 
@@ -474,50 +378,20 @@ export default function Accounts() {
   }, [currentEnvironmentId, filteredTransactions, selectedAccount]);
 
   const summaryData = useMemo<AccountSummaryData>(() => {
-    const assetAccounts = computedAccounts.filter((account) => !isDebtAccount(account));
-    const debtAccounts = computedAccounts.filter((account) => isDebtAccount(account));
-
-    const currentAssets = assetAccounts.reduce((sum, account) => sum + account.balance, 0);
-    const creditSum = debtAccounts.reduce((sum, account) => sum + account.balance, 0);
-    const currentDebt = Math.abs(Math.min(0, creditSum));
-
-    const assetDelta = assetAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
-    const creditDelta = debtAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
-
-    const startAssets = currentAssets - assetDelta;
-    const startCreditSum = creditSum - creditDelta;
-    const startDebt = Math.abs(Math.min(0, startCreditSum));
-
-    const assetsSeries = dayAxis.map((_, idx) =>
-      assetAccounts.reduce((sum, account) => sum + ((accountSeriesById.get(account.id) || [account.balance])[idx] || 0), 0),
-    );
-    // Card balances are negative (what is owed); the debt line shows the amount owed, so it rises as debt grows.
-    const debtSeries = dayAxis.map((_, idx) =>
-      Math.abs(Math.min(0, debtAccounts.reduce((sum, account) => sum + ((accountSeriesById.get(account.id) || [account.balance])[idx] || 0), 0))),
-    );
-
-    // Assets and debt share one scale: 3 029 of debt must sit below 3 870 of assets, not at the same height.
-    const assetLine = assetsSeries.length ? assetsSeries : [currentAssets, currentAssets];
-    const debtLine = debtSeries.length ? debtSeries : [currentDebt, currentDebt];
-    const sharedRange = { min: Math.min(0, ...assetLine, ...debtLine), max: Math.max(...assetLine, ...debtLine) };
-
-    const currentNet = currentAssets + creditSum;
-    const startNet = startAssets + startCreditSum;
-
+    const assets = history.assets.length ? history.assets : [0];
+    const debt = history.debt.length ? history.debt : [0];
+    const currentAssets = assets[assets.length - 1];
+    const currentDebt = debt[debt.length - 1];
     return {
-      totalNetWorth: currentNet,
-      netWorthChange: percentChange(currentNet, startNet),
-      netWorthTrend: currentNet >= startNet ? 'up' : 'down',
-      netWorthPath: buildPath(assetLine, 400, 120, sharedRange),
+      days: history.days,
+      assetsSeries: assets,
+      debtSeries: debt,
       assets: currentAssets,
-      assetsChange: percentChange(currentAssets, startAssets),
-      assetsTrend: currentAssets >= startAssets ? 'up' : 'down',
+      assetsDelta: currentAssets - assets[0],
       debt: currentDebt,
-      debtChange: percentChange(currentDebt, startDebt),
-      debtTrend: currentDebt <= startDebt ? 'down' : 'up',
-      debtPath: buildPath(debtLine, 400, 120, sharedRange),
+      debtDelta: currentDebt - debt[0],
     };
-  }, [computedAccounts, accountDeltaById, dayAxis, accountSeriesById]);
+  }, [history]);
 
   const selectedAccountTransactions = useMemo<AccountTransaction[]>(() => {
     if (!selectedAccount) return [];

@@ -47,7 +47,9 @@ export default function AccountListItem({ account, isSelected, onClick, onEdit, 
     .join(' · ');
   const up = account.trend === 'up';
   const negative = account.balance < 0;
-  const showChange = Math.abs(account.changePercent) >= 0.05;
+  // The change since the start of the range, in money: a percentage is meaningless from a near-zero start.
+  const change = account.changeAmount ?? 0;
+  const showChange = Math.abs(change) >= 0.005;
 
   return (
     <div
@@ -97,8 +99,8 @@ export default function AccountListItem({ account, isSelected, onClick, onEdit, 
           {formatMoney(account.balance, account.currency)}
         </span>
         {showChange ? (
-          <span className={`mt-0.5 text-[10px] font-semibold tabular-nums ${up ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
-            {up ? '+' : '−'}{Math.abs(account.changePercent).toFixed(1)}%
+          <span className={`mt-0.5 text-[10px] font-semibold tabular-nums ${change > 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
+            {change > 0 ? '+' : '−'}{formatMoney(Math.abs(change), account.currency)}
           </span>
         ) : (
           <span className="mt-0.5 text-[10px] text-[#3d4d63]">—</span>

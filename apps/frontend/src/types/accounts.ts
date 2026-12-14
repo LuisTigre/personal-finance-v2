@@ -6,6 +6,8 @@ export interface AccountRecord {
   balance: number;
   limit?: number;
   changePercent: number;
+  /** Balance change since the first day of the chosen range, in the account's currency. */
+  changeAmount?: number;
   trend: 'up' | 'down';
   sparklinePath: string;
   icon: string;
@@ -39,15 +41,15 @@ export interface AccountTransaction {
 export type AccountRange = '1W' | '1M' | '3M' | 'YTD' | '1Y' | 'ALL';
 
 export interface AccountSummaryData {
-  totalNetWorth: number;
-  netWorthChange: number;
-  netWorthTrend: 'up' | 'down';
-  netWorthPath: string;
+  /** Local days (YYYY-MM-DD) of the chart, oldest first, today last. */
+  days: string[];
+  /** Assets at the end of each day. */
+  assetsSeries: number[];
+  /** Amount owed at the end of each day (positive). */
+  debtSeries: number[];
   assets: number;
-  assetsChange: number;
-  assetsTrend: 'up' | 'down';
+  /** Change since the first day of the range. */
+  assetsDelta: number;
   debt: number;
-  debtChange: number;
-  debtTrend: 'up' | 'down';
-  debtPath: string;
+  debtDelta: number;
 }

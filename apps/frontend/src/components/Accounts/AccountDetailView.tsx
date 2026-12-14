@@ -29,7 +29,7 @@ export default function AccountDetailView({ account, activeRange, onRangeChange,
           </div>
           <div className={`px-3 py-1 rounded-full app-text-label flex items-center gap-1.5 border ${account.trend === 'up' ? 'bg-[#22c55e]/15 !text-[#22c55e] border-[#22c55e]/10' : 'bg-[#ef4444]/15 !text-[#ef4444] border-[#ef4444]/10'}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${account.trend === 'up' ? 'bg-[#22c55e]' : 'bg-[#ef4444]'}`} />
-            {Math.abs(account.changePercent).toFixed(2)}%
+            {(account.changeAmount ?? 0) >= 0 ? '+' : '−'}{fmt(Math.abs(account.changeAmount ?? 0))}
           </div>
         </div>
 

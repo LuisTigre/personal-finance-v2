@@ -54,7 +54,7 @@ export default function AccountDetailSheet({ account, transactions, activeRange,
               {account.limit ? ` / ${formatMoney(account.limit, account.currency)}` : ''}
             </span>
             <span className={`tabular-nums ${up ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
-              {up ? '▲' : '▼'} {Math.abs(account.changePercent).toFixed(2)}%
+              {up ? '▲' : '▼'} {formatMoney(Math.abs(account.changeAmount ?? 0), account.currency)}
             </span>
           </span>
         }
