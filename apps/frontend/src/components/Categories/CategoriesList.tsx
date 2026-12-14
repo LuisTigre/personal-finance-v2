@@ -192,6 +192,66 @@ export default function CategoriesList({
   const chartAmount = isIncomeChart ? incomeCategories.reduce((sum, c) => sum + c.spent, 0) : totalSpent;
   const chartTarget = isIncomeChart ? incomeCategories.reduce((sum, c) => sum + c.budget, 0) : totalBudget;
   const donutFocus = donutFocusId ? chartCategories.find((c) => c.id === donutFocusId) ?? null : null;
+  /** Swaps the summary card between spending and income. */
+  const showChart = (section: 'expense' | 'income') => {
+    if (section === activeSection) return;
+    setDonutFocusId(null);
+    onSectionFocus(section);
+  };
+  // A sideways swipe on the summary card swaps the charts: the content follows
+  // the finger, slides out, and the other chart slides in from the other side.
+  // (A slide around the ring itself belongs to the ring.)
+  const SLIDE_MS = 220;
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [slideX, setSlideX] = useState(0);
+  const [slideAnimated, setSlideAnimated] = useState(false);
+  const swipe = useRef<{ x: number; y: number; horizontal: boolean | null } | null>(null);
+  /** Slides the current chart out (dir -1: to the left) and the other one in. */
+  const slideTo = (section: 'expense' | 'income', dir: 1 | -1) => {
+    if (section === activeSection) return;
+    const width = cardRef.current?.offsetWidth ?? 320;
+    setSlideAnimated(true);
+    setSlideX(dir * width);
+    window.setTimeout(() => {
+      showChart(section);
+      setSlideAnimated(false);
+      setSlideX(-dir * width);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        setSlideAnimated(true);
+        setSlideX(0);
+        window.setTimeout(() => setSlideAnimated(false), SLIDE_MS);
+      }));
+    }, SLIDE_MS);
+  };
+  const otherSection = activeSection === 'expense' ? 'income' : 'expense';
+  const onCardTouchStart = (e: React.TouchEvent) => {
+    const onRing = (e.target as Element).closest('svg');
+    swipe.current = onRing ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, horizontal: null };
+  };
+  const onCardTouchMove = (e: React.TouchEvent) => {
+    const start = swipe.current;
+    if (!start) return;
+    const dx = e.touches[0].clientX - start.x;
+    const dy = e.touches[0].clientY - start.y;
+    if (start.horizontal === null && Math.hypot(dx, dy) > 8) start.horizontal = Math.abs(dx) > Math.abs(dy);
+    if (start.horizontal) {
+      setSlideAnimated(false);
+      setSlideX(dx);
+    }
+  };
+  const onCardTouchEnd = (e: React.TouchEvent) => {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start?.horizontal) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    if (Math.abs(dx) > 60) {
+      slideTo(otherSection, dx < 0 ? -1 : 1);
+    } else {
+      setSlideAnimated(true);
+      setSlideX(0);
+      window.setTimeout(() => setSlideAnimated(false), SLIDE_MS);
+    }
+  };
   const changeSort = (key: Exclude<SortKey, 'activity'>, e: React.MouseEvent) => {
     e.stopPropagation();
     const next = nextSort(sort, key);
@@ -544,7 +604,21 @@ export default function CategoriesList({
           className="px-4 md:px-6 py-4 md:py-2 cursor-pointer group"
           onClick={() => onSelect(null)}
         >
-          <div className="bg-[#050b14]/50 border border-white/5 rounded-2xl p-4 md:p-5 flex items-center justify-between group-hover:bg-white/[0.02] transition-all duration-500 shadow-2xl">
+          <div
+            ref={cardRef}
+            className="relative overflow-hidden bg-[#050b14]/50 border border-white/5 rounded-2xl p-4 md:p-5 group-hover:bg-white/[0.02] transition-colors duration-500 shadow-2xl"
+            style={{ touchAction: 'pan-y' }}
+            onTouchStart={onCardTouchStart}
+            onTouchMove={onCardTouchMove}
+            onTouchEnd={onCardTouchEnd}
+          >
+            <div
+              className="flex items-center justify-between"
+              style={{
+                transform: `translateX(${slideX}px)`,
+                transition: slideAnimated ? `transform ${SLIDE_MS}ms ease-out` : 'none',
+              }}
+            >
             <div className="flex-1 min-w-0">
               <div className="text-[20px] md:text-[28px] font-bold text-white leading-none mb-1 truncate">{fmt(donutFocus ? donutFocus.spent : chartAmount, currencyCode)}</div>
               <div className="text-[10px] font-semibold text-[#4e617d] uppercase tracking-[0.12em] truncate">
@@ -569,6 +643,21 @@ export default function CategoriesList({
             <div className="flex-1 text-right min-w-0">
               <div className="text-[20px] md:text-[28px] font-bold text-white/40 leading-none mb-1 truncate">{fmt(donutFocus ? donutFocus.budget : chartTarget, currencyCode)}</div>
               <div className="text-[10px] font-semibold text-[#4e617d] uppercase tracking-[0.12em] opacity-60">{isIncomeChart ? 'target' : 'budgeted'}</div>
+            </div>
+            </div>
+            {/* Which chart is on show; a dot can also be tapped. */}
+            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+              {(['expense', 'income'] as const).map((section) => (
+                <button
+                  key={section}
+                  type="button"
+                  aria-label={section === 'expense' ? 'Show spending' : 'Show income'}
+                  onClick={(e) => { e.stopPropagation(); slideTo(section, section === 'income' ? -1 : 1); }}
+                  className="p-1"
+                >
+                  <span className={`block h-1.5 rounded-full transition-all duration-300 ${activeSection === section ? 'w-4 bg-white/70' : 'w-1.5 bg-white/20'}`} />
+                </button>
+              ))}
             </div>
           </div>
         </div>
