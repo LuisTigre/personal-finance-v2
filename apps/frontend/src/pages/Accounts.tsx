@@ -73,13 +73,14 @@ function getMaxFromSeries(values: number[]): number {
   return values.reduce((max, value) => Math.max(max, value), Number.NEGATIVE_INFINITY);
 }
 
-function buildPath(values: number[], width: number, height: number): string {
+/** An SVG line for the values. Lines drawn together pass one shared range, so their heights compare. */
+function buildPath(values: number[], width: number, height: number, range?: { min: number; max: number }): string {
   if (values.length === 0) {
     return `M0 ${height / 2} L${width} ${height / 2}`;
   }
 
-  const min = getMinFromSeries(values);
-  const max = getMaxFromSeries(values);
+  const min = range ? range.min : getMinFromSeries(values);
+  const max = range ? range.max : getMaxFromSeries(values);
   const spread = max - min || 1;
   const xStep = values.length > 1 ? width / (values.length - 1) : width;
 
@@ -495,6 +496,11 @@ export default function Accounts() {
       Math.abs(Math.min(0, debtAccounts.reduce((sum, account) => sum + ((accountSeriesById.get(account.id) || [account.balance])[idx] || 0), 0))),
     );
 
+    // Assets and debt share one scale: 3 029 of debt must sit below 3 870 of assets, not at the same height.
+    const assetLine = assetsSeries.length ? assetsSeries : [currentAssets, currentAssets];
+    const debtLine = debtSeries.length ? debtSeries : [currentDebt, currentDebt];
+    const sharedRange = { min: Math.min(0, ...assetLine, ...debtLine), max: Math.max(...assetLine, ...debtLine) };
+
     const currentNet = currentAssets + creditSum;
     const startNet = startAssets + startCreditSum;
 
@@ -502,14 +508,14 @@ export default function Accounts() {
       totalNetWorth: currentNet,
       netWorthChange: percentChange(currentNet, startNet),
       netWorthTrend: currentNet >= startNet ? 'up' : 'down',
-      netWorthPath: buildPath(assetsSeries.length ? assetsSeries : [currentAssets, currentAssets], 400, 120),
+      netWorthPath: buildPath(assetLine, 400, 120, sharedRange),
       assets: currentAssets,
       assetsChange: percentChange(currentAssets, startAssets),
       assetsTrend: currentAssets >= startAssets ? 'up' : 'down',
       debt: currentDebt,
       debtChange: percentChange(currentDebt, startDebt),
       debtTrend: currentDebt <= startDebt ? 'down' : 'up',
-      debtPath: buildPath(debtSeries.length ? debtSeries : [currentDebt, currentDebt], 400, 120),
+      debtPath: buildPath(debtLine, 400, 120, sharedRange),
     };
   }, [computedAccounts, accountDeltaById, dayAxis, accountSeriesById]);
 

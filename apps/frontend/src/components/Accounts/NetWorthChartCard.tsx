@@ -9,7 +9,16 @@ interface NetWorthChartCardProps {
   onRangeChange: (range: AccountRange) => void;
 }
 
+/** The last point of an SVG path ("M 0 10 L 400 35" → 400, 35): where the end dot sits on its line. */
+function lastPoint(path: string): { x: number; y: number } {
+  const numbers = path.match(/-?\d+(\.\d+)?/g) ?? [];
+  if (numbers.length < 2) return { x: 400, y: 60 };
+  return { x: Number(numbers[numbers.length - 2]), y: Number(numbers[numbers.length - 1]) };
+}
+
 export default function NetWorthChartCard({ data, currency, activeRange, onRangeChange }: NetWorthChartCardProps) {
+  const assetEnd = lastPoint(data.netWorthPath);
+  const debtEnd = lastPoint(data.debtPath);
   const ranges: AccountRange[] = ['1W', '1M', '3M', 'YTD', '1Y', 'ALL'];
 
   const fmt = (num: number) => formatMoney(num, currency, { maximumFractionDigits: 0 });
@@ -67,12 +76,12 @@ export default function NetWorthChartCard({ data, currency, activeRange, onRange
           {/* Asset Line (Blue) */}
           <path d={`${data.netWorthPath} L 400 120 L 0 120 Z`} fill="url(#assetGrad)" />
           <path d={data.netWorthPath} fill="none" stroke="#5b96f1" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="400" cy="40" r="4" className="fill-[#050b14] stroke-[#5b96f1] stroke-[3]" />
+          <circle cx={assetEnd.x} cy={assetEnd.y} r="4" className="fill-[#050b14] stroke-[#5b96f1] stroke-[3]" />
 
           {/* Debt Line (Orange) */}
           <path d={`${data.debtPath} L 400 120 L 0 120 Z`} fill="url(#debtGrad)" opacity="0.5" />
           <path d={data.debtPath} fill="none" stroke="#ff7e33" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="400" cy="110" r="4" className="fill-[#050b14] stroke-[#ff7e33] stroke-[3]" />
+          <circle cx={debtEnd.x} cy={debtEnd.y} r="4" className="fill-[#050b14] stroke-[#ff7e33] stroke-[3]" />
         </svg>
       </div>
 
