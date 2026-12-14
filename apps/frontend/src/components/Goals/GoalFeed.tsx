@@ -116,18 +116,29 @@ function GoalRow({ goal, currentSaved, isSelected, onSelect }: { goal: SavedGoal
   return (
     <div
       onClick={onSelect}
-      className={`table-row-condensed min-h-[60px] ${isSelected ? 'is-selected' : ''}`}
+      className={`table-row-condensed min-h-[60px] !items-start ${isSelected ? 'is-selected' : ''}`}
     >
       {/* Emoji */}
-      <span className="text-xl flex-shrink-0 ml-1">{goal.emoji ?? '🎯'}</span>
+      <span className="text-xl flex-shrink-0 ml-1 mt-0.5">{goal.emoji ?? '🎯'}</span>
 
-      {/* Name + progress */}
+      {/* Name and saved amount on one line, registered date and target under them,
+          then a full-width progress bar: every row lines up the same way. */}
       <div className="flex-1 min-w-0">
-        <p className="table-text-primary text-[14px]">{goal.name}</p>
-        {goal.createdAt && (
-          <p className="app-text-label !text-[#4e617d] text-[10px] font-medium mt-0.5">Registered {formatRegistered(goal.createdAt)}</p>
-        )}
-        <div className="flex items-center gap-2 mt-1.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="table-text-primary text-[14px] truncate">{goal.name}</p>
+          <p className={`table-text-amount !w-auto text-[15px] whitespace-nowrap shrink-0 ${pct >= 100 ? 'text-emerald-400' : ''}`}>
+            {fmt(currentSaved)}
+          </p>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 mt-0.5">
+          <p className="app-text-label !text-[#4e617d] text-[10px] font-medium truncate">
+            {goal.createdAt ? `Registered ${formatRegistered(goal.createdAt)}` : ''}
+          </p>
+          {target > 0 && (
+            <p className="app-text-label !text-[#4e617d] text-[10px] font-bold uppercase tracking-tight whitespace-nowrap shrink-0">of {fmt(target)}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-2 mt-2">
           <div className="flex-1 h-1 rounded-full bg-[#1e293b] overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-700 ${pct >= 100 ? 'bg-emerald-500' : 'bg-[#4e96f1]'}`}
@@ -136,16 +147,6 @@ function GoalRow({ goal, currentSaved, isSelected, onSelect }: { goal: SavedGoal
           </div>
           <span className="table-text-secondary !text-[9px] w-8 text-right flex-shrink-0 tabular-nums font-extrabold uppercase tracking-tight">{pct.toFixed(0)}%</span>
         </div>
-      </div>
-
-      {/* Amount */}
-      <div className="text-right flex-shrink-0 w-[112px]">
-        <p className={`whitespace-nowrap table-text-amount !w-auto text-[15px] ${pct >= 100 ? 'text-emerald-400' : ''}`}>
-          {fmt(currentSaved)}
-        </p>
-        {target > 0 && (
-          <p className="app-text-label !text-[#4e617d] text-[10px] font-bold uppercase tracking-tight whitespace-nowrap">of {fmt(target)}</p>
-        )}
       </div>
     </div>
   );

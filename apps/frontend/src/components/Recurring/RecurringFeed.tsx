@@ -54,6 +54,17 @@ export default function RecurringFeed({ events, freshIds = [], currencyCode, sel
     .filter(e => e.isActive && e.nextDate < today)
     .sort((a, b) => b.nextDate.localeCompare(a.nextDate));
 
+  // This month's cycle: what was marked paid this month, and what is still due
+  // by the end of it (overdue bills included, since they are not paid yet).
+  const thisMonth = today.slice(0, 7);
+  const paidThisMonth = events.reduce(
+    (sum, e) => sum + e.occurrences.filter(o => o.date.startsWith(thisMonth)).reduce((s, o) => s + o.amount, 0),
+    0,
+  );
+  const dueThisMonth = events
+    .filter(e => e.isActive && e.nextDate.slice(0, 7) <= thisMonth)
+    .reduce((sum, e) => sum + e.amount, 0);
+
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#010810] font-public-sans">
 
@@ -65,8 +76,8 @@ export default function RecurringFeed({ events, freshIds = [], currencyCode, sel
           <div className="space-y-6">
             <RecurringSummaryCard
               currencyCode={currencyCode}
-              leftToPay={upcoming.reduce((s, e) => s + e.amount, 0)}
-              paidSoFar={overdue.reduce((s, e) => s + e.amount, 0)}
+              leftToPay={dueThisMonth}
+              paidSoFar={paidThisMonth}
             />
 
             {/* Monthly estimate stats */}
@@ -190,14 +201,14 @@ function EventRow({
     <div
       onClick={() => onSelect(event.id)}
       className={`
-        group relative flex items-center justify-between p-4 md:p-5 rounded-[24px] border transition-all duration-300 mb-3 cursor-pointer
+        group relative flex items-center justify-between gap-3 p-3 md:p-5 rounded-[24px] border transition-all duration-300 mb-3 cursor-pointer
         ${isSelected
           ? 'bg-white/[0.04] border-[#5b96f1]/40 shadow-[0_12px_32px_rgba(91,150,241,0.15)]'
           : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.04] hover:border-white/10'}
-        ${overdue && !isSelected ? 'border-l-4 border-l-[#ef4444]' : ''}
+        ${overdue && !isSelected ? '!border-[#ef4444]/25' : ''}
       `}
     >
-      <div className="flex items-center gap-4 flex-1 min-w-0 relative z-10">
+      <div className="flex items-center gap-3 md:gap-4 flex-1 min-w-0 relative z-10">
         {/* Date Icon */}
         <div className={`
           flex flex-col items-center justify-center w-12 h-12 rounded-2xl shrink-0 transition-transform group-hover:scale-105
@@ -212,7 +223,7 @@ function EventRow({
         </div>
 
         {/* Brand Icon */}
-        <div className="w-10 h-10 rounded-full bg-[#162442] border border-white/10 flex items-center justify-center text-[20px] shrink-0">
+        <div className="hidden sm:flex w-10 h-10 rounded-full bg-[#162442] border border-white/10 items-center justify-center text-[20px] shrink-0">
           {event.icon}
         </div>
 
@@ -236,9 +247,9 @@ function EventRow({
       </div>
 
       {/* Right side: Amount + Actions */}
-      <div className="flex items-center gap-4 relative z-10">
+      <div className="flex items-center gap-2 md:gap-4 relative z-10 shrink-0">
         <div className="text-right flex flex-col items-end">
-          <span className={`text-[17px] font-black tabular-nums leading-none ${isSelected ? 'text-white' : 'text-[#5b96f1]'}`}>
+          <span className={`text-[17px] font-black tabular-nums leading-none whitespace-nowrap ${isSelected ? 'text-white' : 'text-[#5b96f1]'}`}>
             {fmt(event.amount)}
           </span>
           {overdue && !isSelected && (
@@ -250,7 +261,7 @@ function EventRow({
         <button
           ref={btnRef}
           onClick={handleMenuOpen}
-          className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 border border-white/5 hover:bg-white/10 hover:border-white/10 transition-all group/more active:scale-90"
+          className="w-9 h-9 md:w-10 md:h-10 flex items-center justify-center rounded-full bg-white/5 border border-white/5 hover:bg-white/10 hover:border-white/10 transition-all group/more active:scale-90"
         >
           <span className="material-symbols-outlined text-[20px] text-[#4e617d] group-hover/more:text-white">more_horiz</span>
         </button>

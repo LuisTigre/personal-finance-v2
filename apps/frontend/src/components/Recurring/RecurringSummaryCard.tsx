@@ -35,7 +35,7 @@ export default function RecurringSummaryCard({ currencyCode, leftToPay, paidSoFa
           <p className="text-xl font-bold text-[#5b96f1] tabular-nums">
             {fmt(leftToPay)}
           </p>
-          <p className="app-text-label !text-[#4e617d] mt-0.5 uppercase tracking-widest text-[10px]">remaining</p>
+          <p className="app-text-label !text-[#4e617d] mt-0.5 uppercase tracking-widest text-[10px]">due this month</p>
         </div>
 
         {/* Center Donut */}
@@ -64,7 +64,7 @@ export default function RecurringSummaryCard({ currencyCode, leftToPay, paidSoFa
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-[10px] font-bold text-white">{Math.round(paidPct)}%</span>
-            <span className="text-[7px] font-extrabold text-[#4e617d] uppercase tracking-wider">done</span>
+            <span className="text-[7px] font-extrabold text-[#4e617d] uppercase tracking-wider">paid</span>
           </div>
         </div>
 
@@ -73,7 +73,7 @@ export default function RecurringSummaryCard({ currencyCode, leftToPay, paidSoFa
           <p className="text-xl font-bold text-white tabular-nums">
             {fmt(paidSoFar)}
           </p>
-          <p className="app-text-label !text-[#4e617d] mt-0.5 uppercase tracking-widest text-[10px]">paid cycle</p>
+          <p className="app-text-label !text-[#4e617d] mt-0.5 uppercase tracking-widest text-[10px]">paid this month</p>
         </div>
 
       </div>
