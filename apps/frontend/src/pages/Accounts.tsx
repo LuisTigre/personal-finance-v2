@@ -11,14 +11,16 @@ import AccountDetailSheet from '../components/Accounts/AccountDetailSheet';
 import RoundAction from '../components/Shared/RoundAction';
 import EditIcon from '../components/Shared/EditIcon';
 import AccountTransactionFeed from '../components/Accounts/AccountTransactionFeed';
+import DebtPlanCard from '../components/Accounts/DebtPlanCard';
 import type { AccountRecord, AccountTransaction, AccountSummaryData } from '../types/accounts';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { fetchAccounts } from '../api/accountService';
+import { fetchAccounts, isDebtAccount } from '../api/accountService';
 import {
   getTransactionDetails,
   listTransactions,
+  createTransaction,
   type ApiTransactionItemResponse,
   type ApiTransactionResponse,
 } from '../api/transactionService';
@@ -109,11 +111,18 @@ function resolveTransactionLabel(tx: ApiTransactionResponse): string {
   return tx.type === 'TRANSFER' ? 'Transfer' : 'Unnamed transaction';
 }
 
+/** "1 234,50" → 1234.5; null when empty or not a number. */
+function parseMoney(text: string): number | null {
+  const value = parseFloat(text.replace(/\s/g, '').replace(',', '.'));
+  return text.trim() === '' || Number.isNaN(value) ? null : value;
+}
+
 const ACCOUNT_TYPES = [
   { id: 'credit_card', label: 'Credit Card',      sub: 'Visa, Mastercard, etc.',  icon: 'credit_card',     accent: '#ef4444', category: 'Credit cards' as const },
   { id: 'checking',    label: 'Checking Account', sub: 'Day-to-day spending',     icon: 'account_balance', accent: '#5b96f1', category: 'Depository'   as const },
   { id: 'savings',     label: 'Savings Account',  sub: 'Interest-bearing',        icon: 'savings',         accent: '#22c55e', category: 'Depository'   as const },
   { id: 'investment',  label: 'Investment',       sub: 'Brokerage, ETFs, stocks', icon: 'trending_up',     accent: '#a78bfa', category: 'Investments'  as const },
+  { id: 'loan',        label: 'Debt',             sub: 'Owed to a person or a loan', icon: 'handshake',    accent: '#f97316', category: 'Debts'        as const },
 ];
 
 export default function Accounts() {
@@ -151,8 +160,9 @@ export default function Accounts() {
   const [manualValue, setManualValue]   = useState('');
   const [manualCurrency, setManualCurrency] = useState(currentEnvironment?.baseCurrency ?? 'PLN');
   const [manualMasked, setManualMasked] = useState('');
+  const [manualMonthly, setManualMonthly] = useState('');
 
-  const categories = ['Depository', 'Credit cards', 'Investments'] as const;
+  const categories = ['Depository', 'Credit cards', 'Investments', 'Debts'] as const;
   const institutions = useBankCatalog();
 
   const [pickedType, setPickedType] = useState<typeof ACCOUNT_TYPES[number] | null>(null);
@@ -165,6 +175,7 @@ export default function Accounts() {
   const [editMasked, setEditMasked] = useState('');
   const [editCurrency, setEditCurrency] = useState('PLN');
   const [editBalance, setEditBalance] = useState('');
+  const [editMonthly, setEditMonthly] = useState('');
   const [editInst, setEditInst] = useState<Institution | null>(null);
   const [logoBank, setLogoBank] = useState<Institution | null>(null);
 
@@ -173,7 +184,9 @@ export default function Accounts() {
     setEditAccount(acc);
     setEditName(acc.name);
     setEditMasked(acc.maskedNumber ?? '');
-    setEditBalance(String(acc.balance));
+    // A debt is edited as the positive amount still owed.
+    setEditBalance(String(acc.accountType === 'LOAN' ? -acc.balance : acc.balance));
+    setEditMonthly(acc.monthlyPayment ? String(acc.monthlyPayment) : '');
     setEditCurrency(normalizeCurrency(acc.currency));
     setEditInst(inst);
     setBankLogo(inst?.logoFile || '');
@@ -190,8 +203,10 @@ export default function Accounts() {
   /** The real balance typed in the edit form, when it differs from the stored one. */
   const balanceChange = useMemo(() => {
     if (!editAccount) return null;
-    const target = parseFloat(editBalance.replace(/\s/g, '').replace(',', '.'));
-    if (editBalance.trim() === '' || Number.isNaN(target)) return null;
+    const typed = parseMoney(editBalance);
+    if (typed === null) return null;
+    // A debt is typed as the amount still owed; it is stored as a negative balance.
+    const target = editAccount.accountType === 'LOAN' ? -Math.abs(typed) : typed;
     const diff = Math.round((target - editAccount.balance) * 100) / 100;
     return diff === 0 ? null : { target, diff };
   }, [editAccount, editBalance]);
@@ -211,6 +226,8 @@ export default function Accounts() {
         maskedNumber: editMasked.trim() || null,
         accountType: editAccount.accountType,
         category: editAccount.accountCategory,
+        // Zero removes the plan; other accounts send nothing and keep theirs.
+        monthlyPayment: editAccount.accountType === 'LOAN' ? parseMoney(editMonthly) ?? 0 : undefined,
       });
       // A new real balance is saved as a "Balance adjustment" for the difference,
       // so the history stays consistent and the adjustment can be deleted to undo.
@@ -456,8 +473,8 @@ export default function Accounts() {
   }, [currentEnvironmentId, filteredTransactions, selectedAccount]);
 
   const summaryData = useMemo<AccountSummaryData>(() => {
-    const assetAccounts = computedAccounts.filter((account) => account.accountCategory !== 'CREDIT_CARDS');
-    const debtAccounts = computedAccounts.filter((account) => account.accountCategory === 'CREDIT_CARDS');
+    const assetAccounts = computedAccounts.filter((account) => !isDebtAccount(account));
+    const debtAccounts = computedAccounts.filter((account) => isDebtAccount(account));
 
     const currentAssets = assetAccounts.reduce((sum, account) => sum + account.balance, 0);
     const creditSum = debtAccounts.reduce((sum, account) => sum + account.balance, 0);
@@ -577,6 +594,31 @@ export default function Accounts() {
       .sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime());
   }, [filteredTransactions, itemDetailsByParent, selectedAccount]);
 
+  /** A payment into a debt: a transfer from one of the user's accounts, so it is never spending. */
+  const handlePayDebt = async (debt: AccountRecord, fromAccountId: string, amount: number) => {
+    const environmentId = currentEnvironmentId || '';
+    if (!environmentId) throw new Error('No active workspace');
+    await createTransaction(environmentId, {
+      type: 'TRANSFER',
+      fromAccountId,
+      toAccountId: debt.id,
+      amount,
+      currency: debt.currency,
+      transactionDate: new Date().toISOString(),
+      description: `Payment · ${debt.name}`,
+    });
+    const [updatedAccounts, txResponse] = await Promise.all([
+      fetchAccounts(environmentId),
+      listTransactions(environmentId, { status: 'POSTED' }),
+    ]);
+    setAccounts(updatedAccounts);
+    setTransactions(txResponse.items || []);
+    window.dispatchEvent(new Event('accounts:updated'));
+  };
+  /** Accounts a debt can be paid from: same currency, not a debt. */
+  const payFromFor = (debt: AccountRecord) =>
+    accounts.filter((acc) => !isDebtAccount(acc) && normalizeCurrency(acc.currency) === normalizeCurrency(debt.currency));
+
   const closeAll = () => {
     setIsInstOpen(false);
     setIsTypeOpen(false);
@@ -602,7 +644,8 @@ export default function Accounts() {
       if (!environmentId) { alert('No active workspace. Please reload.'); return; }
 
       // Map account type ID to backend enum
-      const typeMap: Record<string, 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT'> = {
+      const typeMap: Record<string, 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT' | 'LOAN'> = {
+        'loan': 'LOAN',
         'checking': 'CHECKING',
         'savings': 'SAVINGS',
         'credit_card': 'CREDIT_CARD',
@@ -610,7 +653,8 @@ export default function Accounts() {
       };
 
       // Map category to backend enum
-      const categoryMap: Record<'Depository' | 'Credit cards' | 'Investments', 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS'> = {
+      const categoryMap: Record<'Depository' | 'Credit cards' | 'Investments' | 'Debts', 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' | 'LOANS'> = {
+        'Debts': 'LOANS',
         'Depository': 'DEPOSITORY',
         'Credit cards': 'CREDIT_CARDS',
         'Investments': 'INVESTMENTS'
@@ -629,7 +673,9 @@ export default function Accounts() {
       const payload = {
         name: manualName.trim(),
         currency: manualCurrency,
-        initialBalance: balance,
+        // A debt is typed as the amount owed and stored as a negative balance.
+        initialBalance: pickedType.id === 'loan' ? -Math.abs(balance) : balance,
+        monthlyPayment: pickedType.id === 'loan' ? parseMoney(manualMonthly) : null,
         provider: pickedInst?.id || null,
         bankId: pickedInst?.bankId || null,
         maskedNumber: manualMasked.trim() || null,
@@ -652,6 +698,7 @@ export default function Accounts() {
       setManualValue('');
       setManualCurrency(currentEnvironment?.baseCurrency ?? 'PLN');
       setManualMasked('');
+      setManualMonthly('');
       setPickedType(null);
       setPickedInst(null);
       closeAll();
@@ -746,7 +793,7 @@ export default function Accounts() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs text-[#486e9e] font-medium">Current balance</label>
+        <label className="text-xs text-[#486e9e] font-medium">{editAccount?.accountType === 'LOAN' ? 'Amount you still owe' : 'Current balance'}</label>
         <input
           type="text"
           inputMode="decimal"
@@ -757,9 +804,25 @@ export default function Accounts() {
         <span className="text-[11px] text-[#4e617d] leading-snug">
           {balanceChange && editAccount
             ? `Saves a balance adjustment of ${balanceChange.diff > 0 ? '+' : '−'}${formatMoney(Math.abs(balanceChange.diff), editAccount.currency)}. It is not spending or income.`
-            : 'Type the balance your bank shows. The difference is saved as a balance adjustment.'}
+            : editAccount?.accountType === 'LOAN'
+              ? 'To pay back part of it, use Record payment instead.'
+              : 'Type the balance your bank shows. The difference is saved as a balance adjustment.'}
         </span>
       </div>
+
+      {editAccount?.accountType === 'LOAN' && (
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs text-[#486e9e] font-medium">Monthly payment <span className="opacity-50">(optional)</span></label>
+          <input
+            type="text"
+            inputMode="decimal"
+            value={editMonthly}
+            onChange={(e) => setEditMonthly(e.target.value)}
+            placeholder="e.g. 100"
+            className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors tabular-nums"
+          />
+        </div>
+      )}
 
       <div className="flex flex-col gap-1.5">
         <label className="text-xs text-[#486e9e] font-medium">Bank</label>
@@ -932,6 +995,15 @@ export default function Accounts() {
                 <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
               </form>
             )}
+            {selectedAccount.accountType === 'LOAN' && (
+              <DebtPlanCard
+                className="mx-8 mt-6"
+                account={selectedAccount}
+                transactions={selectedAccountTransactions}
+                payFrom={payFromFor(selectedAccount)}
+                onPay={(fromId, amount) => handlePayDebt(selectedAccount, fromId, amount)}
+              />
+            )}
             {/* Account Detail Header & Visuals */}
             <AccountDetailView
               account={selectedAccount}
@@ -961,6 +1033,15 @@ export default function Accounts() {
           onRangeChange={setActiveRange}
           editing={inlineEditing}
           editForm={editFields}
+          extra={selectedAccount.accountType === 'LOAN' ? (
+            <DebtPlanCard
+              className="mx-4 mt-4"
+              account={selectedAccount}
+              transactions={selectedAccountTransactions}
+              payFrom={payFromFor(selectedAccount)}
+              onPay={(fromId, amount) => handlePayDebt(selectedAccount, fromId, amount)}
+            />
+          ) : undefined}
           canSave={editName.trim().length > 0}
           onEdit={() => openEdit(selectedAccount)}
           onSave={handleSaveEdit}
@@ -1126,23 +1207,37 @@ export default function Accounts() {
                   type="text"
                   value={manualName}
                   onChange={(e) => setManualName(e.target.value)}
-                  placeholder="e.g. Wallet, Savings..."
+                  placeholder={pickedType?.id === 'loan' ? 'e.g. Debt to João' : 'e.g. Wallet, Savings...'}
                   className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
                 />
               </div>
 
               {/* Value */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-[#486e9e] font-medium">Current value ({manualCurrency})</label>
+                <label className="text-xs text-[#486e9e] font-medium">{pickedType?.id === 'loan' ? `Amount you owe (${manualCurrency})` : `Current value (${manualCurrency})`}</label>
                 <input
                   type="text"
                   inputMode="decimal"
                   value={manualValue}
                   onChange={(e) => setManualValue(e.target.value)}
-                  placeholder="0.00 or -40.00"
+                  placeholder={pickedType?.id === 'loan' ? 'e.g. 500' : '0.00 or -40.00'}
                   className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
                 />
               </div>
+
+              {pickedType?.id === 'loan' && (
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs text-[#486e9e] font-medium">Monthly payment <span className="opacity-50">(optional)</span></label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={manualMonthly}
+                    onChange={(e) => setManualMonthly(e.target.value)}
+                    placeholder="e.g. 100"
+                    className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors tabular-nums"
+                  />
+                </div>
+              )}
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs text-[#486e9e] font-medium">Currency</label>

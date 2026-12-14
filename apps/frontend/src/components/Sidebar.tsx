@@ -14,6 +14,7 @@ const DOT_FOR_CATEGORY: Record<string, string> = {
   'Credit cards': 'blue',
   'Depository':   'cyan',
   'Investments':  'purple',
+  'Debts':        'orange',
 };
 
 const DOT: Record<string, string> = {
@@ -133,7 +134,8 @@ export default function Sidebar() {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     credit: true,
     depository: true,
-    investment: false
+    investment: false,
+    debts: true,
   });
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
 
@@ -163,6 +165,7 @@ export default function Sidebar() {
   const creditCards  = accounts.filter(a => a.category === 'Credit cards');
   const depository   = accounts.filter(a => a.category === 'Depository');
   const investments  = accounts.filter(a => a.category === 'Investments');
+  const debts        = accounts.filter(a => a.category === 'Debts');
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
@@ -244,6 +247,17 @@ export default function Sidebar() {
             {(openSections.investment || isCollapsed) && (
               <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
                 {investments.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} currency={a.currency} dot={DOT_FOR_CATEGORY['Investments']} />)}
+              </div>
+            )}
+          </>
+        )}
+
+        {debts.length > 0 && (
+          <>
+            <SectionHeader label="Debts" isOpen={openSections.debts} onToggle={() => toggleSection('debts')} />
+            {(openSections.debts || isCollapsed) && (
+              <div className={`mb-3 flex flex-col ${isCollapsed ? 'items-center gap-2' : ''}`}>
+                {debts.map(a => <AccountRow key={a.id} name={a.name} balance={a.balance} currency={a.currency} dot={DOT_FOR_CATEGORY['Debts']} />)}
               </div>
             )}
           </>

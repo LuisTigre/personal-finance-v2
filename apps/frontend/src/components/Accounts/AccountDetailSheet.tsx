@@ -23,6 +23,8 @@ interface Props {
   /** Editing in place: the pencil has turned into ✓ and the form shows. */
   editing: boolean;
   editForm: ReactNode;
+  /** Shown under the header, above the chart (a debt's payment plan). */
+  extra?: ReactNode;
   canSave: boolean;
   onEdit: () => void;
   onSave: () => void;
@@ -31,7 +33,7 @@ interface Props {
   onClose: () => void;
 }
 
-export default function AccountDetailSheet({ account, transactions, activeRange, onRangeChange, editing, editForm, canSave, onEdit, onSave, onDelete, onClose }: Props) {
+export default function AccountDetailSheet({ account, transactions, activeRange, onRangeChange, editing, editForm, extra, canSave, onEdit, onSave, onDelete, onClose }: Props) {
   const [openTxId, setOpenTxId] = useState<string | null>(null);
   const up = account.trend === 'up';
   const icon = (
@@ -82,6 +84,7 @@ export default function AccountDetailSheet({ account, transactions, activeRange,
             <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
           </form>
         )}
+        {extra}
         <AccountDetailView account={account} activeRange={activeRange} onRangeChange={onRangeChange} chartOnly />
         <div className="mt-2 flex items-center justify-between px-4">
           <h3 className="text-[13px] font-semibold">Transactions</h3>

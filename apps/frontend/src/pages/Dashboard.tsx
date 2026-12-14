@@ -13,7 +13,7 @@ import { useTransactions } from '../contexts/TransactionsContext';
 import { getTransactionDetails, listTransactions, type ApiTransactionResponse } from '../api/transactionService';
 import { resolveCategoryClass, resolveCategoryEmoji } from '../lib/transactions';
 import { formatMoney } from '../lib/currency';
-import { fetchAccounts } from '../api/accountService';
+import { fetchAccounts, isDebtAccount } from '../api/accountService';
 
 // ─── Constants & Types ────────────────────────────────────────────────────────
 const MAX_TOP_CATEGORIES = 6;
@@ -347,8 +347,8 @@ export default function Dashboard() {
         if (!isCancelled) {
           setTopCategories(mapped);
 
-          const assetAccounts = accounts.filter((account) => account.accountCategory !== 'CREDIT_CARDS');
-          const debtAccounts = accounts.filter((account) => account.accountCategory === 'CREDIT_CARDS');
+          const assetAccounts = accounts.filter((account) => !isDebtAccount(account));
+          const debtAccounts = accounts.filter((account) => isDebtAccount(account));
 
           const rangeStart = new Date();
           rangeStart.setMonth(rangeStart.getMonth() - 3);

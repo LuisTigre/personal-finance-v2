@@ -9,9 +9,10 @@ export interface AccountResponse {
   provider?: string;
   bankId?: string;
   maskedNumber?: string;
-  accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT';
-  category: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS';
+  accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT' | 'LOAN';
+  category: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' | 'LOANS';
   createdAt: string;
+  monthlyPayment?: number | null;
 }
 
 // Map account type to icon
@@ -25,14 +26,18 @@ function getIconForAccountType(accountType: string): string {
       return 'savings';
     case 'INVESTMENT':
       return 'trending_up';
+    case 'LOAN':
+      return 'handshake';
     default:
       return 'payments';
   }
 }
 
 // Map category to AccountRecord category
-function mapCategory(category: string): 'Credit cards' | 'Depository' | 'Investments' {
+function mapCategory(category: string): 'Credit cards' | 'Depository' | 'Investments' | 'Debts' {
   switch (category) {
+    case 'LOANS':
+      return 'Debts';
     case 'CREDIT_CARDS':
       return 'Credit cards';
     case 'DEPOSITORY':
@@ -64,6 +69,7 @@ function toAccountRecord(account: AccountResponse): AccountRecord {
     provider: account.provider,
     bankId: account.bankId,
     createdAt: account.createdAt,
+    monthlyPayment: account.monthlyPayment != null ? Number(account.monthlyPayment) : undefined,
   };
 }
 
@@ -77,4 +83,9 @@ export async function fetchAccounts(environmentId: string): Promise<AccountRecor
     console.error('Failed to fetch accounts:', error);
     throw error;
   }
+}
+
+/** Credit cards and debts to people or loans: their (negative) balance is money owed. */
+export function isDebtAccount(account: { accountCategory: string }): boolean {
+  return account.accountCategory === 'CREDIT_CARDS' || account.accountCategory === 'LOANS';
 }

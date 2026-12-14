@@ -9,14 +9,16 @@ export interface AccountRecord {
   trend: 'up' | 'down';
   sparklinePath: string;
   icon: string;
-  category: 'Credit cards' | 'Depository' | 'Investments';
+  category: 'Credit cards' | 'Depository' | 'Investments' | 'Debts';
   detailChartPath: string;
-  accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT';
-  accountCategory: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS';
+  accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT' | 'LOAN';
+  accountCategory: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' | 'LOANS';
   currency: string;
   provider?: string;
   bankId?: string;
   createdAt?: string;
+  /** For a debt: the planned monthly payment, when there is a plan. */
+  monthlyPayment?: number;
 }
 
 export interface AccountTransaction {
