@@ -29,6 +29,8 @@ public class CreateAccountRequest {
     private UUID bankId;
 
     private String maskedNumber;
+    /** For a debt: the planned monthly payment. Optional. */
+    private BigDecimal monthlyPayment;
 
     @NotNull(message = "Account type is required")
     private AccountType accountType;

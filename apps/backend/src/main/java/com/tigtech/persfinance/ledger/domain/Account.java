@@ -45,6 +45,10 @@ public class Account {
     @Builder.Default
     private AccountCategory category = AccountCategory.DEPOSITORY;
 
+    /** For a debt: what the user plans to pay each month. Null when there is no plan. */
+    @Column(name = "monthly_payment", precision = 38, scale = 2)
+    private BigDecimal monthlyPayment;
+
     @Column(name = "masked_number", length = 4)
     private String maskedNumber;
 

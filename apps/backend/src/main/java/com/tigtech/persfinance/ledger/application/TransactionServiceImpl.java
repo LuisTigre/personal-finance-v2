@@ -875,7 +875,8 @@ public class TransactionServiceImpl implements TransactionService {
             return false;
         }
         return accountRepository.findByIdAndActiveTrue(request.getToAccountId())
-                .map(account -> account.getAccountType() == AccountType.CREDIT_CARD)
+                .map(account -> account.getAccountType() == AccountType.CREDIT_CARD
+                        || account.getAccountType() == AccountType.LOAN)
                 .orElse(false);
     }
 

@@ -29,6 +29,8 @@ public class UpdateAccountRequest {
     private UUID bankId;
 
     private String maskedNumber;
+    /** For a debt: the planned monthly payment. Null keeps the current plan; zero removes it. */
+    private BigDecimal monthlyPayment;
 
     @NotNull(message = "Account type is required")
     private AccountType accountType;

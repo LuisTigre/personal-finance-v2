@@ -85,6 +85,7 @@ public class AccountServiceImpl implements AccountService {
                 .provider(request.getProvider())
                 .bank(resolveBank(request.getBankId()))
                 .maskedNumber(request.getMaskedNumber())
+                .monthlyPayment(validPlan(request.getMonthlyPayment()))
                 .accountType(request.getAccountType())
                 .category(request.getCategory())
                 .environment(env)
@@ -132,6 +133,9 @@ public class AccountServiceImpl implements AccountService {
         account.setProvider(request.getProvider());
         account.setBank(resolveBank(request.getBankId()));
         account.setMaskedNumber(request.getMaskedNumber());
+        if (request.getMonthlyPayment() != null) {
+            account.setMonthlyPayment(validPlan(request.getMonthlyPayment()));
+        }
         account.setAccountType(request.getAccountType());
         account.setCategory(request.getCategory());
         account.setUpdatedBy(user);
@@ -168,6 +172,17 @@ public class AccountServiceImpl implements AccountService {
         }
     }
 
+    /** A monthly payment must be positive; zero means no plan. */
+    private static BigDecimal validPlan(BigDecimal monthlyPayment) {
+        if (monthlyPayment == null || monthlyPayment.signum() == 0) {
+            return null;
+        }
+        if (monthlyPayment.signum() < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "monthlyPayment must be > 0");
+        }
+        return monthlyPayment;
+    }
+
     private AccountResponse mapToResponse(Account account) {
         return AccountResponse.builder()
                 .id(account.getId())
@@ -177,6 +192,7 @@ public class AccountServiceImpl implements AccountService {
                 .provider(account.getProvider())
                 .bankId(account.getBank() != null ? account.getBank().getId() : null)
                 .maskedNumber(account.getMaskedNumber())
+                .monthlyPayment(account.getMonthlyPayment())
                 .accountType(account.getAccountType())
                 .category(account.getCategory())
                 .createdAt(account.getCreatedAt())
