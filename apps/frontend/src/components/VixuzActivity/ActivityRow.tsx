@@ -12,7 +12,7 @@ import { useTags } from '../../contexts/TagsContext';
 import { acronymSize, badgeCount, chipClass, chipLabel, dateLong, merchantTile, money, plainAmount, qtyLabel, txName } from './format';
 import WebLogo from '../WebLogo';
 import TransferBankIcon from '../Shared/TransferBankIcon';
-import { isAccountTransfer } from '../../lib/transactions';
+import { isAccountTransfer, isBalanceAdjustment } from '../../lib/transactions';
 
 export interface SubItemOpen {
   item: ApiTransactionItemResponse;
@@ -165,7 +165,7 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
             />
           ) : (
             <span className="tx-initial" style={{ background: tile.bg, color: tile.fg, fontSize: acronymSize(tile.initial), overflow: 'hidden' }}>
-              <WebLogo src={tx.merchantLogoUrl} fallback={tile.initial} />
+              <WebLogo src={tx.merchantLogoUrl} fallback={isBalanceAdjustment(tx) ? '⚖️' : tile.initial} />
             </span>
           )}
           {isBundle && <div className="bundle-badge">{badgeCount(tx.itemCount ?? 0)}</div>}

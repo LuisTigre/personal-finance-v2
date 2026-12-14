@@ -23,8 +23,8 @@ import {
   type ApiTransactionResponse,
 } from '../api/transactionService';
 import api from '../api/client';
-import { SUPPORTED_CURRENCIES, normalizeCurrency } from '../lib/currency';
-import { resolveCategoryEmoji } from '../lib/transactions';
+import { SUPPORTED_CURRENCIES, formatMoney, normalizeCurrency } from '../lib/currency';
+import { isBalanceAdjustment, resolveCategoryEmoji } from '../lib/transactions';
 import { partitionFresh, pinId, registrationTimeOf } from '../lib/listDates';
 import { confirmDialog } from '../components/Shared/confirmDialog';
 
@@ -164,6 +164,7 @@ export default function Accounts() {
   const [editName, setEditName] = useState('');
   const [editMasked, setEditMasked] = useState('');
   const [editCurrency, setEditCurrency] = useState('PLN');
+  const [editBalance, setEditBalance] = useState('');
   const [editInst, setEditInst] = useState<Institution | null>(null);
   const [logoBank, setLogoBank] = useState<Institution | null>(null);
 
@@ -172,6 +173,7 @@ export default function Accounts() {
     setEditAccount(acc);
     setEditName(acc.name);
     setEditMasked(acc.maskedNumber ?? '');
+    setEditBalance(String(acc.balance));
     setEditCurrency(normalizeCurrency(acc.currency));
     setEditInst(inst);
     setBankLogo(inst?.logoFile || '');
@@ -184,6 +186,15 @@ export default function Accounts() {
     setBankLogo(inst.logoFile || '');
     setBankLogoError(null);
   };
+
+  /** The real balance typed in the edit form, when it differs from the stored one. */
+  const balanceChange = useMemo(() => {
+    if (!editAccount) return null;
+    const target = parseFloat(editBalance.replace(/\s/g, '').replace(',', '.'));
+    if (editBalance.trim() === '' || Number.isNaN(target)) return null;
+    const diff = Math.round((target - editAccount.balance) * 100) / 100;
+    return diff === 0 ? null : { target, diff };
+  }, [editAccount, editBalance]);
 
   const handleSaveEdit = async () => {
     if (!editAccount || !editName.trim()) return;
@@ -201,6 +212,15 @@ export default function Accounts() {
         accountType: editAccount.accountType,
         category: editAccount.accountCategory,
       });
+      // A new real balance is saved as a "Balance adjustment" for the difference,
+      // so the history stays consistent and the adjustment can be deleted to undo.
+      if (balanceChange !== null) {
+        await api.post(`/api/v1/environments/${environmentId}/accounts/${editAccount.id}/balance-adjustment`, {
+          balance: Number(balanceChange.target.toFixed(2)),
+        });
+        const txResponse = await listTransactions(environmentId, { status: 'POSTED' });
+        setTransactions(txResponse.items || []);
+      }
       const updated = await fetchAccounts(environmentId);
       setAccounts(updated);
       window.dispatchEvent(new Event('accounts:updated'));
@@ -544,8 +564,8 @@ export default function Accounts() {
           createdAt: tx.createdAt || undefined,
           merchant: resolveTransactionLabel(tx),
           amount: Math.abs(Number(tx.amount) || 0),
-          category: effectiveCategory.toUpperCase(),
-          categoryEmoji: effectiveEmoji || (tx.type === 'TRANSFER' ? '🔄' : '🏷️'),
+          category: isBalanceAdjustment(tx) ? 'BALANCE ADJUSTMENT' : effectiveCategory.toUpperCase(),
+          categoryEmoji: isBalanceAdjustment(tx) ? '⚖️' : effectiveEmoji || (tx.type === 'TRANSFER' ? '🔄' : '🏷️'),
           income: effect > 0,
           accountId: selectedAccount.id,
           type: tx.type,
@@ -722,6 +742,22 @@ export default function Accounts() {
           onChange={(e) => setEditName(e.target.value)}
           className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
         />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs text-[#486e9e] font-medium">Current balance</label>
+        <input
+          type="text"
+          inputMode="decimal"
+          value={editBalance}
+          onChange={(e) => setEditBalance(e.target.value)}
+          className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors tabular-nums"
+        />
+        <span className="text-[11px] text-[#4e617d] leading-snug">
+          {balanceChange && editAccount
+            ? `Saves a balance adjustment of ${balanceChange.diff > 0 ? '+' : '−'}${formatMoney(Math.abs(balanceChange.diff), editAccount.currency)}. It is not spending or income.`
+            : 'Type the balance your bank shows. The difference is saved as a balance adjustment.'}
+        </span>
       </div>
 
       <div className="flex flex-col gap-1.5">

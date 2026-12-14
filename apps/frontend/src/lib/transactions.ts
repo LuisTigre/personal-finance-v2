@@ -290,5 +290,14 @@ function stripTime(date: Date): Date {
 
 /** True when a transaction should show the two banks instead of a merchant. */
 export function isAccountTransfer(tx: { type?: string; fromAccountName?: string; toAccountName?: string }): boolean {
-  return tx.type === 'TRANSFER' && Boolean(tx.fromAccountName || tx.toAccountName);
+  return tx.type === 'TRANSFER' && Boolean(tx.fromAccountName && tx.toAccountName);
+}
+
+/**
+ * A "Balance adjustment": the user typed the account's real balance and the app
+ * saved the difference as a transfer with only one side (money left or arrived).
+ * Like a transfer it is never spending or income.
+ */
+export function isBalanceAdjustment(tx: { type?: string; fromAccountName?: string | null; toAccountName?: string | null }): boolean {
+  return tx.type === 'TRANSFER' && Boolean(tx.fromAccountName) !== Boolean(tx.toAccountName);
 }
