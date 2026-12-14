@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { Category } from './CategoriesList';
 import type { Transaction as SharedTransaction, TransactionGroup } from '../../data/transactions';
 import CategoryHistoryRow from './CategoryHistoryRow';
@@ -40,6 +41,11 @@ interface CategorySheetProps {
   onDelete?: () => void;
   /** Shown inside a bottom sheet: no back bar or close button (the sheet has them), no own scrolling, no merchant list. */
   embedded?: boolean;
+  /** Optional outside control of the Adjust budget popup (the phone sheet opens it from its own button). */
+  adjustOpen?: boolean;
+  onAdjustOpenChange?: (open: boolean) => void;
+  /** z-index of the Adjust budget popup when embedded (it covers the whole screen, above the sheet). */
+  overlayZ?: number;
 }
 
 // Mock category transactions in shared format for CategoryHistoryRow, matched to Benchmark Date Groups
@@ -167,6 +173,9 @@ export default function CategorySheet({
   onToggleEdit,
   onDelete,
   embedded = false,
+  adjustOpen,
+  onAdjustOpenChange,
+  overlayZ = 200,
 }: CategorySheetProps) {
   const [isMobile, setIsMobile] = useState(false);
 
@@ -184,7 +193,13 @@ export default function CategorySheet({
   const [isBudgetModeOpen, setIsBudgetModeOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'All' | 'Unreviewed' | 'Income'>('All');
-  const [isRebalanceOpen, setIsRebalanceOpen] = useState(false);
+  const [internalAdjustOpen, setInternalAdjustOpen] = useState(false);
+  const isRebalanceOpen = adjustOpen ?? internalAdjustOpen;
+  const setIsRebalanceOpen = (next: boolean | ((open: boolean) => boolean)) => {
+    const value = typeof next === 'function' ? next(isRebalanceOpen) : next;
+    setInternalAdjustOpen(value);
+    onAdjustOpenChange?.(value);
+  };
   const [rebalanceValue, setRebalanceValue] = useState(0);
   const [isThresholdEditing, setIsThresholdEditing] = useState(false);
   const [thresholdInput, setThresholdInput] = useState('');
@@ -330,6 +345,116 @@ export default function CategorySheet({
       onSave(edited);
     }
   }, [saveTrigger]);
+
+  const adjustOverlay = () => category && (
+        <div
+          className={`${embedded ? 'fixed' : 'absolute z-[100]'} inset-0 bg-dark-neutral-overlay flex items-center justify-center p-4 md:p-8 animate-in fade-in zoom-in-95 duration-300`}
+          style={embedded ? { zIndex: overlayZ } : undefined}
+          onClick={(e) => { if (e.target === e.currentTarget) setIsRebalanceOpen(false); }}
+        >
+           <div className="w-full max-w-[480px] bg-dark-neutral-surface border border-dark-neutral-border rounded-[32px] p-6 md:p-8 shadow-3xl relative overflow-hidden group">
+              <div className="absolute -top-24 -right-24 w-48 h-48 bg-dark-neutral-glow blur-[80px] rounded-full pointer-events-none" />
+              <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-dark-neutral-glow blur-[80px] rounded-full pointer-events-none" />
+
+              <div className="relative z-10">
+                <div className="flex justify-between items-start gap-3 mb-8 md:mb-10">
+                   <div className="space-y-1">
+                      <h2 className="text-[18px] md:text-[24px] font-bold text-white tracking-tight">Adjust budget</h2>
+                      <p className="text-[13px] font-medium text-[#8a94a6] leading-relaxed">
+                        Use the slider to see how much you could save by reducing your budget.
+                      </p>
+                   </div>
+                   <RoundAction label="Close" onClick={() => setIsRebalanceOpen(false)}>
+                     <RoundIcon name="close" />
+                   </RoundAction>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 md:gap-8 mb-10 md:mb-12">
+                   <div className="space-y-1">
+                      <p className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">New Budget</p>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-[18px] font-extrabold text-[#486e9e] opacity-60">{currencySymbol}</span>
+                        <span className="text-[34px] md:text-[42px] font-extrabold text-white tracking-tighter tabular-nums leading-none">
+                          {Math.round(rebalanceValue)}
+                        </span>
+                      </div>
+                   </div>
+                   <div className="space-y-1 text-right">
+                      <p className="text-[10px] font-extrabold text-[#22c55e]/80 uppercase tracking-[1.5px]">Monthly Savings</p>
+                      <div className="flex items-baseline justify-end gap-1">
+                        <span className="text-[18px] font-extrabold text-[#22c55e] opacity-60">{currencySymbol}</span>
+                        <span className="text-[34px] md:text-[42px] font-extrabold text-[#22c55e] tracking-tighter tabular-nums leading-none">
+                          {Math.round(Math.max(0, category.budget - rebalanceValue))}
+                        </span>
+                      </div>
+                   </div>
+                </div>
+
+                {/* SLIDER COMPONENT (Matched to Benchmark) */}
+                <div className="relative h-20 flex items-center mb-12">
+                   {/* Custom Track */}
+                   <div className="absolute inset-x-0 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-gradient-to-right from-[#5b96f1] to-[#6da2f3]" 
+                        style={{ width: `${(rebalanceValue / (category.budget * 1.5)) * 100}%` }}
+                      />
+                   </div>
+                   
+                   {/* Track Markers/Circles */}
+                   <div className="absolute inset-x-0 flex justify-between px-1">
+                      {[0, 25, 50, 75, 100].map(p => (
+                        <div key={p} className="w-1.5 h-1.5 rounded-full bg-white/10" />
+                      ))}
+                   </div>
+
+                   {/* Current Budget Label Marker */}
+                   <div 
+                     className="absolute top-0 flex flex-col items-center gap-1 transition-all"
+                     style={{ left: `${(category.budget / (category.budget * 1.5)) * 100}%`, transform: 'translateX(-50%)' }}
+                   >
+                      <div className="text-[10px] font-extrabold text-[#486e9e] whitespace-nowrap bg-[#0d1b32] px-2 py-0.5 rounded border border-white/5">
+                        Current budget {fmt(Math.round(category.budget), currencyCode)}
+                      </div>
+                      <div className="w-0.5 h-4 bg-white/20" />
+                   </div>
+
+                   {/* The Actual Slider Input */}
+                   <input 
+                      type="range"
+                      min="0"
+                      max={category.budget * 1.5}
+                      step="1"
+                      value={rebalanceValue}
+                      onChange={(e) => setRebalanceValue(Number(e.target.value))}
+                      className="absolute inset-x-0 h-10 opacity-0 cursor-pointer z-20"
+                   />
+
+                   {/* Custom Thumb (Visual Only) */}
+                   <div 
+                     className="absolute w-8 h-8 rounded-full bg-white shadow-2xl flex items-center justify-center pointer-events-none z-10"
+                     style={{ left: `${(rebalanceValue / (category.budget * 1.5)) * 100}%`, transform: 'translateX(-50%)' }}
+                   >
+                      <div className="w-1 h-3 flex flex-col justify-between">
+                        <div className="w-full h-px bg-slate-300" />
+                        <div className="w-full h-px bg-slate-300" />
+                        <div className="w-full h-px bg-slate-300" />
+                      </div>
+                   </div>
+                </div>
+
+                <button 
+                  onClick={() => {
+                    if (onSave) onSave({ ...category, budget: Math.round(rebalanceValue) });
+                    setIsRebalanceOpen(false);
+                  }}
+                  className="w-full py-4 rounded-2xl bg-[#5b96f1] hover:bg-[#6da2f3] active:scale-[0.98] transition-all text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)]"
+                >
+                  Set new monthly budget
+                </button>
+              </div>
+           </div>
+        </div>
+  );
 
   return (
     <div className={embedded ? 'flex flex-col relative' : 'flex-1 flex flex-col overflow-y-auto overflow-x-hidden no-scrollbar bg-[#020914]/30 relative'}>
@@ -797,114 +922,7 @@ export default function CategorySheet({
       </div>
       
       {/* ── BUDGET ADJUSTER OVERLAY (Rebalance Function) ── */}
-      {isRebalanceOpen && category && (
-        <div className="absolute inset-0 z-[100] bg-dark-neutral-overlay flex items-center justify-center p-8 animate-in fade-in zoom-in-95 duration-300">
-           <div className="w-full max-w-[480px] bg-dark-neutral-surface border border-dark-neutral-border rounded-[32px] p-8 shadow-3xl relative overflow-hidden group">
-              <div className="absolute -top-24 -right-24 w-48 h-48 bg-dark-neutral-glow blur-[80px] rounded-full pointer-events-none" />
-              <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-dark-neutral-glow blur-[80px] rounded-full pointer-events-none" />
-
-              <div className="relative z-10">
-                <div className="flex justify-between items-start mb-10">
-                   <div className="space-y-1">
-                      <h2 className="text-[18px] md:text-[24px] font-bold text-white tracking-tight">Adjust budget</h2>
-                      <p className="text-[13px] font-medium text-[#8a94a6] leading-relaxed">
-                        Use the slider to see how much you could save by reducing your budget.
-                      </p>
-                   </div>
-                   <button 
-                     onClick={() => setIsRebalanceOpen(false)}
-                     className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all"
-                   >
-                     <span className="material-symbols-outlined text-[18px]">close</span>
-                   </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-8 mb-12">
-                   <div className="space-y-1">
-                      <p className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">New Monthly Budget</p>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-[18px] font-extrabold text-[#486e9e] opacity-60">{currencySymbol}</span>
-                        <span className="text-[42px] font-extrabold text-white tracking-tighter tabular-nums leading-none">
-                          {Math.round(rebalanceValue)}
-                        </span>
-                      </div>
-                   </div>
-                   <div className="space-y-1 text-right">
-                      <p className="text-[10px] font-extrabold text-[#22c55e]/80 uppercase tracking-[1.5px]">Monthly Savings</p>
-                      <div className="flex items-baseline justify-end gap-1">
-                        <span className="text-[18px] font-extrabold text-[#22c55e] opacity-60">{currencySymbol}</span>
-                        <span className="text-[42px] font-extrabold text-[#22c55e] tracking-tighter tabular-nums leading-none">
-                          {Math.round(Math.max(0, category.budget - rebalanceValue))}
-                        </span>
-                      </div>
-                   </div>
-                </div>
-
-                {/* SLIDER COMPONENT (Matched to Benchmark) */}
-                <div className="relative h-20 flex items-center mb-12">
-                   {/* Custom Track */}
-                   <div className="absolute inset-x-0 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-gradient-to-right from-[#5b96f1] to-[#6da2f3]" 
-                        style={{ width: `${(rebalanceValue / (category.budget * 1.5)) * 100}%` }}
-                      />
-                   </div>
-                   
-                   {/* Track Markers/Circles */}
-                   <div className="absolute inset-x-0 flex justify-between px-1">
-                      {[0, 25, 50, 75, 100].map(p => (
-                        <div key={p} className="w-1.5 h-1.5 rounded-full bg-white/10" />
-                      ))}
-                   </div>
-
-                   {/* Current Budget Label Marker */}
-                   <div 
-                     className="absolute top-0 flex flex-col items-center gap-1 transition-all"
-                     style={{ left: `${(category.budget / (category.budget * 1.5)) * 100}%`, transform: 'translateX(-50%)' }}
-                   >
-                      <div className="text-[10px] font-extrabold text-[#486e9e] whitespace-nowrap bg-[#0d1b32] px-2 py-0.5 rounded border border-white/5">
-                        Current budget {fmt(Math.round(category.budget), currencyCode)}
-                      </div>
-                      <div className="w-0.5 h-4 bg-white/20" />
-                   </div>
-
-                   {/* The Actual Slider Input */}
-                   <input 
-                      type="range"
-                      min="0"
-                      max={category.budget * 1.5}
-                      step="1"
-                      value={rebalanceValue}
-                      onChange={(e) => setRebalanceValue(Number(e.target.value))}
-                      className="absolute inset-x-0 h-10 opacity-0 cursor-pointer z-20"
-                   />
-
-                   {/* Custom Thumb (Visual Only) */}
-                   <div 
-                     className="absolute w-8 h-8 rounded-full bg-white shadow-2xl flex items-center justify-center pointer-events-none z-10"
-                     style={{ left: `${(rebalanceValue / (category.budget * 1.5)) * 100}%`, transform: 'translateX(-50%)' }}
-                   >
-                      <div className="w-1 h-3 flex flex-col justify-between">
-                        <div className="w-full h-px bg-slate-300" />
-                        <div className="w-full h-px bg-slate-300" />
-                        <div className="w-full h-px bg-slate-300" />
-                      </div>
-                   </div>
-                </div>
-
-                <button 
-                  onClick={() => {
-                    if (onSave) onSave({ ...category, budget: Math.round(rebalanceValue) });
-                    setIsRebalanceOpen(false);
-                  }}
-                  className="w-full py-4 rounded-2xl bg-[#5b96f1] hover:bg-[#6da2f3] active:scale-[0.98] transition-all text-white font-extrabold tracking-tight shadow-[0_10px_20px_rgba(91,150,241,0.2)]"
-                >
-                  Set new monthly budget
-                </button>
-              </div>
-           </div>
-        </div>
-      )}
+      {isRebalanceOpen && category && (embedded ? createPortal(adjustOverlay(), document.body) : adjustOverlay())}
     </div>
   );
 }

@@ -5,6 +5,7 @@
  * its detail sheet on top — each closes back to the sheet under it.
  */
 import { useState } from 'react';
+import { sheetZ } from '../Shared/sheetStack';
 import type { Category } from './CategoriesList';
 import CategorySheet from './CategorySheet';
 import StackSheet, { SheetAction } from '../Shared/StackSheet';
@@ -36,6 +37,7 @@ export default function CategoryDetailSheet({ category, level = 0, currencyCode,
   const { groups } = useTransactions();
   const [editing, setEditing] = useState(false);
   const [saveTrigger, setSaveTrigger] = useState(0);
+  const [adjustOpen, setAdjustOpen] = useState(false);
   const [openSubId, setOpenSubId] = useState<string | null>(null);
   const [openTxId, setOpenTxId] = useState<string | null>(null);
 
@@ -62,8 +64,13 @@ export default function CategoryDetailSheet({ category, level = 0, currencyCode,
               active={editing}
               onClick={() => (editing ? setSaveTrigger((n) => n + 1) : setEditing(true))}
             >
-              {editing ? <span className="material-symbols-outlined text-[17px]">check</span> : <EditIcon size={15} />}
+              {editing ? <span className="material-symbols-outlined text-[16px] leading-none">check</span> : <EditIcon size={15} />}
             </SheetAction>
+            {!editing && (
+              <SheetAction label="Adjust budget" active={adjustOpen} onClick={() => setAdjustOpen((open) => !open)}>
+                <span className="material-symbols-outlined text-[16px] leading-none">tune</span>
+              </SheetAction>
+            )}
             <SheetAction label="Delete category" danger onClick={() => onDelete(category)}>
               <span className="material-symbols-outlined text-[16px] leading-none">delete</span>
             </SheetAction>
@@ -81,6 +88,9 @@ export default function CategoryDetailSheet({ category, level = 0, currencyCode,
           isEditing={editing}
           saveTrigger={saveTrigger}
           currencyCode={currencyCode}
+          adjustOpen={adjustOpen}
+          onAdjustOpenChange={setAdjustOpen}
+          overlayZ={sheetZ(level) + 5}
           onSave={(updated) => {
             onSave(updated);
             setEditing(false);
