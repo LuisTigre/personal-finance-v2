@@ -346,6 +346,14 @@ export default function CategorySheet({
     }
   }, [saveTrigger]);
 
+  // Slider range: room above the current budget and above this month's spending,
+  // so a category with no budget yet (0) can still get one. A typed amount past
+  // the end stretches the range.
+  const adjustBase = category ? Math.max(category.budget * 1.5, category.spent * 2, 100) : 100;
+  const adjustMax = Math.ceil(Math.max(adjustBase, rebalanceValue) / 50) * 50;
+  const adjustPct = (value: number) => `${Math.min(100, Math.max(0, (value / adjustMax) * 100))}%`;
+  const adjustDiff = category ? Math.round(category.budget - rebalanceValue) : 0;
+
   const adjustOverlay = () => category && (
         <div
           className={`${embedded ? 'fixed' : 'absolute z-[100]'} inset-0 bg-dark-neutral-overlay flex items-center justify-center p-4 md:p-8 animate-in fade-in zoom-in-95 duration-300`}
@@ -361,7 +369,9 @@ export default function CategorySheet({
                    <div className="space-y-1">
                       <h2 className="text-[18px] md:text-[24px] font-bold text-white tracking-tight">Adjust budget</h2>
                       <p className="text-[13px] font-medium text-[#8a94a6] leading-relaxed">
-                        Use the slider to see how much you could save by reducing your budget.
+                        {category.budget > 0
+                          ? 'Drag the slider or type an amount to see what you save each month.'
+                          : 'This category has no budget yet. Drag the slider or type an amount to set one.'}
                       </p>
                    </div>
                    <RoundAction label="Close" onClick={() => setIsRebalanceOpen(false)}>
@@ -374,17 +384,28 @@ export default function CategorySheet({
                       <p className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">New Budget</p>
                       <div className="flex items-baseline gap-1">
                         <span className="text-[18px] font-extrabold text-[#486e9e] opacity-60">{currencySymbol}</span>
-                        <span className="text-[34px] md:text-[42px] font-extrabold text-white tracking-tighter tabular-nums leading-none">
-                          {Math.round(rebalanceValue)}
-                        </span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          step={1}
+                          value={Math.round(rebalanceValue)}
+                          onChange={(e) => {
+                            const next = Number(e.target.value);
+                            setRebalanceValue(Number.isFinite(next) ? Math.max(0, next) : 0);
+                          }}
+                          onFocus={(e) => e.target.select()}
+                          aria-label="New monthly budget"
+                          className="w-full min-w-0 bg-transparent border-b border-dashed border-white/20 focus:border-[#5b96f1] outline-none text-[34px] md:text-[42px] font-extrabold text-white tracking-tighter tabular-nums leading-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        />
                       </div>
                    </div>
                    <div className="space-y-1 text-right">
-                      <p className="text-[10px] font-extrabold text-[#22c55e]/80 uppercase tracking-[1.5px]">Monthly Savings</p>
+                      <p className={`text-[10px] font-extrabold uppercase tracking-[1.5px] ${adjustDiff < 0 ? 'text-[#f59e0b]/80' : 'text-[#22c55e]/80'}`}>{adjustDiff < 0 ? 'Extra per month' : 'Monthly Savings'}</p>
                       <div className="flex items-baseline justify-end gap-1">
-                        <span className="text-[18px] font-extrabold text-[#22c55e] opacity-60">{currencySymbol}</span>
-                        <span className="text-[34px] md:text-[42px] font-extrabold text-[#22c55e] tracking-tighter tabular-nums leading-none">
-                          {Math.round(Math.max(0, category.budget - rebalanceValue))}
+                        <span className={`text-[18px] font-extrabold opacity-60 ${adjustDiff < 0 ? 'text-[#f59e0b]' : 'text-[#22c55e]'}`}>{currencySymbol}</span>
+                        <span className={`text-[34px] md:text-[42px] font-extrabold tracking-tighter tabular-nums leading-none ${adjustDiff < 0 ? 'text-[#f59e0b]' : 'text-[#22c55e]'}`}>
+                          {Math.abs(adjustDiff)}
                         </span>
                       </div>
                    </div>
@@ -396,7 +417,7 @@ export default function CategorySheet({
                    <div className="absolute inset-x-0 h-1.5 bg-white/5 rounded-full overflow-hidden">
                       <div 
                         className="h-full bg-gradient-to-right from-[#5b96f1] to-[#6da2f3]" 
-                        style={{ width: `${(rebalanceValue / (category.budget * 1.5)) * 100}%` }}
+                        style={{ width: adjustPct(rebalanceValue) }}
                       />
                    </div>
                    
@@ -408,22 +429,24 @@ export default function CategorySheet({
                    </div>
 
                    {/* Current Budget Label Marker */}
+                   {category.budget > 0 && (
                    <div 
                      className="absolute top-0 flex flex-col items-center gap-1 transition-all"
-                     style={{ left: `${(category.budget / (category.budget * 1.5)) * 100}%`, transform: 'translateX(-50%)' }}
+                     style={{ left: adjustPct(category.budget), transform: 'translateX(-50%)' }}
                    >
                       <div className="text-[10px] font-extrabold text-[#486e9e] whitespace-nowrap bg-[#0d1b32] px-2 py-0.5 rounded border border-white/5">
                         Current budget {fmt(Math.round(category.budget), currencyCode)}
                       </div>
                       <div className="w-0.5 h-4 bg-white/20" />
                    </div>
+                   )}
 
                    {/* The Actual Slider Input */}
                    <input 
                       type="range"
                       min="0"
-                      max={category.budget * 1.5}
-                      step="1"
+                      max={adjustMax}
+                      step={adjustMax > 2000 ? 10 : 5}
                       value={rebalanceValue}
                       onChange={(e) => setRebalanceValue(Number(e.target.value))}
                       className="absolute inset-x-0 h-10 opacity-0 cursor-pointer z-20"
@@ -432,7 +455,7 @@ export default function CategorySheet({
                    {/* Custom Thumb (Visual Only) */}
                    <div 
                      className="absolute w-8 h-8 rounded-full bg-white shadow-2xl flex items-center justify-center pointer-events-none z-10"
-                     style={{ left: `${(rebalanceValue / (category.budget * 1.5)) * 100}%`, transform: 'translateX(-50%)' }}
+                     style={{ left: adjustPct(rebalanceValue), transform: 'translateX(-50%)' }}
                    >
                       <div className="w-1 h-3 flex flex-col justify-between">
                         <div className="w-full h-px bg-slate-300" />
