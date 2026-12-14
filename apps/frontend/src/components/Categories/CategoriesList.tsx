@@ -134,6 +134,8 @@ interface CategoriesListProps {
   selectedCategoryId: string | null;
   onSelect: (id: string | null) => void;
   onSectionFocus: (section: 'expense' | 'income') => void;
+  /** Which section the summary ring shows: spending or income. */
+  activeSection?: 'expense' | 'income';
   onEdit: (cat: Category) => void;
   onToggleInlineEditMode: () => void;
   isEditMode: boolean;
@@ -168,6 +170,7 @@ export default function CategoriesList({
   selectedCategoryId, 
   onSelect, 
   onSectionFocus,
+  activeSection = 'expense',
   onEdit, 
   onToggleInlineEditMode,
   isEditMode,
@@ -183,7 +186,12 @@ export default function CategoriesList({
   const [sort, setSort] = useState<SortState>(loadSort);
   // The category the spending ring is opened into (null: all categories).
   const [donutFocusId, setDonutFocusId] = useState<string | null>(null);
-  const donutFocus = donutFocusId ? categories.find((c) => c.id === donutFocusId) ?? null : null;
+  // The ring shows spending or income, following the section last tapped.
+  const isIncomeChart = activeSection === 'income';
+  const chartCategories = isIncomeChart ? incomeCategories : categories;
+  const chartAmount = isIncomeChart ? incomeCategories.reduce((sum, c) => sum + c.spent, 0) : totalSpent;
+  const chartTarget = isIncomeChart ? incomeCategories.reduce((sum, c) => sum + c.budget, 0) : totalBudget;
+  const donutFocus = donutFocusId ? chartCategories.find((c) => c.id === donutFocusId) ?? null : null;
   const changeSort = (key: Exclude<SortKey, 'activity'>, e: React.MouseEvent) => {
     e.stopPropagation();
     const next = nextSort(sort, key);
@@ -327,6 +335,7 @@ export default function CategoriesList({
         <div
           className="flex items-center gap-3 px-4 md:px-6 py-2.5 md:py-2 border-b border-white/[0.03] sticky top-0 bg-[#010810]/90 backdrop-blur-md z-20 cursor-pointer hover:bg-white/[0.02] transition-colors"
           onClick={() => {
+            if (activeSection !== section) setDonutFocusId(null);
             onSectionFocus(section);
             onSelect(null);
           }}
@@ -345,7 +354,22 @@ export default function CategoriesList({
                 expand_more
               </span>
             </button>
-            <button type="button" className="min-w-0 truncate uppercase hover:text-white transition-colors" onClick={(e) => changeSort('name', e)} title="Sort by name">
+            <button
+              type="button"
+              className={`min-w-0 truncate uppercase hover:text-white transition-colors ${activeSection === section ? 'text-white/80' : ''}`}
+              onClick={(e) => {
+                // The first tap shows this section in the ring; once shown, a tap sorts by name.
+                if (activeSection !== section) {
+                  e.stopPropagation();
+                  setDonutFocusId(null);
+                  onSectionFocus(section);
+                  onSelect(null);
+                  return;
+                }
+                changeSort('name', e);
+              }}
+              title={activeSection === section ? 'Sort by name' : `Show ${title.toLowerCase()} in the chart`}
+            >
               {title}{sortArrow('name')}
             </button>
           </div>
@@ -522,16 +546,19 @@ export default function CategoriesList({
         >
           <div className="bg-[#050b14]/50 border border-white/5 rounded-2xl p-4 md:p-5 flex items-center justify-between group-hover:bg-white/[0.02] transition-all duration-500 shadow-2xl">
             <div className="flex-1 min-w-0">
-              <div className="text-[20px] md:text-[28px] font-bold text-white leading-none mb-1 truncate">{fmt(donutFocus ? donutFocus.spent : totalSpent, currencyCode)}</div>
+              <div className="text-[20px] md:text-[28px] font-bold text-white leading-none mb-1 truncate">{fmt(donutFocus ? donutFocus.spent : chartAmount, currencyCode)}</div>
               <div className="text-[10px] font-semibold text-[#4e617d] uppercase tracking-[0.12em] truncate">
-                {donutFocus ? `on ${donutFocus.label}` : `spent in ${new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date())}`}
+                {donutFocus
+                  ? `${isIncomeChart ? 'from' : 'on'} ${donutFocus.label}`
+                  : `${isIncomeChart ? 'earned' : 'spent'} in ${new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date())}`}
               </div>
             </div>
 
             <div className={`${isMobile ? 'scale-75 -mx-8' : 'scale-90'} transition-transform duration-500 shrink-0`}>
               <CategoryDonut
-                categories={categories}
-                totalBudget={totalBudget}
+                key={activeSection}
+                categories={chartCategories}
+                totalBudget={chartTarget}
                 focusId={donutFocus ? donutFocus.id : null}
                 onFocusChange={setDonutFocusId}
                 onOpen={(id) => onSelect(id)}
@@ -540,8 +567,8 @@ export default function CategoriesList({
             </div>
 
             <div className="flex-1 text-right min-w-0">
-              <div className="text-[20px] md:text-[28px] font-bold text-white/40 leading-none mb-1 truncate">{fmt(donutFocus ? donutFocus.budget : totalBudget, currencyCode)}</div>
-              <div className="text-[10px] font-semibold text-[#4e617d] uppercase tracking-[0.12em] opacity-60">budgeted</div>
+              <div className="text-[20px] md:text-[28px] font-bold text-white/40 leading-none mb-1 truncate">{fmt(donutFocus ? donutFocus.budget : chartTarget, currencyCode)}</div>
+              <div className="text-[10px] font-semibold text-[#4e617d] uppercase tracking-[0.12em] opacity-60">{isIncomeChart ? 'target' : 'budgeted'}</div>
             </div>
           </div>
         </div>

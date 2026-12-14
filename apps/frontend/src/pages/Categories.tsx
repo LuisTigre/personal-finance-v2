@@ -581,6 +581,7 @@ export default function Categories() {
           selectedCategoryId={selectedCategoryId}
           onSelect={setSelectedCategoryId}
           onSectionFocus={setActiveOverviewSection}
+          activeSection={activeOverviewSection}
           onEdit={() => {}} // Legacy prop
           onToggleInlineEditMode={handleRowDoubleClickToggleInlineEdit}
           isEditMode={isInlineEditMode}
