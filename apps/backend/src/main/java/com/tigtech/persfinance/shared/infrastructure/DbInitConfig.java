@@ -19,6 +19,15 @@ public class DbInitConfig {
                 
                 System.out.println("Running manual schema update...");
 
+                // Flyway does not run on its own here (Spring Boot 4 needs spring-boot-starter-flyway),
+                // so V34's column is also ensured at startup. Nullable, no existing row changes.
+                try {
+                    stmt.execute("ALTER TABLE accounts ADD COLUMN IF NOT EXISTS monthly_payment NUMERIC(38, 2)");
+                    System.out.println("accounts.monthly_payment column ensured.");
+                } catch (Exception e) {
+                    System.out.println("Note: Could not add accounts.monthly_payment: " + e.getMessage());
+                }
+
                 try {
                     stmt.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)");
                     System.out.println("users.password_hash column ensured.");
