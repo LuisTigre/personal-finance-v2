@@ -7,7 +7,7 @@ import { useEnvironment } from '../contexts/EnvironmentContext';
 import SectionHeader from '../components/SectionHeader';
 import TransactionModal from '../components/Transactions/TransactionModal';
 import CategoryForm from '../components/Categories/CategoryForm';
-import { normalizeColor } from '../lib/categoryColors';
+import { normalizeColor, uniqueCategoryColors } from '../lib/categoryColors';
 import categoryService from '../api/categoryService';
 import CategoryDetailSheet from '../components/Categories/CategoryDetailSheet';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -149,9 +149,27 @@ export default function Categories() {
 
   const { setOnEditCategory, setOnDeleteCategory, setOnAddCategory, setOnToggleCategoryInlineEdit, setIsCategoryEditing, setIsCategoryInlineEditMode } = useHeaderSetters();
 
+  const colorsRepairedFor = useRef<string | null>(null);
+
   const refreshCategories = async (environmentId: string) => {
     const data = await categoryService.listCategorySummaries(environmentId);
-    const mapped = data.map(mapApiCategoryToUi);
+    let mapped = data.map(mapApiCategoryToUi);
+
+    // Once per workspace and session: no two top-level categories may share a
+    // colour. The oldest keeps its colour, the others get a free one, saved
+    // with an update that sends only the colour (name, budget etc. untouched).
+    if (colorsRepairedFor.current !== environmentId) {
+      colorsRepairedFor.current = environmentId;
+      const fixed = uniqueCategoryColors(mapped);
+      const changes = mapped.filter((c) => fixed.get(c.id) !== normalizeColor(c.color));
+      if (changes.length > 0) {
+        const saved = await Promise.allSettled(changes.map((c) =>
+          categoryService.updateCategory(environmentId, c.id, { colorClass: fixed.get(c.id) }).then(() => c.id)));
+        const ok = new Set(saved.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])));
+        mapped = mapped.map((c) => (ok.has(c.id) ? { ...c, color: fixed.get(c.id) ?? c.color } : c));
+      }
+    }
+
     setCategories(mapped.filter((category) => category.categoryType !== 'INCOME'));
     setIncomeCategories(mapped.filter((category) => category.categoryType === 'INCOME'));
   };
