@@ -371,13 +371,15 @@ export default function Dashboard() {
           });
 
           const currentAssets = assetAccounts.reduce((sum, account) => sum + account.balance, 0);
-          const currentDebt = debtAccounts.reduce((sum, account) => sum + account.balance, 0);
+          // Card balances are negative (what is owed); debt is shown as the amount owed.
+          const creditSum = debtAccounts.reduce((sum, account) => sum + account.balance, 0);
+          const currentDebt = Math.abs(Math.min(0, creditSum));
 
           const assetDelta = assetAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
           const debtDelta = debtAccounts.reduce((sum, account) => sum + (accountDeltaById.get(account.id) || 0), 0);
 
           const startAssets = currentAssets - assetDelta;
-          const startDebt = currentDebt - debtDelta;
+          const startDebt = Math.abs(Math.min(0, creditSum - debtDelta));
 
           setNetWorthData({
             assets: {

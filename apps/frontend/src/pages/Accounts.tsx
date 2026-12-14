@@ -473,8 +473,9 @@ export default function Accounts() {
     const assetsSeries = dayAxis.map((_, idx) =>
       assetAccounts.reduce((sum, account) => sum + ((accountSeriesById.get(account.id) || [account.balance])[idx] || 0), 0),
     );
+    // Card balances are negative (what is owed); the debt line shows the amount owed, so it rises as debt grows.
     const debtSeries = dayAxis.map((_, idx) =>
-      debtAccounts.reduce((sum, account) => sum + ((accountSeriesById.get(account.id) || [account.balance])[idx] || 0), 0),
+      Math.abs(Math.min(0, debtAccounts.reduce((sum, account) => sum + ((accountSeriesById.get(account.id) || [account.balance])[idx] || 0), 0))),
     );
 
     const currentNet = currentAssets + creditSum;
