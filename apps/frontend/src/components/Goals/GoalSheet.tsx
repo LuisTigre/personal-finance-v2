@@ -94,8 +94,8 @@ export default function GoalSheet({ goal, onClose }: { goal: SavedGoal; onClose:
         onClose={onClose}
         actions={
           <>
-            <SheetAction label={editing ? 'Cancel edit' : 'Edit goal'} active={editing} onClick={() => (editing ? setEditing(false) : startEdit())}>
-              <EditIcon size={15} />
+            <SheetAction label={editing ? 'Save goal' : 'Edit goal'} active={editing} onClick={() => { if (editing) { if (busy !== 'save') void save(); } else startEdit(); }}>
+              {editing ? <span className="material-symbols-outlined text-[16px] leading-none">check</span> : <EditIcon size={15} />}
             </SheetAction>
             <SheetAction label="Delete goal" danger onClick={() => { void remove(); }}>
               <span className="material-symbols-outlined text-[16px] leading-none">delete</span>
@@ -135,19 +135,6 @@ export default function GoalSheet({ goal, onClose }: { goal: SavedGoal; onClose:
                 className="w-full h-11 rounded-xl bg-white/[0.04] border border-white/10 px-3 text-[15px] font-semibold tabular-nums outline-none focus:border-[#5b96f1]"
               />
             </label>
-            <div className="flex gap-3 pt-1">
-              <button type="button" onClick={() => setEditing(false)} className="flex-1 h-11 rounded-xl border border-white/10 text-[13px] font-bold text-[#8a94a6]">
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => { void save(); }}
-                disabled={busy === 'save'}
-                className="flex-1 h-11 rounded-xl bg-[#5b96f1] text-[13px] font-bold text-white disabled:opacity-50"
-              >
-                {busy === 'save' ? 'Saving…' : 'Save'}
-              </button>
-            </div>
           </div>
         ) : (
           <>

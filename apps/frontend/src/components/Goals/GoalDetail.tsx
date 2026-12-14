@@ -148,8 +148,8 @@ export default function GoalDetail({ goal, onDeleted, onBack }: Props) {
               <span className="material-symbols-outlined text-[20px]">arrow_back</span>
             </button>
 
-            <RoundAction label="Edit goal" onClick={startEdit}>
-              <EditIcon size={15} />
+            <RoundAction label={isEditing ? 'Save goal' : 'Edit goal'} active={isEditing} onClick={() => { if (isEditing) { if (!saving) void saveEdit(); } else startEdit(); }}>
+              {isEditing ? <RoundIcon name="check" /> : <EditIcon size={15} />}
             </RoundAction>
             <RoundAction label="Delete goal" danger onClick={deleting ? undefined : handleDelete}>
               <RoundIcon name="delete" />
@@ -241,21 +241,6 @@ export default function GoalDetail({ goal, onDeleted, onBack }: Props) {
               </div>
             </div>
 
-            <div className="flex gap-3 pt-1">
-              <button
-                onClick={() => setIsEditing(false)}
-                className="flex-1 py-2 border border-[#1e293b] text-[#4e617d] rounded-xl text-sm hover:text-white hover:border-[#2d3b4f] transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={saveEdit}
-                disabled={saving}
-                className="flex-1 py-2 bg-[#4e96f1] hover:bg-[#3a80e0] text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50"
-              >
-                {saving ? 'Saving…' : 'Save'}
-              </button>
-            </div>
           </div>
         ) : (
           <>

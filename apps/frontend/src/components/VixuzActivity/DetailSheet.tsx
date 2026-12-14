@@ -199,17 +199,19 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
             <button className="sheet-action">{icon(<><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></>)}</button>
             <button
               className="sheet-action"
-              aria-label="Edit"
-              disabled={!canEdit}
-              style={{ opacity: canEdit ? 1 : 0.4, ...(editing ? { color: 'var(--accent)', borderColor: 'var(--accent)' } : {}) }}
+              aria-label={editing ? 'Save' : 'Edit'}
+              title={editing ? 'Save' : 'Edit'}
+              disabled={!canEdit || busy === 'changes'}
+              style={{ opacity: canEdit ? 1 : 0.4, ...(editing ? { color: 'var(--accent)', background: 'rgba(91,150,241,0.15)' } : {}) }}
               onClick={() => {
+                if (editing) { void saveDetails(); return; }
                 setDraftName(data.name);
                 setDraftAmount(String(data.amount));
                 setError(null);
-                setEditing((v) => !v);
+                setEditing(true);
               }}
             >
-              <EditIcon />
+              {editing ? icon(<polyline points="20 6 9 17 4 12"/>, 2.5) : <EditIcon />}
             </button>
             <button className="sheet-action" onClick={onClose}>{icon(<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>, 2.5)}</button>
           </div>
@@ -220,18 +222,15 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
             {data.nameEditable && (
               <div className="merchant-field-row">
                 <div className="merchant-field-label">Name</div>
-                <input className="merchant-field-input" type="text" value={draftName} onChange={(e) => setDraftName(e.target.value)} autoFocus />
+                <input className="merchant-field-input" type="text" value={draftName} onChange={(e) => setDraftName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void saveDetails(); }} autoFocus />
               </div>
             )}
             {data.amountEditable && (
               <div className="merchant-field-row">
                 <div className="merchant-field-label">Amount <span style={{ color: 'var(--text-dim)', fontSize: 9, fontWeight: 400 }}>{data.currency}</span></div>
-                <input className="merchant-field-input" type="text" inputMode="decimal" value={draftAmount} onChange={(e) => setDraftAmount(e.target.value)} />
+                <input className="merchant-field-input" type="text" inputMode="decimal" value={draftAmount} onChange={(e) => setDraftAmount(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void saveDetails(); }} />
               </div>
             )}
-            <button className="merchant-save-btn" disabled={busy === 'changes'} onClick={() => { void saveDetails(); }}>
-              {busy === 'changes' ? 'Saving…' : 'Save changes'}
-            </button>
           </div>
         ) : (
           <div className="sheet-amount-row hero-amount-row">
