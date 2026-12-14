@@ -43,6 +43,42 @@ function transactionCount(item: { merchants?: Array<{ transactionCount: number }
   return (item.merchants ?? []).reduce((sum, merchant) => sum + (merchant.transactionCount || 0), 0);
 }
 
+type SortKey = 'activity' | 'name' | 'spent' | 'budget';
+type SortState = { key: SortKey; dir: 'asc' | 'desc' };
+const DEFAULT_SORT: SortState = { key: 'activity', dir: 'desc' };
+const SORT_STORAGE_KEY = 'categories.sort';
+
+function loadSort(): SortState {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SORT_STORAGE_KEY) ?? 'null');
+    if (saved && ['name', 'spent', 'budget'].includes(saved.key) && ['asc', 'desc'].includes(saved.dir)) return saved;
+  } catch { /* ignore a bad saved value */ }
+  return DEFAULT_SORT;
+}
+
+/**
+ * Next order when a column title is tapped: the first tap sorts by that column
+ * (names A→Z, amounts largest first), the second reverses it, the third goes
+ * back to the usual order (most used first).
+ */
+function nextSort(current: SortState, key: Exclude<SortKey, 'activity'>): SortState {
+  const firstDir = key === 'name' ? 'asc' : 'desc';
+  if (current.key !== key) return { key, dir: firstDir };
+  if (current.dir === firstDir) return { key, dir: firstDir === 'asc' ? 'desc' : 'asc' };
+  return DEFAULT_SORT;
+}
+
+function sortCategories<T extends { spent: number; budget: number; label: string; merchants?: Array<{ transactionCount: number }> }>(items: T[], sort: SortState): T[] {
+  const sign = sort.dir === 'asc' ? 1 : -1;
+  return [...items].sort((a, b) => {
+    if (sort.key === 'name') return sign * a.label.localeCompare(b.label, undefined, { sensitivity: 'base' });
+    if (sort.key === 'spent' && a.spent !== b.spent) return sign * (a.spent - b.spent);
+    if (sort.key === 'budget' && a.budget !== b.budget) return sign * (a.budget - b.budget);
+    if (sort.key === 'activity') return compareByActivity(a, b);
+    return a.label.localeCompare(b.label);
+  });
+}
+
 /** Used categories first, largest amount first. Unused ones stay below, by name. */
 function compareByActivity<T extends { spent: number; label: string; merchants?: Array<{ transactionCount: number }> }>(a: T, b: T) {
   const aUsed = a.spent > 0 || transactionCount(a) > 0;
@@ -177,6 +213,14 @@ export default function CategoriesList({
 }: CategoriesListProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SortState>(loadSort);
+  const changeSort = (key: Exclude<SortKey, 'activity'>, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const next = nextSort(sort, key);
+    setSort(next);
+    try { localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify(next)); } catch { /* storage may be unavailable */ }
+  };
+  const sortArrow = (key: SortKey) => (sort.key === key ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : '');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [collapsedSections, setCollapsedSections] = useState<{ expense: boolean; income: boolean }>({ expense: false, income: false });
   const [creatingParentId, setCreatingParentId] = useState<string | null>(null);
@@ -331,18 +375,20 @@ export default function CategoriesList({
                 expand_more
               </span>
             </button>
-            {title}
+            <button type="button" className="min-w-0 truncate uppercase hover:text-white transition-colors" onClick={(e) => changeSort('name', e)} title="Sort by name">
+              {title}{sortArrow('name')}
+            </button>
           </div>
           
-          <div className="w-20 text-right text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] shrink-0">{amountLabel}</div>
+          <button type="button" className="w-20 text-right text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] shrink-0 hover:text-white transition-colors" onClick={(e) => changeSort('spent', e)} title={`Sort by ${amountLabel.toLowerCase()}`}>{amountLabel}{sortArrow('spent')}</button>
           {isMobile && (
-            <div className="w-20 text-right text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] shrink-0">{limitLabel}</div>
+            <button type="button" className="w-20 text-right text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] shrink-0 hover:text-white transition-colors" onClick={(e) => changeSort('budget', e)} title={`Sort by ${limitLabel.toLowerCase()}`}>{limitLabel}{sortArrow('budget')}</button>
           )}
 
           {!isMobile && (
             <>
               <div className="flex-1 mx-8 text-center text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d]">Progress</div>
-              <div className="w-20 text-right text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] shrink-0">{limitLabel}</div>
+              <button type="button" className="w-20 text-right text-[11px] uppercase font-semibold tracking-[0.08em] text-[#4e617d] shrink-0 hover:text-white transition-colors" onClick={(e) => changeSort('budget', e)} title={`Sort by ${limitLabel.toLowerCase()}`}>{limitLabel}{sortArrow('budget')}</button>
             </>
           )}
         </div>
@@ -351,6 +397,8 @@ export default function CategoriesList({
           <div className="pb-8">
             {(() => {
               const matched = sectionCategories.filter(cat => cat.label.toLowerCase().includes(search.toLowerCase()));
+              // A chosen order applies to every row; the usual order keeps new ones on top.
+              if (sort.key !== 'activity') return sortCategories(matched, sort);
               const { fresh, rest } = partitionFresh(matched, freshIds);
               rest.sort(compareByActivity);
               return [...fresh, ...rest];
@@ -359,7 +407,7 @@ export default function CategoriesList({
                 const matchedSubs = [...(cat.subcategories ?? [])];
                 const { fresh: freshSubs, rest: restSubs } = partitionFresh(matchedSubs, freshIds);
                 restSubs.sort(compareByActivity);
-                const subcategories = [...freshSubs, ...restSubs];
+                const subcategories = sort.key !== 'activity' ? sortCategories(matchedSubs, sort) : [...freshSubs, ...restSubs];
                 const hasSubcategories = subcategories.length > 0;
                 const isExpanded = expandedIds.has(scopedKey(section, cat.id));
                 const isParentSelected = selectedCategoryId === cat.id;
