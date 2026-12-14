@@ -3,8 +3,10 @@
  * the balance in the header, the balance chart with its ranges, and the
  * account's transactions. A transaction opens in its detail sheet on top and
  * closes back to this one. The list of accounts stays underneath.
+ * Editing follows the app's pattern: the pencil turns into ✓, the fields
+ * show at the top of the sheet, ✓ saves, and closing the sheet cancels.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AccountRange, AccountRecord, AccountTransaction } from '../../types/accounts';
 import { formatMoney } from '../../lib/currency';
 import StackSheet, { SheetAction } from '../Shared/StackSheet';
@@ -18,11 +20,18 @@ interface Props {
   transactions: AccountTransaction[];
   activeRange: AccountRange;
   onRangeChange: (range: AccountRange) => void;
+  /** Editing in place: the pencil has turned into ✓ and the form shows. */
+  editing: boolean;
+  editForm: ReactNode;
+  canSave: boolean;
   onEdit: () => void;
+  onSave: () => void;
+  onDelete: () => void;
+  /** Closing while editing cancels the edit. */
   onClose: () => void;
 }
 
-export default function AccountDetailSheet({ account, transactions, activeRange, onRangeChange, onEdit, onClose }: Props) {
+export default function AccountDetailSheet({ account, transactions, activeRange, onRangeChange, editing, editForm, canSave, onEdit, onSave, onDelete, onClose }: Props) {
   const [openTxId, setOpenTxId] = useState<string | null>(null);
   const up = account.trend === 'up';
   const icon = (
@@ -49,11 +58,30 @@ export default function AccountDetailSheet({ account, transactions, activeRange,
         }
         onClose={onClose}
         actions={
-          <SheetAction label="Edit account" onClick={onEdit}>
-            <EditIcon size={15} />
-          </SheetAction>
+          <>
+            <SheetAction
+              label={editing ? 'Save account' : 'Edit account'}
+              active={editing}
+              onClick={() => (editing ? canSave && onSave() : onEdit())}
+            >
+              {editing ? <span className="material-symbols-outlined text-[16px] leading-none">check</span> : <EditIcon size={15} />}
+            </SheetAction>
+            <SheetAction label="Delete account" danger onClick={onDelete}>
+              <span className="material-symbols-outlined text-[16px] leading-none">delete</span>
+            </SheetAction>
+          </>
         }
       >
+        {editing && (
+          <form
+            className="flex flex-col gap-4 px-4 py-4 border-b border-white/[0.06]"
+            onSubmit={(e) => { e.preventDefault(); if (canSave) onSave(); }}
+          >
+            {editForm}
+            {/* Enter in a field saves, like the ✓. */}
+            <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
+          </form>
+        )}
         <AccountDetailView account={account} activeRange={activeRange} onRangeChange={onRangeChange} chartOnly />
         <div className="mt-2 flex items-center justify-between px-4">
           <h3 className="text-[13px] font-semibold">Transactions</h3>

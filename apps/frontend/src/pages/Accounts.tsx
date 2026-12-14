@@ -208,11 +208,11 @@ export default function Accounts() {
     }
   };
 
-  const handleDeleteAccount = async () => {
-    if (!editAccount) return;
+  const handleDeleteAccount = async (target: AccountRecord | null = editAccount) => {
+    if (!target) return;
 
     const confirmed = await confirmDialog({
-      title: `Delete "${editAccount.name}"?`,
+      title: `Delete "${target.name}"?`,
       message: 'Only an account with no transactions can be deleted. It is hidden, not erased.',
     });
     if (!confirmed) return;
@@ -224,7 +224,7 @@ export default function Accounts() {
         return;
       }
 
-      await api.delete(`/api/v1/environments/${environmentId}/accounts/${editAccount.id}`);
+      await api.delete(`/api/v1/environments/${environmentId}/accounts/${target.id}`);
 
       const [updatedAccounts, txResponse] = await Promise.all([
         fetchAccounts(environmentId),
@@ -707,6 +707,69 @@ export default function Accounts() {
     return () => setOnAddAccount(undefined);
   }, [setOnAddAccount]);
 
+  // The account's editable fields: in the edit window, and in the account sheet on phones.
+  const editFields = (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs text-[#486e9e] font-medium">Account name</label>
+        <input
+          type="text"
+          value={editName}
+          onChange={(e) => setEditName(e.target.value)}
+          className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs text-[#486e9e] font-medium">Bank</label>
+        <select
+          value={editInst?.bankId ?? ''}
+          onChange={(e) => {
+            const next = institutions.find((bank) => bank.bankId === e.target.value) ?? null;
+            setEditInst(next);
+            setBankLogo(next?.logoFile || '');
+            setBankLogoError(null);
+          }}
+          className="bg-[#0d1e35] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+        >
+          <option value="">None (manual)</option>
+          {institutions.map((bank) => (
+            <option key={bank.bankId} value={bank.bankId}>{bank.displayName}</option>
+          ))}
+        </select>
+      </div>
+
+      {editInst && (
+        <BankLogoField
+          institution={editInst}
+          value={bankLogo}
+          error={bankLogoError}
+          onValueChange={(value) => {
+            setBankLogo(value);
+            setBankLogoError(null);
+          }}
+          onApply={applyBankLogo}
+          onError={setBankLogoError}
+        />
+      )}
+
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs text-[#486e9e] font-medium">Last 4 digits <span className="opacity-50">(optional)</span></label>
+        <input
+          type="text"
+          value={editMasked}
+          onChange={(e) => setEditMasked(e.target.value.replace(/\D/g, '').slice(0, 4))}
+          placeholder="e.g. 1234"
+          maxLength={4}
+          className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors tabular-nums"
+        />
+      </div>
+
+    </>
+  );
+  // On a phone, editing happens inside the account's sheet (pencil turns into ✓).
+  const sheetEditing = isMobile && isEditOpen && editAccount?.id === selectedId;
+
   return (
     <div className="flex flex-1 overflow-hidden bg-[#010810] font-manrope">
       
@@ -819,8 +882,13 @@ export default function Accounts() {
           transactions={selectedAccountTransactions}
           activeRange={activeRange}
           onRangeChange={setActiveRange}
+          editing={sheetEditing}
+          editForm={editFields}
+          canSave={editName.trim().length > 0}
           onEdit={() => openEdit(selectedAccount)}
-          onClose={() => setSelectedId('')}
+          onSave={handleSaveEdit}
+          onDelete={() => handleDeleteAccount(selectedAccount)}
+          onClose={() => { setIsEditOpen(false); setEditAccount(null); setSelectedId(''); }}
         />
       )}
 
@@ -1075,7 +1143,7 @@ export default function Accounts() {
       )}
 
       {/* ── EDIT ACCOUNT MODAL ── */}
-      {isEditOpen && editAccount && (
+      {isEditOpen && editAccount && !sheetEditing && (
         <div
           className="fixed inset-0 z-[200] flex items-end md:items-center justify-center bg-dark-neutral-overlay"
           onClick={(e) => { if (e.target === e.currentTarget) setIsEditOpen(false); }}
@@ -1089,64 +1157,10 @@ export default function Accounts() {
             </div>
 
             <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-[#486e9e] font-medium">Account name</label>
-                <input
-                  type="text"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-[#486e9e] font-medium">Bank</label>
-                <select
-                  value={editInst?.bankId ?? ''}
-                  onChange={(e) => {
-                    const next = institutions.find((bank) => bank.bankId === e.target.value) ?? null;
-                    setEditInst(next);
-                    setBankLogo(next?.logoFile || '');
-                    setBankLogoError(null);
-                  }}
-                  className="bg-[#0d1e35] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
-                >
-                  <option value="">None (manual)</option>
-                  {institutions.map((bank) => (
-                    <option key={bank.bankId} value={bank.bankId}>{bank.displayName}</option>
-                  ))}
-                </select>
-              </div>
-
-              {editInst && (
-                <BankLogoField
-                  institution={editInst}
-                  value={bankLogo}
-                  error={bankLogoError}
-                  onValueChange={(value) => {
-                    setBankLogo(value);
-                    setBankLogoError(null);
-                  }}
-                  onApply={applyBankLogo}
-                  onError={setBankLogoError}
-                />
-              )}
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-[#486e9e] font-medium">Last 4 digits <span className="opacity-50">(optional)</span></label>
-                <input
-                  type="text"
-                  value={editMasked}
-                  onChange={(e) => setEditMasked(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  placeholder="e.g. 1234"
-                  maxLength={4}
-                  className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors tabular-nums"
-                />
-              </div>
-
+              {editFields}
               <div className="flex gap-3 mt-2">
                 <button
-                  onClick={handleDeleteAccount}
+                  onClick={() => handleDeleteAccount()}
                   className="py-3 px-4 rounded-lg border border-[#ef4444]/30 text-[#ef4444] hover:bg-[#ef4444]/10 transition-all text-sm font-medium"
                 >
                   Delete
