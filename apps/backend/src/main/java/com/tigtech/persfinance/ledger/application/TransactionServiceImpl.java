@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.List;
@@ -67,6 +68,8 @@ public class TransactionServiceImpl implements TransactionService {
     private final InvoiceRepository invoiceRepository;
     private final MerchantDefaultCategory merchantDefaultCategory;
     private final TransactionSearchRepository transactionSearchRepository;
+
+    static final String BALANCE_ADJUSTMENT = "Balance adjustment";
 
     @Override
     public TransactionResponse createTransaction(UUID environmentId, User user, CreateTransactionRequest request) {
@@ -794,6 +797,45 @@ public class TransactionServiceImpl implements TransactionService {
         return toResponse(tx);
     }
 
+    @Override
+    public Optional<TransactionResponse> adjustBalance(UUID environmentId, UUID accountId, User user, BigDecimal targetBalance) {
+        if (targetBalance == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "balance is required");
+        }
+        requireWriteAccess(environmentId, user.getId());
+        Account account = accountRepository.findByIdAndActiveTrue(accountId)
+                .filter(a -> a.getEnvironment() != null && environmentId.equals(a.getEnvironment().getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+
+        BigDecimal current = account.getBalance() == null ? BigDecimal.ZERO : account.getBalance();
+        BigDecimal diff = targetBalance.subtract(current);
+        if (diff.signum() == 0) {
+            return Optional.empty();
+        }
+
+        // Stored as a one-sided TRANSFER: it moves the balance but, like transfers,
+        // never counts as spending or income. Deleting it puts the old balance back.
+        Transaction tx = Transaction.builder()
+                .environment(account.getEnvironment())
+                .createdBy(user)
+                .updatedBy(user)
+                .type(TransactionType.TRANSFER)
+                .status(TransactionStatus.POSTED)
+                .amount(diff.abs())
+                .currency(account.getCurrency())
+                .transactionDate(Instant.now())
+                .merchant(BALANCE_ADJUSTMENT)
+                .description(BALANCE_ADJUSTMENT)
+                .isReviewed(true)
+                .account(account)
+                .fromAccount(diff.signum() < 0 ? account : null)
+                .toAccount(diff.signum() > 0 ? account : null)
+                .build();
+        tx = transactionRepository.save(tx);
+        applyBalanceImpact(tx, false);
+        return Optional.of(toResponse(tx));
+    }
+
     private void applyBalanceImpact(Transaction tx, boolean reverse) {
         BigDecimal amount = tx.getAmount();
 
@@ -808,12 +850,17 @@ public class TransactionServiceImpl implements TransactionService {
             a.setBalance(reverse ? current.subtract(amount) : current.add(amount));
             accountRepository.save(a);
         } else if (tx.getType() == TransactionType.TRANSFER) {
+            // A balance adjustment has only one side: from (balance went down) or to (went up).
             Account from = tx.getFromAccount();
             Account to = tx.getToAccount();
-            from.setBalance(reverse ? from.getBalance().add(amount) : from.getBalance().subtract(amount));
-            to.setBalance(reverse ? to.getBalance().subtract(amount) : to.getBalance().add(amount));
-            accountRepository.save(from);
-            accountRepository.save(to);
+            if (from != null) {
+                from.setBalance(reverse ? from.getBalance().add(amount) : from.getBalance().subtract(amount));
+                accountRepository.save(from);
+            }
+            if (to != null) {
+                to.setBalance(reverse ? to.getBalance().subtract(amount) : to.getBalance().add(amount));
+                accountRepository.save(to);
+            }
         }
     }
 

@@ -42,4 +42,11 @@ public interface TransactionService {
     ListTransactionsResponse getTransactionHistory(UUID environmentId, UUID categoryId, String merchant);
 
     ListTransactionsResponse getSimilarByPurchasedItems(UUID environmentId, UUID transactionId);
+
+    /**
+     * Sets an account's balance to the real one by recording the difference as a
+     * "Balance adjustment" (a one-sided transfer: not spending, not income).
+     * Empty when the balance already matches.
+     */
+    java.util.Optional<TransactionResponse> adjustBalance(UUID environmentId, UUID accountId, User user, java.math.BigDecimal targetBalance);
 }

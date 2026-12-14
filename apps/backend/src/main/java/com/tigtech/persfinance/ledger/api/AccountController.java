@@ -2,6 +2,7 @@ package com.tigtech.persfinance.ledger.api;
 
 import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.ledger.application.AccountService;
+import com.tigtech.persfinance.ledger.application.TransactionService;
 import com.tigtech.persfinance.identity.application.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +27,7 @@ public class AccountController {
 
     private final AccountService accountService;
     private final UserService userService;
+    private final TransactionService transactionService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -76,5 +79,19 @@ public class AccountController {
             @AuthenticationPrincipal Jwt jwt) {
         User user = userService.getOrCreateUser(jwt);
         accountService.deleteAccount(environmentId, accountId, user);
+    }
+
+    @PostMapping("/{accountId}/balance-adjustment")
+    @Operation(summary = "Adjust balance to the real one",
+            description = "Records the difference as a 'Balance adjustment' transaction (not spending, not income). 204 when nothing changes.")
+    public ResponseEntity<TransactionResponse> adjustBalance(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID accountId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody BalanceAdjustmentRequest request) {
+        User user = userService.getOrCreateUser(jwt);
+        return transactionService.adjustBalance(environmentId, accountId, user, request.getBalance())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 }
