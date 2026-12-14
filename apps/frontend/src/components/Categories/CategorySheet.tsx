@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import type { Category } from './CategoriesList';
 import type { Transaction as SharedTransaction, TransactionGroup } from '../../data/transactions';
 import CategoryHistoryRow from './CategoryHistoryRow';
-import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { formatMoney, normalizeCurrency } from '../../lib/currency';
 import EmojiPicker from '../Shared/EmojiPicker';
 import RoundAction, { RoundIcon } from '../Shared/RoundAction';
@@ -293,7 +292,6 @@ export default function CategorySheet({
     setIsThresholdEditing(false);
   };
 
-  const { setOnRebalance } = useHeaderSetters();
 
   // Initialize rebalance value when opening
   useEffect(() => {
@@ -301,14 +299,6 @@ export default function CategorySheet({
       setRebalanceValue(category.budget);
     }
   }, [isRebalanceOpen, category]);
-
-  // Register rebalance action
-  useEffect(() => {
-    setOnRebalance(() => {
-      setIsRebalanceOpen(prev => !prev);
-    });
-    return () => setOnRebalance(undefined);
-  }, [setOnRebalance]);
 
   // Sync edited state when category changes
   useEffect(() => {
@@ -376,6 +366,11 @@ export default function CategorySheet({
                {isEditing ? <RoundIcon name="check" /> : <EditIcon size={15} />}
              </RoundAction>
            )}
+           {category && onSave && !isEditing && (
+             <RoundAction label="Adjust budget" active={isRebalanceOpen} onClick={() => setIsRebalanceOpen((open) => !open)}>
+               <RoundIcon name="tune" />
+             </RoundAction>
+           )}
            {category && onDelete && (
              <RoundAction label="Delete category" danger onClick={onDelete}>
                <RoundIcon name="delete" />
@@ -392,7 +387,7 @@ export default function CategorySheet({
          )}
 
          {/* ── IDENTITY SECTION (DYNAMIC EDIT) ── */}
-         <div className={`flex ${isMobile ? 'flex-col gap-4' : 'justify-between items-start'}`}>
+         <div className={`flex ${isMobile ? 'flex-col gap-4' : 'justify-between items-center'}`}>
             <div className={`space-y-6 flex-1 ${isMobile ? 'pr-0' : 'pr-12'}`}>
                    {category ? (embedded && !isEditing ? null : (
                       <div className="flex-1 flex items-center gap-4">
@@ -811,7 +806,7 @@ export default function CategorySheet({
               <div className="relative z-10">
                 <div className="flex justify-between items-start mb-10">
                    <div className="space-y-1">
-                      <h2 className="text-[18px] md:text-[24px] font-bold text-white tracking-tight">Adjust your goal</h2>
+                      <h2 className="text-[18px] md:text-[24px] font-bold text-white tracking-tight">Adjust budget</h2>
                       <p className="text-[13px] font-medium text-[#8a94a6] leading-relaxed">
                         Use the slider to see how much you could save by reducing your budget.
                       </p>
@@ -826,7 +821,7 @@ export default function CategorySheet({
 
                 <div className="grid grid-cols-2 gap-8 mb-12">
                    <div className="space-y-1">
-                      <p className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">New Monthly Goal</p>
+                      <p className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">New Monthly Budget</p>
                       <div className="flex items-baseline gap-1">
                         <span className="text-[18px] font-extrabold text-[#486e9e] opacity-60">{currencySymbol}</span>
                         <span className="text-[42px] font-extrabold text-white tracking-tighter tabular-nums leading-none">

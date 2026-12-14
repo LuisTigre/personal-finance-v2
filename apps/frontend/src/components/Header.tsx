@@ -56,7 +56,6 @@ export default function Header() {
     onAddAccount,
     onAddCategory, 
     onAddTransaction, 
-    onRebalance, 
     onAddFilter,
     onSearch,
     onSplitTransaction,
@@ -272,9 +271,6 @@ export default function Header() {
                 title="Categories"
                 actions={
                   <div className="flex items-center gap-2">
-                    <RoundAction label="Rebalance budgets" onClick={onRebalance}>
-                      <RoundIcon name="rebase_edit" />
-                    </RoundAction>
                     <RoundAction label="Add category" onClick={onAddCategory}>
                       <RoundIcon name="add" />
                     </RoundAction>

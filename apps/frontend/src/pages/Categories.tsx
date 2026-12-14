@@ -590,7 +590,7 @@ export default function Categories() {
 
       {/* ── DETAIL PANEL ── */}
       <div className={`
-        flex-1 flex flex-col overflow-hidden bg-[#020914]/30 pt-3 md:pt-10 pb-24 md:pb-0
+        flex-1 flex flex-col overflow-hidden bg-[#020914]/30 pt-3 md:pt-0 pb-24 md:pb-0
         ${!selectedCategoryId ? 'hidden md:flex' : 'flex'}
         md:w-1/2
       `}>
