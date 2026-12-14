@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTags } from '../../contexts/TagsContext';
 import AdvancedColorPicker from './AdvancedColorPicker';
+import EditIcon from '../Shared/EditIcon';
 
 interface TagPickerProps {
   selectedTagIds: string[];
@@ -302,7 +303,7 @@ export function TagPicker({
                         className="w-7 h-7 rounded-md bg-white/[0.03] border border-white/10 text-white/50"
                         title="Edit tag"
                       >
-                        <span className="material-symbols-outlined text-[14px] leading-none">edit</span>
+                        <EditIcon size={14} />
                       </button>
                     </div>
                   </div>
@@ -533,7 +534,7 @@ export function TagPicker({
                      className="w-6 h-6 rounded-md bg-white/[0.03] border border-white/10 text-white/45"
                      title="Edit tag"
                    >
-                     <span className="material-symbols-outlined text-[12px] leading-none">edit</span>
+                     <EditIcon size={12} />
                    </button>
                  )}
 

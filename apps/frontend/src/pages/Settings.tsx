@@ -17,6 +17,7 @@ import {
   type WorkspaceInvitation,
   type PendingInvitation,
 } from '../api/invitationService';
+import EditIcon from '../components/Shared/EditIcon';
 
 export default function Settings() {
   const { tags, updateTag, deleteTag } = useTags();
@@ -226,7 +227,7 @@ function TagEntry({ tag, onUpdate, onDelete }: { tag: Tag; onUpdate: (u: Partial
       </div>
       <div className="flex items-center gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
         <button onClick={() => setIsEditing(true)} className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-[#486e9e] hover:text-white transition-all">
-          <span className="material-symbols-outlined text-[18px]">edit</span>
+          <EditIcon size={18} />
         </button>
         <button onClick={() => { void onDelete(); }} className="w-8 h-8 rounded-lg hover:bg-[#ef4444]/10 flex items-center justify-center text-[#486e9e] hover:text-[#ef4444] transition-all">
           <span className="material-symbols-outlined text-[18px]">delete</span>
@@ -429,7 +430,7 @@ function WorkspacesPanel({
                         className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[#486e9e] hover:text-white transition-all active:scale-90"
                         title="Edit Workspace"
                       >
-                        <span className="material-symbols-outlined text-[20px]">edit</span>
+                        <EditIcon size={20} />
                       </button>
 
                       <button

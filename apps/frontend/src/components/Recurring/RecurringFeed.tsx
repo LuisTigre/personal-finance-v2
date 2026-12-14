@@ -4,6 +4,7 @@ import type { RecurringEvent } from '../../contexts/RecurringEventsContext';
 import RecurringSummaryCard from './RecurringSummaryCard';
 import { formatMoney } from '../../lib/currency';
 import { formatRegistered, partitionFresh } from '../../lib/listDates';
+import EditIcon from '../Shared/EditIcon';
 
 interface RecurringFeedProps {
   events: RecurringEvent[];
@@ -267,7 +268,7 @@ function EventRow({
               onClick={(e) => { e.stopPropagation(); setMenuPos(null); onEdit(event); }}
               className="w-full flex items-center gap-3 px-4 py-3 text-[13px] font-bold text-[#8a94a6] hover:text-white hover:bg-white/[0.06] transition-all"
             >
-              <span className="material-symbols-outlined text-[18px] text-[#5b96f1]">edit</span>
+              <EditIcon size={18} className="text-[#5b96f1]" />
               Edit Details
             </button>
             <div className="mx-2 h-px bg-white/5 my-1" />

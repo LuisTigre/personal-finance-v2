@@ -7,6 +7,7 @@ import FilterMenu from './Transactions/FilterMenu';
 import SectionHeader from './SectionHeader';
 import ProfileMenu from './Vixuz/ProfileMenu';
 import TransactionMoreMenu from './Transactions/TransactionMoreMenu';
+import EditIcon from './Shared/EditIcon';
 
 // ── Reusable icon button ──────────────────────────────────────────────────────
 function IconBtn({ icon, label, onClick, isActive }: { icon: string; label?: string; onClick?: () => void; isActive?: boolean }) {
@@ -446,7 +447,7 @@ export default function Header() {
                           onClick={onEditCategory}
                           className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
                         >
-                           <span className="material-symbols-outlined text-[16px]">{isCategoryEditing ? 'save_alt' : 'edit'}</span>
+                           {isCategoryEditing ? <span className="material-symbols-outlined text-[16px]">save_alt</span> : <EditIcon size={16} />}
                            {isCategoryEditing ? 'Save Budget' : 'Budget'}
                         </button>
 
@@ -514,7 +515,7 @@ export default function Header() {
                               disabled={!onEditRecurring}
                               className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-semibold text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                             >
-                              <span className="material-symbols-outlined text-[14px]">edit</span>
+                              <EditIcon size={14} />
                               Edit
                             </button>
                             <button
@@ -631,7 +632,7 @@ export default function Header() {
                           onClick={onEditGoal}
                           className="flex items-center gap-1.5 h-7 px-3 rounded-md border border-white/10 app-text-data !text-[#8a94a6] hover:text-white hover:bg-white/[0.05] transition-all"
                         >
-                          <span className="material-symbols-outlined text-[16px]">edit</span>
+                          <EditIcon size={16} />
                           Edit
                         </button>
                       )}

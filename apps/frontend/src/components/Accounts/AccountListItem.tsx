@@ -2,6 +2,7 @@ import React from 'react';
 import type { AccountRecord } from '../../types/accounts';
 import { formatMoney } from '../../lib/currency';
 import { BankMark, findInstitution, useBankCatalog } from '../../lib/bankInstitutions';
+import EditIcon from '../Shared/EditIcon';
 
 const TYPE_LABEL: Record<AccountRecord['accountType'], string> = {
   CHECKING: 'Checking',
@@ -105,7 +106,7 @@ export default function AccountListItem({ account, isSelected, onClick, onEdit }
         className="text-[#3d4d63] hover:text-[#5b96f1] p-1 rounded md:opacity-0 md:group-hover:opacity-100 transition-opacity"
         title="Edit account"
       >
-        <span className="material-symbols-outlined text-[16px]">edit</span>
+        <EditIcon size={16} />
       </button>
     </div>
   );

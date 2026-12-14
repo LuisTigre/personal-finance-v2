@@ -47,6 +47,7 @@ import ActivityRow, { type SubItemOpen } from '../components/VixuzActivity/Activ
 import DetailSheet, { type DetailData, type DetailEditors } from '../components/VixuzActivity/DetailSheet';
 import { dateHeader, dateLong, money, txName } from '../components/VixuzActivity/format';
 import '../components/VixuzActivity/activity.css';
+import EditIcon from '../components/Shared/EditIcon';
 
 const svg = (children: React.ReactNode, size?: number, width = 2) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" width={size} height={size}>{children}</svg>
@@ -882,7 +883,7 @@ export default function TransactionsV2() {
               <div className="action-btn" style={OFF}>{svg(<><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/></>)} Set Recurring</div>
               <div className="action-btn" onClick={(e) => setBulkPicker({ kind: 'category', anchor: e.currentTarget.getBoundingClientRect() })}>{svg(<><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></>)} Category</div>
               <div className="action-btn" style={single ? undefined : OFF} onClick={bulkSplit}>{svg(<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>)} Split</div>
-              <div className="action-btn" style={single ? undefined : OFF} onClick={bulkEdit}>{svg(<><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></>)} Edit details</div>
+              <div className="action-btn" style={single ? undefined : OFF} onClick={bulkEdit}><EditIcon /> Edit details</div>
               <div className="action-btn" onClick={(e) => setBulkPicker({ kind: 'tags', anchor: e.currentTarget.getBoundingClientRect() })}>{svg(<><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></>)} Tags</div>
               <div className="action-btn" onClick={(e) => setBulkPicker({ kind: 'goal', anchor: e.currentTarget.getBoundingClientRect() })}>{svg(<><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></>)} Goal</div>
               <div className="action-btn" style={{ gridColumn: '1/3' }} onClick={() => { void bulkReviewed(); }}>{svg(<><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></>)} Mark Reviewed</div>

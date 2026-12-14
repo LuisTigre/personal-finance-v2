@@ -20,6 +20,7 @@ import { BankMark, findInstitution, useBankCatalog } from '../../lib/bankInstitu
 import { mapApiTransactionToTransaction } from '../../lib/transactions';
 import { presentLineItem } from '../../lib/itemView';
 import { updateTransactionDetails } from '../../api/transactionService';
+import EditIcon from '../Shared/EditIcon';
 
 interface Props {
   transaction: Transaction | null;
@@ -1095,7 +1096,7 @@ export default function TransactionDetail({
               }}
               className={`inline-flex items-center justify-center ${mobileEditing ? 'text-white' : 'text-white/35'}`}
             >
-              <span className="material-symbols-outlined text-[18px] leading-none">edit</span>
+              <EditIcon size={18} />
             </button>
           </div>
           <div className="h-px flex-1 bg-white/[0.08]" />

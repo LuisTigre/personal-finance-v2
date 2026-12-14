@@ -7,6 +7,7 @@ import RecurringLineChart from '../Recurring/RecurringLineChart';
 import { useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import type { HistoryEntry } from '../../data/recurrings';
 import { formatMoney } from '../../lib/currency';
+import EditIcon from '../Shared/EditIcon';
 
 interface Props {
   goal: SavedGoal | null;
@@ -151,7 +152,7 @@ export default function GoalDetail({ goal, onDeleted, onBack }: Props) {
               className="p-1.5 rounded-lg text-[#4e617d] hover:text-white hover:bg-[#1e293b] transition-colors"
               title="Edit goal"
             >
-              <span className="material-symbols-outlined text-[18px]">edit</span>
+              <EditIcon size={18} />
             </button>
             <button
               onClick={handleDelete}

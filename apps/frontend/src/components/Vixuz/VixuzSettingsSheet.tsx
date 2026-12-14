@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import EditIcon from '../Shared/EditIcon';
 
 type SettingsTab = 'account' | 'notifications' | 'automation';
 
@@ -102,10 +103,7 @@ export default function VixuzSettingsSheet({
                   <div style={{ fontSize: 11.5, color: '#7d8590', marginTop: 2 }}>{userEmail}</div>
                 </div>
                 <div style={{ width: 30, height: 30, borderRadius: '50%', background: '#1c2128', border: '1px solid #30363d', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7d8590', cursor: 'pointer' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-                    <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                  </svg>
+                  <EditIcon size={14} />
                 </div>
               </div>
               <div style={{ marginTop: 10 }}>
@@ -234,10 +232,7 @@ const closeBtn: React.CSSProperties = {
 };
 
 const editIcon = (
-  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-    <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-  </svg>
+  <EditIcon size={12} />
 );
 
 const membersIcon = (

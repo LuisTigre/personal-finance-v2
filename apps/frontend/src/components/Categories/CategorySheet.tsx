@@ -5,6 +5,7 @@ import CategoryHistoryRow from './CategoryHistoryRow';
 import { useHeaderActions, useHeaderSetters } from '../../contexts/HeaderActionsContext';
 import { formatMoney, normalizeCurrency } from '../../lib/currency';
 import EmojiPicker from '../Shared/EmojiPicker';
+import EditIcon from '../Shared/EditIcon';
 
 interface LegacyTransaction {
   id: string;
@@ -361,7 +362,7 @@ export default function CategorySheet({
                onClick={onToggleEdit}
                className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full bg-white/[0.06] border border-white/10 text-[13px] font-bold text-white"
              >
-               <span className="material-symbols-outlined text-[16px] leading-none">{isEditing ? 'save_alt' : 'edit'}</span>
+               {isEditing ? <span className="material-symbols-outlined text-[16px] leading-none">save_alt</span> : <EditIcon size={16} />}
                {isEditing ? 'Save' : 'Edit'}
              </button>
            )}
