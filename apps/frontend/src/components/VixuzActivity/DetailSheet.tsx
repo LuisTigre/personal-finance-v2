@@ -196,7 +196,6 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
             <div className="hero-meta">{[data.meta, data.date].filter(Boolean).join(' · ')}</div>
           </div>
           <div className="sheet-actions">
-            <button className="sheet-action">{icon(<><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></>)}</button>
             <button
               className="sheet-action"
               aria-label={editing ? 'Save' : 'Edit'}
