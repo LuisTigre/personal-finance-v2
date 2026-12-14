@@ -134,17 +134,17 @@ function GoalRow({ goal, currentSaved, isSelected, onSelect }: { goal: SavedGoal
               style={{ width: `${pct}%` }}
             />
           </div>
-          <span className="table-text-secondary !text-[9px] flex-shrink-0 tabular-nums font-extrabold uppercase tracking-tight">{pct.toFixed(0)}%</span>
+          <span className="table-text-secondary !text-[9px] w-8 text-right flex-shrink-0 tabular-nums font-extrabold uppercase tracking-tight">{pct.toFixed(0)}%</span>
         </div>
       </div>
 
       {/* Amount */}
-      <div className="text-right flex-shrink-0">
-        <p className={`table-text-amount !w-auto text-[15px] ${pct >= 100 ? 'text-emerald-400' : ''}`}>
+      <div className="text-right flex-shrink-0 w-[112px]">
+        <p className={`whitespace-nowrap table-text-amount !w-auto text-[15px] ${pct >= 100 ? 'text-emerald-400' : ''}`}>
           {fmt(currentSaved)}
         </p>
         {target > 0 && (
-          <p className="app-text-label !text-[#4e617d] text-[10px] font-bold uppercase tracking-tight">of {fmt(target)}</p>
+          <p className="app-text-label !text-[#4e617d] text-[10px] font-bold uppercase tracking-tight whitespace-nowrap">of {fmt(target)}</p>
         )}
       </div>
     </div>

@@ -55,7 +55,7 @@ export default function Settings() {
             <SubNavButton label="Recurring" active={activeSubTab === 'Recurring'} onClick={() => handleSubTabChange('Recurring')} />
           </div>
         )}
-        <div className="flex-1 overflow-y-auto p-4 md:p-8 no-scrollbar">
+        <div className="flex-1 overflow-y-auto p-4 pb-24 md:p-8 no-scrollbar">
           {activeTab === 'Account' && (
             <AccountPanel user={user} environments={environments} onLogout={logout} />
           )}

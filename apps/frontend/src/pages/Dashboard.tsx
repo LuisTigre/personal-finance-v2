@@ -427,7 +427,7 @@ export default function Dashboard() {
                     lg:px-5 lg:py-4 lg:pb-4">
 
       <div className="mx-auto max-w-[1400px] w-full
-                      flex-1 min-h-0 flex flex-col
+                      flex-none lg:flex-1 lg:min-h-0 flex flex-col
                       gap-3 lg:gap-3">
 
         {/* TOP ROW: Follow the Line + Net Worth  (40% of available height on desktop) */}
@@ -448,8 +448,7 @@ export default function Dashboard() {
 
         {/* BOTTOM ROW: Reviews + Categories/CashFlow  (fills remaining height) */}
         <div className="grid grid-cols-12 gap-3
-                        flex-1 min-h-0
-                        min-h-[400px] lg:min-h-0 lg:overflow-hidden">
+                        lg:flex-1 lg:min-h-0 lg:overflow-hidden">
 
           {/* Transactions to review */}
           <div className="col-span-12 lg:col-span-7
@@ -493,7 +492,7 @@ export default function Dashboard() {
             </div>
 
             {/* Net Cash Flow Card — fills remaining space */}
-            <div className="flex-1 min-h-[200px] min-h-0">
+            <div className="flex-1 min-h-[200px] lg:min-h-0">
               <NetCashFlowCard />
             </div>
           </div>
