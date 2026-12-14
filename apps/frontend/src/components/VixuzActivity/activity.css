@@ -196,8 +196,8 @@
 .vx-activity .tx-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; align-self: center; }
 .vx-activity .bundle-badge { position: absolute; bottom: -5px; right: -7px;
     min-width: 18px; height: 18px; border-radius: 9px;
-    background: var(--surface); border: 2px solid var(--bg);
-    font-size: 9px; font-weight: 700; color: var(--text-muted);
+    background: var(--surface2); border: 2px solid var(--bg);
+    font-size: 9px; font-weight: 700; color: var(--text);
     display: flex; align-items: center; justify-content: center;
     padding: 0 3px; z-index: 2; }
 .vx-activity .sub-list { display: none; background: var(--surface); border-radius: var(--radius-sm); margin: 0 0 2px; overflow: hidden; }
