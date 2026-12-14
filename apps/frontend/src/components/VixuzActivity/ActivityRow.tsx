@@ -11,6 +11,8 @@ import { getTransactionDetails } from '../../api/transactionService';
 import { useTags } from '../../contexts/TagsContext';
 import { acronymSize, badgeCount, chipClass, chipLabel, dateLong, merchantTile, money, plainAmount, qtyLabel, txName } from './format';
 import WebLogo from '../WebLogo';
+import TransferBankIcon from '../Shared/TransferBankIcon';
+import { isAccountTransfer } from '../../lib/transactions';
 
 export interface SubItemOpen {
   item: ApiTransactionItemResponse;
@@ -155,9 +157,17 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
         </div>
         <div className={`tx-chevron${isBundle ? ' bundle' : ''}${open ? ' open' : ''}`}>{isBundle && <Chevron />}</div>
         <div className="tx-icon">
-          <span className="tx-initial" style={{ background: tile.bg, color: tile.fg, fontSize: acronymSize(tile.initial), overflow: 'hidden' }}>
-            <WebLogo src={tx.merchantLogoUrl} fallback={tile.initial} />
-          </span>
+          {isAccountTransfer(tx) ? (
+            // A transfer has no merchant: show the bank it left and the bank it went to.
+            <TransferBankIcon
+              from={{ name: tx.fromAccountName, provider: tx.fromAccountProvider }}
+              to={{ name: tx.toAccountName, provider: tx.toAccountProvider }}
+            />
+          ) : (
+            <span className="tx-initial" style={{ background: tile.bg, color: tile.fg, fontSize: acronymSize(tile.initial), overflow: 'hidden' }}>
+              <WebLogo src={tx.merchantLogoUrl} fallback={tile.initial} />
+            </span>
+          )}
           {isBundle && <div className="bundle-badge">{badgeCount(tx.itemCount ?? 0)}</div>}
         </div>
         <div className="tx-info">

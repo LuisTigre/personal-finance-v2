@@ -44,6 +44,7 @@ import ReceiptScanForm from '../components/Transactions/ReceiptScanForm';
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 import { clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import ActivityRow, { type SubItemOpen } from '../components/VixuzActivity/ActivityRow';
+import { isAccountTransfer } from '../lib/transactions';
 import DetailSheet, { type DetailData, type DetailEditors } from '../components/VixuzActivity/DetailSheet';
 import { dateHeader, dateLong, money, txName } from '../components/VixuzActivity/format';
 import '../components/VixuzActivity/activity.css';
@@ -413,6 +414,9 @@ export default function TransactionsV2() {
       account: tx.account,
       accountId: tx.accountId,
       accountProvider: tx.accountProvider,
+      transfer: isAccountTransfer(tx)
+        ? { fromName: tx.fromAccountName, fromProvider: tx.fromAccountProvider, toName: tx.toAccountName, toProvider: tx.toAccountProvider }
+        : undefined,
       accountNote: tx.isItemized && tx.itemCount ? `Applies to all ${tx.itemCount} items — paid as one transaction` : undefined,
       merchant: title,
       merchantAcronym: tx.merchantAcronym,

@@ -22,6 +22,7 @@ import { GoalPicker } from '../Transactions/GoalPicker';
 import { acronymSize, chipLabel, merchantTile, money } from './format';
 import MerchantSheet from './MerchantSheet';
 import WebLogo from '../WebLogo';
+import TransferBankIcon from '../Shared/TransferBankIcon';
 import { AccountPicker } from '../Transactions/AccountPicker';
 import { BankMark } from '../../lib/bankInstitutions';
 import { accountChipStyle, rgbToCss, useAccountAccent } from '../../lib/accountAccent';
@@ -43,6 +44,8 @@ export interface DetailData {
   account?: string;
   accountId?: string;
   accountProvider?: string;
+  /** Transfers between own accounts: both banks, shown instead of a merchant logo. */
+  transfer?: { fromName?: string; fromProvider?: string; toName?: string; toProvider?: string };
   /** Shown in the account picker, e.g. for a receipt line whose account is the receipt's. */
   accountNote?: string;
   merchant: string;
@@ -188,9 +191,19 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
         {!inline && <div className="sheet-handle" />}
         {/* Hero: merchant tile (opens Edit merchant) · name · meta and date, actions on the right */}
         <div className="sheet-header sheet-hero">
+          {data.transfer ? (
+            // A transfer has no merchant to edit: show both banks instead.
+            <span className="hero-tile" style={{ background: 'transparent', boxShadow: 'none', outline: 'none' }}>
+              <TransferBankIcon
+                from={{ name: data.transfer.fromName, provider: data.transfer.fromProvider }}
+                to={{ name: data.transfer.toName, provider: data.transfer.toProvider }}
+              />
+            </span>
+          ) : (
           <button type="button" className="hero-tile" title="Edit merchant" aria-label="Edit merchant" onClick={(e) => { setMerchantAnchor(e.currentTarget.getBoundingClientRect()); setMerchantOpen(true); }} style={{ background: tile.bg, color: tile.fg, fontSize: acronymSize(tile.initial), overflow: 'hidden' }}>
             <WebLogo src={data.merchantLogoUrl} fallback={tile.initial} />
           </button>
+          )}
           <div className="hero-main">
             <div className="sheet-title">{data.title}</div>
             <div className="hero-meta">{[data.meta, data.date].filter(Boolean).join(' · ')}</div>
@@ -234,7 +247,10 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
         ) : (
           <div className="sheet-amount-row hero-amount-row">
             <div className={`sheet-amount ${data.isCredit ? 'credit' : 'debit'}`}>{data.isCredit ? '+' : ''}{money(data.amount, data.currency)}</div>
-            <button type="button" className="hero-merchant-link" onClick={(e) => { setMerchantAnchor(e.currentTarget.getBoundingClientRect()); setMerchantOpen(true); }}>Edit merchant</button>
+            {/* A transfer between own accounts has no merchant to edit. */}
+            {!data.transfer && (
+              <button type="button" className="hero-merchant-link" onClick={(e) => { setMerchantAnchor(e.currentTarget.getBoundingClientRect()); setMerchantOpen(true); }}>Edit merchant</button>
+            )}
           </div>
         )}
 
