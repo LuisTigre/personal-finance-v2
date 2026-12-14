@@ -3,6 +3,7 @@ import { formatMoney } from '../../lib/currency';
 import { colorTile } from '../../lib/categoryColors';
 import { budgetStatusColor } from '../../lib/budgetStatus';
 import { formatRegistered, partitionFresh } from '../../lib/listDates';
+import CategoryDonut from './CategoryDonut';
 
 export type SubCategory = {
   id: string;
@@ -127,40 +128,6 @@ function ProgressBar({ spent, budget, recurring = false }: { spent: number; budg
   );
 }
 
-function SegmentDonut({ categories, totalBudget }: { categories: Category[]; totalBudget: number }) {
-  const categoriesWithSpend = categories.filter(c => c.spent > 0);
-  let currentOffset = 0;
-  const radius = 40;
-  const circumference = 2 * Math.PI * radius; 
-
-  return (
-    <div className="relative w-40 h-40">
-       <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r={radius} fill="none" stroke="white" strokeWidth="10" strokeOpacity="0.05" />
-          {categoriesWithSpend.map(cat => {
-            const pct = (cat.spent / totalBudget);
-            const dashArray = `${pct * circumference} ${circumference}`;
-            const dashOffset = -currentOffset;
-            currentOffset += pct * circumference;
-            return (
-              <circle 
-                key={cat.id}
-                cx="50" cy="50" r={radius}
-                fill="none"
-                stroke={cat.color}
-                strokeWidth="12"
-                strokeDasharray={dashArray}
-                strokeDashoffset={dashOffset}
-                strokeLinecap="round"
-                className="transition-all duration-1000"
-              />
-            );
-          })}
-       </svg>
-    </div>
-  );
-}
-
 interface CategoriesListProps {
   categories: Category[];
   incomeCategories: Category[];
@@ -214,6 +181,9 @@ export default function CategoriesList({
   const [isMobile, setIsMobile] = useState(false);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortState>(loadSort);
+  // The category the spending ring is opened into (null: all categories).
+  const [donutFocusId, setDonutFocusId] = useState<string | null>(null);
+  const donutFocus = donutFocusId ? categories.find((c) => c.id === donutFocusId) ?? null : null;
   const changeSort = (key: Exclude<SortKey, 'activity'>, e: React.MouseEvent) => {
     e.stopPropagation();
     const next = nextSort(sort, key);
@@ -552,16 +522,25 @@ export default function CategoriesList({
         >
           <div className="bg-[#050b14]/50 border border-white/5 rounded-2xl p-4 md:p-5 flex items-center justify-between group-hover:bg-white/[0.02] transition-all duration-500 shadow-2xl">
             <div className="flex-1 min-w-0">
-              <div className="text-[20px] md:text-[28px] font-bold text-white leading-none mb-1 truncate">{fmt(totalSpent, currencyCode)}</div>
-              <div className="text-[10px] font-semibold text-[#4e617d] uppercase tracking-[0.12em]">spent in {new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date())}</div>
+              <div className="text-[20px] md:text-[28px] font-bold text-white leading-none mb-1 truncate">{fmt(donutFocus ? donutFocus.spent : totalSpent, currencyCode)}</div>
+              <div className="text-[10px] font-semibold text-[#4e617d] uppercase tracking-[0.12em] truncate">
+                {donutFocus ? `on ${donutFocus.label}` : `spent in ${new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date())}`}
+              </div>
             </div>
 
             <div className={`${isMobile ? 'scale-75 -mx-8' : 'scale-90'} transition-transform duration-500 shrink-0`}>
-              <SegmentDonut categories={categories} totalBudget={totalBudget} />
+              <CategoryDonut
+                categories={categories}
+                totalBudget={totalBudget}
+                focusId={donutFocus ? donutFocus.id : null}
+                onFocusChange={setDonutFocusId}
+                onOpen={(id) => onSelect(id)}
+                formatAmount={(n) => fmt(n, currencyCode)}
+              />
             </div>
 
             <div className="flex-1 text-right min-w-0">
-              <div className="text-[20px] md:text-[28px] font-bold text-white/40 leading-none mb-1 truncate">{fmt(totalBudget, currencyCode)}</div>
+              <div className="text-[20px] md:text-[28px] font-bold text-white/40 leading-none mb-1 truncate">{fmt(donutFocus ? donutFocus.budget : totalBudget, currencyCode)}</div>
               <div className="text-[10px] font-semibold text-[#4e617d] uppercase tracking-[0.12em] opacity-60">budgeted</div>
             </div>
           </div>
