@@ -7,6 +7,7 @@ import {
   type ApiTransactionResponse,
 } from '../api/transactionService';
 import { useEnvironment } from '../contexts/EnvironmentContext';
+import categoryService, { type Category } from '../api/categoryService';
 import { formatMoney } from '../lib/currency';
 import { useCurrency } from '../hooks/useCurrency';
 
@@ -70,11 +71,40 @@ function initMonths(year: number): MonthData[] {
   }));
 }
 
+/** Where a category's spending is counted: the top-level category (a subcategory rolls up into its parent). */
+type TopCategory = { label: string; emoji?: string };
+type CategoryRollup = Map<string, TopCategory>;
+
+function buildCategoryRollup(categories: Category[]): CategoryRollup {
+  const map: CategoryRollup = new Map();
+  for (const cat of categories) {
+    const top = { label: cat.name, emoji: cat.emoji };
+    map.set(cat.id, top);
+    for (const sub of cat.subcategories ?? []) map.set(sub.id, top);
+  }
+  // A list may also come flat, with each subcategory pointing at its parent.
+  for (const cat of categories) {
+    const parent = cat.parentCategoryId ? map.get(cat.parentCategoryId) : undefined;
+    if (parent) map.set(cat.id, parent);
+  }
+  return map;
+}
+
 function buildMonthlyData(
   transactions: ApiTransactionResponse[],
   currentYear: number,
   itemDetailsByTransaction: ItemDetailsMap,
+  rollup: CategoryRollup = new Map(),
 ): MonthData[] {
+  // Same rule as the Categories page: a subcategory (Groceries) is part of its
+  // parent (Food), so it is never shown as a separate slice. Spending with no
+  // category is "Uncategorized", not the merchant's name.
+  const topOf = (categoryId?: string | null, categoryName?: string | null, emoji?: string | null): TopCategory | null => {
+    const known = categoryId ? rollup.get(categoryId) : undefined;
+    if (known) return known;
+    const name = categoryName?.trim();
+    return name ? { label: name, emoji: emoji || undefined } : null;
+  };
   const months = initMonths(currentYear);
   const currentBreakdowns: Array<Map<string, { amount: number; emoji?: string }>> = Array.from(
     { length: 12 },
@@ -115,17 +145,13 @@ function buildMonthlyData(
           itemDetails.forEach((item) => {
             const itemAmount = Math.abs(Number(item.amount) || 0);
             if (itemAmount <= 0) return;
-            const label =
-              item.categoryName?.trim()
-              || tx.categoryName?.trim()
-              || item.name?.trim()
-              || tx.merchant?.trim()
-              || 'Uncategorized';
-            addBreakdown(label, itemAmount, item.categoryEmoji || tx.categoryEmoji || undefined);
+            const top = topOf(item.categoryId, item.categoryName, item.categoryEmoji)
+              ?? topOf(tx.categoryId, tx.categoryName, tx.categoryEmoji);
+            addBreakdown(top?.label ?? 'Uncategorized', itemAmount, top?.emoji);
           });
         } else {
-          const label = tx.categoryName?.trim() || tx.merchant?.trim() || 'Uncategorized';
-          addBreakdown(label, amount, tx.categoryEmoji || undefined);
+          const top = topOf(tx.categoryId, tx.categoryName, tx.categoryEmoji);
+          addBreakdown(top?.label ?? 'Uncategorized', amount, top?.emoji);
         }
       }
     }
@@ -427,6 +453,17 @@ export default function CashFlow() {
     void load();
   }, [currentEnvironmentId]);
 
+  // Category tree, to roll subcategories up into their parent in the breakdown.
+  const [categoryRollup, setCategoryRollup] = useState<CategoryRollup>(new Map());
+  useEffect(() => {
+    if (!currentEnvironmentId) { setCategoryRollup(new Map()); return; }
+    let cancelled = false;
+    categoryService.listCategories(currentEnvironmentId)
+      .then((cats) => { if (!cancelled) setCategoryRollup(buildCategoryRollup(cats)); })
+      .catch(() => { if (!cancelled) setCategoryRollup(new Map()); });
+    return () => { cancelled = true; };
+  }, [currentEnvironmentId]);
+
   useEffect(() => {
     let isCancelled = false;
 
@@ -471,8 +508,8 @@ export default function CashFlow() {
   const formatValue = (amount: number) => formatMoney(amount, currencyCode);
 
   const data = useMemo(
-    () => buildMonthlyData(transactions, currentYear, itemDetailsByTransaction),
-    [transactions, currentYear, itemDetailsByTransaction],
+    () => buildMonthlyData(transactions, currentYear, itemDetailsByTransaction, categoryRollup),
+    [transactions, currentYear, itemDetailsByTransaction, categoryRollup],
   );
 
   const netFromTx = (tx: ApiTransactionResponse): number => {
