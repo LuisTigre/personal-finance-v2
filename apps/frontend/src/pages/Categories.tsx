@@ -10,6 +10,7 @@ import CategoryForm from '../components/Categories/CategoryForm';
 import categoryService from '../api/categoryService';
 import CategoryDetailSheet from '../components/Categories/CategoryDetailSheet';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { confirmDialog } from '../components/Shared/confirmDialog';
 
 // ─── Constants & Types ────────────────────────────────────────────────────────
 
@@ -403,7 +404,7 @@ export default function Categories() {
   const handleDeleteCategory = async (category: Category) => {
     if (!currentEnvironmentId) return;
 
-    const confirmed = window.confirm(`Delete "${category.label}"? Used categories will be archived instead of permanently removed.`);
+    const confirmed = await confirmDialog({ title: `Delete "${category.label}"?`, message: 'If it already has transactions, it is archived instead, so your history keeps it.' });
     if (!confirmed) return;
 
     try {

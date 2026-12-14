@@ -23,6 +23,7 @@ import api from '../api/client';
 import { SUPPORTED_CURRENCIES, normalizeCurrency } from '../lib/currency';
 import { resolveCategoryEmoji } from '../lib/transactions';
 import { partitionFresh, pinId, registrationTimeOf } from '../lib/listDates';
+import { confirmDialog } from '../components/Shared/confirmDialog';
 
 type RangeKey = '1W' | '1M' | '3M' | 'YTD' | '1Y' | 'ALL';
 
@@ -209,9 +210,10 @@ export default function Accounts() {
   const handleDeleteAccount = async () => {
     if (!editAccount) return;
 
-    const confirmed = window.confirm(
-      `Delete account "${editAccount.name}"? This is a soft delete and can only be done when the account has no transactions.`,
-    );
+    const confirmed = await confirmDialog({
+      title: `Delete "${editAccount.name}"?`,
+      message: 'Only an account with no transactions can be deleted. It is hidden, not erased.',
+    });
     if (!confirmed) return;
 
     try {

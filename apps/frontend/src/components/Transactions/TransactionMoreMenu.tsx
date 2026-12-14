@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useHeaderActions } from '../../contexts/HeaderActionsContext';
+import { confirmDialog } from '../Shared/confirmDialog';
 
 interface TransactionMoreMenuProps {
   type: 'more' | 'split';
@@ -92,9 +93,8 @@ export default function TransactionMoreMenu({ type, onClose, anchorRect, onCusto
                 isDanger 
                 onClick={() => {
                   if (!onDelete) { onClose(); return; }
-                  const confirmed = window.confirm('Delete this transaction?\n\nThis action cannot be undone.');
-                  if (confirmed) onDelete();
                   onClose();
+                  void confirmDialog({ title: 'Delete this transaction?', message: 'This cannot be undone.' }).then((ok) => { if (ok) onDelete(); });
                 }} 
               />
             </>

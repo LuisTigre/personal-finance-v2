@@ -48,6 +48,7 @@ import DetailSheet, { type DetailData, type DetailEditors } from '../components/
 import { dateHeader, dateLong, money, txName } from '../components/VixuzActivity/format';
 import '../components/VixuzActivity/activity.css';
 import EditIcon from '../components/Shared/EditIcon';
+import { confirmDialog } from '../components/Shared/confirmDialog';
 
 const svg = (children: React.ReactNode, size?: number, width = 2) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" width={size} height={size}>{children}</svg>
@@ -641,7 +642,7 @@ export default function TransactionsV2() {
   async function bulkDelete() {
     const count = selectedTxs.length;
     if (count === 0) return;
-    if (!window.confirm(`Delete ${count} transaction${count === 1 ? '' : 's'}? This cannot be undone.`)) return;
+    if (!(await confirmDialog({ title: `Delete ${count} transaction${count === 1 ? '' : 's'}?`, message: 'This cannot be undone.' }))) return;
     const occurrences = selectedTxs.filter((tx) => tx.recurringOccurrenceId && tx.recurringEventId);
     occurrences.forEach((tx) => unmarkOccurrence(tx.recurringEventId!, tx.recurringOccurrenceId!));
     const ids = storedIds;

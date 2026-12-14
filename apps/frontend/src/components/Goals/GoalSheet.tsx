@@ -13,6 +13,7 @@ import StackSheet, { SheetAction } from '../Shared/StackSheet';
 import SheetTxList from '../Shared/SheetTxList';
 import TxDetailSheet from '../VixuzActivity/TxDetailSheet';
 import EditIcon from '../Shared/EditIcon';
+import { confirmDialog } from '../Shared/confirmDialog';
 
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
@@ -72,7 +73,7 @@ export default function GoalSheet({ goal, onClose }: { goal: SavedGoal; onClose:
   }
 
   async function remove() {
-    if (!window.confirm(`Delete the goal "${goal.name}"? Linked transactions stay; only the link goes.`)) return;
+    if (!(await confirmDialog({ title: `Delete "${goal.name}"?`, message: 'Linked transactions stay; only their link to this goal goes.' }))) return;
     setBusy('delete');
     try {
       await deleteGoal(goal.id);

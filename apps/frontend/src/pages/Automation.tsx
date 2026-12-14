@@ -7,6 +7,7 @@ import { fetchReceiptHistoryFileBlobUrl, fetchReceiptHistoryFileBlob, listReceip
 import { setPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import { useNavigate } from 'react-router-dom';
 import { listPendingReceipts, approvePendingReceipt, rejectPendingReceipt, type PendingReceipt } from '../api/pendingReceiptService';
+import { confirmDialog } from '../components/Shared/confirmDialog';
 
 function formatDateTime(input?: string): string {
   if (!input) {
@@ -460,7 +461,7 @@ export default function Automation() {
                           disabled={deletingId === receipt.id || !currentEnvironmentId}
                           onClick={async () => {
                             if (!currentEnvironmentId) return;
-                            if (!window.confirm('Delete this receipt from history? This cannot be undone.')) return;
+                            if (!(await confirmDialog({ title: 'Delete this receipt?', message: 'It is removed from your receipt history. This cannot be undone.' }))) return;
                             setDeletingId(receipt.id);
                             try {
                               await deleteReceiptHistory(currentEnvironmentId, receipt.id);

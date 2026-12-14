@@ -9,6 +9,7 @@ import type { HistoryEntry } from '../../data/recurrings';
 import { formatMoney } from '../../lib/currency';
 import RoundAction, { RoundIcon } from '../Shared/RoundAction';
 import EditIcon from '../Shared/EditIcon';
+import { confirmDialog } from '../Shared/confirmDialog';
 
 interface Props {
   goal: SavedGoal | null;
@@ -68,6 +69,7 @@ export default function GoalDetail({ goal, onDeleted, onBack }: Props) {
 
   async function handleDelete() {
     if (!goal) return;
+    if (!(await confirmDialog({ title: `Delete "${goal.name}"?`, message: 'Linked transactions stay; only their link to this goal goes.' }))) return;
     setDeleting(true);
     try {
       await deleteGoal(goal.id);
