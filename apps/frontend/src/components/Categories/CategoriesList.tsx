@@ -31,6 +31,19 @@ export interface Category {
   createdAt?: string;
 }
 
+/**
+ * The category's colour behind its icon, so every row shows its colour (and a
+ * repeat is easy to spot) even when the progress bar is empty. A subcategory
+ * shows its parent's colour, fainter.
+ */
+function colorTile(color: string | undefined, faint = false): React.CSSProperties {
+  const hex = /^#[0-9a-f]{6}$/i.test(color ?? '') ? color! : '#4e617d';
+  return {
+    backgroundColor: `${hex}${faint ? '14' : '24'}`,
+    boxShadow: `inset 0 0 0 1px ${hex}${faint ? '40' : '73'}`,
+  };
+}
+
 function fmt(num: number, currencyCode: string) {
   return formatMoney(num, currencyCode, {
     maximumFractionDigits: num % 1 === 0 ? 0 : 2,
@@ -387,7 +400,13 @@ export default function CategoriesList({
                             </button>
                           ) : null}
                         </div>
-                        <span className="text-[16px] md:text-[13px] leading-none shrink-0">{cat.emoji}</span>
+                        <span
+                          className="w-8 h-8 md:w-7 md:h-7 rounded-lg flex items-center justify-center text-[16px] md:text-[13px] leading-none shrink-0"
+                          style={colorTile(cat.color)}
+                          title={`Colour ${cat.color}`}
+                        >
+                          {cat.emoji}
+                        </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[13px] font-semibold tracking-tight text-white">{cat.label}</span>
                           {cat.createdAt && (
@@ -446,7 +465,12 @@ export default function CategoriesList({
                                 </div>
                                 <div className="w-3 h-px bg-white/[0.07] shrink-0" />
                                 <div className="flex items-center gap-2 ml-1 min-w-0">
-                                  <span className="text-[14px] leading-none opacity-60 shrink-0">{sub.emoji}</span>
+                                  <span
+                                    className="w-6 h-6 rounded-md flex items-center justify-center text-[12px] leading-none shrink-0"
+                                    style={colorTile(cat.color, true)}
+                                  >
+                                    {sub.emoji}
+                                  </span>
                                   <span className="min-w-0">
                                     <span className="block text-[12px] text-white/60 font-medium tracking-tight truncate">{sub.label}</span>
                                     {sub.createdAt && (
