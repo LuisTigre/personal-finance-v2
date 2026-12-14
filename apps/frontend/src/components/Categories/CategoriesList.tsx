@@ -664,6 +664,8 @@ export default function CategoriesList({
 
         {renderSection('expense', 'Regular Categories', categories)}
         {renderSection('income', 'Income Categories', incomeCategories)}
+        {/* Phones: room under the last row so the bottom navigation never covers it. */}
+        <div aria-hidden className="md:hidden shrink-0" style={{ height: 'calc(96px + env(safe-area-inset-bottom))' }} />
       </div>
     </div>
   );
