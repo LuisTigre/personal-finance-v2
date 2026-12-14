@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { normalizeCurrency } from '../../lib/currency';
 import EmojiPicker from '../Shared/EmojiPicker';
+import categoryService from '../../api/categoryService';
+import { useEnvironment } from '../../contexts/EnvironmentContext';
+import { CATEGORY_PALETTE, nextFreeColor, normalizeColor } from '../../lib/categoryColors';
 
-const COLORS = ['#f97316', '#eab308', '#22c55e', '#f043ca', '#2dd4bf', '#6366f1', '#ec4899', '#3b82f6', '#4e617d'];
 
 interface CategoryFormProps {
   onSave: (data: any) => void;
@@ -17,7 +19,26 @@ export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE'
   const [label, setLabel] = useState('');
   const [emoji, setEmoji] = useState('🏆');
   const [budget, setBudget] = useState('');
-  const [color, setColor] = useState(COLORS[0]);
+  // Colours other categories already have (colour → category name). A new
+  // category gets the first free one; taken ones cannot be picked.
+  const { currentEnvironmentId } = useEnvironment();
+  const [taken, setTaken] = useState<Map<string, string>>(new Map());
+  // Until the user picks one, the colour is simply the first free one.
+  const [chosenColor, setChosenColor] = useState<string | null>(null);
+  const color = chosenColor ?? nextFreeColor(taken.keys());
+  useEffect(() => {
+    if (!currentEnvironmentId) return;
+    let cancelled = false;
+    categoryService.listCategories(currentEnvironmentId)
+      .then((cats) => {
+        if (cancelled) return;
+        const owners = new Map<string, string>();
+        cats.filter((c) => !c.parentCategoryId).forEach((c) => { if (c.color) owners.set(normalizeColor(c.color), c.name); });
+        setTaken(owners);
+      })
+      .catch(() => { /* the palette still works without the list */ });
+    return () => { cancelled = true; };
+  }, [currentEnvironmentId]);
   const [isRecurring, setIsRecurring] = useState(false);
   const [categoryType, setCategoryType] = useState<'EXPENSE' | 'INCOME'>(defaultType);
   const customColorInputRef = useRef<HTMLInputElement>(null);
@@ -105,15 +126,23 @@ export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE'
         <div className="space-y-1.5">
           <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Color</label>
           <div className="flex flex-wrap gap-2 pt-1">
-            {COLORS.map(c => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setColor(c)}
-                className={`w-6 h-6 rounded-full border-2 transition-all ${color === c ? 'border-white scale-110' : 'border-transparent'}`}
-                style={{ backgroundColor: c }}
-              />
-            ))}
+            {CATEGORY_PALETTE.map((c) => {
+              const owner = taken.get(c);
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  disabled={Boolean(owner)}
+                  onClick={() => setChosenColor(c)}
+                  title={owner ? `Used by ${owner}` : c}
+                  aria-label={owner ? `Colour used by ${owner}` : `Colour ${c}`}
+                  className={`relative w-6 h-6 rounded-full border-2 transition-all ${color === c ? 'border-white scale-110' : 'border-transparent'} ${owner ? 'opacity-25 cursor-not-allowed' : ''}`}
+                  style={{ backgroundColor: c }}
+                >
+                  {owner && <span className="absolute inset-0 flex items-center justify-center text-[12px] leading-none text-white/90">×</span>}
+                </button>
+              );
+            })}
             <button
               type="button"
               onClick={() => customColorInputRef.current?.click()}
@@ -126,7 +155,7 @@ export default function CategoryForm({ onSave, onCancel, defaultType = 'EXPENSE'
               ref={customColorInputRef}
               type="color"
               value={color}
-              onChange={(e) => setColor(e.target.value)}
+              onChange={(e) => setChosenColor(e.target.value)}
               className="sr-only"
               aria-label="Pick custom category color"
             />

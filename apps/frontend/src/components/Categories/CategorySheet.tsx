@@ -7,6 +7,7 @@ import { formatMoney, normalizeCurrency } from '../../lib/currency';
 import EmojiPicker from '../Shared/EmojiPicker';
 import RoundAction, { RoundIcon } from '../Shared/RoundAction';
 import EditIcon from '../Shared/EditIcon';
+import { CATEGORY_PALETTE, normalizeColor } from '../../lib/categoryColors';
 
 interface LegacyTransaction {
   id: string;
@@ -46,6 +47,8 @@ interface CategorySheetProps {
   onAdjustOpenChange?: (open: boolean) => void;
   /** z-index of the Adjust budget popup when embedded (it covers the whole screen, above the sheet). */
   overlayZ?: number;
+  /** Colours other categories already have (colour → name); those cannot be picked. */
+  takenColors?: Map<string, string>;
 }
 
 // Mock category transactions in shared format for CategoryHistoryRow, matched to Benchmark Date Groups
@@ -82,7 +85,6 @@ const CATEGORY_TRANSACTIONS: TransactionGroup[] = [
   },
 ];
 
-const CATEGORY_COLORS = ['#f97316', '#eab308', '#22c55e', '#f043ca', '#2dd4bf', '#6366f1', '#ec4899', '#3b82f6', '#4e617d'];
 
 function fmt(num: number, currencyCode: string) {
   return formatMoney(num, currencyCode, {
@@ -176,6 +178,7 @@ export default function CategorySheet({
   adjustOpen,
   onAdjustOpenChange,
   overlayZ = 200,
+  takenColors,
 }: CategorySheetProps) {
   const [isMobile, setIsMobile] = useState(false);
 
@@ -564,19 +567,27 @@ export default function CategorySheet({
                                <div className="absolute left-0 top-full mt-2 z-[70] w-[220px] rounded-xl border border-dark-neutral-border bg-dark-neutral-surface p-3 shadow-2xl animate-in fade-in zoom-in-95">
                                  <p className="text-[9px] font-extrabold text-[#486e9e] uppercase tracking-[1px] mb-2">Category color</p>
                                  <div className="flex items-center gap-2 flex-wrap">
-                                   {CATEGORY_COLORS.map((c) => (
-                                     <button
-                                       key={c}
-                                       type="button"
-                                       onClick={() => {
-                                         setEdited((prev) => (prev ? { ...prev, color: c } : null));
-                                         setIsColorPickerOpen(false);
-                                       }}
-                                       className={`w-5 h-5 rounded-full border-2 transition-all ${activeCategoryColor === c ? 'border-white scale-110' : 'border-transparent'}`}
-                                       style={{ backgroundColor: c }}
-                                       aria-label={`Set color ${c}`}
-                                     />
-                                   ))}
+                                   {CATEGORY_PALETTE.map((c) => {
+                                     const ownColor = normalizeColor(category?.color) === c;
+                                     const owner = ownColor ? undefined : takenColors?.get(c);
+                                     return (
+                                       <button
+                                         key={c}
+                                         type="button"
+                                         disabled={Boolean(owner)}
+                                         onClick={() => {
+                                           setEdited((prev) => (prev ? { ...prev, color: c } : null));
+                                           setIsColorPickerOpen(false);
+                                         }}
+                                         title={owner ? `Used by ${owner}` : c}
+                                         className={`relative w-5 h-5 rounded-full border-2 transition-all ${normalizeColor(activeCategoryColor) === c ? 'border-white scale-110' : 'border-transparent'} ${owner ? 'opacity-25 cursor-not-allowed' : ''}`}
+                                         style={{ backgroundColor: c }}
+                                         aria-label={owner ? `Colour used by ${owner}` : `Set color ${c}`}
+                                       >
+                                         {owner && <span className="absolute inset-0 flex items-center justify-center text-[10px] leading-none text-white/90">×</span>}
+                                       </button>
+                                     );
+                                   })}
                                    <button
                                      type="button"
                                      onClick={() => customColorInputRef.current?.click()}

@@ -8,6 +8,7 @@ import {
 } from '../api/transactionService';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import categoryService, { type Category } from '../api/categoryService';
+import { UNCATEGORIZED_COLOR, uniqueCategoryColors } from '../lib/categoryColors';
 import { formatMoney } from '../lib/currency';
 import { useCurrency } from '../hooks/useCurrency';
 
@@ -72,13 +73,15 @@ function initMonths(year: number): MonthData[] {
 }
 
 /** Where a category's spending is counted: the top-level category (a subcategory rolls up into its parent). */
-type TopCategory = { label: string; emoji?: string };
+type TopCategory = { label: string; emoji?: string; color?: string };
 type CategoryRollup = Map<string, TopCategory>;
 
 function buildCategoryRollup(categories: Category[]): CategoryRollup {
   const map: CategoryRollup = new Map();
+  // Each top-level category's own colour, made distinct where two share one.
+  const colors = uniqueCategoryColors(categories.filter((c) => !c.parentCategoryId).map((c) => ({ id: c.id, color: c.color, createdAt: c.createdAt })));
   for (const cat of categories) {
-    const top = { label: cat.name, emoji: cat.emoji };
+    const top = { label: cat.name, emoji: cat.emoji, color: colors.get(cat.id) };
     map.set(cat.id, top);
     for (const sub of cat.subcategories ?? []) map.set(sub.id, top);
   }
@@ -106,7 +109,7 @@ function buildMonthlyData(
     return name ? { label: name, emoji: emoji || undefined } : null;
   };
   const months = initMonths(currentYear);
-  const currentBreakdowns: Array<Map<string, { amount: number; emoji?: string }>> = Array.from(
+  const currentBreakdowns: Array<Map<string, { amount: number; emoji?: string; color?: string }>> = Array.from(
     { length: 12 },
     () => new Map(),
   );
@@ -128,7 +131,7 @@ function buildMonthlyData(
       if (isExpense) {
         months[txMonth].spend += amount;
 
-        const addBreakdown = (label: string, value: number, emoji?: string) => {
+        const addBreakdown = (label: string, value: number, emoji?: string, color?: string) => {
           const existing = currentBreakdowns[txMonth].get(label);
           if (existing) {
             existing.amount += value;
@@ -136,6 +139,7 @@ function buildMonthlyData(
             currentBreakdowns[txMonth].set(label, {
               amount: value,
               emoji,
+              color,
             });
           }
         };
@@ -147,11 +151,11 @@ function buildMonthlyData(
             if (itemAmount <= 0) return;
             const top = topOf(item.categoryId, item.categoryName, item.categoryEmoji)
               ?? topOf(tx.categoryId, tx.categoryName, tx.categoryEmoji);
-            addBreakdown(top?.label ?? 'Uncategorized', itemAmount, top?.emoji);
+            addBreakdown(top?.label ?? 'Uncategorized', itemAmount, top?.emoji, top ? top.color : UNCATEGORIZED_COLOR);
           });
         } else {
           const top = topOf(tx.categoryId, tx.categoryName, tx.categoryEmoji);
-          addBreakdown(top?.label ?? 'Uncategorized', amount, top?.emoji);
+          addBreakdown(top?.label ?? 'Uncategorized', amount, top?.emoji, top ? top.color : UNCATEGORIZED_COLOR);
         }
       }
     }
@@ -172,7 +176,7 @@ function buildMonthlyData(
         label,
         amount: value.amount,
         emoji: value.emoji,
-        color: colorForLabel(label),
+        color: value.color ?? colorForLabel(label),
       }))
       .sort((a, b) => b.amount - a.amount);
     if (spendBreakdown.length > 8) {

@@ -7,6 +7,7 @@ import { useEnvironment } from '../contexts/EnvironmentContext';
 import SectionHeader from '../components/SectionHeader';
 import TransactionModal from '../components/Transactions/TransactionModal';
 import CategoryForm from '../components/Categories/CategoryForm';
+import { normalizeColor } from '../lib/categoryColors';
 import categoryService from '../api/categoryService';
 import CategoryDetailSheet from '../components/Categories/CategoryDetailSheet';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -253,6 +254,9 @@ export default function Categories() {
       setOnDeleteCategory(undefined);
     };
   }, [selectedCategory, setOnDeleteCategory]);
+  // Colour → category name, for every top-level category: the colour pickers block these.
+  const takenColors = new Map<string, string>();
+  [...categories, ...incomeCategories].forEach((c) => { if (c.color) takenColors.set(normalizeColor(c.color), c.label); });
   const totalBudget = categories.reduce((sum, c) => sum + c.budget, 0);
   const totalSpent = categories.reduce((sum, c) => sum + c.spent, 0);
   const incomeTotalTarget = incomeCategories.reduce((sum, c) => sum + c.budget, 0);
@@ -574,6 +578,7 @@ export default function Categories() {
       {isMobile && selectedCategory && (
         <CategoryDetailSheet
           key={selectedCategory.id}
+          takenColors={takenColors}
           category={selectedCategory}
           currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
           monthlyFor={(cat) => monthlySpendOf([cat])}
@@ -596,6 +601,7 @@ export default function Categories() {
         md:w-1/2
       `}>
         <CategorySheet 
+          takenColors={takenColors}
           category={selectedCategory}
           monthlySpend={monthlySpend}
           totalSpent={overviewTotalAmount}

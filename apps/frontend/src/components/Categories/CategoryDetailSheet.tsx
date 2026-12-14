@@ -31,9 +31,11 @@ interface Props {
   onSave: (updated: Category) => void;
   onDelete: (category: Category) => void;
   onClose: () => void;
+  /** Colours other categories already have (colour → name). */
+  takenColors?: Map<string, string>;
 }
 
-export default function CategoryDetailSheet({ category, level = 0, currencyCode, monthlyFor, onSave, onDelete, onClose }: Props) {
+export default function CategoryDetailSheet({ category, level = 0, currencyCode, monthlyFor, onSave, onDelete, onClose, takenColors }: Props) {
   const { groups } = useTransactions();
   const [editing, setEditing] = useState(false);
   const [saveTrigger, setSaveTrigger] = useState(0);
@@ -91,6 +93,7 @@ export default function CategoryDetailSheet({ category, level = 0, currencyCode,
           adjustOpen={adjustOpen}
           onAdjustOpenChange={setAdjustOpen}
           overlayZ={sheetZ(level) + 5}
+          takenColors={takenColors}
           onSave={(updated) => {
             onSave(updated);
             setEditing(false);
@@ -157,6 +160,7 @@ export default function CategoryDetailSheet({ category, level = 0, currencyCode,
           onSave={onSave}
           onDelete={(c) => { setOpenSubId(null); onDelete(c); }}
           onClose={() => setOpenSubId(null)}
+          takenColors={takenColors}
         />
       )}
       {openTxId && <TxDetailSheet txId={openTxId} level={level + 1} onClose={() => setOpenTxId(null)} />}
