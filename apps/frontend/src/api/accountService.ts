@@ -52,7 +52,6 @@ function toAccountRecord(account: AccountResponse): AccountRecord {
     maskedNumber: account.maskedNumber || undefined,
     connectionAge: account.provider ? `Connected via ${account.provider}` : 'Manual account',
     balance: account.balance,
-    limit: account.accountType === 'CREDIT_CARD' ? 15000 : undefined,
     changePercent: 0,
     trend: 'up',
     sparklinePath: 'M0 20 L100 20',
