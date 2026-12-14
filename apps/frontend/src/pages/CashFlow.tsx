@@ -105,6 +105,12 @@ function buildMonthlyData(
   const topOf = (categoryId?: string | null, categoryName?: string | null, emoji?: string | null): TopCategory | null => {
     const known = categoryId ? rollup.get(categoryId) : undefined;
     if (known) return known;
+    // Once the category list has loaded, it is the source of truth: a category
+    // missing from it was deleted (the backend archives a category that has
+    // transactions, and they keep its old name), so its spending counts as
+    // Uncategorized rather than under a name that no longer exists.
+    if (rollup.size > 0) return null;
+    // Only while the list is unavailable, fall back to the name saved on the transaction.
     const name = categoryName?.trim();
     return name ? { label: name, emoji: emoji || undefined } : null;
   };
