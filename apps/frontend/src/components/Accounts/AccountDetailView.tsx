@@ -7,16 +7,19 @@ interface AccountDetailViewProps {
   activeRange: AccountRange;
   onRangeChange: (range: AccountRange) => void;
   onBack?: () => void;
+  /** Only the chart and range buttons (the sheet shows the name and balance in its header). */
+  chartOnly?: boolean;
 }
 
-export default function AccountDetailView({ account, activeRange, onRangeChange, onBack }: AccountDetailViewProps) {
+export default function AccountDetailView({ account, activeRange, onRangeChange, onBack, chartOnly = false }: AccountDetailViewProps) {
   const ranges: AccountRange[] = ['1W', '1M', '3M', 'YTD', '1Y', 'ALL'];
 
   const fmt = (num: number) => formatMoney(num, account.currency);
 
   return (
-    <div className="p-8 space-y-8">
+    <div className={chartOnly ? 'px-4 pt-4 pb-2' : 'p-8 space-y-8'}>
       {/* Top Row: Icon, Status & Back button */}
+      {!chartOnly && (
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
           <div className="w-10 h-10 rounded-full bg-[#5b96f1] flex items-center justify-center text-white shadow-lg overflow-hidden border border-white/10">
@@ -41,7 +44,10 @@ export default function AccountDetailView({ account, activeRange, onRangeChange,
         )}
       </div>
 
+      )}
+
       {/* Main Row: Title & Balance */}
+      {!chartOnly && (
       <div className="flex justify-between items-baseline">
         <h2 className="app-text-title !text-[24px] tracking-tight">{account.name}</h2>
         <div className="flex items-center gap-3">
@@ -55,8 +61,10 @@ export default function AccountDetailView({ account, activeRange, onRangeChange,
         </div>
       </div>
 
+      )}
+
       {/* Account Large Chart Area */}
-      <div className="relative pt-4 space-y-10">
+      <div className={chartOnly ? 'relative pt-2 space-y-5' : 'relative pt-4 space-y-10'}>
         <div className="h-28 relative overflow-visible">
           <svg className="w-full h-full overflow-visible" viewBox="0 0 1000 100" preserveAspectRatio="none">
             <defs>
@@ -82,12 +90,12 @@ export default function AccountDetailView({ account, activeRange, onRangeChange,
           </svg>
         </div>
 
-        <div className="flex justify-center gap-2">
+        <div className={`flex justify-center ${chartOnly ? 'gap-1' : 'gap-2'}`}>
           {ranges.map(range => (
             <button
               key={range}
               onClick={() => onRangeChange(range)}
-              className={`app-text-label px-4 py-1.5 rounded-full transition-all ${
+              className={`app-text-label ${chartOnly ? 'px-3' : 'px-4'} py-1.5 rounded-full transition-all ${
                 activeRange === range 
                   ? 'bg-[#1e293b] !text-white' 
                   : '!text-[#4e617d] hover:!text-white'

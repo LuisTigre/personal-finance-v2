@@ -7,9 +7,13 @@ interface AccountTransactionFeedProps {
   transactions: AccountTransaction[];
   freshIds?: string[];
   currency: string;
+  /** Opens a transaction's details (rows become tappable). */
+  onOpen?: (txId: string) => void;
+  /** Tighter spacing, for the account sheet on phones. */
+  compact?: boolean;
 }
 
-export default function AccountTransactionFeed({ transactions, freshIds = [], currency }: AccountTransactionFeedProps) {
+export default function AccountTransactionFeed({ transactions, freshIds = [], currency, onOpen, compact = false }: AccountTransactionFeedProps) {
   const fmt = (num: number) => formatMoney(num, currency);
 
   const stripTime = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -72,19 +76,52 @@ export default function AccountTransactionFeed({ transactions, freshIds = [], cu
   };
 
   return (
-    <div className="px-8 pb-24 space-y-8">
+    <div className={compact ? 'px-4 pt-3 pb-6 space-y-5' : 'px-8 pb-24 space-y-8'}>
       {groups.map((group) => (
         <div key={group.key} className="space-y-3">
-          <div className="flex justify-between items-center px-4 border-b border-white/[0.03] pb-2 mb-2">
+          <div className={`flex justify-between items-center border-b border-white/[0.03] pb-2 mb-2 ${compact ? '' : 'px-4'}`}>
             <h5 className="app-text-label !text-[#486e9e]">{group.title}</h5>
             <span className={`app-text-data tabular-nums ${group.total >= 0 ? '!text-[#22c55e]' : '!text-[#ef4444]'}`}>
               {group.total >= 0 ? '+' : '-'}{fmt(Math.abs(group.total))}
             </span>
           </div>
 
+          {compact && onOpen ? (
+            // Sheet rows, like a category's or a goal's sheet: icon, name, date, amount.
+            <div>
+              {group.items.map((tx) => (
+                <button
+                  key={tx.id}
+                  type="button"
+                  onClick={() => onOpen(tx.id)}
+                  className="w-full flex items-center gap-3 py-2.5 text-left hover:bg-white/[0.03] active:bg-white/[0.05] rounded-lg"
+                >
+                  <span className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.06] flex items-center justify-center text-[16px] shrink-0">{tx.categoryEmoji}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold truncate">{tx.merchant}</span>
+                    <span className="block text-[11px] text-[#7d8590] truncate">
+                      {tx.date} · {tx.category.charAt(0) + tx.category.slice(1).toLowerCase()}
+                      {tx.count ? ` · ${tx.count} items` : ''}
+                    </span>
+                  </span>
+                  <span className={`text-[13px] font-bold tabular-nums whitespace-nowrap ${tx.income ? 'text-[#22c55e]' : ''}`}>
+                    {tx.income ? '+' : ''}{fmt(tx.amount)}
+                  </span>
+                  <span className="material-symbols-outlined text-[16px] text-[#484f58] shrink-0">chevron_right</span>
+                </button>
+              ))}
+            </div>
+          ) : (
           <div className="space-y-px">
             {group.items.map(tx => (
-              <div key={tx.id} className="table-row-condensed gap-4">
+              <div
+                key={tx.id}
+                className={`table-row-condensed gap-4 ${onOpen ? 'cursor-pointer active:bg-white/[0.05]' : ''}`}
+                role={onOpen ? 'button' : undefined}
+                tabIndex={onOpen ? 0 : undefined}
+                onClick={onOpen ? () => onOpen(tx.id) : undefined}
+                onKeyDown={onOpen ? (e) => { if (e.key === 'Enter') onOpen(tx.id); } : undefined}
+              >
                 {/* Checkbox */}
                 <div className="hidden md:flex flex-shrink-0 w-4 h-4 rounded border border-white/10 items-center justify-center text-transparent group-hover:border-[#5b96f1] transition-all">
                   <span className="material-symbols-outlined text-[12px]">check</span>
@@ -125,6 +162,7 @@ export default function AccountTransactionFeed({ transactions, freshIds = [], cu
               </div>
             ))}
           </div>
+          )}
         </div>
       ))}
     </div>
