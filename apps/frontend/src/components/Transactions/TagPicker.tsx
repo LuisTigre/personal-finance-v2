@@ -300,10 +300,10 @@ export function TagPicker({
                       <button
                         type="button"
                         onClick={() => openMobileEditSheet(t.id)}
-                        className="w-7 h-7 rounded-md bg-white/[0.03] border border-white/10 text-white/50"
+                        className="inline-flex items-center justify-center p-1 rounded text-[#3d4d63] hover:text-[#5b96f1] transition-colors"
                         title="Edit tag"
                       >
-                        <EditIcon size={14} />
+                        <EditIcon size={16} />
                       </button>
                     </div>
                   </div>
@@ -531,10 +531,10 @@ export function TagPicker({
                    <button
                      type="button"
                      onClick={() => startEditTag(t.id, t.label)}
-                     className="w-6 h-6 rounded-md bg-white/[0.03] border border-white/10 text-white/45"
+                     className="inline-flex items-center justify-center p-1 rounded text-[#3d4d63] hover:text-[#5b96f1] transition-colors"
                      title="Edit tag"
                    >
-                     <EditIcon size={12} />
+                     <EditIcon size={16} />
                    </button>
                  )}
 

@@ -427,10 +427,10 @@ function WorkspacesPanel({
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         onClick={() => setEditingWorkspace(ws)}
-                        className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[#486e9e] hover:text-white transition-all active:scale-90"
+                        className="inline-flex items-center justify-center p-1 rounded text-[#3d4d63] hover:text-[#5b96f1] transition-colors active:scale-90"
                         title="Edit Workspace"
                       >
-                        <EditIcon size={20} />
+                        <EditIcon size={16} />
                       </button>
 
                       <button
