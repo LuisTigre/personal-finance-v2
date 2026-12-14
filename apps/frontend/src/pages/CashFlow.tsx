@@ -181,7 +181,8 @@ function buildMonthlyData(
       .sort((a, b) => b.amount - a.amount);
     if (spendBreakdown.length > 8) {
       const rest = spendBreakdown.splice(7);
-      spendBreakdown.push({ label: 'Other', amount: rest.reduce((sum, item) => sum + item.amount, 0), emoji: undefined, color: '#475569' });
+      // Named so it is not mistaken for a category called "Other(s)".
+      spendBreakdown.push({ label: `${rest.length} more categories`, amount: rest.reduce((sum, item) => sum + item.amount, 0), emoji: undefined, color: '#475569' });
     }
 
     return {
