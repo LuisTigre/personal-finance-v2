@@ -12,7 +12,6 @@ interface RecurringFeedProps {
   currencyCode: string;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  onNewEvent: (anchorRect: DOMRect | null) => void;
   onEdit: (event: RecurringEvent) => void;
   onRemove: (id: string) => void;
 }
@@ -30,8 +29,7 @@ function formatDate(isoDate: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-export default function RecurringFeed({ events, freshIds = [], currencyCode, selectedId, onSelect, onNewEvent, onEdit, onRemove }: RecurringFeedProps) {
-  const newBtnRef = useRef<HTMLButtonElement>(null);
+export default function RecurringFeed({ events, freshIds = [], currencyCode, selectedId, onSelect, onEdit, onRemove }: RecurringFeedProps) {
   const fmt = (num: number) => formatMoney(num, currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
   const totalPerMonth = events.reduce((sum, e) => {
@@ -159,17 +157,6 @@ export default function RecurringFeed({ events, freshIds = [], currencyCode, sel
         </div>
       </div>
 
-      {/* Floating Action / Bottom Bar — mobile only */}
-      <div className="md:hidden px-6 pt-6 pb-24 border-t border-white/[0.05] bg-[#010810]/80 backdrop-blur-xl shrink-0">
-        <button
-          ref={newBtnRef}
-          onClick={() => onNewEvent(newBtnRef.current?.getBoundingClientRect() ?? null)}
-          className="w-full flex items-center justify-center gap-3 px-6 h-14 rounded-[20px] bg-[#5b96f1] text-[14px] font-black uppercase tracking-[1.5px] text-white hover:bg-[#4a85e0] transition-all active:scale-[0.98] shadow-lg shadow-[#5b96f1]/20"
-        >
-          <span className="material-symbols-outlined text-[24px]">add</span>
-          New Recurring Event
-        </button>
-      </div>
     </div>
   );
 }

@@ -126,7 +126,6 @@ export default function Recurring() {
             setSelectedId(id);
             setIsPanelOpen(true);
           }}
-          onNewEvent={handleNewEvent}
           onEdit={handleEditEvent}
           onRemove={handleRemove}
         />
