@@ -36,6 +36,8 @@ interface CategorySheetProps {
   currencyCode?: string;
   onClose?: () => void;
   onToggleEdit?: () => void;
+  /** Shown inside a bottom sheet: no back bar or close button (the sheet has them), no own scrolling, no merchant list. */
+  embedded?: boolean;
 }
 
 // Mock category transactions in shared format for CategoryHistoryRow, matched to Benchmark Date Groups
@@ -161,6 +163,7 @@ export default function CategorySheet({
   currencyCode = 'PLN',
   onClose,
   onToggleEdit,
+  embedded = false,
 }: CategorySheetProps) {
   const [isMobile, setIsMobile] = useState(false);
 
@@ -335,8 +338,8 @@ export default function CategorySheet({
   }, [saveTrigger]);
 
   return (
-    <div className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden no-scrollbar bg-[#020914]/30 relative">
-      {onClose && (
+    <div className={embedded ? 'flex flex-col relative' : 'flex-1 flex flex-col overflow-y-auto overflow-x-hidden no-scrollbar bg-[#020914]/30 relative'}>
+      {onClose && !embedded && (
         <button 
           onClick={onClose}
           className="absolute top-4 right-4 z-[80] hidden md:flex lg:hidden w-10 h-10 rounded-full bg-white/5 items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all"
@@ -345,7 +348,8 @@ export default function CategorySheet({
         </button>
       )}
 
-      <div className="px-4 md:px-6 py-6 flex flex-col gap-8 md:gap-6">
+      <div className={embedded ? 'px-4 pt-4 pb-2 flex flex-col gap-6' : 'px-4 md:px-6 py-6 flex flex-col gap-8 md:gap-6'}>
+         {!embedded && (
          <div className="md:hidden flex items-center justify-between gap-2">
            <button
              type="button"
@@ -367,11 +371,12 @@ export default function CategorySheet({
              </button>
            )}
          </div>
+         )}
          
          {/* ── IDENTITY SECTION (DYNAMIC EDIT) ── */}
          <div className={`flex ${isMobile ? 'flex-col gap-4' : 'justify-between items-start'}`}>
             <div className={`space-y-6 flex-1 ${isMobile ? 'pr-0' : 'pr-12'}`}>
-                   {category ? (
+                   {category ? (embedded && !isEditing ? null : (
                       <div className="flex-1 flex items-center gap-4">
                         <div className="flex items-center gap-3">
                            <div className="relative">
@@ -477,7 +482,7 @@ export default function CategorySheet({
                            )}
                         </div>
                      </div>
-                  ) : (
+                  )) : (
                     <div className="flex flex-col gap-4">
                        {/* Colorful Badges for Overview */}
                        <div className="flex flex-wrap gap-2">
@@ -721,7 +726,8 @@ export default function CategorySheet({
          </section>
 
 
-         {/* Bottom Content Area */}
+         {/* Bottom Content Area — in a sheet the real transactions are listed under it instead */}
+          {!embedded && (
           <section className="pb-10">
             <div className="flex items-center justify-between mb-3 px-2">
                <h4 className="text-[13px] font-semibold text-white">Transactions</h4>
@@ -774,6 +780,7 @@ export default function CategorySheet({
               <div className="h-32" />
             </div>
          </section>
+          )}
       </div>
       
       {/* ── BUDGET ADJUSTER OVERLAY (Rebalance Function) ── */}

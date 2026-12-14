@@ -85,7 +85,10 @@ export function GoalsProvider({ children }: { children: React.ReactNode }) {
 
     const linkedSum = transactions.reduce((sum, tx) => {
       if (tx.goalId !== goalId) return sum;
-      const amt = parseFloat(tx.amount.replace(/[^0-9.]/g, '')) || 0;
+      // Use the numeric amount: parsing the display text read "140,00 zł" as 14000.
+      const amt = typeof tx.amountValue === 'number'
+        ? Math.abs(tx.amountValue)
+        : Math.abs(parseFloat(String(tx.amount ?? '').replace(/\s/g, '').replace(',', '.').replace(/[^0-9.-]/g, '')) || 0);
       return tx.income ? sum + amt : sum - amt;
     }, 0);
 

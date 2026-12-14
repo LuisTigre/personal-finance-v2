@@ -121,7 +121,8 @@ const Plus = ({ w = 2 }: { w?: number }) => (
 /** Mount with `key={data.key}` so edit state resets for each opened row. */
 /** `inline`: rendered as the desktop right-hand panel instead of a bottom sheet. */
 /** `onUploadReceipt`: shows the Receipt section (transactions only; the page leaves it out where a receipt can't be attached). */
-export default function DetailSheet({ data, editors, onClose, inline = false, onUploadReceipt }: { data: DetailData | null; editors: DetailEditors; onClose: () => void; inline?: boolean; onUploadReceipt?: () => void }) {
+/** `zIndex`: places the sheet above other open sheets when it is stacked on one (e.g. a goal's sheet). */
+export default function DetailSheet({ data, editors, onClose, inline = false, onUploadReceipt, zIndex }: { data: DetailData | null; editors: DetailEditors; onClose: () => void; inline?: boolean; onUploadReceipt?: () => void; zIndex?: number }) {
   const { tags } = useTags();
   const { getGoalById } = useGoals();
   const [editing, setEditing] = useState(false);
@@ -182,7 +183,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
   }
 
   return (
-    <div className={inline ? 'sheet-inline' : 'sheet-backdrop open'} onClick={(e) => { if (!inline && e.target === e.currentTarget) onClose(); }}>
+    <div className={inline ? 'sheet-inline' : 'sheet-backdrop open'} style={!inline && zIndex ? { zIndex } : undefined} onClick={(e) => { if (!inline && e.target === e.currentTarget) onClose(); }}>
       <div className={inline ? 'sheet sheet--inline' : 'sheet'}>
         {!inline && <div className="sheet-handle" />}
         {/* Hero: merchant tile (opens Edit merchant) · name · meta and date, actions on the right */}

@@ -4,6 +4,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import AddGoalModal from '../components/Goals/AddGoalModal';
 import GoalFeed from '../components/Goals/GoalFeed';
 import GoalDetail from '../components/Goals/GoalDetail';
+import GoalSheet from '../components/Goals/GoalSheet';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import PanelDivider from '../components/PanelDivider';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useGoals } from '../contexts/GoalsContext';
@@ -20,6 +22,8 @@ export default function Goals() {
   const { groups } = useTransactions();
   const { currentEnvironmentId } = useEnvironment();
   const selectedId = id || null;
+  // Phones: the list stays on screen and a goal opens in a bottom sheet.
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const [showModal, setShowModal] = useState(false);
   const [freshGoalIds, setFreshGoalIds] = useState<string[]>([]);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
@@ -29,7 +33,9 @@ export default function Goals() {
     if (newId) {
       navigate(`/goals/${newId}`);
     } else {
-      navigate('/goals');
+      // Closing a sheet that was opened from the list goes back, so the phone's Back button also closes it.
+      if (isMobile && window.history.state?.idx > 0) navigate(-1);
+      else navigate('/goals', { replace: true });
     }
   };
 
@@ -84,7 +90,7 @@ export default function Goals() {
       {/* Left panel — Goal feed */}
       <div className={`
         flex-1 flex flex-col overflow-hidden 
-        ${selectedId ? 'hidden md:flex' : 'flex'}
+        ${selectedId && !isMobile ? 'hidden md:flex' : 'flex'}
         md:w-1/2
       `}>
         <GoalFeed
@@ -99,18 +105,21 @@ export default function Goals() {
 
       <PanelDivider className="hidden md:block" />
 
-      {/* Right panel — Goal detail */}
-      <div className={`
-        flex-1 flex flex-col overflow-hidden
-        ${!selectedId ? 'hidden md:flex' : 'flex'}
-        md:w-1/2
-      `}>
-        <GoalDetail
-          goal={selectedGoal}
-          onDeleted={() => setSelectedId(null)}
-          onBack={() => setSelectedId(null)}
-        />
-      </div>
+      {/* Right panel — Goal detail (desktop) */}
+      {!isMobile && (
+        <div className="flex-1 flex flex-col overflow-hidden md:w-1/2">
+          <GoalDetail
+            goal={selectedGoal}
+            onDeleted={() => setSelectedId(null)}
+            onBack={() => setSelectedId(null)}
+          />
+        </div>
+      )}
+
+      {/* Phones: goal detail in a bottom sheet over the list */}
+      {isMobile && selectedGoal && (
+        <GoalSheet key={selectedGoal.id} goal={selectedGoal} onClose={() => setSelectedId(null)} />
+      )}
 
       {/* Add Goal Modal */}
       {showModal && (

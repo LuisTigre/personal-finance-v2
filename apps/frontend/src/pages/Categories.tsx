@@ -8,6 +8,8 @@ import SectionHeader from '../components/SectionHeader';
 import TransactionModal from '../components/Transactions/TransactionModal';
 import CategoryForm from '../components/Categories/CategoryForm';
 import categoryService from '../api/categoryService';
+import CategoryDetailSheet from '../components/Categories/CategoryDetailSheet';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 // ─── Constants & Types ────────────────────────────────────────────────────────
 
@@ -66,6 +68,23 @@ function buildMonthGrid(): Array<{ year: number; month: number; monthLetter: str
       label: new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(d),
     };
   });
+}
+
+/** 36-month history of the given categories added together, anchored to this month. */
+function monthlySpendOf(cats: Category[]) {
+  const historyMap = new Map<string, number>();
+  for (const cat of cats) {
+    for (const h of cat.monthlyHistory ?? []) {
+      const key = `${h.year}-${h.month}`;
+      historyMap.set(key, (historyMap.get(key) ?? 0) + h.spent);
+    }
+  }
+  return buildMonthGrid().map((m) => ({
+    month: m.monthLetter,
+    year: m.year,
+    spent: historyMap.get(`${m.year}-${m.month}`) ?? 0,
+    label: m.label,
+  }));
 }
 
 const MOCK_TRANSACTIONS = [
@@ -391,7 +410,8 @@ export default function Categories() {
       setError(null);
       const result = await categoryService.deleteCategory(currentEnvironmentId, category.id);
       await refreshCategories(currentEnvironmentId);
-      setSelectedCategoryId(null);
+      // Deleting a subcategory from its parent's sheet keeps the parent open.
+      setSelectedCategoryId((current) => (current === category.id ? null : current));
       setIsEditing(false);
       setNotice(result.outcome === 'DEACTIVATED'
         ? 'Category was archived because it has existing transaction or budget history.'
@@ -499,7 +519,8 @@ export default function Categories() {
     setIsInlineEditMode((prev) => !prev);
   };
 
-  const isMobile = window.innerWidth < 768;
+  // Phones: the list stays on screen and a category opens in a bottom sheet.
+  const isMobile = useMediaQuery('(max-width: 767px)');
 
   useEffect(() => {
     const handleResize = () => setNotice(null); // Just a dummy to trigger re-renders if needed, but better to use useMediaQuery or just classes
@@ -528,7 +549,7 @@ export default function Categories() {
       {/* ── FEED PANEL ── */}
       <div className={`
         flex-1 flex flex-col overflow-hidden transition-all duration-500
-        ${selectedCategoryId ? 'hidden md:flex' : 'flex'}
+        ${selectedCategoryId && !isMobile ? 'hidden md:flex' : 'flex'}
         md:w-1/2
       `}>
         <CategoriesList 
@@ -549,6 +570,22 @@ export default function Categories() {
         />
       </div>
 
+      {isMobile && selectedCategory && (
+        <CategoryDetailSheet
+          key={selectedCategory.id}
+          category={selectedCategory}
+          currencyCode={currentEnvironment?.baseCurrency ?? 'PLN'}
+          monthlyFor={(cat) => monthlySpendOf([cat])}
+          onSave={handleSaveCategory}
+          onDelete={(cat) => { void handleDeleteCategory(cat); }}
+          onClose={() => {
+            setIsEditing(false);
+            setSelectedCategoryId(null);
+          }}
+        />
+      )}
+
+      {!isMobile && <>
       <PanelDivider className="hidden md:block" />
 
       {/* ── DETAIL PANEL ── */}
@@ -603,6 +640,7 @@ export default function Categories() {
           </div>
         )}
       </div>
+      </>}
 
       <TransactionModal 
         isOpen={isModalOpen} 
