@@ -104,6 +104,10 @@ export function mapApiTransactionToTransaction(tx: ApiTransactionResponse, fallb
     accountId: tx.accountId || undefined,
     fromAccountId: tx.fromAccountId || undefined,
     toAccountId: tx.toAccountId || undefined,
+    fromAccountName: tx.fromAccountName || undefined,
+    toAccountName: tx.toAccountName || undefined,
+    fromAccountProvider: tx.fromAccountProvider || undefined,
+    toAccountProvider: tx.toAccountProvider || undefined,
     accountProvider: buildAccountProvider(tx),
     isItemized: tx.itemized,
     itemCount: tx.itemCount,
@@ -282,4 +286,9 @@ export function shortenAccountLabel(account: string | undefined | null, limit = 
 
 function stripTime(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+/** True when a transaction should show the two banks instead of a merchant. */
+export function isAccountTransfer(tx: { type?: string; fromAccountName?: string; toAccountName?: string }): boolean {
+  return tx.type === 'TRANSFER' && Boolean(tx.fromAccountName || tx.toAccountName);
 }

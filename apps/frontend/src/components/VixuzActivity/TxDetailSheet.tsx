@@ -14,6 +14,7 @@ import { updateTransactionAccount, updateTransactionDetails } from '../../api/tr
 import { updateTransactionDescription } from '../../api/transactionService-extras';
 import { formatMoney } from '../../lib/currency';
 import type { Transaction } from '../../data/transactions';
+import { isAccountTransfer } from '../../lib/transactions';
 import DetailSheet, { type DetailData, type DetailEditors } from './DetailSheet';
 import { dateLong, txName } from './format';
 import { sheetZ } from '../Shared/sheetStack';
@@ -38,6 +39,9 @@ function toDetail(tx: Transaction, all: Transaction[], fallbackCurrency: string)
     account: tx.account,
     accountId: tx.accountId,
     accountProvider: tx.accountProvider,
+    transfer: isAccountTransfer(tx)
+      ? { fromName: tx.fromAccountName, fromProvider: tx.fromAccountProvider, toName: tx.toAccountName, toProvider: tx.toAccountProvider }
+      : undefined,
     accountNote: tx.isItemized && tx.itemCount ? `Applies to all ${tx.itemCount} items — paid as one transaction` : undefined,
     merchant: title,
     merchantAcronym: tx.merchantAcronym,

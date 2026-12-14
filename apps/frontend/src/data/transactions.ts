@@ -48,6 +48,11 @@ export interface Transaction {
   /** Transfers: both sides, so an account filter finds them from either end */
   fromAccountId?: string;
   toAccountId?: string;
+  /** Transfers: each side's account name and bank, for the two-bank icon */
+  fromAccountName?: string;
+  toAccountName?: string;
+  fromAccountProvider?: string;
+  toAccountProvider?: string;
   accountProvider?: string;
   isItemized?: boolean;
   itemCount?: number;
