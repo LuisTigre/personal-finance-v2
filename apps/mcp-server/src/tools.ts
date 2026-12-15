@@ -25,6 +25,8 @@ interface Account {
   monthlyPayment?: number | null;
   accountType: string;
   category: string;
+  debtTypeName?: string | null;
+  debtTypeEmoji?: string | null;
 }
 
 interface Category {
@@ -162,7 +164,8 @@ export function registerTools(server: McpServer, api: FinanceApi, options: ToolO
       title: 'Accounts overview',
       description:
         'Current balance of every account, plus total assets and total debt (credit cards and personal debts). ' +
-        'Debt accounts have negative balances; monthlyPayment is the planned payment of a personal debt.',
+        'Debt accounts have negative balances; monthlyPayment is the planned payment of a debt, and debtType says what kind ' +
+        'of debt it is (Personal, Mortgage, ...). debtByType totals what is still owed per debt type.',
       inputSchema: { environment: environmentParam },
       annotations: { readOnlyHint: true },
     },
@@ -179,8 +182,16 @@ export function registerTools(server: McpServer, api: FinanceApi, options: ToolO
             bucket.assets += account.balance;
           }
         }
+        const debtByType: Record<string, number> = {};
+        for (const account of accounts) {
+          if (account.category === 'LOANS' && account.balance < 0) {
+            const type = account.debtTypeName ?? 'No type';
+            debtByType[type] = money((debtByType[type] ?? 0) - account.balance);
+          }
+        }
         return ok({
           environment: env.name,
+          debtByType: Object.keys(debtByType).length ? debtByType : undefined,
           totals: Object.fromEntries(
             Object.entries(totals).map(([currency, t]) => [
               currency,
@@ -196,6 +207,7 @@ export function registerTools(server: McpServer, api: FinanceApi, options: ToolO
             bank: a.provider ?? undefined,
             card: a.maskedNumber ?? undefined,
             monthlyPayment: a.monthlyPayment ?? undefined,
+            debtType: a.category === 'LOANS' ? (a.debtTypeName ?? 'No type') : undefined,
           })),
         });
       } catch (error) {

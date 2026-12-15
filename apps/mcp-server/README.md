@@ -9,7 +9,7 @@ It talks to the same backend as the web app, with your normal login.
 | Tool | What it does | Writes? |
 |---|---|---|
 | `list_environments` | Your workspaces and their currency | no |
-| `get_accounts_overview` | Balances, total assets, total debt, debt monthly payments | no |
+| `get_accounts_overview` | Balances, total assets, total debt, debt types and monthly payments, what is owed per debt type | no |
 | `search_transactions` | Transactions by period, text, account, category, type, with totals | no |
 | `get_spending_by_category` | Spent / earned per category against budget or target | no |
 | `get_goals` | Savings goals | no |
