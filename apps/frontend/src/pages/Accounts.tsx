@@ -640,6 +640,16 @@ export default function Accounts() {
 
   const openManual = () => { setIsInstOpen(false); setIsTypeOpen(false); setIsManualOpen(true); };
 
+  /** A debt to a person has no bank: skip the institution and open the form as a debt. */
+  const startPersonalDebt = () => {
+    const debt = ACCOUNT_TYPES.find((type) => type.id === 'loan')!;
+    setPickedInst(null);
+    setPickedType(debt);
+    setManualName('');
+    setManualDebtType(debtTypes[0]?.id ?? '');
+    openManual();
+  };
+
   const pickInstitution = (inst: Institution) => {
     setPickedInst(inst);
     setBankLogo(inst.logoFile || '');
@@ -1024,6 +1034,23 @@ export default function Accounts() {
               </button>
             </div>
 
+            {/* Debts to people have no bank, so they start here instead of with an institution. */}
+            <button
+              type="button"
+              onClick={startPersonalDebt}
+              className="w-full mb-5 flex items-center gap-3 p-4 rounded-xl bg-[#f97316]/10 border border-[#f97316]/30 hover:border-[#f97316]/60 transition-all text-left"
+            >
+              <span className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-[#f97316]/20 text-[#f97316]">
+                <span className="material-symbols-outlined text-[22px]">handshake</span>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-white text-sm font-semibold">Debt to a person</span>
+                <span className="block text-[#8b9bb4] text-[11px] mt-0.5">Money you owe a friend or family member. No bank needed.</span>
+              </span>
+            </button>
+
+            <p className="text-[11px] font-semibold tracking-[0.12em] text-[#486e9e] uppercase mb-3">Or pick a bank</p>
+
             {/* 3-column grid — logo or letter plus the bank name so tiles are identifiable */}
             <div className="grid grid-cols-3 gap-3 mb-6">
               {institutions.map((inst) => (
@@ -1146,7 +1173,7 @@ export default function Accounts() {
           <div className="bg-dark-neutral-surface border-t md:border border-dark-neutral-border rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[85vh] md:max-h-[72vh] overflow-y-auto shadow-2xl pb-[max(env(safe-area-inset-bottom),80px)] md:pb-8">
             <div className="flex items-center justify-between mb-6">
               <p className="text-[11px] font-semibold tracking-[0.15em] text-[#486e9e] uppercase">
-                Add Account Manually
+                {pickedType?.id === 'loan' && !pickedInst ? 'Add a debt' : 'Add Account Manually'}
               </p>
               <button onClick={closeAll} className="text-[#486e9e] hover:text-white transition-colors">
                 <span className="material-symbols-outlined text-[20px]">close</span>
@@ -1242,7 +1269,10 @@ export default function Accounts() {
                       <button
                         key={type.id}
                         type="button"
-                        onClick={() => setPickedType(type)}
+                        onClick={() => {
+                          setPickedType(type);
+                          if (type.id === 'loan' && !manualDebtType) setManualDebtType(debtTypes[0]?.id ?? '');
+                        }}
                         className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all ${
                           selected
                             ? 'border-[#5b96f1]/60 bg-[#5b96f1]/10'
