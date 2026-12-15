@@ -520,17 +520,23 @@ public class TransactionServiceImpl implements TransactionService {
                     .filter(a -> a.getEnvironment() != null && environmentId.equals(a.getEnvironment().getId()))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Debt not found"));
             if (!isDebtAccount(debt)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That account is not a debt");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That account is not a debt or money owed to you");
             }
         } else {
-            // Money borrowed from someone new: the debt starts at zero and this transaction sets it.
+            // Someone new: the account starts at zero and this transaction sets it. Money
+            // borrowed makes a debt; money lent makes money owed to you.
             CreateAccountRequest create = new CreateAccountRequest();
             create.setName(request.getNewDebtName().trim());
             create.setCurrency(tx.getCurrency() != null ? tx.getCurrency() : bank.getCurrency());
             create.setInitialBalance(BigDecimal.ZERO);
-            create.setAccountType(AccountType.LOAN);
-            create.setCategory(AccountCategory.LOANS);
-            create.setDebtTypeId(request.getDebtTypeId());
+            if (request.isOwedToMe()) {
+                create.setAccountType(AccountType.RECEIVABLE);
+                create.setCategory(AccountCategory.RECEIVABLES);
+            } else {
+                create.setAccountType(AccountType.LOAN);
+                create.setCategory(AccountCategory.LOANS);
+                create.setDebtTypeId(request.getDebtTypeId());
+            }
             UUID id = accountService.createAccount(environmentId, user, create).getId();
             debt = accountRepository.findById(id).orElseThrow();
         }
@@ -613,8 +619,10 @@ public class TransactionServiceImpl implements TransactionService {
         return tx.getAccount().getId().equals(tx.getFromAccount().getId()) ? TransactionType.EXPENSE : TransactionType.INCOME;
     }
 
+    /** Debts and money owed to you: the accounts a transaction can be linked to. */
     private static boolean isDebtAccount(Account account) {
-        return account.getCategory() == AccountCategory.LOANS || account.getAccountType() == AccountType.LOAN;
+        return account.getCategory() == AccountCategory.LOANS || account.getAccountType() == AccountType.LOAN
+                || account.getCategory() == AccountCategory.RECEIVABLES || account.getAccountType() == AccountType.RECEIVABLE;
     }
 
     @Override

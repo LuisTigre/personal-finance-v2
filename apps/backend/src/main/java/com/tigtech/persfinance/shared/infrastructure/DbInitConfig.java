@@ -30,6 +30,16 @@ public class DbInitConfig {
 
                 ensureDebtTypes(conn);
 
+                // Accounts store their type and category as text. A table once created by Hibernate
+                // may carry a check that lists only the old values; drop it so "owed to me" accounts
+                // (RECEIVABLE / RECEIVABLES) can be saved. No row changes.
+                try {
+                    stmt.execute("ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_category_check");
+                    stmt.execute("ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_account_type_check");
+                } catch (Exception e) {
+                    System.out.println("Note: Could not drop account enum checks: " + e.getMessage());
+                }
+
                 try {
                     stmt.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)");
                     System.out.println("users.password_hash column ensured.");

@@ -177,6 +177,34 @@ class DebtLinkIT {
         assertThat(balance(checking)).isEqualByComparingTo("500.00");
     }
 
+    @Test
+    void lending_money_starts_money_owed_to_you_and_being_paid_back_lowers_it() {
+        TransactionResponse lent = create(TransactionType.EXPENSE, "500.00");
+        LinkDebtRequest request = new LinkDebtRequest();
+        request.setNewDebtName("Laura owes me");
+        request.setOwedToMe(true);
+
+        TransactionResponse linked = transactionService.linkDebt(environment.getId(), lent.getId(), user, request);
+
+        Account owed = accountRepository.findById(linked.getToAccountId()).orElseThrow();
+        assertThat(owed.getCategory()).isEqualTo(AccountCategory.RECEIVABLES);
+        assertThat(owed.getAccountType()).isEqualTo(AccountType.RECEIVABLE);
+        assertThat(owed.getBalance()).isEqualByComparingTo("500.00");
+        assertThat(balance(checking)).isEqualByComparingTo("500.00");
+
+        CreateTransactionRequest back = new CreateTransactionRequest();
+        back.setType(TransactionType.INCOME);
+        back.setAmount(new BigDecimal("200.00"));
+        back.setTransactionDate(Instant.parse("2026-12-12T10:00:00Z"));
+        back.setAccountId(checking.getId());
+        back.setMerchant("Laura");
+        TransactionResponse repaid = transactionService.createTransaction(environment.getId(), user, back);
+        link(repaid, owed);
+
+        assertThat(balance(owed)).isEqualByComparingTo("300.00");
+        assertThat(balance(checking)).isEqualByComparingTo("700.00");
+    }
+
     private TransactionResponse create(TransactionType type, String amount) {
         CreateTransactionRequest request = new CreateTransactionRequest();
         request.setType(type);
