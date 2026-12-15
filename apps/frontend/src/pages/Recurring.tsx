@@ -10,6 +10,7 @@ import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useRules } from '../contexts/RulesContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import RecurringSheet from '../components/Recurring/RecurringSheet';
+import { confirmDialog } from '../components/Shared/confirmDialog';
 import type { RecurringEvent } from '../contexts/RecurringEventsContext';
 
 const FREQ_LABEL: Record<string, string> = {
@@ -49,37 +50,44 @@ export default function Recurring() {
     setNewEventAnchor(rect);
   };
 
+  // Errors show in the form, which stays open.
   const handleSaveNewEvent = async (event: Omit<RecurringEvent, 'id' | 'occurrences'>) => {
-    try {
-      const created = await addEvent(event);
-      setFreshEventIds((prev) => pinId(prev, created.id));
-      setNewEventAnchor(undefined);
-      setSaveError(null);
-    } catch {
-      setSaveError('Could not save the recurring event. Please try again.');
-    }
+    const created = await addEvent(event);
+    setFreshEventIds((prev) => pinId(prev, created.id));
   };
 
+  // On phones an edit happens in the recurring's own sheet, like a goal's.
+  const [editInSheet, setEditInSheet] = useState(false);
   const handleEditEvent = (event: RecurringEvent) => {
+    if (isMobile) {
+      setSelectedId(event.id);
+      setIsPanelOpen(true);
+      setEditInSheet(true);
+      return;
+    }
     setEditingEvent(event);
   };
 
-  const handleSaveEditEvent = (updates: Omit<RecurringEvent, 'id' | 'occurrences'>) => {
-    if (editingEvent) {
-      updateEvent(editingEvent.id, updates).catch(() => setSaveError('Could not save your changes. Please try again.'));
-      if (editingEvent.ruleId && updates.amountMode !== undefined) {
-        updateRule(editingEvent.ruleId, {
-          frequency: updates.frequency,
-          autoReviewType: updates.autoReviewType ?? 'never',
-          exactAmount: updates.amountMode === 'exact' ? updates.amount : undefined,
-          amountRange: updates.amountMode === 'range' ? { min: updates.amount * 0.9, max: updates.amount * 1.1 } : undefined,
-        });
-      }
+  const saveEdit = async (id: string, updates: Omit<RecurringEvent, 'id' | 'occurrences'>) => {
+    const before = events.find((e) => e.id === id);
+    await updateEvent(id, updates);
+    if (before?.ruleId) {
+      updateRule(before.ruleId, {
+        frequency: updates.frequency,
+        autoReviewType: updates.autoReviewType ?? 'never',
+        exactAmount: updates.amountMode === 'exact' ? updates.amount : undefined,
+        amountRange: updates.amountMode === 'range' ? { min: updates.amount * 0.9, max: updates.amount * 1.1 } : undefined,
+      });
     }
-    setEditingEvent(null);
   };
 
-  const handleRemove = (id: string) => {
+  const handleSaveEditEvent = async (updates: Omit<RecurringEvent, 'id' | 'occurrences'>) => {
+    if (editingEvent) await saveEdit(editingEvent.id, updates);
+  };
+
+  const handleRemove = async (id: string) => {
+    const name = events.find((e) => e.id === id)?.name ?? 'this recurring';
+    if (!(await confirmDialog({ title: `Delete "${name}"?`, message: 'Its payments stay as transactions; only their link to this recurring goes.' }))) return;
     removeEvent(id).catch(() => setSaveError('Could not delete the recurring event. Please try again.'));
     if (selectedId === id) {
       setSelectedId(null);
@@ -165,14 +173,16 @@ export default function Recurring() {
       {/* ── MOBILE: the same stacked sheet as Goals, Accounts and Categories ── */}
       {isMobile && isPanelOpen && selectedEvent && (
         <RecurringSheet
+          key={`${selectedEvent.id}:${editInSheet}`}
           event={selectedEvent}
           currencyCode={currencyCode}
-          onEdit={handleEditEvent}
+          onSave={saveEdit}
+          startEditing={editInSheet}
           onRemove={removeEvent}
           onMarkOccurred={markOccurred}
           onLinkPayment={linkPayment}
           onUnmarkOccurrence={unmarkOccurrence}
-          onClose={() => { setSelectedId(null); setIsPanelOpen(false); }}
+          onClose={() => { setSelectedId(null); setIsPanelOpen(false); setEditInSheet(false); }}
         />
       )}
 

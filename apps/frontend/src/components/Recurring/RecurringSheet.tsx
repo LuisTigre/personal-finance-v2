@@ -13,6 +13,8 @@ import TxDetailSheet from '../VixuzActivity/TxDetailSheet';
 import EditIcon from '../Shared/EditIcon';
 import { confirmDialog } from '../Shared/confirmDialog';
 import RecurringPaymentPicker from './RecurringPaymentPicker';
+import RecurringForm from './RecurringForm';
+import { draftFrom, eventFrom } from './recurringDraft';
 
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
@@ -27,7 +29,10 @@ const FREQ_LABEL: Record<string, string> = {
 interface RecurringSheetProps {
   event: RecurringEvent;
   currencyCode: string;
-  onEdit: (event: RecurringEvent) => void;
+  /** Saves an edit made in the sheet. */
+  onSave: (id: string, event: Omit<RecurringEvent, 'id' | 'occurrences'>) => Promise<void>;
+  /** Open with the form showing (e.g. "Edit" chosen from the list's menu). */
+  startEditing?: boolean;
   onRemove: (id: string) => Promise<void>;
   onMarkOccurred: (id: string) => Promise<void>;
   onLinkPayment: (eventId: string, transactionId: string) => Promise<void>;
@@ -55,7 +60,7 @@ function shortDate(isoDate: string, withYear = false): string {
 }
 
 export default function RecurringSheet({
-  event, currencyCode, onEdit, onRemove, onMarkOccurred, onLinkPayment, onUnmarkOccurrence, onClose,
+  event, currencyCode, onSave, startEditing = false, onRemove, onMarkOccurred, onLinkPayment, onUnmarkOccurrence, onClose,
 }: RecurringSheetProps) {
   const { groups } = useTransactions();
   const fmt = (n: number) => formatMoney(n, currencyCode);
@@ -63,6 +68,30 @@ export default function RecurringSheet({
   const [openTxId, setOpenTxId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(startEditing);
+  const [draft, setDraft] = useState(() => draftFrom(event));
+  const [saving, setSaving] = useState(false);
+
+  function startEdit() {
+    setDraft(draftFrom(event));
+    setError(null);
+    setEditing(true);
+  }
+
+  async function save() {
+    const result = eventFrom(draft, event);
+    if ('error' in result) { setError(result.error); return; }
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave(event.id, result.event);
+      setEditing(false);
+    } catch {
+      setError('Could not save. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const due = dueLabel(event.nextDate);
   const isIncome = event.type === 'INCOME';
@@ -113,8 +142,8 @@ export default function RecurringSheet({
         onClose={onClose}
         actions={
           <>
-            <SheetAction label="Edit recurring" onClick={() => onEdit(event)}>
-              <EditIcon size={15} />
+            <SheetAction label={editing ? 'Save recurring' : 'Edit recurring'} active={editing} onClick={() => { if (editing) { if (!saving) void save(); } else startEdit(); }}>
+              {editing ? <span className="material-symbols-outlined text-[16px] leading-none">check</span> : <EditIcon size={15} />}
             </SheetAction>
             <SheetAction label="Delete recurring" danger onClick={() => { void remove(); }}>
               <span className="material-symbols-outlined text-[16px] leading-none">delete</span>
@@ -124,6 +153,9 @@ export default function RecurringSheet({
       >
         {error && <p className="px-4 pt-3 text-[12px] text-red-400">{error}</p>}
 
+        {editing ? (
+          <RecurringForm draft={draft} onChange={(d) => { setDraft(d); setError(null); }} currencyCode={currencyCode} />
+        ) : (<>
         {/* Next payment */}
         <div className="mx-4 mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
           <div className="flex items-start justify-between gap-3">
@@ -219,6 +251,7 @@ export default function RecurringSheet({
             ))}
           </div>
         )}
+        </>)}
       </StackSheet>
 
       {openTxId && <TxDetailSheet txId={openTxId} level={1} onClose={() => setOpenTxId(null)} />}
