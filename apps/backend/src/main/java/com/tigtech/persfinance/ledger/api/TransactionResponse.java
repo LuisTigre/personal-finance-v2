@@ -59,6 +59,9 @@ public class TransactionResponse {
     private String authorName;
     private String updatedByName;
 
+    /** The recurring item this transaction is a payment of. */
+    private UUID recurringItemId;
+
     /** Set only when the list was searched (q): ids of the line items whose text matched. */
     private List<UUID> matchedItemIds;
     /** Set only when the list was searched (q): true when the transaction's own text matched. */

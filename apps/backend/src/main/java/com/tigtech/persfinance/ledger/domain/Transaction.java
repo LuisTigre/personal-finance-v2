@@ -116,6 +116,12 @@ public class Transaction {
     @JoinColumn(name = "environment_id", nullable = false)
     private Environment environment;
 
+    /** The recurring bill, subscription or income this transaction is a payment of. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "recurring_item_id")
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.SET_NULL)
+    private RecurringItem recurringItem;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_id", nullable = false)
     private User createdBy;

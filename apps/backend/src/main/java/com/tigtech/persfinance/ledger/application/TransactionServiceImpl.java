@@ -1123,6 +1123,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .toAccountProvider(t.getToAccount() != null ? t.getToAccount().getProvider() : null)
                 .authorName(t.getCreatedBy() != null ? t.getCreatedBy().getDisplayName() : null)
                 .updatedByName(t.getUpdatedBy() != null ? t.getUpdatedBy().getDisplayName() : null)
+                .recurringItemId(t.getRecurringItem() != null ? t.getRecurringItem().getId() : null)
                 .build();
     }
 

@@ -308,4 +308,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
             @Param("merchant") String merchant,
             @Param("amount") java.math.BigDecimal amount,
             @Param("transactionDate") Instant transactionDate);
+
+    /** Payments of recurring items: transactions linked to them since a date, newest first. */
+    @Query("""
+        SELECT t FROM Transaction t
+        WHERE t.recurringItem.id IN :itemIds
+          AND t.status <> com.tigtech.persfinance.ledger.domain.TransactionStatus.DELETED
+          AND t.transactionDate >= :since
+        ORDER BY t.transactionDate DESC
+        """)
+    List<Transaction> findRecurringPayments(@Param("itemIds") java.util.Collection<UUID> itemIds, @Param("since") Instant since);
 }
