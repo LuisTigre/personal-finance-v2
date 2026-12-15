@@ -15,6 +15,7 @@ const ACCOUNTS = [
   { id: 'acc-1', name: 'Millennium 360', currency: 'PLN', balance: 3800, accountType: 'CHECKING', category: 'DEPOSITORY' },
   { id: 'acc-2', name: 'Mastercard Impresja', currency: 'PLN', balance: -3028.75, accountType: 'CREDIT_CARD', category: 'CREDIT_CARDS' },
   { id: 'acc-3', name: 'Debt to Ana', currency: 'PLN', balance: -500, accountType: 'LOAN', category: 'LOANS', monthlyPayment: 100, debtTypeName: 'Personal', debtTypeEmoji: '🤝' },
+  { id: 'acc-laura', name: 'Laura owes me', currency: 'PLN', balance: 200, accountType: 'RECEIVABLE', category: 'RECEIVABLES' },
   { id: 'acc-4', name: 'House', currency: 'PLN', balance: -1000, accountType: 'LOAN', category: 'LOANS', debtTypeName: null },
 ];
 const CATEGORIES = [
@@ -131,7 +132,8 @@ test('names match without case or accents, and ambiguity is an error', () => {
 test('accounts overview sums assets and debt', async () => {
   const call = await connect(fakeBackend());
   const { data } = await call('get_accounts_overview');
-  assert.deepEqual(data.totals, { PLN: { assets: 3800, debt: 4528.75 } });
+  assert.deepEqual(data.totals, { PLN: { assets: 4000, debt: 4528.75 } });
+  assert.deepEqual(data.owedToMe, { PLN: 200 });
   assert.equal(data.accounts.find((a: any) => a.name === 'Debt to Ana').monthlyPayment, 100);
   assert.equal(data.accounts.find((a: any) => a.name === 'Debt to Ana').debtType, 'Personal');
   assert.equal(data.accounts.find((a: any) => a.name === 'Mastercard Impresja').debtType, undefined);

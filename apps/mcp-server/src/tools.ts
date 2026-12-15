@@ -165,7 +165,9 @@ export function registerTools(server: McpServer, api: FinanceApi, options: ToolO
       description:
         'Current balance of every account, plus total assets and total debt (credit cards and personal debts). ' +
         'Debt accounts have negative balances; monthlyPayment is the planned payment of a debt, and debtType says what kind ' +
-        'of debt it is (Personal, Mortgage, ...). debtByType totals what is still owed per debt type.',
+        'of debt it is (Personal, Mortgage, ...). debtByType totals what is still owed per debt type. ' +
+        'Accounts in group RECEIVABLES are money people owe the user (positive balances, counted in assets); ' +
+        'owedToMe totals them per currency.',
       inputSchema: { environment: environmentParam },
       annotations: { readOnlyHint: true },
     },
@@ -189,9 +191,16 @@ export function registerTools(server: McpServer, api: FinanceApi, options: ToolO
             debtByType[type] = money((debtByType[type] ?? 0) - account.balance);
           }
         }
+        const owedToMe: Record<string, number> = {};
+        for (const account of accounts) {
+          if (account.category === 'RECEIVABLES' && account.balance > 0) {
+            owedToMe[account.currency] = money((owedToMe[account.currency] ?? 0) + account.balance);
+          }
+        }
         return ok({
           environment: env.name,
           debtByType: Object.keys(debtByType).length ? debtByType : undefined,
+          owedToMe: Object.keys(owedToMe).length ? owedToMe : undefined,
           totals: Object.fromEntries(
             Object.entries(totals).map(([currency, t]) => [
               currency,
