@@ -211,6 +211,30 @@ export async function updateTransactionAccount(
   return response.data;
 }
 
+/** Where a debt link points: an existing debt, or a new one to create. */
+export type DebtChoice = { debtAccountId: string } | { newDebtName: string; debtTypeId?: string };
+
+/** Expense → pays the debt back; income → money borrowed (the debt grows). */
+export async function linkTransactionToDebt(
+  environmentId: string,
+  transactionId: string,
+  choice: DebtChoice,
+): Promise<ApiTransactionResponse> {
+  const response = await api.put<ApiTransactionResponse>(
+    `/api/v1/environments/${environmentId}/transactions/${transactionId}/debt`,
+    choice,
+  );
+  return response.data;
+}
+
+/** The transaction is an expense or income again; the debt goes back to what it was. */
+export async function unlinkTransactionFromDebt(environmentId: string, transactionId: string): Promise<ApiTransactionResponse> {
+  const response = await api.delete<ApiTransactionResponse>(
+    `/api/v1/environments/${environmentId}/transactions/${transactionId}/debt`,
+  );
+  return response.data;
+}
+
 export async function updateTransactionCategory(
   environmentId: string,
   transactionId: string,

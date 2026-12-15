@@ -9,6 +9,7 @@
  * Edit merchant saves the name on the transaction and links it to a store.
  * Account: the chip takes the bank's colour (logo → brand → blue, lib/accountAccent) and
  * opens the account picker; the change is saved (the amount moves between the two balances).
+ * Debt: an expense can pay a debt back, an income can be money borrowed (when the page passes onDebt).
  * Receipt: "Upload receipt" attaches a receipt to the transaction (when the page passes onUploadReceipt).
  * Still as in the mockup: download.
  */
@@ -27,6 +28,8 @@ import { AccountPicker } from '../Transactions/AccountPicker';
 import { BankMark } from '../../lib/bankInstitutions';
 import { accountChipStyle, rgbToCss, useAccountAccent } from '../../lib/accountAccent';
 import EditIcon from '../Shared/EditIcon';
+import { DebtPicker } from '../Transactions/DebtPicker';
+import type { DebtChoice } from '../../api/transactionService';
 
 export interface DetailData {
   /** Unique per opened row: `tx:<id>` or `item:<parentId>:<id>`. */
@@ -61,6 +64,10 @@ export interface DetailData {
   nameEditable: boolean;
   amountEditable: boolean;
   notesEditable: boolean;
+  /** 'pay': an expense that can pay a debt back. 'borrow': an income that can be money borrowed. */
+  debtSide?: 'pay' | 'borrow';
+  /** The debt this transaction is linked to. */
+  debt?: { id: string; name?: string };
   similar: Array<{ id: string; name: string; date: string; amount: number; currency: string; emoji?: string }>;
 }
 
@@ -72,6 +79,8 @@ export interface DetailEditors {
   onNotes: (notes: string) => Promise<void>;
   onGoal: (goalId: string | undefined) => void;
   onAccount: (account: { id: string; name: string; provider?: string }) => Promise<void>;
+  /** Links to a debt, or unlinks with null. Without it the Debt section is hidden. */
+  onDebt?: (choice: DebtChoice | null) => Promise<void>;
 }
 
 /** Account chip in the bank's colours, as on /transactions. */
@@ -132,7 +141,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
   const [draftName, setDraftName] = useState(data?.name ?? '');
   const [draftAmount, setDraftAmount] = useState(data ? String(data.amount) : '');
   const [notes, setNotes] = useState(data?.notes ?? '');
-  const [picker, setPicker] = useState<{ kind: 'category' | 'tags' | 'goal' | 'account'; anchor: DOMRect } | null>(null);
+  const [picker, setPicker] = useState<{ kind: 'category' | 'tags' | 'goal' | 'account' | 'debt'; anchor: DOMRect } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [merchantOpen, setMerchantOpen] = useState(false);
   const [merchantAnchor, setMerchantAnchor] = useState<DOMRect | null>(null);
@@ -318,6 +327,37 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
           </div>
         </div>
 
+        {data.debtSide && editors.onDebt && (
+          <>
+            <div className="sheet-sep" />
+            <div className="sheet-section sec-debt">
+              <div className="sheet-section-label">Debt{busy === 'debt' ? ' · Saving…' : ''}</div>
+              <div className="tags-list">
+                {data.debt ? (
+                  <div className="tag-chip active selected-tag" title="Change debt" onClick={(e) => setPicker({ kind: 'debt', anchor: e.currentTarget.getBoundingClientRect() })}>
+                    <span style={{ fontSize: 12, lineHeight: 1 }}>🤝</span> {data.debt.name || 'Debt'}
+                    <span
+                      role="button"
+                      aria-label="Unlink debt"
+                      style={{ marginLeft: 2, color: 'var(--text-muted)', fontSize: 13, lineHeight: 1 }}
+                      onClick={(e) => { e.stopPropagation(); void run('debt', () => editors.onDebt!(null)); }}
+                    >×</span>
+                  </div>
+                ) : (
+                  <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'debt', anchor: e.currentTarget.getBoundingClientRect() })}>
+                    <Plus /> {data.debtSide === 'pay' ? 'Pay a debt' : 'Borrowed money'}
+                  </button>
+                )}
+              </div>
+              {data.debt && (
+                <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-dim)' }}>
+                  {data.debtSide === 'pay' ? 'Paid back. Not counted as spending.' : 'Borrowed. Not counted as income.'}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
         {onUploadReceipt && (
           <>
             <div className="sheet-sep" />
@@ -408,6 +448,18 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
           onSelect={(goalId) => {
             setPicker(null);
             editors.onGoal(goalId);
+          }}
+        />
+      )}
+      {picker?.kind === 'debt' && data.debtSide && editors.onDebt && (
+        <DebtPicker
+          side={data.debtSide}
+          selectedDebtId={data.debt?.id}
+          anchorRect={picker.anchor}
+          onClose={() => setPicker(null)}
+          onSelect={(choice) => {
+            setPicker(null);
+            void run('debt', () => editors.onDebt!(choice));
           }}
         />
       )}

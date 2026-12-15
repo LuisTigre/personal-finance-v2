@@ -12,7 +12,7 @@ import { useTags } from '../../contexts/TagsContext';
 import { acronymSize, badgeCount, chipClass, chipLabel, dateLong, merchantTile, money, plainAmount, qtyLabel, txName } from './format';
 import WebLogo from '../WebLogo';
 import TransferBankIcon from '../Shared/TransferBankIcon';
-import { isAccountTransfer, isBalanceAdjustment } from '../../lib/transactions';
+import { debtLink, isAccountTransfer, isBalanceAdjustment } from '../../lib/transactions';
 
 export interface SubItemOpen {
   item: ApiTransactionItemResponse;
@@ -71,6 +71,9 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
   const { getTagById } = useTags();
   const rowTags = (tx.tagIds || []).map((id) => getTagById(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
   const name = txName(tx);
+  // A payment or loan linked to a debt keeps its merchant; money borrowed shows as arrived.
+  const debt = debtLink(tx);
+  const credit = tx.income || debt?.side === 'borrow';
   const tile = merchantTile(name, tx.account, tx.merchantAcronym, {
     primary: tx.merchantPrimaryColor,
     secondary: tx.merchantSecondaryColor,
@@ -157,7 +160,7 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
         </div>
         <div className={`tx-chevron${isBundle ? ' bundle' : ''}${open ? ' open' : ''}`}>{isBundle && <Chevron />}</div>
         <div className="tx-icon">
-          {isAccountTransfer(tx) ? (
+          {isAccountTransfer(tx) && !debt ? (
             // A transfer has no merchant: show the bank it left and the bank it went to.
             <TransferBankIcon
               from={{ name: tx.fromAccountName, provider: tx.fromAccountProvider }}
@@ -172,7 +175,7 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
         </div>
         <div className="tx-info">
           <div className="tx-name">{!tx.isReviewed && <span className="tx-review" title="To review" />}{name}</div>
-          <div className="tx-meta">{[showPurchaseDate ? dateLong(tx.transactionDate) : null, tx.account].filter(Boolean).join(' · ')}</div>
+          <div className="tx-meta">{[showPurchaseDate ? dateLong(tx.transactionDate) : null, tx.account, debt ? `🤝 ${debt.debtName ?? 'Debt'}` : null].filter(Boolean).join(' · ')}</div>
           <span className={`chip ${chipClass(tx.category)}`}>{chipLabel(tx.category)}</span>
         </div>
         <div className="tx-col tx-col-account" title={tx.account}>{tx.account}</div>
@@ -195,8 +198,8 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
           ))}
           {rowTags.length > 1 && <span className="tx-tag-more">+{rowTags.length - 1}</span>}
         </div>
-        <div className={`tx-amount ${tx.income ? 'credit' : 'debit'}`}>
-          {tx.income ? '+' : ''}{money(amount, currency)}
+        <div className={`tx-amount ${credit ? 'credit' : 'debit'}`}>
+          {credit ? '+' : ''}{money(amount, currency)}
         </div>
         {!tx.isReviewed && <div className="tx-dot" />}
       </div>

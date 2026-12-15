@@ -10,11 +10,11 @@
 import { createPortal } from 'react-dom';
 import { useTransactions } from '../../contexts/TransactionsContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
-import { updateTransactionAccount, updateTransactionDetails } from '../../api/transactionService';
+import { linkTransactionToDebt, unlinkTransactionFromDebt, updateTransactionAccount, updateTransactionDetails } from '../../api/transactionService';
 import { updateTransactionDescription } from '../../api/transactionService-extras';
 import { formatMoney } from '../../lib/currency';
 import type { Transaction } from '../../data/transactions';
-import { isAccountTransfer } from '../../lib/transactions';
+import { debtDetailFields, debtLink, mapApiTransactionToTransaction } from '../../lib/transactions';
 import DetailSheet, { type DetailData, type DetailEditors } from './DetailSheet';
 import { dateLong, txName } from './format';
 import { sheetZ } from '../Shared/sheetStack';
@@ -31,7 +31,7 @@ function toDetail(tx: Transaction, all: Transaction[], fallbackCurrency: string)
     meta: [tx.description && tx.description !== title ? tx.description : null, tx.account].filter(Boolean).join(' · '),
     amount: tx.amountValue ?? 0,
     currency,
-    isCredit: tx.income,
+    isCredit: tx.income || debtLink(tx)?.side === 'borrow',
     date: dateLong(tx.transactionDate),
     category: tx.category,
     categoryId: tx.categoryId,
@@ -39,9 +39,7 @@ function toDetail(tx: Transaction, all: Transaction[], fallbackCurrency: string)
     account: tx.account,
     accountId: tx.accountId,
     accountProvider: tx.accountProvider,
-    transfer: isAccountTransfer(tx)
-      ? { fromName: tx.fromAccountName, fromProvider: tx.fromAccountProvider, toName: tx.toAccountName, toProvider: tx.toAccountProvider }
-      : undefined,
+    ...debtDetailFields(tx),
     accountNote: tx.isItemized && tx.itemCount ? `Applies to all ${tx.itemCount} items — paid as one transaction` : undefined,
     merchant: title,
     merchantAcronym: tx.merchantAcronym,
@@ -125,6 +123,23 @@ export default function TxDetailSheet({ txId, level = 1, onClose }: { txId: stri
         await updateTransaction(id, before);
         throw e;
       }
+    },
+    async onDebt(choice) {
+      if (!currentEnvironmentId) return;
+      const saved = choice
+        ? await linkTransactionToDebt(currentEnvironmentId, id, choice)
+        : await unlinkTransactionFromDebt(currentEnvironmentId, id);
+      const next = mapApiTransactionToTransaction(saved, fallbackCurrency);
+      await updateTransaction(id, {
+        type: next.type,
+        income: next.income,
+        fromAccountId: next.fromAccountId,
+        toAccountId: next.toAccountId,
+        fromAccountName: next.fromAccountName,
+        toAccountName: next.toAccountName,
+        fromAccountProvider: next.fromAccountProvider,
+        toAccountProvider: next.toAccountProvider,
+      });
     },
     async onNotes(notes) {
       if (!currentEnvironmentId) return;

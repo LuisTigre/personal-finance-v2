@@ -17,7 +17,7 @@ import { useRecurringEvents } from '../contexts/RecurringEventsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
 import { useHeaderActions, useHeaderSetters } from '../contexts/HeaderActionsContext';
 import FilterMenu from '../components/Transactions/FilterMenu';
-import { getNumericAmount, registrationTime } from '../lib/transactions';
+import { debtDetailFields, debtLink, getNumericAmount, mapApiTransactionToTransaction, registrationTime } from '../lib/transactions';
 import { inDatePreset } from '../lib/datePresets';
 import {
   createTransaction,
@@ -26,6 +26,8 @@ import {
   replaceTransactionItems,
   replaceTransactionTags,
   updateTransactionAccount,
+  linkTransactionToDebt,
+  unlinkTransactionFromDebt,
   updateTransactionCategory,
   updateTransactionDetails,
   type ApiTransactionItemResponse,
@@ -44,7 +46,6 @@ import ReceiptScanForm from '../components/Transactions/ReceiptScanForm';
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 import { clearPendingRetryReceipt } from '../lib/pendingRetryReceipt';
 import ActivityRow, { type SubItemOpen } from '../components/VixuzActivity/ActivityRow';
-import { isAccountTransfer } from '../lib/transactions';
 import DetailSheet, { type DetailData, type DetailEditors } from '../components/VixuzActivity/DetailSheet';
 import { dateHeader, dateLong, money, txName } from '../components/VixuzActivity/format';
 import '../components/VixuzActivity/activity.css';
@@ -406,7 +407,7 @@ export default function TransactionsV2() {
       meta: [tx.description && tx.description !== title ? tx.description : null, tx.account].filter(Boolean).join(' · '),
       amount: tx.amountValue ?? 0,
       currency: tx.currency || currency,
-      isCredit: tx.income,
+      isCredit: tx.income || debtLink(tx)?.side === 'borrow',
       date: dateLong(tx.transactionDate),
       category: tx.category,
       categoryId: tx.categoryId,
@@ -414,9 +415,7 @@ export default function TransactionsV2() {
       account: tx.account,
       accountId: tx.accountId,
       accountProvider: tx.accountProvider,
-      transfer: isAccountTransfer(tx)
-        ? { fromName: tx.fromAccountName, fromProvider: tx.fromAccountProvider, toName: tx.toAccountName, toProvider: tx.toAccountProvider }
-        : undefined,
+      ...debtDetailFields(tx),
       accountNote: tx.isItemized && tx.itemCount ? `Applies to all ${tx.itemCount} items — paid as one transaction` : undefined,
       merchant: title,
       merchantAcronym: tx.merchantAcronym,
@@ -555,6 +554,26 @@ export default function TransactionsV2() {
         patchDetail(previous);
         throw e;
       }
+    },
+    async onDebt(choice) {
+      if (!target || target.kind !== 'tx' || !currentEnvironmentId) return;
+      const saved = choice
+        ? await linkTransactionToDebt(currentEnvironmentId, target.id, choice)
+        : await unlinkTransactionFromDebt(currentEnvironmentId, target.id);
+      const next = mapApiTransactionToTransaction(saved, currency);
+      updateTransaction(target.id, {
+        type: next.type,
+        income: next.income,
+        fromAccountId: next.fromAccountId,
+        toAccountId: next.toAccountId,
+        fromAccountName: next.fromAccountName,
+        toAccountName: next.toAccountName,
+        fromAccountProvider: next.fromAccountProvider,
+        toAccountProvider: next.toAccountProvider,
+      });
+      patchDetail({ ...debtDetailFields(next), isCredit: next.income || debtLink(next)?.side === 'borrow' });
+      // Spent and Income totals leave out what pays or borrows a debt.
+      void reloadTransactions({ silent: true });
     },
     async onNotes(notes) {
       if (!target || target.kind !== 'tx' || !currentEnvironmentId) return;

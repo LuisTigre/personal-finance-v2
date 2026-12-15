@@ -301,3 +301,48 @@ export function isAccountTransfer(tx: { type?: string; fromAccountName?: string;
 export function isBalanceAdjustment(tx: { type?: string; fromAccountName?: string | null; toAccountName?: string | null }): boolean {
   return tx.type === 'TRANSFER' && Boolean(tx.fromAccountName) !== Boolean(tx.toAccountName);
 }
+
+/**
+ * A transaction linked to a debt: stored as a transfer that keeps its bank account on
+ * one side and the debt on the other. 'pay' — money left the bank to pay the debt back;
+ * 'borrow' — money arrived and the debt grew. Neither counts as spending or income.
+ */
+export function debtLink(tx: { type?: string; accountId?: string; fromAccountId?: string; toAccountId?: string; fromAccountName?: string; toAccountName?: string }):
+  { side: 'pay' | 'borrow'; debtId: string; debtName?: string } | null {
+  if (tx.type !== 'TRANSFER' || !tx.accountId || !tx.fromAccountId || !tx.toAccountId) return null;
+  if (tx.accountId === tx.fromAccountId) return { side: 'pay', debtId: tx.toAccountId, debtName: tx.toAccountName };
+  if (tx.accountId === tx.toAccountId) return { side: 'borrow', debtId: tx.fromAccountId, debtName: tx.fromAccountName };
+  return null;
+}
+
+/**
+ * Which debt link a transaction can take: an expense can pay a debt back, an income can be
+ * money borrowed. A receipt with items can't (its lines are spending).
+ */
+export function debtSideOf(tx: { type?: string; accountId?: string; isItemized?: boolean; itemCount?: number; recurringOccurrenceId?: string; fromAccountId?: string; toAccountId?: string; fromAccountName?: string; toAccountName?: string }): 'pay' | 'borrow' | undefined {
+  const linked = debtLink(tx);
+  if (linked) return linked.side;
+  if (!tx.accountId || tx.recurringOccurrenceId || (tx.isItemized && (tx.itemCount ?? 0) > 0)) return undefined;
+  if (tx.type === 'EXPENSE') return 'pay';
+  if (tx.type === 'INCOME') return 'borrow';
+  return undefined;
+}
+
+/**
+ * The detail sheet's transfer and debt fields. A transaction linked to a debt keeps its
+ * merchant (it is still that payment), so it is not shown as a transfer between banks.
+ */
+export function debtDetailFields(tx: {
+  type?: string; accountId?: string; isItemized?: boolean; itemCount?: number; recurringOccurrenceId?: string;
+  fromAccountId?: string; toAccountId?: string; fromAccountName?: string; toAccountName?: string;
+  fromAccountProvider?: string; toAccountProvider?: string;
+}) {
+  const linked = debtLink(tx);
+  return {
+    transfer: !linked && isAccountTransfer(tx)
+      ? { fromName: tx.fromAccountName, fromProvider: tx.fromAccountProvider, toName: tx.toAccountName, toProvider: tx.toAccountProvider }
+      : undefined,
+    debtSide: debtSideOf(tx),
+    debt: linked ? { id: linked.debtId, name: linked.debtName } : undefined,
+  };
+}
