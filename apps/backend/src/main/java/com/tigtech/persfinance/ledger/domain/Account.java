@@ -59,6 +59,12 @@ public class Account {
     @JoinColumn(name = "bank_id")
     private Bank bank;
 
+    /** Debt accounts only: what kind of debt this is. Null means no type. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "debt_type_id")
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.SET_NULL)
+    private DebtType debtType;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "environment_id", nullable = false)
     private Environment environment;

@@ -28,6 +28,8 @@ public class DbInitConfig {
                     System.out.println("Note: Could not add accounts.monthly_payment: " + e.getMessage());
                 }
 
+                ensureDebtTypes(conn);
+
                 try {
                     stmt.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)");
                     System.out.println("users.password_hash column ensured.");
@@ -85,5 +87,85 @@ public class DbInitConfig {
                 System.err.println("Failed to run manual schema update: " + e.getMessage());
             }
         };
+    }
+
+    /** Same list as ledger's DebtTypeService.DEFAULTS (shared may not depend on ledger). */
+    private static final String[][] DEFAULT_DEBT_TYPES = {
+            {"Personal", "🤝"},
+            {"Bank loan", "🏦"},
+            {"Mortgage", "🏠"},
+            {"Car loan", "🚗"},
+            {"Student loan", "🎓"},
+            {"Other", "📄"},
+    };
+
+    /**
+     * Debt types (V35), ensured here because Flyway does not run on its own.
+     * Only adds: a new table and a nullable accounts column. The data steps run
+     * once, when the table or the column is first created: each environment gets
+     * the default types, and debts that existed before get "Personal". A later
+     * restart never re-adds types the user deleted or retypes a debt.
+     */
+    private static void ensureDebtTypes(Connection conn) {
+        try (Statement stmt = conn.createStatement()) {
+            boolean tableExisted = exists(conn,
+                    "SELECT 1 FROM information_schema.tables WHERE lower(table_name) = 'debt_types'");
+            stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS debt_types (
+                        id UUID PRIMARY KEY,
+                        environment_id UUID NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+                        name VARCHAR(60) NOT NULL,
+                        emoji VARCHAR(16),
+                        sort_order INT NOT NULL DEFAULT 0,
+                        created_by_id UUID REFERENCES users(id),
+                        updated_by_id UUID REFERENCES users(id),
+                        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                        updated_at TIMESTAMP
+                    )
+                    """);
+            stmt.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_debt_types_env_name ON debt_types (environment_id, lower(name))");
+
+            boolean columnExisted = exists(conn,
+                    "SELECT 1 FROM information_schema.columns WHERE lower(table_name) = 'accounts' AND lower(column_name) = 'debt_type_id'");
+            stmt.execute("ALTER TABLE accounts ADD COLUMN IF NOT EXISTS debt_type_id UUID REFERENCES debt_types(id) ON DELETE SET NULL");
+            stmt.execute("CREATE INDEX IF NOT EXISTS ix_accounts_debt_type ON accounts (debt_type_id)");
+            System.out.println("debt_types table and accounts.debt_type_id column ensured.");
+
+            if (!tableExisted) {
+                int order = 1;
+                for (String[] type : DEFAULT_DEBT_TYPES) {
+                    try (java.sql.PreparedStatement insert = conn.prepareStatement("""
+                            INSERT INTO debt_types (id, environment_id, name, emoji, sort_order, created_at, updated_at)
+                            SELECT gen_random_uuid(), e.id, ?, ?, ?, NOW(), NOW() FROM environments e
+                            WHERE NOT EXISTS (
+                                SELECT 1 FROM debt_types d WHERE d.environment_id = e.id AND lower(d.name) = lower(?))
+                            """)) {
+                        insert.setString(1, type[0]);
+                        insert.setString(2, type[1]);
+                        insert.setInt(3, order++);
+                        insert.setString(4, type[0]);
+                        insert.executeUpdate();
+                    }
+                }
+                System.out.println("Default debt types added to every environment.");
+            }
+            if (!columnExisted) {
+                int typed = stmt.executeUpdate("""
+                        UPDATE accounts a SET debt_type_id = (
+                            SELECT d.id FROM debt_types d
+                            WHERE d.environment_id = a.environment_id AND d.name = 'Personal')
+                        WHERE a.category = 'LOANS' AND a.debt_type_id IS NULL
+                        """);
+                System.out.println("Existing debts typed as Personal: " + typed);
+            }
+        } catch (Exception e) {
+            System.out.println("Note: Could not ensure debt types: " + e.getMessage());
+        }
+    }
+
+    private static boolean exists(Connection conn, String sql) throws java.sql.SQLException {
+        try (Statement stmt = conn.createStatement(); java.sql.ResultSet rows = stmt.executeQuery(sql)) {
+            return rows.next();
+        }
     }
 }

@@ -8,6 +8,7 @@ import com.tigtech.persfinance.ledger.api.AccountResponse;
 import com.tigtech.persfinance.ledger.api.CreateAccountRequest;
 import com.tigtech.persfinance.ledger.api.UpdateAccountRequest;
 import com.tigtech.persfinance.ledger.domain.Account;
+import com.tigtech.persfinance.ledger.domain.AccountCategory;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.domain.User;
@@ -43,6 +44,7 @@ public class AccountServiceImpl implements AccountService {
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final TransactionRepository transactionRepository;
     private final DefaultCategoryBootstrapService defaultCategoryBootstrapService;
+    private final DebtTypeService debtTypeService;
 
     @Override
     public AccountResponse createAccount(UUID environmentId, User user, CreateAccountRequest request) {
@@ -92,6 +94,9 @@ public class AccountServiceImpl implements AccountService {
                 .createdBy(user)
                 .updatedBy(user)
                 .build();
+        if (isDebt(account) && request.getDebtTypeId() != null) {
+            account.setDebtType(debtTypeService.find(environmentId, request.getDebtTypeId()));
+        }
 
         account = accountRepository.save(account);
         return mapToResponse(account);
@@ -138,6 +143,12 @@ public class AccountServiceImpl implements AccountService {
         }
         account.setAccountType(request.getAccountType());
         account.setCategory(request.getCategory());
+        if (!isDebt(account) || request.isClearDebtType()) {
+            // Only debts have a debt type.
+            account.setDebtType(null);
+        } else if (request.getDebtTypeId() != null) {
+            account.setDebtType(debtTypeService.find(environmentId, request.getDebtTypeId()));
+        }
         account.setUpdatedBy(user);
 
         return mapToResponse(accountRepository.save(account));
@@ -172,6 +183,11 @@ public class AccountServiceImpl implements AccountService {
         }
     }
 
+    /** Debts to people and loans; credit cards have no debt type. */
+    private static boolean isDebt(Account account) {
+        return account.getCategory() == AccountCategory.LOANS;
+    }
+
     /** A monthly payment must be positive; zero means no plan. */
     private static BigDecimal validPlan(BigDecimal monthlyPayment) {
         if (monthlyPayment == null || monthlyPayment.signum() == 0) {
@@ -193,6 +209,9 @@ public class AccountServiceImpl implements AccountService {
                 .bankId(account.getBank() != null ? account.getBank().getId() : null)
                 .maskedNumber(account.getMaskedNumber())
                 .monthlyPayment(account.getMonthlyPayment())
+                .debtTypeId(account.getDebtType() != null ? account.getDebtType().getId() : null)
+                .debtTypeName(account.getDebtType() != null ? account.getDebtType().getName() : null)
+                .debtTypeEmoji(account.getDebtType() != null ? account.getDebtType().getEmoji() : null)
                 .accountType(account.getAccountType())
                 .category(account.getCategory())
                 .createdAt(account.getCreatedAt())

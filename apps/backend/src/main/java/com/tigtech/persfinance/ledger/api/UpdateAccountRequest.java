@@ -31,6 +31,10 @@ public class UpdateAccountRequest {
     private String maskedNumber;
     /** For a debt: the planned monthly payment. Null keeps the current plan; zero removes it. */
     private BigDecimal monthlyPayment;
+    /** For a debt: its debt type. Null keeps the current type; use clearDebtType to remove it. */
+    private UUID debtTypeId;
+    /** True removes the debt type (the debt shows under "No type"). */
+    private boolean clearDebtType;
 
     @NotNull(message = "Account type is required")
     private AccountType accountType;

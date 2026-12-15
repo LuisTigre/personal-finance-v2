@@ -7,6 +7,7 @@ import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.ledger.domain.Transaction;
 import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
+import com.tigtech.persfinance.ledger.infrastructure.DebtTypeRepository;
 import com.tigtech.persfinance.ledger.infrastructure.TransactionRepository;
 import com.tigtech.persfinance.shared.events.EnvironmentCreatedEvent;
 import com.tigtech.persfinance.shared.events.EnvironmentDeletionRequestedEvent;
@@ -32,15 +33,20 @@ public class LedgerEnvironmentListener {
     private final TransactionRepository transactionRepository;
     private final AccountRepository accountRepository;
     private final CategoryRepository categoryRepository;
+    private final DebtTypeService debtTypeService;
+    private final DebtTypeRepository debtTypeRepository;
 
     @EventListener
     public void onPersonalEnvironmentCreated(PersonalEnvironmentCreatedEvent event) {
         // Seed default categories for the new personal workspace
-        defaultCategoryBootstrapService.seedDefaults(load(event.environmentId()));
+        Environment environment = load(event.environmentId());
+        defaultCategoryBootstrapService.seedDefaults(environment);
+        debtTypeService.seedDefaults(environment);
     }
 
     @EventListener
     public void onEnvironmentCreated(EnvironmentCreatedEvent event) {
+        debtTypeService.seedDefaults(load(event.environmentId()));
         if (event.templateEnvironmentId() == null) {
             return;
         }
@@ -65,6 +71,8 @@ public class LedgerEnvironmentListener {
         if (!accounts.isEmpty()) {
             accountRepository.deleteAll(accounts);
         }
+        // After the accounts that point to them.
+        debtTypeRepository.deleteAllByEnvironmentId(event.environmentId());
 
         List<Category> categories = categoryRepository.findAllByEnvironmentId(event.environmentId());
         if (!categories.isEmpty()) {

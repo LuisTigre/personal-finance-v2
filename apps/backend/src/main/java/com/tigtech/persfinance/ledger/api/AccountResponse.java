@@ -21,6 +21,10 @@ public class AccountResponse {
     private String maskedNumber;
     /** For a debt: the planned monthly payment. Null when there is no plan. */
     private BigDecimal monthlyPayment;
+    /** For a debt: its debt type. Null when it has none or is not a debt. */
+    private UUID debtTypeId;
+    private String debtTypeName;
+    private String debtTypeEmoji;
     private AccountType accountType;
     private AccountCategory category;
     private Instant createdAt;

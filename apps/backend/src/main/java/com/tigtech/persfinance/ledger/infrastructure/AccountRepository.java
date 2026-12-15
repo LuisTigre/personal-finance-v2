@@ -2,6 +2,7 @@ package com.tigtech.persfinance.ledger.infrastructure;
 
 import com.tigtech.persfinance.ledger.domain.Account;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -24,4 +25,10 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     BigDecimal sumTotalBalanceByEnvironment(@Param("environmentId") UUID environmentId);
 
     boolean existsByMaskedNumberAndActiveTrue(String maskedNumber);
+
+    long countByDebtTypeIdAndActiveTrue(UUID debtTypeId);
+
+    @Modifying
+    @Query("UPDATE Account a SET a.debtType = null WHERE a.debtType.id = :debtTypeId")
+    int clearDebtType(@Param("debtTypeId") UUID debtTypeId);
 }
