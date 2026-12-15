@@ -42,7 +42,11 @@ export default function AccountListItem({ account, isSelected, onClick, onEdit, 
   const type = TYPE_VISUAL[account.accountType];
   const accent = institution?.brandColor || type.accent;
   const bankName = institution?.displayName;
-  const meta = [bankName || (account.provider ? 'Linked' : 'Manual'), TYPE_LABEL[account.accountType], registeredDay(account.createdAt)]
+  // A debt shows its debt type ("🤝 Personal") in place of the generic "Debt".
+  const typeLabel = account.debtTypeName
+    ? [account.debtTypeEmoji, account.debtTypeName].filter(Boolean).join(' ')
+    : TYPE_LABEL[account.accountType];
+  const meta = [bankName || (account.provider ? 'Linked' : 'Manual'), typeLabel, registeredDay(account.createdAt)]
     .filter(Boolean)
     .join(' · ');
   const up = account.trend === 'up';

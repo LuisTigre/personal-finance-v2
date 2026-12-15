@@ -21,6 +21,10 @@ export interface AccountRecord {
   createdAt?: string;
   /** For a debt: the planned monthly payment, when there is a plan. */
   monthlyPayment?: number;
+  /** For a debt: its debt type (Personal, Mortgage, ...), when it has one. */
+  debtTypeId?: string;
+  debtTypeName?: string;
+  debtTypeEmoji?: string;
 }
 
 export interface AccountTransaction {

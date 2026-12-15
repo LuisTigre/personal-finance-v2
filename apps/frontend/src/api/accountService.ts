@@ -13,6 +13,9 @@ export interface AccountResponse {
   category: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' | 'LOANS';
   createdAt: string;
   monthlyPayment?: number | null;
+  debtTypeId?: string | null;
+  debtTypeName?: string | null;
+  debtTypeEmoji?: string | null;
 }
 
 // Map account type to icon
@@ -70,6 +73,9 @@ function toAccountRecord(account: AccountResponse): AccountRecord {
     bankId: account.bankId,
     createdAt: account.createdAt,
     monthlyPayment: account.monthlyPayment != null ? Number(account.monthlyPayment) : undefined,
+    debtTypeId: account.debtTypeId ?? undefined,
+    debtTypeName: account.debtTypeName ?? undefined,
+    debtTypeEmoji: account.debtTypeEmoji ?? undefined,
   };
 }
 

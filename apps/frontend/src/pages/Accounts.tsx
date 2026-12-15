@@ -12,6 +12,9 @@ import RoundAction from '../components/Shared/RoundAction';
 import EditIcon from '../components/Shared/EditIcon';
 import AccountTransactionFeed from '../components/Accounts/AccountTransactionFeed';
 import DebtPlanCard from '../components/Accounts/DebtPlanCard';
+import DebtTypeFilter from '../components/Accounts/DebtTypeFilter';
+import { matchesDebtFilter, type DebtFilter } from '../lib/debtFilter';
+import { debtTypeLabel, listDebtTypes, type DebtType } from '../api/debtTypeService';
 import type { AccountRecord, AccountTransaction, AccountSummaryData } from '../types/accounts';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
@@ -134,6 +137,10 @@ export default function Accounts() {
   const [manualCurrency, setManualCurrency] = useState(currentEnvironment?.baseCurrency ?? 'PLN');
   const [manualMasked, setManualMasked] = useState('');
   const [manualMonthly, setManualMonthly] = useState('');
+  const [manualDebtType, setManualDebtType] = useState('');
+  // Debt types of this environment, and which ones the Debts section shows.
+  const [debtTypes, setDebtTypes] = useState<DebtType[]>([]);
+  const [debtFilter, setDebtFilter] = useState<DebtFilter>('all');
 
   const categories = ['Depository', 'Credit cards', 'Investments', 'Debts'] as const;
   const institutions = useBankCatalog();
@@ -149,6 +156,7 @@ export default function Accounts() {
   const [editCurrency, setEditCurrency] = useState('PLN');
   const [editBalance, setEditBalance] = useState('');
   const [editMonthly, setEditMonthly] = useState('');
+  const [editDebtType, setEditDebtType] = useState('');
   const [editInst, setEditInst] = useState<Institution | null>(null);
   const [logoBank, setLogoBank] = useState<Institution | null>(null);
 
@@ -160,6 +168,7 @@ export default function Accounts() {
     // A debt is edited as the positive amount still owed.
     setEditBalance(String(acc.accountType === 'LOAN' ? -acc.balance : acc.balance));
     setEditMonthly(acc.monthlyPayment ? String(acc.monthlyPayment) : '');
+    setEditDebtType(acc.debtTypeId ?? '');
     setEditCurrency(normalizeCurrency(acc.currency));
     setEditInst(inst);
     setBankLogo(inst?.logoFile || '');
@@ -201,6 +210,10 @@ export default function Accounts() {
         category: editAccount.accountCategory,
         // Zero removes the plan; other accounts send nothing and keep theirs.
         monthlyPayment: editAccount.accountType === 'LOAN' ? parseMoney(editMonthly) ?? 0 : undefined,
+        // A debt sends its type; "No type" clears it. Other accounts send nothing.
+        ...(editAccount.accountType === 'LOAN'
+          ? (editDebtType ? { debtTypeId: editDebtType } : { clearDebtType: true })
+          : {}),
       });
       // A new real balance is saved as a "Balance adjustment" for the difference,
       // so the history stays consistent and the adjustment can be deleted to undo.
@@ -213,6 +226,7 @@ export default function Accounts() {
       }
       const updated = await fetchAccounts(environmentId);
       setAccounts(updated);
+      void reloadDebtTypes(environmentId);
       window.dispatchEvent(new Event('accounts:updated'));
       setIsEditOpen(false);
       setEditAccount(null);
@@ -293,6 +307,33 @@ export default function Accounts() {
 
     loadAccounts();
   }, [currentEnvironmentId]);
+
+  const reloadDebtTypes = async (environmentId: string) => {
+    try {
+      setDebtTypes(await listDebtTypes(environmentId));
+    } catch (error) {
+      // Types only group debts; the page works without them.
+      console.error('Failed to load debt types:', error);
+      setDebtTypes([]);
+    }
+  };
+
+  useEffect(() => {
+    setDebtFilter('all');
+    if (currentEnvironmentId) void reloadDebtTypes(currentEnvironmentId);
+  }, [currentEnvironmentId]);
+
+  /** After a type was added, renamed or deleted: debts show the new names. */
+  const handleDebtTypesChanged = async () => {
+    const environmentId = currentEnvironmentId || '';
+    if (!environmentId) return;
+    const [types, updated] = await Promise.all([listDebtTypes(environmentId), fetchAccounts(environmentId)]);
+    setDebtTypes(types);
+    setAccounts(updated);
+    if (debtFilter !== 'all' && debtFilter !== 'none' && !types.some((type) => type.id === debtFilter)) {
+      setDebtFilter('all');
+    }
+  };
 
   const rangeStartDate = useMemo(() => getRangeStartDate(activeRange), [activeRange]);
 
@@ -556,6 +597,7 @@ export default function Accounts() {
         // A debt is typed as the amount owed and stored as a negative balance.
         initialBalance: pickedType.id === 'loan' ? -Math.abs(balance) : balance,
         monthlyPayment: pickedType.id === 'loan' ? parseMoney(manualMonthly) : null,
+        debtTypeId: pickedType.id === 'loan' ? manualDebtType || null : null,
         provider: pickedInst?.id || null,
         bankId: pickedInst?.bankId || null,
         maskedNumber: manualMasked.trim() || null,
@@ -571,6 +613,7 @@ export default function Accounts() {
       const added = updatedAccounts.find((account) => !previousIds.has(account.id));
       if (added) setFreshAccountIds((prev) => pinId(prev, added.id));
       setAccounts(updatedAccounts);
+      if (pickedType.id === 'loan') void reloadDebtTypes(environmentId);
       window.dispatchEvent(new Event('accounts:updated'));
 
       // Reset form and close
@@ -579,6 +622,7 @@ export default function Accounts() {
       setManualCurrency(currentEnvironment?.baseCurrency ?? 'PLN');
       setManualMasked('');
       setManualMonthly('');
+      setManualDebtType('');
       setPickedType(null);
       setPickedInst(null);
       closeAll();
@@ -649,6 +693,8 @@ export default function Accounts() {
 
   const pickAccountType = (type: typeof ACCOUNT_TYPES[number]) => {
     setPickedType(type);
+    // A new debt starts as the first type (Personal); the form can change it.
+    if (type.id === 'loan') setManualDebtType(debtTypes[0]?.id ?? '');
     setManualName(`${pickedInst?.displayName ?? ''} ${type.label}`.trim());
     setIsTypeOpen(false);
     setIsManualOpen(true);
@@ -689,6 +735,20 @@ export default function Accounts() {
               : 'Type the balance your bank shows. The difference is saved as a balance adjustment.'}
         </span>
       </div>
+
+      {editAccount?.accountType === 'LOAN' && (
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs text-[#486e9e] font-medium">Debt type</label>
+          <select
+            value={editDebtType}
+            onChange={(e) => setEditDebtType(e.target.value)}
+            className="bg-[#0d1e35] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+          >
+            {debtTypes.map((type) => <option key={type.id} value={type.id}>{debtTypeLabel(type)}</option>)}
+            <option value="">No type</option>
+          </select>
+        </div>
+      )}
 
       {editAccount?.accountType === 'LOAN' && (
         <div className="flex flex-col gap-1.5">
@@ -793,11 +853,13 @@ export default function Accounts() {
               </div>
             ) : (
               categories.map(cat => {
-                const inSection = computedAccounts.filter(a => a.category === cat);
+                const allInSection = computedAccounts.filter(a => a.category === cat);
+                const isDebts = cat === 'Debts';
+                const inSection = isDebts ? allInSection.filter(a => matchesDebtFilter(a, debtFilter)) : allInSection;
+                if (allInSection.length === 0) return null;
                 const { fresh, rest } = partitionFresh(inSection, freshAccountIds);
                 rest.sort((a, b) => registrationTimeOf(b.createdAt) - registrationTimeOf(a.createdAt));
                 const items = [...fresh, ...rest];
-                if (items.length === 0) return null;
                 const isCollapsed = !!collapsed[cat];
 
                 return (
@@ -817,7 +879,19 @@ export default function Accounts() {
                       </h5>
                       <span className="text-[11px] tabular-nums text-[#3d4d63]">{items.length}</span>
                     </div>
-                    
+
+                    {isDebts && !isCollapsed && currentEnvironmentId && (
+                      <DebtTypeFilter
+                        environmentId={currentEnvironmentId}
+                        debts={allInSection}
+                        types={debtTypes}
+                        filter={debtFilter}
+                        currency={currentEnvironment?.baseCurrency ?? allInSection[0]?.currency ?? 'PLN'}
+                        onFilterChange={setDebtFilter}
+                        onTypesChanged={handleDebtTypesChanged}
+                      />
+                    )}
+
                     {!isCollapsed && (
                       <div className="">
                         {items.map(acc => (
@@ -1104,6 +1178,20 @@ export default function Accounts() {
                   className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
                 />
               </div>
+
+              {pickedType?.id === 'loan' && (
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs text-[#486e9e] font-medium">Debt type</label>
+                  <select
+                    value={manualDebtType}
+                    onChange={(e) => setManualDebtType(e.target.value)}
+                    className="bg-[#0d1e35] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+                  >
+                    {debtTypes.map((type) => <option key={type.id} value={type.id}>{debtTypeLabel(type)}</option>)}
+                    <option value="">No type</option>
+                  </select>
+                </div>
+              )}
 
               {pickedType?.id === 'loan' && (
                 <div className="flex flex-col gap-1.5">
