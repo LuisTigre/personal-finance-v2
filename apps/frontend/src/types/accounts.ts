@@ -11,10 +11,10 @@ export interface AccountRecord {
   trend: 'up' | 'down';
   sparklinePath: string;
   icon: string;
-  category: 'Credit cards' | 'Depository' | 'Investments' | 'Debts';
+  category: 'Credit cards' | 'Depository' | 'Investments' | 'Debts' | 'Owed to me';
   detailChartPath: string;
-  accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT' | 'LOAN';
-  accountCategory: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' | 'LOANS';
+  accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT' | 'LOAN' | 'RECEIVABLE';
+  accountCategory: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' | 'LOANS' | 'RECEIVABLES';
   currency: string;
   provider?: string;
   bankId?: string;

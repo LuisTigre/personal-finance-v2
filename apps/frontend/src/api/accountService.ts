@@ -9,8 +9,8 @@ export interface AccountResponse {
   provider?: string;
   bankId?: string;
   maskedNumber?: string;
-  accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT' | 'LOAN';
-  category: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' | 'LOANS';
+  accountType: 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT' | 'LOAN' | 'RECEIVABLE';
+  category: 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' | 'LOANS' | 'RECEIVABLES';
   createdAt: string;
   monthlyPayment?: number | null;
   debtTypeId?: string | null;
@@ -31,14 +31,18 @@ function getIconForAccountType(accountType: string): string {
       return 'trending_up';
     case 'LOAN':
       return 'handshake';
+    case 'RECEIVABLE':
+      return 'volunteer_activism';
     default:
       return 'payments';
   }
 }
 
 // Map category to AccountRecord category
-function mapCategory(category: string): 'Credit cards' | 'Depository' | 'Investments' | 'Debts' {
+function mapCategory(category: string): AccountRecord['category'] {
   switch (category) {
+    case 'RECEIVABLES':
+      return 'Owed to me';
     case 'LOANS':
       return 'Debts';
     case 'CREDIT_CARDS':

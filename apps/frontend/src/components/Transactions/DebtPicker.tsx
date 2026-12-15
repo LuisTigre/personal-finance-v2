@@ -10,6 +10,8 @@ import type { AccountRecord } from '../../types/accounts';
 interface DebtPickerProps {
   /** 'pay': money left the bank to pay a debt back. 'borrow': money arrived as a loan. */
   side: 'pay' | 'borrow';
+  /** 'debt': money you owe. 'owed': money a person owes you. 'any': both (changing a link). */
+  mode?: 'debt' | 'owed' | 'any';
   selectedDebtId?: string;
   anchorRect?: DOMRect | null;
   onSelect: (choice: DebtChoice) => void;
@@ -17,10 +19,11 @@ interface DebtPickerProps {
 }
 
 /**
- * Picks the debt a transaction pays back or adds to. For money borrowed it can also
- * start a new debt (name and type), e.g. the first time a friend lends you money.
+ * Picks the debt a transaction pays back or adds to, or the person who owes you money
+ * (lending is an expense, being paid back an income). Money borrowed can start a new
+ * debt (name and type), money lent a new "owed to me" account (name).
  */
-export function DebtPicker({ side, selectedDebtId, anchorRect, onSelect, onClose }: DebtPickerProps) {
+export function DebtPicker({ side, mode = 'debt', selectedDebtId, anchorRect, onSelect, onClose }: DebtPickerProps) {
   const { currentEnvironmentId } = useEnvironment();
   const [debts, setDebts] = useState<AccountRecord[] | null>(null);
   const [types, setTypes] = useState<DebtType[]>([]);
@@ -33,14 +36,15 @@ export function DebtPicker({ side, selectedDebtId, anchorRect, onSelect, onClose
   useEffect(() => {
     if (!currentEnvironmentId) return;
     fetchAccounts(currentEnvironmentId)
-      .then((all) => setDebts(all.filter((a) => a.accountCategory === 'LOANS')))
+      .then((all) => setDebts(all.filter((a) =>
+        (mode !== 'owed' && a.accountCategory === 'LOANS') || (mode !== 'debt' && a.accountCategory === 'RECEIVABLES'))))
       .catch(() => setDebts([]));
-    if (side === 'borrow') {
+    if (side === 'borrow' && mode === 'debt') {
       listDebtTypes(currentEnvironmentId)
         .then((list) => { setTypes(list); setTypeId((current) => current || list[0]?.id || ''); })
         .catch(() => {});
     }
-  }, [currentEnvironmentId, side]);
+  }, [currentEnvironmentId, side, mode]);
 
   useEffect(() => {
     if (isMobile) return;
@@ -54,10 +58,17 @@ export function DebtPicker({ side, selectedDebtId, anchorRect, onSelect, onClose
     };
   }, [onClose, isMobile]);
 
-  const title = side === 'pay' ? 'Pay a debt' : 'Borrowed money';
-  const hint = side === 'pay'
-    ? 'The debt goes down by this amount. It no longer counts as spending.'
-    : 'The debt goes up by this amount. It no longer counts as income.';
+  const notCounted = side === 'pay' ? 'It no longer counts as spending.' : 'It no longer counts as income.';
+  const title = mode === 'any' ? 'Change link'
+    : mode === 'owed' ? (side === 'pay' ? 'Lend money' : 'Paid back to me')
+    : (side === 'pay' ? 'Pay a debt' : 'Borrowed money');
+  const hint = mode === 'any' ? notCounted
+    : mode === 'owed'
+      ? (side === 'pay' ? `They owe you this amount. ${notCounted}` : `What they owe you goes down by this amount. ${notCounted}`)
+      : (side === 'pay' ? `The debt goes down by this amount. ${notCounted}` : `The debt goes up by this amount. ${notCounted}`);
+  // Someone new can be added where the link starts: money borrowed (a debt) or lent (owed to you).
+  const canCreate = (mode === 'debt' && side === 'borrow') || (mode === 'owed' && side === 'pay');
+  const emptyText = mode === 'owed' ? 'Nobody owes you money yet.' : 'No debts yet. Add one on the Accounts page.';
 
   const content = (
     <>
@@ -74,23 +85,25 @@ export function DebtPicker({ side, selectedDebtId, anchorRect, onSelect, onClose
                 onClick={() => onSelect({ debtAccountId: debt.id })}
                 className={`flex items-center gap-3 px-3 h-12 rounded-xl text-left w-full border ${selected ? 'bg-[#5b96f1]/14 border-[#5b96f1]/30' : 'hover:bg-white/5 border-transparent'}`}
               >
-                <div className="w-7 h-7 rounded-lg bg-orange-500/15 flex items-center justify-center shrink-0 text-[14px]">
-                  {debt.debtTypeEmoji || '🤝'}
+                <div className={`w-7 h-7 rounded-lg ${debt.accountCategory === 'RECEIVABLES' ? 'bg-green-500/15' : 'bg-orange-500/15'} flex items-center justify-center shrink-0 text-[14px]`}>
+                  {debt.accountCategory === 'RECEIVABLES' ? '💸' : debt.debtTypeEmoji || '🤝'}
                 </div>
                 <div className="flex flex-col min-w-0 flex-1">
                   <span className="text-[13px] font-semibold text-white truncate">{debt.name}</span>
                   <span className="text-[10px] text-[#486e9e]">
-                    {debt.balance < 0 ? `You owe ${formatMoney(Math.abs(debt.balance), debt.currency)}` : 'Paid off'}
+                    {debt.accountCategory === 'RECEIVABLES'
+                      ? (debt.balance > 0 ? `Owes you ${formatMoney(debt.balance, debt.currency)}` : 'Settled')
+                      : (debt.balance < 0 ? `You owe ${formatMoney(Math.abs(debt.balance), debt.currency)}` : 'Paid off')}
                   </span>
                 </div>
                 {selected && <span className="material-symbols-outlined text-[15px] text-[#7fb2ff] shrink-0">check_circle</span>}
               </button>
             );
           })}
-          {debts?.length === 0 && side === 'pay' && (
-            <div className="px-3 py-6 text-center text-[12px] text-[#486e9e]">No debts yet. Add one on the Accounts page.</div>
+          {debts?.length === 0 && !canCreate && (
+            <div className="px-3 py-6 text-center text-[12px] text-[#486e9e]">{emptyText}</div>
           )}
-          {side === 'borrow' && !creating && (
+          {canCreate && !creating && (
             <button
               type="button"
               onClick={() => setCreating(true)}
@@ -99,28 +112,30 @@ export function DebtPicker({ side, selectedDebtId, anchorRect, onSelect, onClose
               <div className="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-[16px] text-[#7fb2ff]">add</span>
               </div>
-              <span className="text-[13px] font-semibold text-white">New debt</span>
+              <span className="text-[13px] font-semibold text-white">{mode === 'owed' ? 'New person' : 'New debt'}</span>
             </button>
           )}
-          {side === 'borrow' && creating && (
+          {canCreate && creating && (
             <form
               className="flex flex-col gap-2 p-2 mt-1 rounded-xl border border-white/10"
               onSubmit={(e) => {
                 e.preventDefault();
                 const trimmed = name.trim();
                 if (!trimmed) return;
-                onSelect({ newDebtName: trimmed, ...(typeId ? { debtTypeId: typeId } : {}) });
+                onSelect(mode === 'owed'
+                  ? { newDebtName: trimmed, owedToMe: true }
+                  : { newDebtName: trimmed, ...(typeId ? { debtTypeId: typeId } : {}) });
               }}
             >
               <input
-                aria-label="Debt name"
+                aria-label={mode === 'owed' ? 'Who owes you' : 'Debt name'}
                 autoFocus
-                placeholder="e.g. Laura"
+                placeholder={mode === 'owed' ? 'e.g. Laura owes me' : 'e.g. Laura'}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="h-10 px-3 rounded-lg bg-white/5 border border-white/10 text-[13px] text-white outline-none placeholder:text-[#486e9e]"
               />
-              {types.length > 0 && (
+              {mode === 'debt' && types.length > 0 && (
                 <select
                   aria-label="Debt type"
                   value={typeId}
@@ -135,7 +150,7 @@ export function DebtPicker({ side, selectedDebtId, anchorRect, onSelect, onClose
                 disabled={!name.trim()}
                 className="h-10 rounded-lg bg-[#5b96f1] text-white text-[13px] font-bold disabled:opacity-40"
               >
-                Create debt
+                {mode === 'owed' ? 'Add person' : 'Create debt'}
               </button>
             </form>
           )}

@@ -99,6 +99,7 @@ const ACCOUNT_TYPES = [
   { id: 'savings',     label: 'Savings Account',  sub: 'Interest-bearing',        icon: 'savings',         accent: '#22c55e', category: 'Depository'   as const },
   { id: 'investment',  label: 'Investment',       sub: 'Brokerage, ETFs, stocks', icon: 'trending_up',     accent: '#a78bfa', category: 'Investments'  as const },
   { id: 'loan',        label: 'Debt',             sub: 'Owed to a person or a loan', icon: 'handshake',    accent: '#f97316', category: 'Debts'        as const },
+  { id: 'receivable',  label: 'Owed to me',       sub: 'Money a person owes you', icon: 'volunteer_activism', accent: '#22c55e', category: 'Owed to me' as const },
 ];
 
 export default function Accounts() {
@@ -142,7 +143,7 @@ export default function Accounts() {
   const [debtTypes, setDebtTypes] = useState<DebtType[]>([]);
   const [debtFilter, setDebtFilter] = useState<DebtFilter>('all');
 
-  const categories = ['Depository', 'Credit cards', 'Investments', 'Debts'] as const;
+  const categories = ['Depository', 'Credit cards', 'Investments', 'Debts', 'Owed to me'] as const;
   const institutions = useBankCatalog();
 
   const [pickedType, setPickedType] = useState<typeof ACCOUNT_TYPES[number] | null>(null);
@@ -565,8 +566,9 @@ export default function Accounts() {
       if (!environmentId) { alert('No active workspace. Please reload.'); return; }
 
       // Map account type ID to backend enum
-      const typeMap: Record<string, 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'INVESTMENT' | 'LOAN'> = {
+      const typeMap: Record<string, AccountRecord['accountType']> = {
         'loan': 'LOAN',
+        'receivable': 'RECEIVABLE',
         'checking': 'CHECKING',
         'savings': 'SAVINGS',
         'credit_card': 'CREDIT_CARD',
@@ -574,8 +576,9 @@ export default function Accounts() {
       };
 
       // Map category to backend enum
-      const categoryMap: Record<'Depository' | 'Credit cards' | 'Investments' | 'Debts', 'DEPOSITORY' | 'CREDIT_CARDS' | 'INVESTMENTS' | 'LOANS'> = {
+      const categoryMap: Record<AccountRecord['category'], AccountRecord['accountCategory']> = {
         'Debts': 'LOANS',
+        'Owed to me': 'RECEIVABLES',
         'Depository': 'DEPOSITORY',
         'Credit cards': 'CREDIT_CARDS',
         'Investments': 'INVESTMENTS'
@@ -647,6 +650,14 @@ export default function Accounts() {
     setPickedType(debt);
     setManualName('');
     setManualDebtType(debtTypes[0]?.id ?? '');
+    openManual();
+  };
+
+  /** Money a person owes you has no bank either: open the form for it directly. */
+  const startOwedToMe = () => {
+    setPickedInst(null);
+    setPickedType(ACCOUNT_TYPES.find((type) => type.id === 'receivable')!);
+    setManualName('');
     openManual();
   };
 
@@ -729,7 +740,7 @@ export default function Accounts() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs text-[#486e9e] font-medium">{editAccount?.accountType === 'LOAN' ? 'Amount you still owe' : 'Current balance'}</label>
+        <label className="text-xs text-[#486e9e] font-medium">{editAccount?.accountType === 'LOAN' ? 'Amount you still owe' : editAccount?.accountType === 'RECEIVABLE' ? 'Amount they still owe you' : 'Current balance'}</label>
         <input
           type="text"
           inputMode="decimal"
@@ -742,6 +753,8 @@ export default function Accounts() {
             ? `Saves a balance adjustment of ${balanceChange.diff > 0 ? '+' : '−'}${formatMoney(Math.abs(balanceChange.diff), editAccount.currency)}. It is not spending or income.`
             : editAccount?.accountType === 'LOAN'
               ? 'To pay back part of it, use Record payment instead.'
+              : editAccount?.accountType === 'RECEIVABLE'
+                ? 'When they pay you back, open that income and link it to this account.'
               : 'Type the balance your bank shows. The difference is saved as a balance adjustment.'}
         </span>
       </div>
@@ -1049,6 +1062,20 @@ export default function Accounts() {
               </span>
             </button>
 
+            <button
+              type="button"
+              onClick={startOwedToMe}
+              className="w-full mb-5 -mt-2 flex items-center gap-3 p-4 rounded-xl bg-[#22c55e]/10 border border-[#22c55e]/30 hover:border-[#22c55e]/60 transition-all text-left"
+            >
+              <span className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-[#22c55e]/20 text-[#22c55e]">
+                <span className="material-symbols-outlined text-[22px]">volunteer_activism</span>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-white text-sm font-semibold">Money owed to me</span>
+                <span className="block text-[#8b9bb4] text-[11px] mt-0.5">Money you lent a friend or family member. No bank needed.</span>
+              </span>
+            </button>
+
             <p className="text-[11px] font-semibold tracking-[0.12em] text-[#486e9e] uppercase mb-3">Or pick a bank</p>
 
             {/* 3-column grid — logo or letter plus the bank name so tiles are identifiable */}
@@ -1134,7 +1161,7 @@ export default function Accounts() {
             )}
 
             <div className="grid grid-cols-2 gap-3 mb-5">
-              {ACCOUNT_TYPES.map((type) => (
+              {ACCOUNT_TYPES.filter((type) => type.id !== 'receivable').map((type) => (
                 <button
                   key={type.id}
                   onClick={() => pickAccountType(type)}
@@ -1173,7 +1200,7 @@ export default function Accounts() {
           <div className="bg-dark-neutral-surface border-t md:border border-dark-neutral-border rounded-t-2xl md:rounded-2xl p-6 md:p-8 w-full md:max-w-md max-h-[85vh] md:max-h-[72vh] overflow-y-auto shadow-2xl pb-[max(env(safe-area-inset-bottom),80px)] md:pb-8">
             <div className="flex items-center justify-between mb-6">
               <p className="text-[11px] font-semibold tracking-[0.15em] text-[#486e9e] uppercase">
-                {pickedType?.id === 'loan' && !pickedInst ? 'Add a debt' : 'Add Account Manually'}
+                {pickedType?.id === 'loan' && !pickedInst ? 'Add a debt' : pickedType?.id === 'receivable' ? 'Money owed to you' : 'Add Account Manually'}
               </p>
               <button onClick={closeAll} className="text-[#486e9e] hover:text-white transition-colors">
                 <span className="material-symbols-outlined text-[20px]">close</span>
@@ -1188,20 +1215,20 @@ export default function Accounts() {
                   type="text"
                   value={manualName}
                   onChange={(e) => setManualName(e.target.value)}
-                  placeholder={pickedType?.id === 'loan' ? 'e.g. Debt to João' : 'e.g. Wallet, Savings...'}
+                  placeholder={pickedType?.id === 'loan' ? 'e.g. Debt to João' : pickedType?.id === 'receivable' ? 'e.g. Laura owes me' : 'e.g. Wallet, Savings...'}
                   className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
                 />
               </div>
 
               {/* Value */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-[#486e9e] font-medium">{pickedType?.id === 'loan' ? `Amount you owe (${manualCurrency})` : `Current value (${manualCurrency})`}</label>
+                <label className="text-xs text-[#486e9e] font-medium">{pickedType?.id === 'loan' ? `Amount you owe (${manualCurrency})` : pickedType?.id === 'receivable' ? `Amount they owe you (${manualCurrency})` : `Current value (${manualCurrency})`}</label>
                 <input
                   type="text"
                   inputMode="decimal"
                   value={manualValue}
                   onChange={(e) => setManualValue(e.target.value)}
-                  placeholder={pickedType?.id === 'loan' ? 'e.g. 500' : '0.00 or -40.00'}
+                  placeholder={pickedType?.id === 'loan' || pickedType?.id === 'receivable' ? 'e.g. 500' : '0.00 or -40.00'}
                   className="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
                 />
               </div>

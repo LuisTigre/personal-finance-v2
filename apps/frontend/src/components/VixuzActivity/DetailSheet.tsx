@@ -141,7 +141,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
   const [draftName, setDraftName] = useState(data?.name ?? '');
   const [draftAmount, setDraftAmount] = useState(data ? String(data.amount) : '');
   const [notes, setNotes] = useState(data?.notes ?? '');
-  const [picker, setPicker] = useState<{ kind: 'category' | 'tags' | 'goal' | 'account' | 'debt'; anchor: DOMRect } | null>(null);
+  const [picker, setPicker] = useState<{ kind: 'category' | 'tags' | 'goal' | 'account' | 'debt'; anchor: DOMRect; debtMode?: 'debt' | 'owed' | 'any' } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [merchantOpen, setMerchantOpen] = useState(false);
   const [merchantAnchor, setMerchantAnchor] = useState<DOMRect | null>(null);
@@ -331,10 +331,10 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
           <>
             <div className="sheet-sep" />
             <div className="sheet-section sec-debt">
-              <div className="sheet-section-label">Debt{busy === 'debt' ? ' · Saving…' : ''}</div>
+              <div className="sheet-section-label">Debt or loan{busy === 'debt' ? ' · Saving…' : ''}</div>
               <div className="tags-list">
                 {data.debt ? (
-                  <div className="tag-chip active selected-tag" title="Change debt" onClick={(e) => setPicker({ kind: 'debt', anchor: e.currentTarget.getBoundingClientRect() })}>
+                  <div className="tag-chip active selected-tag" title="Change link" onClick={(e) => setPicker({ kind: 'debt', anchor: e.currentTarget.getBoundingClientRect(), debtMode: 'any' })}>
                     <span style={{ fontSize: 12, lineHeight: 1 }}>🤝</span> {data.debt.name || 'Debt'}
                     <span
                       role="button"
@@ -344,14 +344,19 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
                     >×</span>
                   </div>
                 ) : (
-                  <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'debt', anchor: e.currentTarget.getBoundingClientRect() })}>
-                    <Plus /> {data.debtSide === 'pay' ? 'Pay a debt' : 'Borrowed money'}
-                  </button>
+                  <>
+                    <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'debt', anchor: e.currentTarget.getBoundingClientRect(), debtMode: 'debt' })}>
+                      <Plus /> {data.debtSide === 'pay' ? 'Pay a debt' : 'Borrowed money'}
+                    </button>
+                    <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'debt', anchor: e.currentTarget.getBoundingClientRect(), debtMode: 'owed' })}>
+                      <Plus /> {data.debtSide === 'pay' ? 'Lend money' : 'Paid back to me'}
+                    </button>
+                  </>
                 )}
               </div>
               {data.debt && (
                 <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-dim)' }}>
-                  {data.debtSide === 'pay' ? 'Paid back. Not counted as spending.' : 'Borrowed. Not counted as income.'}
+                  {data.debtSide === 'pay' ? 'Not counted as spending.' : 'Not counted as income.'}
                 </div>
               )}
             </div>
@@ -454,6 +459,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
       {picker?.kind === 'debt' && data.debtSide && editors.onDebt && (
         <DebtPicker
           side={data.debtSide}
+          mode={picker.debtMode}
           selectedDebtId={data.debt?.id}
           anchorRect={picker.anchor}
           onClose={() => setPicker(null)}

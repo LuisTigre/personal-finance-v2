@@ -211,8 +211,8 @@ export async function updateTransactionAccount(
   return response.data;
 }
 
-/** Where a debt link points: an existing debt, or a new one to create. */
-export type DebtChoice = { debtAccountId: string } | { newDebtName: string; debtTypeId?: string };
+/** Where a debt link points: an existing debt or person who owes you, or a new one to create. */
+export type DebtChoice = { debtAccountId: string } | { newDebtName: string; debtTypeId?: string; owedToMe?: boolean };
 
 /** Expense → pays the debt back; income → money borrowed (the debt grows). */
 export async function linkTransactionToDebt(

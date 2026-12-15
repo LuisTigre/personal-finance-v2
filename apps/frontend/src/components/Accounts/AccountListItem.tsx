@@ -10,6 +10,7 @@ const TYPE_LABEL: Record<AccountRecord['accountType'], string> = {
   CREDIT_CARD: 'Card',
   INVESTMENT: 'Investment',
   LOAN: 'Debt',
+  RECEIVABLE: 'Owed to me',
 };
 
 const TYPE_VISUAL: Record<AccountRecord['accountType'], { icon: string; accent: string }> = {
@@ -18,6 +19,7 @@ const TYPE_VISUAL: Record<AccountRecord['accountType'], { icon: string; accent: 
   CREDIT_CARD: { icon: 'credit_card', accent: '#ef4444' },
   INVESTMENT: { icon: 'trending_up', accent: '#a78bfa' },
   LOAN: { icon: 'handshake', accent: '#f97316' },
+  RECEIVABLE: { icon: 'volunteer_activism', accent: '#22c55e' },
 };
 
 function registeredDay(iso?: string): string {
