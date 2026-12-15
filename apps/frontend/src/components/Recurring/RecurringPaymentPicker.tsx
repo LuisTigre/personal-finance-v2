@@ -10,6 +10,8 @@ interface RecurringPaymentPickerProps {
   onLink: (transactionId: string) => Promise<void>;
   onPaidElsewhere: () => Promise<void>;
   onCancel: () => void;
+  /** Inside a sheet's card: no box of its own. */
+  bare?: boolean;
 }
 
 /** How far back to look for the payment: one cycle before the due date, plus a week. */
@@ -41,7 +43,7 @@ function score(tx: ApiTransactionResponse, event: RecurringEvent): number {
  * "Mark as paid" asks which real transaction paid the bill, so the payment is the bank's own
  * record and nothing is counted twice. Paid in cash or elsewhere: the date just moves on.
  */
-export default function RecurringPaymentPicker({ event, currencyCode, onLink, onPaidElsewhere, onCancel }: RecurringPaymentPickerProps) {
+export default function RecurringPaymentPicker({ event, currencyCode, onLink, onPaidElsewhere, onCancel, bare = false }: RecurringPaymentPickerProps) {
   const { currentEnvironmentId } = useEnvironment();
   const [candidates, setCandidates] = useState<ApiTransactionResponse[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,7 +92,7 @@ export default function RecurringPaymentPicker({ event, currencyCode, onLink, on
   };
 
   return (
-    <div className="p-5 rounded-[24px] bg-white/[0.03] border border-white/[0.08] space-y-3" data-testid="recurring-payment-picker">
+    <div className={bare ? 'space-y-2' : 'p-5 rounded-[24px] bg-white/[0.03] border border-white/[0.08] space-y-3'} data-testid="recurring-payment-picker">
       <div className="flex items-center justify-between">
         <p className="text-[13px] font-bold text-white">Which transaction paid it?</p>
         <button

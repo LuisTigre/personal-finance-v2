@@ -9,7 +9,7 @@ import { useEnvironment } from '../contexts/EnvironmentContext';
 import { useHeaderSetters } from '../contexts/HeaderActionsContext';
 import { useRules } from '../contexts/RulesContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import MobileBottomSheet from '../components/Shared/MobileBottomSheet';
+import RecurringSheet from '../components/Recurring/RecurringSheet';
 import type { RecurringEvent } from '../contexts/RecurringEventsContext';
 
 const FREQ_LABEL: Record<string, string> = {
@@ -162,22 +162,18 @@ export default function Recurring() {
         </div>
       )}
 
-      {/* ── MOBILE BOTTOM SHEET: Recurring Detail ── */}
-      {isMobile && (
-        <MobileBottomSheet
-          isOpen={isPanelOpen && !!selectedEvent}
+      {/* ── MOBILE: the same stacked sheet as Goals, Accounts and Categories ── */}
+      {isMobile && isPanelOpen && selectedEvent && (
+        <RecurringSheet
+          event={selectedEvent}
+          currencyCode={currencyCode}
+          onEdit={handleEditEvent}
+          onRemove={removeEvent}
+          onMarkOccurred={markOccurred}
+          onLinkPayment={linkPayment}
+          onUnmarkOccurrence={unmarkOccurrence}
           onClose={() => { setSelectedId(null); setIsPanelOpen(false); }}
-          title="Event Details"
-        >
-          <RecurringDetail
-            event={selectedEvent}
-            currencyCode={currencyCode}
-            onMarkOccurred={markOccurred}
-            onLinkPayment={linkPayment}
-            onUnmarkOccurrence={unmarkOccurrence}
-            onRemove={handleRemove}
-          />
-        </MobileBottomSheet>
+        />
       )}
 
       {/* New Event Popup */}
