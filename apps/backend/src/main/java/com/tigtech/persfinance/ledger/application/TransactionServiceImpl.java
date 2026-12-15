@@ -508,7 +508,12 @@ public class TransactionServiceImpl implements TransactionService {
             BigDecimal magnitude = request.getAmount().abs();
             validateAmount(magnitude);
             BigDecimal signed = tx.getAmount() != null && tx.getAmount().signum() < 0 ? magnitude.negate() : magnitude;
-            tx.setAmount(signed);
+            if (tx.getParent() == null) {
+                // A transaction's amount is what its account balance moved by.
+                moveBalanceToAmount(tx, signed);
+            } else {
+                tx.setAmount(signed);
+            }
             changed = true;
         }
         if (request != null && request.getMerchant() != null) {
@@ -534,12 +539,38 @@ public class TransactionServiceImpl implements TransactionService {
                     .map(Transaction::getAmount)
                     .filter(amount -> amount != null)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            parent.setAmount(total);
+            // The receipt total follows its items, and so does the account balance.
+            moveBalanceToAmount(parent, total);
             parent.setUpdatedBy(user);
             transactionRepository.save(parent);
         }
 
         return toResponse(tx);
+    }
+
+    /**
+     * Sets a top-level transaction's amount and moves its account balances by the difference:
+     * the old amount is taken back and the new one applied. A deleted transaction no longer
+     * counts in any balance, so only its amount changes.
+     */
+    private void moveBalanceToAmount(Transaction tx, BigDecimal amount) {
+        boolean counts = tx.getStatus() != TransactionStatus.DELETED
+                && tx.getAmount() != null
+                && hasBalanceAccount(tx);
+        if (counts) {
+            applyBalanceImpact(tx, true);
+        }
+        tx.setAmount(amount);
+        if (counts) {
+            applyBalanceImpact(tx, false);
+        }
+    }
+
+    private static boolean hasBalanceAccount(Transaction tx) {
+        if (tx.getType() == TransactionType.TRANSFER) {
+            return tx.getFromAccount() != null || tx.getToAccount() != null;
+        }
+        return tx.getAccount() != null;
     }
 
     private void renameMerchant(Transaction tx, User user, String raw, String acronym, String logoUrl,
