@@ -26,3 +26,19 @@ export function budgetStatus(spent: number, budget: number, recurring = false, n
 export function budgetStatusColor(spent: number, budget: number, recurring = false): string {
   return BUDGET_STATUS_COLOR[budgetStatus(spent, budget, recurring)];
 }
+
+/**
+ * Income is the other way round: earning more than the target is good news.
+ * The bar is green once the target is reached (or passed) and blue while the
+ * money is still on its way; income has no "too much".
+ */
+export const INCOME_PROGRESS_COLOR = { reached: '#22c55e', pending: '#5b96f1' } as const;
+
+export function incomeProgressColor(earned: number, target: number): string {
+  return target > 0 && earned >= target ? INCOME_PROGRESS_COLOR.reached : INCOME_PROGRESS_COLOR.pending;
+}
+
+/** Progress colour for a spending budget or an income target. */
+export function progressColor(amount: number, limit: number, options: { recurring?: boolean; income?: boolean } = {}): string {
+  return options.income ? incomeProgressColor(amount, limit) : budgetStatusColor(amount, limit, options.recurring);
+}

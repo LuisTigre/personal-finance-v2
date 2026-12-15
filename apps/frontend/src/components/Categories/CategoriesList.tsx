@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatMoney } from '../../lib/currency';
 import { colorTile } from '../../lib/categoryColors';
-import { budgetStatusColor } from '../../lib/budgetStatus';
+import { progressColor } from '../../lib/budgetStatus';
 import { formatRegistered, partitionFresh } from '../../lib/listDates';
 import CategoryDonut from './CategoryDonut';
 
@@ -91,15 +91,16 @@ function compareByActivity<T extends { spent: number; label: string; merchants?:
   return a.label.localeCompare(b.label);
 }
 
-function ProgressBar({ spent, budget, recurring = false }: { spent: number; budget: number; recurring?: boolean }) {
+function ProgressBar({ spent, budget, recurring = false, income = false }: { spent: number; budget: number; recurring?: boolean; income?: boolean }) {
   if (budget <= 0) return <div className="flex-1 h-[6px] bg-[#151d29] rounded-full" />;
-  // Green / amber / red by how the budget is going, not the category's colour.
-  const color = budgetStatusColor(spent, budget, recurring);
+  // Spending: green / amber / red by how the budget is going. Income: blue until
+  // the target is reached, then green. Never the category's own colour.
+  const color = progressColor(spent, budget, { recurring, income });
   const rawPct = (spent / budget) * 100;
   const pct = Math.min(100, rawPct);
   const isFullOrOver = spent >= budget;
 
-  if (recurring) {
+  if (recurring && !income) {
     return (
       <div
         className="flex-1 h-[8px] rounded-full relative transition-all duration-300 bg-transparent border-[1.5px]"
@@ -116,12 +117,12 @@ function ProgressBar({ spent, budget, recurring = false }: { spent: number; budg
   
   return (
     <div className="flex-1 h-[8px] rounded-full relative transition-all duration-300 bg-[#151d29] overflow-visible"
-         title={`${Math.round(rawPct)}% used`}>
+         title={income ? `${Math.round(rawPct)}% of target` : `${Math.round(rawPct)}% used`}>
       <div
         className="absolute inset-y-0 left-0 transition-all duration-700 ease-out rounded-full"
         style={{ width: `${pct}%`, backgroundColor: color }}
       />
-      {isFullOrOver && spent > budget && (
+      {!income && isFullOrOver && spent > budget && (
         <div className="absolute top-1/2 -right-1.5 -translate-y-1/2 h-3 w-1 rounded-full shadow-[0_0_8px_rgba(255,23,68,0.7)] bg-[#ff1744]" />
       )}
     </div>
@@ -521,7 +522,7 @@ export default function CategoriesList({
                       </div>
                       {isMobile && (
                         <div className="mt-2 ml-7">
-                          <ProgressBar spent={cat.spent} budget={cat.budget} recurring={cat.isRecurring} />
+                          <ProgressBar spent={cat.spent} budget={cat.budget} recurring={cat.isRecurring} income={section === 'income'} />
                         </div>
                       )}
 
@@ -533,7 +534,7 @@ export default function CategoriesList({
 
                       {!isMobile && (
                         <>
-                          <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={cat.spent} budget={cat.budget} recurring={cat.isRecurring} /></div>
+                          <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={cat.spent} budget={cat.budget} recurring={cat.isRecurring} income={section === 'income'} /></div>
                           <div className="w-20 text-right shrink-0 font-bold text-[12px] tabular-nums text-[#4e617d]">{fmt(cat.budget, currencyCode)}</div>
                         </>
                       )}
@@ -578,7 +579,7 @@ export default function CategoriesList({
                               )}
                               {!isMobile && (
                                 <>
-                                  <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={sub.spent} budget={sub.budget} recurring={sub.isRecurring} /></div>
+                                  <div className="flex-1 mx-8 min-w-[120px]"><ProgressBar spent={sub.spent} budget={sub.budget} recurring={sub.isRecurring} income={section === 'income'} /></div>
                                   <div className="w-20 text-right shrink-0 font-bold text-[11px] tabular-nums text-white/35">{fmt(sub.budget, currencyCode)}</div>
                                 </>
                               )}

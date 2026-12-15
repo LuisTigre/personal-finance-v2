@@ -833,7 +833,7 @@ export default function CategorySheet({
                          </div>
                        )}
                        <div 
-                         className={`w-1.5 rounded-full transition-all duration-500 ${isOver ? 'bg-[#ff1744]' : 'bg-[#00c853]'} ${rawSpent < chartThreshold * 0.1 ? 'opacity-40' : ''}`} 
+                         className={`w-1.5 rounded-full transition-all duration-500 ${isIncomeContext ? (isOver ? 'bg-[#00c853]' : 'bg-[#5b96f1]') : (isOver ? 'bg-[#ff1744]' : 'bg-[#00c853]')} ${rawSpent < chartThreshold * 0.1 ? 'opacity-40' : ''}`} 
                          style={{ height: `${barHeight}%` }} 
                        />
                     </div>
