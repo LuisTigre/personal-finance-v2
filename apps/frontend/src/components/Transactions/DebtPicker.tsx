@@ -59,9 +59,10 @@ export function DebtPicker({ side, mode = 'debt', selectedDebtId, anchorRect, on
   }, [onClose, isMobile]);
 
   const notCounted = side === 'pay' ? 'It no longer counts as spending.' : 'It no longer counts as income.';
+  // Asked about what already happened: the money has moved, this only says what it was.
   const title = mode === 'any' ? 'Change link'
-    : mode === 'owed' ? (side === 'pay' ? 'Lend money' : 'Paid back to me')
-    : (side === 'pay' ? 'Pay a debt' : 'Borrowed money');
+    : mode === 'owed' ? (side === 'pay' ? 'Who did you lend to?' : 'Who paid you back?')
+    : (side === 'pay' ? 'Which debt did you pay back?' : 'Who did you borrow from?');
   const hint = mode === 'any' ? notCounted
     : mode === 'owed'
       ? (side === 'pay' ? `They owe you this amount. ${notCounted}` : `What they owe you goes down by this amount. ${notCounted}`)

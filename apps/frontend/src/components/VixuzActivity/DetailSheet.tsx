@@ -30,6 +30,7 @@ import { accountChipStyle, rgbToCss, useAccountAccent } from '../../lib/accountA
 import EditIcon from '../Shared/EditIcon';
 import { DebtPicker } from '../Transactions/DebtPicker';
 import type { DebtChoice } from '../../api/transactionService';
+import DebtLinkNote from './DebtLinkNote';
 
 export interface DetailData {
   /** Unique per opened row: `tx:<id>` or `item:<parentId>:<id>`. */
@@ -331,7 +332,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
           <>
             <div className="sheet-sep" />
             <div className="sheet-section sec-debt">
-              <div className="sheet-section-label">Debt or loan{busy === 'debt' ? ' · Saving…' : ''}</div>
+              <div className="sheet-section-label">Money between people?{busy === 'debt' ? ' · Saving…' : ''}</div>
               <div className="tags-list">
                 {data.debt ? (
                   <div className="tag-chip active selected-tag" title="Change link" onClick={(e) => setPicker({ kind: 'debt', anchor: e.currentTarget.getBoundingClientRect(), debtMode: 'any' })}>
@@ -346,18 +347,16 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
                 ) : (
                   <>
                     <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'debt', anchor: e.currentTarget.getBoundingClientRect(), debtMode: 'debt' })}>
-                      <Plus /> {data.debtSide === 'pay' ? 'Pay a debt' : 'Borrowed money'}
+                      <Plus /> {data.debtSide === 'pay' ? 'I paid back what I owed' : 'I borrowed this money'}
                     </button>
                     <button className="add-tag-btn" onClick={(e) => setPicker({ kind: 'debt', anchor: e.currentTarget.getBoundingClientRect(), debtMode: 'owed' })}>
-                      <Plus /> {data.debtSide === 'pay' ? 'Lend money' : 'Paid back to me'}
+                      <Plus /> {data.debtSide === 'pay' ? 'I lent this money' : 'I was paid back'}
                     </button>
                   </>
                 )}
               </div>
               {data.debt && (
-                <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-dim)' }}>
-                  {data.debtSide === 'pay' ? 'Not counted as spending.' : 'Not counted as income.'}
-                </div>
+                <DebtLinkNote debtId={data.debt.id} name={data.debt.name} side={data.debtSide} />
               )}
             </div>
           </>

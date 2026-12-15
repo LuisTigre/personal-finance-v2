@@ -542,6 +542,8 @@
 .vx-activity .sec-goals { grid-area: goals; }
 .vx-activity .sec-notes { grid-area: notes; }
 .vx-activity .sec-similar { grid-area: similar; }
+/* Its answers are short sentences: give them the full width. */
+.vx-activity .sec-debt { grid-column: 1 / -1; }
 /* Chips in the narrow Category/Account cards shrink instead of overflowing */
 .vx-activity .sec-category .tag-chip, .vx-activity .sec-account .tag-chip { max-width: 100%; overflow: hidden; }
 .vx-activity .sec-account .tag-chip > span:nth-last-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
