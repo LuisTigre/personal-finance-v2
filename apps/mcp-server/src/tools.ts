@@ -365,7 +365,7 @@ export function registerTools(server: McpServer, api: FinanceApi, options: ToolO
     'list_categories',
     {
       title: 'List categories',
-      description: 'Lists the expense and income category names, to pick a category for receipt items.',
+      description: 'Lists the expense and income category names, to pick a category for a new transaction or its receipt items.',
       inputSchema: { environment: environmentParam },
       annotations: { readOnlyHint: true },
     },
@@ -399,28 +399,37 @@ export function registerTools(server: McpServer, api: FinanceApi, options: ToolO
   });
 
   server.registerTool(
-    'register_receipt',
+    'create_transaction',
     {
-      title: 'Register a receipt',
+      title: 'Register a transaction',
       description:
-        'Registers an expense from a receipt that you have read (from a photo or JSON) as one itemized transaction. ' +
-        'ALWAYS call it first with confirm=false: it checks the account, the totals and possible duplicates, and returns a preview. ' +
-        'Show the preview to the user and call again with confirm=true only after the user says yes. ' +
-        'If the preview lists a possible duplicate (for example the same payment already captured from a bank notification), ' +
-        'ask the user: pass attachToTransactionId to add the items to that transaction, or allowDuplicate=true to create a new one.',
+        'Registers one transaction, with or without a receipt. ' +
+        'Without a receipt: give type, account, amount, date, and optionally merchant, description and category. ' +
+        'With a receipt (an expense whose photo or JSON you have read): also give items (and discounts); ' +
+        'it is saved as one itemized expense whose items must add up to the amount. ' +
+        'For a transfer between two of the user\'s accounts use type TRANSFER with fromAccount and toAccount. ' +
+        'ALWAYS call it first with confirm=false: it finds the accounts and category by name, checks the totals and ' +
+        'possible duplicates, and returns a preview without saving. Show the preview to the user and call again with ' +
+        'confirm=true only after the user says yes. If the preview lists a possible duplicate (for example the same payment ' +
+        'already captured from a bank notification), ask the user: with items, attachToTransactionId adds them to that ' +
+        'transaction; otherwise allowDuplicate=true creates a new one.',
       inputSchema: {
         environment: environmentParam,
-        account: z.string().describe('Account that paid, e.g. "Millennium" or "Impresja".'),
-        merchant: z.string().min(1).describe('Shop name, e.g. "Zabka".'),
-        date: z.string().describe('Receipt date: YYYY-MM-DD or YYYY-MM-DDTHH:mm in local time.'),
-        total: z.number().positive().describe('Total paid, as printed on the receipt.'),
-        currency: z.string().optional().describe('Defaults to the environment currency.'),
+        type: z.enum(['EXPENSE', 'INCOME', 'TRANSFER']).optional().describe('Default EXPENSE.'),
+        account: z.string().optional().describe('Account that paid or received, e.g. "Millennium". Not for transfers.'),
+        fromAccount: z.string().optional().describe('Transfer only: account the money leaves.'),
+        toAccount: z.string().optional().describe('Transfer only: account the money goes to (e.g. a card or a debt).'),
+        amount: z.number().positive().describe('Total amount, positive (the receipt total when there are items).'),
+        date: z.string().describe('Date: YYYY-MM-DD or YYYY-MM-DDTHH:mm in local time.'),
+        merchant: z.string().optional().describe('Shop or payer name, e.g. "Zabka". Required with items.'),
         description: z.string().optional(),
-        items: z.array(itemSchema).min(1),
+        category: z.string().optional().describe('Category name, for a transaction without items. Leave out to let the app choose.'),
+        currency: z.string().optional().describe('Defaults to the environment currency.'),
+        items: z.array(itemSchema).optional().describe('Receipt lines. Leave out for a transaction without a receipt.'),
         discounts: z
           .array(z.object({ name: z.string().min(1), amount: z.number().positive().describe('Discount as a positive number.') }))
           .optional(),
-        attachToTransactionId: z.string().optional().describe('Id of an existing transaction to add the items to.'),
+        attachToTransactionId: z.string().optional().describe('With items: id of an existing transaction to add the items to.'),
         allowDuplicate: z.boolean().optional().describe('Create a new transaction even though a possible duplicate exists.'),
         confirm: z.boolean().optional().describe('false (default) = preview only. true = save, only after the user approved.'),
       },
@@ -428,112 +437,185 @@ export function registerTools(server: McpServer, api: FinanceApi, options: ToolO
     },
     async (args) => {
       try {
+        const type = args.type ?? 'EXPENSE';
+        const hasItems = (args.items?.length ?? 0) > 0;
+        if (hasItems && type !== 'EXPENSE') {
+          throw new Error('Receipt items are only for an expense. Use type EXPENSE, or leave out items.');
+        }
+        if (hasItems && !args.merchant) {
+          throw new Error('A receipt needs the merchant (shop name).');
+        }
+        if (!hasItems && (args.discounts?.length || args.attachToTransactionId)) {
+          throw new Error('discounts and attachToTransactionId only apply with receipt items.');
+        }
+
         const env = await environment(args.environment);
         const accounts = await api.get<Account[]>(`${base(env)}/accounts`);
-        const account = pickByName(accounts, args.account, 'account');
-        const currency = (args.currency ?? env.baseCurrency ?? account.currency).toUpperCase();
+        let account: Account | undefined;
+        let fromAccount: Account | undefined;
+        let toAccount: Account | undefined;
+        if (type === 'TRANSFER') {
+          if (!args.fromAccount || !args.toAccount) {
+            throw new Error('A transfer needs fromAccount and toAccount.');
+          }
+          fromAccount = pickByName(accounts, args.fromAccount, 'account');
+          toAccount = pickByName(accounts, args.toAccount, 'account');
+          if (fromAccount.id === toAccount.id) {
+            throw new Error('fromAccount and toAccount are the same account.');
+          }
+        } else {
+          if (!args.account) {
+            throw new Error('Say which account paid or received (account).');
+          }
+          account = pickByName(accounts, args.account, 'account');
+        }
+        const currency = (args.currency ?? env.baseCurrency ?? (account ?? fromAccount)!.currency).toUpperCase();
         const transactionDate = receiptInstant(args.date, tz);
+        const total = money(args.amount);
 
-        const needsCategories = args.items.some((item) => item.category);
-        const categories = needsCategories
-          ? flatten(await api.get<Category[]>(`${base(env)}/categories`)).filter((c) => c.type === 'EXPENSE' && c.active !== false)
+        const wantsCategory = Boolean(args.category) || (args.items ?? []).some((item) => item.category);
+        const categories = wantsCategory
+          ? flatten(await api.get<Category[]>(`${base(env)}/categories`)).filter((c) => c.active !== false)
           : [];
-        const items = args.items.map((item) => ({
+        const categoryOfType = (name: string, categoryType: string) =>
+          pickByName(categories.filter((c) => c.type === categoryType), name, `${categoryType.toLowerCase()} category`);
+        if (args.category && type === 'TRANSFER') {
+          throw new Error('A transfer has no category.');
+        }
+        const category = args.category && !hasItems ? categoryOfType(args.category, type) : undefined;
+
+        const items = (args.items ?? []).map((item) => ({
           name: item.name,
           amount: money(item.amount),
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           lineType: item.deposit ? 'deposit' : 'item',
-          categoryId: item.category ? pickByName(categories, item.category, 'category').id : undefined,
+          categoryId: item.category ? categoryOfType(item.category, 'EXPENSE').id : undefined,
           category: item.category,
         }));
         const discounts = (args.discounts ?? []).map((d) => ({ name: d.name, amount: money(d.amount) }));
-
-        const lines = money(items.reduce((s, i) => s + i.amount, 0));
-        const off = money(discounts.reduce((s, d) => s + d.amount, 0));
-        const net = money(lines - off);
-        const total = money(args.total);
-        if (Math.abs(net - total) > 0.01) {
-          throw new Error(
-            `The items (${lines}) minus discounts (${off}) make ${net}, but the total is ${total}. ` +
-              'Read the receipt again and fix the items, discounts or total.',
-          );
+        if (hasItems) {
+          const lines = money(items.reduce((s, i) => s + i.amount, 0));
+          const off = money(discounts.reduce((s, d) => s + d.amount, 0));
+          const net = money(lines - off);
+          if (Math.abs(net - total) > 0.01) {
+            throw new Error(
+              `The items (${lines}) minus discounts (${off}) make ${net}, but the amount is ${total}. ` +
+                'Read the receipt again and fix the items, discounts or amount.',
+            );
+          }
         }
 
-        const duplicates = await api.post<DuplicateCheck>(`${base(env)}/receipts/duplicate-check`, {
-          merchant: args.merchant,
-          receiptDate: transactionDate,
-          totalAmount: total,
-        });
-        const candidates = (duplicates.candidates ?? []).map((c) => ({
-          transactionId: c.transactionId,
-          merchant: c.merchant,
-          date: localDay(new Date(c.transactionDate), tz),
-          amount: c.amount,
-          currency: c.currency,
-          description: c.description,
-        }));
+        // Transfers move money between the user's own accounts; there is nothing to match.
+        const candidates =
+          type === 'TRANSFER' || !args.merchant
+            ? []
+            : (
+                (
+                  await api.post<DuplicateCheck>(`${base(env)}/receipts/duplicate-check`, {
+                    merchant: args.merchant,
+                    receiptDate: transactionDate,
+                    totalAmount: total,
+                  })
+                ).candidates ?? []
+              ).map((c) => ({
+                transactionId: c.transactionId,
+                merchant: c.merchant,
+                date: localDay(new Date(c.transactionDate), tz),
+                amount: c.amount,
+                currency: c.currency,
+                description: c.description,
+              }));
 
         const preview = {
           environment: env.name,
-          account: account.name,
+          type,
+          account: account?.name,
+          fromAccount: fromAccount?.name,
+          toAccount: toAccount?.name,
           merchant: args.merchant,
+          description: args.description,
           date: args.date,
-          total,
+          amount: total,
           currency,
-          items: items.map(({ name, amount, quantity, category, lineType }) => ({
-            name,
-            amount,
-            quantity,
-            category: category ?? '(chosen by the app)',
-            deposit: lineType === 'deposit' || undefined,
-          })),
+          category: hasItems ? undefined : (category?.name ?? (type === 'TRANSFER' ? undefined : '(chosen by the app)')),
+          items: hasItems
+            ? items.map(({ name, amount, quantity, category: itemCategory, lineType }) => ({
+                name,
+                amount,
+                quantity,
+                category: itemCategory ?? '(chosen by the app)',
+                deposit: lineType === 'deposit' || undefined,
+              }))
+            : undefined,
           discounts: discounts.length ? discounts : undefined,
           possibleDuplicates: candidates,
         };
 
         if (!args.confirm) {
+          const duplicateChoice = hasItems
+            ? 'ask whether to add the items to it (attachToTransactionId) or create a new one (allowDuplicate=true)'
+            : 'ask whether it is really a new transaction (allowDuplicate=true)';
           return ok({
             status: 'PREVIEW, nothing saved yet',
             ...preview,
             next: candidates.length
-              ? 'Show this to the user. A similar transaction exists: ask whether to add the items to it (attachToTransactionId) or create a new one (allowDuplicate=true), then call again with confirm=true.'
+              ? `Show this to the user. A similar transaction exists: ${duplicateChoice}, then call again with confirm=true.`
               : 'Show this to the user and call again with confirm=true once they approve.',
           });
         }
 
-        if (args.attachToTransactionId && !candidates.some((c) => c.transactionId === args.attachToTransactionId)) {
-          // Not from the duplicate list: make sure it exists in this environment before itemizing it.
-          await api.get(`${base(env)}/transactions/${encodeURIComponent(args.attachToTransactionId)}`);
-        }
         if (candidates.length && !args.attachToTransactionId && !args.allowDuplicate) {
           throw new Error(
-            'A similar transaction already exists, so nothing was saved. Ask the user whether to add the items to it ' +
-              '(attachToTransactionId) or to create a new one (allowDuplicate=true).',
+            'A similar transaction already exists, so nothing was saved. Ask the user what to do: ' +
+              (hasItems ? 'add the items to it (attachToTransactionId) or ' : '') +
+              'create a new one (allowDuplicate=true).',
           );
         }
 
-        const saved = await api.post<{ transactionId: string }>(`${base(env)}/receipts/confirm`, {
-          accountId: account.id,
-          transactionDate,
-          merchant: args.merchant,
-          description: args.description,
-          totalAmount: total,
-          currency,
-          existingTransactionId: args.attachToTransactionId,
-          items: items.map(({ name, amount, quantity, unitPrice, lineType, categoryId }) => ({
-            name,
-            amount,
-            quantity,
-            unitPrice,
-            lineType,
-            categoryId,
-          })),
-          discounts,
-        });
+        let transactionId: string;
+        if (hasItems) {
+          if (args.attachToTransactionId && !candidates.some((c) => c.transactionId === args.attachToTransactionId)) {
+            // Not from the duplicate list: make sure it exists in this environment before itemizing it.
+            await api.get(`${base(env)}/transactions/${encodeURIComponent(args.attachToTransactionId)}`);
+          }
+          const saved = await api.post<{ transactionId: string }>(`${base(env)}/receipts/confirm`, {
+            accountId: account!.id,
+            transactionDate,
+            merchant: args.merchant,
+            description: args.description,
+            totalAmount: total,
+            currency,
+            existingTransactionId: args.attachToTransactionId,
+            items: items.map(({ name, amount, quantity, unitPrice, lineType, categoryId }) => ({
+              name,
+              amount,
+              quantity,
+              unitPrice,
+              lineType,
+              categoryId,
+            })),
+            discounts,
+          });
+          transactionId = saved.transactionId;
+        } else {
+          const saved = await api.post<{ id: string }>(`${base(env)}/transactions`, {
+            type,
+            accountId: account?.id,
+            fromAccountId: fromAccount?.id,
+            toAccountId: toAccount?.id,
+            amount: total,
+            currency,
+            transactionDate,
+            categoryId: category?.id,
+            description: args.description,
+            merchant: args.merchant,
+          });
+          transactionId = saved.id;
+        }
         return ok({
           status: args.attachToTransactionId ? 'SAVED: items added to the existing transaction' : 'SAVED: new transaction created',
-          transactionId: saved.transactionId,
+          transactionId,
           ...preview,
           possibleDuplicates: undefined,
         });

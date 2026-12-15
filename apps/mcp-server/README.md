@@ -1,6 +1,7 @@
 # Personal Finance MCP server
 
-Lets Claude read your finances and register receipts in Personal Finance V2.
+Lets Claude read your finances and register transactions, with or without a
+receipt, in Personal Finance V2.
 It talks to the same backend as the web app, with your normal login.
 
 ## Tools
@@ -12,19 +13,28 @@ It talks to the same backend as the web app, with your normal login.
 | `search_transactions` | Transactions by period, text, account, category, type, with totals | no |
 | `get_spending_by_category` | Spent / earned per category against budget or target | no |
 | `get_goals` | Savings goals | no |
-| `list_categories` | Category names, to tag receipt items | no |
-| `register_receipt` | Saves a receipt read by Claude as one itemized expense | yes, only with `confirm: true` |
+| `list_categories` | Category names, for a new transaction or its receipt items | no |
+| `create_transaction` | Registers an expense, income or transfer, with or without a receipt | yes, only with `confirm: true` |
 
-### How `register_receipt` stays safe
+### How `create_transaction` works
 
-1. Claude reads the photo (or your JSON) and calls the tool with `confirm: false`.
-   The server finds the environment and account by name, checks that the items
-   minus discounts equal the total, and asks the backend for possible duplicates.
+- **Without a receipt**: type, account, amount, date, and optionally merchant,
+  description and category ("I spent 12 zł at MIX with Millennium").
+- **With a receipt**: Claude reads the photo (or your JSON) and also sends the
+  items and discounts. It is saved as one itemized expense.
+- **Transfer**: `TRANSFER` with `fromAccount` and `toAccount` (for example paying the card).
+
+It never saves on the first call:
+
+1. Claude calls it with `confirm: false`. The server finds the environment,
+   accounts and category by name, checks that the items minus discounts equal
+   the amount, and asks the backend for possible duplicates. Nothing is saved;
+   Claude shows you the preview.
    Nothing is saved; Claude shows you the preview.
 2. Only after you say yes does Claude call it again with `confirm: true`.
 3. If the same payment already exists (for example captured by Pay Notification
-   Tracker), the server refuses to save until you choose: add the items to that
-   transaction (`attachToTransactionId`) or create a new one (`allowDuplicate`).
+   Tracker), the server refuses to save until you choose: add the receipt items to
+   that transaction (`attachToTransactionId`) or create a new one (`allowDuplicate`).
 
 ## Build
 

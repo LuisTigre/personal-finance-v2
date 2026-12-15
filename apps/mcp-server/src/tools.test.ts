@@ -53,6 +53,9 @@ function fakeBackend(overrides: { duplicates?: any[]; expireFirstToken?: boolean
     if (path === '/api/v1/environments') return json([ENV]);
     if (path === '/api/v1/environments/env-1/accounts') return json(ACCOUNTS);
     if (path === '/api/v1/environments/env-1/categories') return json(CATEGORIES);
+    if (path === '/api/v1/environments/env-1/transactions' && method === 'POST') {
+      return json({ id: 'created-tx', ...body }, 201);
+    }
     if (path === '/api/v1/environments/env-1/transactions') {
       return json({
         items: [
@@ -100,7 +103,7 @@ const RECEIPT = {
   account: 'millennium',
   merchant: 'MIX',
   date: '2026-12-15T06:01',
-  total: 6,
+  amount: 6,
   items: [
     { name: 'Bulka', amount: 2.5, category: 'snacks' },
     { name: 'Woda', amount: 3.5 },
@@ -155,29 +158,29 @@ test('spending by category hides empty categories and shows what is left', async
   assert.equal(data.totalEarned, 3865.05);
 });
 
-test('register_receipt previews without saving', async () => {
+test('create_transaction previews without saving', async () => {
   const backend = fakeBackend();
   const call = await connect(backend);
-  const { data } = await call('register_receipt', RECEIPT);
+  const { data } = await call('create_transaction', RECEIPT);
   assert.match(data.status, /PREVIEW/);
   assert.equal(data.account, 'Millennium 360');
   assert.equal(data.items[0].category, 'snacks');
   assert.ok(!backend.calls.some((c) => c.path.endsWith('/receipts/confirm')));
 });
 
-test('register_receipt rejects totals that do not add up', async () => {
+test('create_transaction rejects totals that do not add up', async () => {
   const backend = fakeBackend();
   const call = await connect(backend);
-  const result = await call('register_receipt', { ...RECEIPT, total: 7, confirm: true });
+  const result = await call('create_transaction', { ...RECEIPT, amount: 7, confirm: true });
   assert.ok(result.isError);
-  assert.match(result.text, /make 6, but the total is 7/);
+  assert.match(result.text, /make 6, but the amount is 7/);
   assert.ok(!backend.calls.some((c) => c.path.endsWith('/receipts/confirm')));
 });
 
-test('register_receipt saves after confirmation with resolved ids', async () => {
+test('create_transaction saves after confirmation with resolved ids', async () => {
   const backend = fakeBackend();
   const call = await connect(backend);
-  const { data } = await call('register_receipt', { ...RECEIPT, discounts: [{ name: 'Promo', amount: 1 }], total: 5, confirm: true });
+  const { data } = await call('create_transaction', { ...RECEIPT, discounts: [{ name: 'Promo', amount: 1 }], amount: 5, confirm: true });
   assert.match(data.status, /SAVED/);
   const confirm = backend.calls.find((c) => c.path.endsWith('/receipts/confirm'))!;
   assert.equal(confirm.body.accountId, 'acc-1');
@@ -189,19 +192,19 @@ test('register_receipt saves after confirmation with resolved ids', async () => 
   assert.deepEqual(confirm.body.discounts, [{ name: 'Promo', amount: 1 }]);
 });
 
-test('register_receipt will not save over a possible duplicate without a choice', async () => {
+test('create_transaction will not save over a possible duplicate without a choice', async () => {
   const duplicates = [{ transactionId: 'bank-tx', merchant: 'MIX', transactionDate: '2026-12-15T05:01:00Z', amount: 6, currency: 'PLN' }];
   const backend = fakeBackend({ duplicates });
   const call = await connect(backend);
 
-  const preview = await call('register_receipt', RECEIPT);
+  const preview = await call('create_transaction', RECEIPT);
   assert.equal(preview.data.possibleDuplicates[0].transactionId, 'bank-tx');
 
-  const blocked = await call('register_receipt', { ...RECEIPT, confirm: true });
+  const blocked = await call('create_transaction', { ...RECEIPT, confirm: true });
   assert.ok(blocked.isError);
   assert.ok(!backend.calls.some((c) => c.path.endsWith('/receipts/confirm')));
 
-  const attached = await call('register_receipt', { ...RECEIPT, confirm: true, attachToTransactionId: 'bank-tx' });
+  const attached = await call('create_transaction', { ...RECEIPT, confirm: true, attachToTransactionId: 'bank-tx' });
   assert.match(attached.data.status, /added to the existing transaction/);
   const confirm = backend.calls.find((c) => c.path.endsWith('/receipts/confirm'))!;
   assert.equal(confirm.body.existingTransactionId, 'bank-tx');
@@ -213,4 +216,70 @@ test('an expired token is refreshed once', async () => {
   const { data } = await call('list_environments');
   assert.equal(data[0].name, 'Pessoal');
   assert.ok(backend.calls.some((c) => c.path === '/api/auth/refresh'));
+});
+
+const posted = (backend: ReturnType<typeof fakeBackend>) =>
+  backend.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/environments/env-1/transactions');
+
+test('an expense without a receipt is created as a plain transaction after confirmation', async () => {
+  const backend = fakeBackend();
+  const call = await connect(backend);
+  const args = { account: 'millennium', amount: 6, date: '2026-12-15T06:01', merchant: 'MIX', category: 'food' };
+
+  const preview = await call('create_transaction', args);
+  assert.match(preview.data.status, /PREVIEW/);
+  assert.equal(preview.data.category, 'Food');
+  assert.equal(posted(backend).length, 0);
+
+  const saved = await call('create_transaction', { ...args, confirm: true });
+  assert.equal(saved.data.transactionId, 'created-tx');
+  const body = posted(backend)[0].body;
+  assert.deepEqual(
+    { type: body.type, accountId: body.accountId, amount: body.amount, categoryId: body.categoryId, transactionDate: body.transactionDate },
+    { type: 'EXPENSE', accountId: 'acc-1', amount: 6, categoryId: 'cat-food', transactionDate: '2026-12-15T05:01:00.000Z' },
+  );
+  assert.ok(!backend.calls.some((c) => c.path.endsWith('/receipts/confirm')));
+});
+
+test('income uses an income category', async () => {
+  const backend = fakeBackend();
+  const call = await connect(backend);
+  await call('create_transaction', { type: 'INCOME', account: 'millennium', amount: 3865.05, date: '2026-12-14', merchant: 'Employer', category: 'salary', confirm: true });
+  assert.equal(posted(backend)[0].body.categoryId, 'cat-salary');
+  const wrong = await call('create_transaction', { type: 'INCOME', account: 'millennium', amount: 10, date: '2026-12-14', category: 'food' });
+  assert.ok(wrong.isError);
+  assert.match(wrong.text, /No income category matches "food"/);
+});
+
+test('a transfer pays a card from checking, with no duplicate check', async () => {
+  const backend = fakeBackend();
+  const call = await connect(backend);
+  const { data } = await call('create_transaction', { type: 'TRANSFER', fromAccount: 'millennium', toAccount: 'impresja', amount: 500, date: '2026-12-15', confirm: true });
+  assert.match(data.status, /SAVED/);
+  const body = posted(backend)[0].body;
+  assert.equal(body.fromAccountId, 'acc-1');
+  assert.equal(body.toAccountId, 'acc-2');
+  assert.equal(body.accountId, undefined);
+  assert.ok(!backend.calls.some((c) => c.path.endsWith('/duplicate-check')));
+});
+
+test('a plain transaction over a possible duplicate needs allowDuplicate', async () => {
+  const duplicates = [{ transactionId: 'bank-tx', merchant: 'MIX', transactionDate: '2026-12-15T05:01:00Z', amount: 6, currency: 'PLN' }];
+  const backend = fakeBackend({ duplicates });
+  const call = await connect(backend);
+  const args = { account: 'millennium', amount: 6, date: '2026-12-15T06:01', merchant: 'MIX' };
+  const blocked = await call('create_transaction', { ...args, confirm: true });
+  assert.ok(blocked.isError);
+  assert.equal(posted(backend).length, 0);
+  await call('create_transaction', { ...args, confirm: true, allowDuplicate: true });
+  assert.equal(posted(backend).length, 1);
+});
+
+test('receipt items are only for expenses and need a merchant', async () => {
+  const call = await connect(fakeBackend());
+  const income = await call('create_transaction', { ...RECEIPT, type: 'INCOME' });
+  assert.match(income.text, /only for an expense/);
+  const { merchant: _omit, ...noMerchant } = RECEIPT;
+  const missing = await call('create_transaction', noMerchant);
+  assert.match(missing.text, /needs the merchant/);
 });
