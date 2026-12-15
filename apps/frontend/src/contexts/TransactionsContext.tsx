@@ -2,69 +2,10 @@ import React, { createContext, useContext, useState, useCallback, useMemo, useEf
 import type { Transaction, TransactionGroup } from '../data/transactions';
 import type { TransactionTotalsResponse } from '../api/transactionService';
 import { deleteTransaction, listTransactions, replaceTransactionTags, updateTransactionCategory, updateTransactionReviewStatus } from '../api/transactionService';
-import { buildTransactionsView, formatCurrency, groupTransactions } from '../lib/transactions';
+import { buildTransactionsView } from '../lib/transactions';
 import { useRules } from './RulesContext';
 import { useEnvironment } from './EnvironmentContext';
 import { useAuth } from './AuthContext';
-import { useRecurringEvents } from './RecurringEventsContext';
-
-const RECURRING_TX_ID_PREFIX = 'rec:';
-
-function buildRecurringSyntheticTransactions(
-  events: ReturnType<typeof useRecurringEvents>['events'],
-  currencyCode: string,
-): Transaction[] {
-  return events.flatMap((event) =>
-    event.occurrences.map((occurrence) => {
-      const date = new Date(`${occurrence.date}T12:00:00`);
-      const transactionDate = date.toISOString();
-      const amountValue = Math.abs(Number(occurrence.amount) || 0);
-
-      return {
-        id: `${RECURRING_TX_ID_PREFIX}${event.id}:${occurrence.id}`,
-        recurringEventId: event.id,
-        recurringOccurrenceId: occurrence.id,
-        merchant: event.name,
-        account: 'Recurring',
-        category: event.category,
-        categoryEmoji: event.categoryEmoji,
-        categoryClass: event.categoryClass,
-        amount: formatCurrency(amountValue, currencyCode),
-        amountValue,
-        currency: currencyCode,
-        date: new Intl.DateTimeFormat('en-US', {
-          weekday: 'long',
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        }).format(date),
-        transactionDate,
-        income: false,
-        type: 'EXPENSE',
-        tagIds: [],
-        isReviewed: event.autoReviewType === 'always',
-        isRecurring: true,
-        status: 'BOOKED',
-        description: `Recurring occurrence (${event.name})`,
-        categoryId: event.categoryId,
-        isItemized: false,
-        itemCount: 0,
-      };
-    }),
-  );
-}
-
-function mergeRecurringIntoGroups(baseGroups: TransactionGroup[], recurringItems: Transaction[]): TransactionGroup[] {
-  const withoutRecurring = baseGroups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => !item.id.startsWith(RECURRING_TX_ID_PREFIX)),
-    }))
-    .filter((group) => group.items.length > 0);
-
-  const mergedItems = [...withoutRecurring.flatMap((group) => group.items), ...recurringItems];
-  return groupTransactions(mergedItems);
-}
 
 interface TransactionsContextType {
   groups: TransactionGroup[];
@@ -90,28 +31,10 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
   const { applyRules } = useRules();
   const { currentEnvironmentId, currentEnvironment } = useEnvironment();
   const { isAuthenticated, loading: authLoading } = useAuth();
-  const { events } = useRecurringEvents();
   const recurringCurrency = currentEnvironment?.baseCurrency || 'PLN';
-
-  const recurringSyntheticTransactions = useMemo(
-    () => buildRecurringSyntheticTransactions(events, recurringCurrency),
-    [events, recurringCurrency],
-  );
-
-  const mergedGroups = useMemo(
-    () => mergeRecurringIntoGroups(groups, recurringSyntheticTransactions),
-    [groups, recurringSyntheticTransactions],
-  );
-
-  const mergedTotals = useMemo(() => {
-    if (!totals) return totals;
-    const recurringExpense = recurringSyntheticTransactions.reduce((sum, tx) => sum + (tx.amountValue || 0), 0);
-    return {
-      ...totals,
-      totalExpense: totals.totalExpense + recurringExpense,
-      net: totals.net - recurringExpense,
-    };
-  }, [totals, recurringSyntheticTransactions]);
+  // Recurring payments are real transactions linked to their item, so nothing is added here.
+  const mergedGroups = groups;
+  const mergedTotals = totals;
 
   const loadTransactions = useCallback(async (options?: { silent?: boolean }) => {
     if (authLoading) {

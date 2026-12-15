@@ -21,7 +21,8 @@ const FREQ_LABEL: Record<string, string> = {
 };
 
 export default function Recurring() {
-  const { events, addEvent, updateEvent, removeEvent, markOccurred, unmarkOccurrence } = useRecurringEvents();
+  const { events, addEvent, updateEvent, removeEvent, markOccurred, linkPayment, unmarkOccurrence } = useRecurringEvents();
+  const [saveError, setSaveError] = useState<string | null>(null);
   const { currentEnvironment } = useEnvironment();
   const { updateRule } = useRules();
   const { setOnEditRecurring, setOnRemoveRecurring, setOnAddRecurring, setRecurringHeaderTitle } = useHeaderSetters();
@@ -48,10 +49,15 @@ export default function Recurring() {
     setNewEventAnchor(rect);
   };
 
-  const handleSaveNewEvent = (event: Omit<RecurringEvent, 'id' | 'occurrences'>) => {
-    const created = addEvent(event);
-    setFreshEventIds((prev) => pinId(prev, created.id));
-    setNewEventAnchor(undefined);
+  const handleSaveNewEvent = async (event: Omit<RecurringEvent, 'id' | 'occurrences'>) => {
+    try {
+      const created = await addEvent(event);
+      setFreshEventIds((prev) => pinId(prev, created.id));
+      setNewEventAnchor(undefined);
+      setSaveError(null);
+    } catch {
+      setSaveError('Could not save the recurring event. Please try again.');
+    }
   };
 
   const handleEditEvent = (event: RecurringEvent) => {
@@ -60,7 +66,7 @@ export default function Recurring() {
 
   const handleSaveEditEvent = (updates: Omit<RecurringEvent, 'id' | 'occurrences'>) => {
     if (editingEvent) {
-      updateEvent(editingEvent.id, updates);
+      updateEvent(editingEvent.id, updates).catch(() => setSaveError('Could not save your changes. Please try again.'));
       if (editingEvent.ruleId && updates.amountMode !== undefined) {
         updateRule(editingEvent.ruleId, {
           frequency: updates.frequency,
@@ -74,7 +80,7 @@ export default function Recurring() {
   };
 
   const handleRemove = (id: string) => {
-    removeEvent(id);
+    removeEvent(id).catch(() => setSaveError('Could not delete the recurring event. Please try again.'));
     if (selectedId === id) {
       setSelectedId(null);
       setIsPanelOpen(false);
@@ -115,6 +121,13 @@ export default function Recurring() {
   return (
     <div className="flex flex-1 overflow-hidden font-public-sans bg-[#010810] text-white relative">
       
+      {saveError && (
+        <div role="alert" className="absolute top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[#ef4444]/15 border border-[#ef4444]/30 text-[13px] text-[#fca5a5] flex items-center gap-3">
+          {saveError}
+          <button onClick={() => setSaveError(null)} aria-label="Dismiss" className="material-symbols-outlined text-[16px]">close</button>
+        </div>
+      )}
+
       {/* ── LEFT PANEL: Feed ── */}
       <div className="flex-1 flex flex-col overflow-hidden bg-[#010810] md:w-1/2">
         <RecurringFeed
@@ -141,6 +154,7 @@ export default function Recurring() {
             event={selectedEvent}
             currencyCode={currencyCode}
             onMarkOccurred={markOccurred}
+            onLinkPayment={linkPayment}
             onUnmarkOccurrence={unmarkOccurrence}
             onRemove={handleRemove}
             onClose={() => setSelectedId(null)}
@@ -159,6 +173,7 @@ export default function Recurring() {
             event={selectedEvent}
             currencyCode={currencyCode}
             onMarkOccurred={markOccurred}
+            onLinkPayment={linkPayment}
             onUnmarkOccurrence={unmarkOccurrence}
             onRemove={handleRemove}
           />

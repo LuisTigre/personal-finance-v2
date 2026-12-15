@@ -2,13 +2,17 @@ import { useState } from 'react';
 import type { RecurringEvent } from '../../contexts/RecurringEventsContext';
 import RecurringLineChart from './RecurringLineChart';
 import type { HistoryEntry } from '../../data/recurrings';
-import { formatMoney, getCurrencySymbol } from '../../lib/currency';
+import { formatMoney } from '../../lib/currency';
+import RecurringPaymentPicker from './RecurringPaymentPicker';
 
 interface RecurringDetailProps {
   event: RecurringEvent | null;
   currencyCode: string;
-  onMarkOccurred: (id: string, amount?: number) => void;
-  onUnmarkOccurrence: (eventId: string, occurrenceId: string) => void;
+  /** Paid another way: moves the next date one period on. */
+  onMarkOccurred: (id: string) => Promise<void>;
+  /** Links a real transaction as this payment. */
+  onLinkPayment: (eventId: string, transactionId: string) => Promise<void>;
+  onUnmarkOccurrence: (eventId: string, occurrenceId: string) => Promise<void>;
   onRemove: (id: string) => void;
   onClose?: () => void;
 }
@@ -26,8 +30,7 @@ function formatDate(isoDate: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-export default function RecurringDetail({ event, currencyCode, onMarkOccurred, onUnmarkOccurrence, onRemove, onClose }: RecurringDetailProps) {
-  const [markAmount, setMarkAmount] = useState('');
+export default function RecurringDetail({ event, currencyCode, onMarkOccurred, onLinkPayment, onUnmarkOccurrence, onRemove, onClose }: RecurringDetailProps) {
   const [confirming, setConfirming] = useState(false);
 
   if (!event) return (
@@ -37,7 +40,6 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
   );
 
   const fmt = (num: number) => formatMoney(num, currencyCode);
-  const currencySymbol = getCurrencySymbol(currencyCode);
 
   const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const currentYear = new Date().getFullYear();
@@ -80,13 +82,6 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
     const avgTransaction = yearlyOccurrences.length > 0 ? spentPerYear / yearlyOccurrences.length : 0;
     return { year, spentPerYear, avgTransaction };
   });
-
-  const handleConfirmOccurred = () => {
-    const amt = parseFloat(markAmount) || event.amount;
-    onMarkOccurred(event.id, amt);
-    setMarkAmount('');
-    setConfirming(false);
-  };
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-y-auto no-scrollbar bg-transparent font-public-sans">
@@ -142,37 +137,20 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
           
           {!confirming ? (
             <button
-              onClick={() => { setConfirming(true); setMarkAmount(String(event.amount)); }}
+              onClick={() => setConfirming(true)}
               className="flex items-center justify-center gap-3 w-full md:w-auto px-8 h-14 rounded-[20px] bg-[#22c55e] text-white text-[14px] font-black uppercase tracking-[1.5px] hover:bg-[#16a34a] active:scale-[0.98] transition-all shadow-lg shadow-[#22c55e]/20"
             >
               <span className="material-symbols-outlined text-[24px]">check_circle</span>
               Mark as Paid
             </button>
           ) : (
-            <div className="flex items-center gap-4 p-5 rounded-[24px] bg-white/[0.03] border border-white/[0.08] animate-in fade-in zoom-in-95">
-              <div className="relative flex-1">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[14px] text-[#4e617d] font-black">{currencySymbol}</span>
-                <input
-                  type="number"
-                  value={markAmount}
-                  onChange={e => setMarkAmount(e.target.value)}
-                  className="w-full bg-white/[0.04] border border-white/10 rounded-[16px] pl-9 pr-4 h-12 text-[15px] font-black text-white focus:outline-none focus:border-[#22c55e]/50 transition-colors"
-                  autoFocus
-                />
-              </div>
-              <button
-                onClick={handleConfirmOccurred}
-                className="px-6 h-12 rounded-[16px] bg-[#22c55e] text-white text-[13px] font-black uppercase tracking-[1px] hover:bg-[#16a34a] transition-all shrink-0 shadow-lg shadow-[#22c55e]/20"
-              >
-                Confirm
-              </button>
-              <button
-                onClick={() => setConfirming(false)}
-                className="w-12 h-12 flex items-center justify-center rounded-full bg-white/5 text-[#4e617d] hover:text-white transition-all"
-              >
-                <span className="material-symbols-outlined text-[20px]">close</span>
-              </button>
-            </div>
+            <RecurringPaymentPicker
+              event={event}
+              currencyCode={currencyCode}
+              onLink={async (transactionId) => { await onLinkPayment(event.id, transactionId); setConfirming(false); }}
+              onPaidElsewhere={async () => { await onMarkOccurred(event.id); setConfirming(false); }}
+              onCancel={() => setConfirming(false)}
+            />
           )}
         </div>
 
@@ -236,14 +214,16 @@ export default function RecurringDetail({ event, currencyCode, onMarkOccurred, o
                       <span className="material-symbols-outlined text-[16px]">check</span>
                     </div>
                     <div className="flex flex-col">
-                      <span className="app-text-data !text-[14px]">Confirmed Payout</span>
+                      <span className="app-text-data !text-[14px]">{occ.merchant || 'Payment'}</span>
                       <span className="app-text-label !text-[8px] !text-[#4e617d]">{formatDate(occ.date)}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-5">
                     <span className="app-text-data !text-[15px] tabular-nums">{fmt(occ.amount)}</span>
                     <button
-                      onClick={() => onUnmarkOccurrence(event.id, occ.id)}
+                      onClick={() => { void onUnmarkOccurrence(event.id, occ.id).catch(() => undefined); }}
+                      aria-label="Unlink this payment"
+                      title="Unlink this payment (the transaction is kept)"
                       className="w-9 h-9 flex items-center justify-center text-[#ef4444]/40 hover:text-[#ef4444] hover:bg-[#ef4444]/5 rounded-xl opacity-0 group-hover:opacity-100 transition-all"
                     >
                       <span className="material-symbols-outlined text-[18px]">undo</span>
