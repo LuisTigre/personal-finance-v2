@@ -81,6 +81,20 @@ public class ExpenseIdempotency {
                 merchant.trim(),
                 amount.setScale(2, RoundingMode.HALF_UP),
                 transactionDate);
+        if (matches.isEmpty() && (type == TransactionType.EXPENSE || type == TransactionType.INCOME)) {
+            // An expense or income linked to a debt is stored as a transfer that keeps its
+            // bank account: the same notification sent again is still that transaction.
+            matches = transactionRepository.findParentIdempotencyMatches(
+                            environmentId,
+                            accountId,
+                            TransactionType.TRANSFER,
+                            merchant.trim(),
+                            amount.setScale(2, RoundingMode.HALF_UP),
+                            transactionDate).stream()
+                    .filter(tx -> TransactionServiceImpl.linkedDebt(tx) != null)
+                    .filter(tx -> (type == TransactionType.EXPENSE) == accountId.equals(tx.getFromAccount().getId()))
+                    .toList();
+        }
         return select(matches);
     }
 

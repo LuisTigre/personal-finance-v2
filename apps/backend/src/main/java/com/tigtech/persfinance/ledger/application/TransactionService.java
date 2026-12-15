@@ -37,6 +37,12 @@ public interface TransactionService {
     /** Moves an expense or income (and its receipt lines) to another account; balances follow. */
     TransactionResponse updateTransactionAccount(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.ledger.api.UpdateTransactionAccountRequest request);
 
+    /** Turns an expense into a payment of a debt, or an income into money borrowed (the debt grows). */
+    TransactionResponse linkDebt(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.ledger.api.LinkDebtRequest request);
+
+    /** Undoes {@link #linkDebt}: the transaction is an expense or income again. */
+    TransactionResponse unlinkDebt(UUID environmentId, UUID transactionId, User user);
+
     TransactionResponse updateTransactionDetails(UUID environmentId, UUID transactionId, User user, com.tigtech.persfinance.ledger.api.UpdateTransactionDetailsRequest request);
 
     ListTransactionsResponse getTransactionHistory(UUID environmentId, UUID categoryId, String merchant);

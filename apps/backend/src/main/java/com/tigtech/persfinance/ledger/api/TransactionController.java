@@ -146,6 +146,27 @@ public class TransactionController {
         return transactionService.updateTransactionAccount(environmentId, transactionId, user, request);
     }
 
+    @PutMapping("/{transactionId}/debt")
+    @Operation(summary = "Link an expense (debt payment) or income (money borrowed) to a debt")
+    public TransactionResponse linkDebt(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID transactionId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody LinkDebtRequest request) {
+        User user = userService.getOrCreateUser(jwt);
+        return transactionService.linkDebt(environmentId, transactionId, user, request);
+    }
+
+    @DeleteMapping("/{transactionId}/debt")
+    @Operation(summary = "Unlink a transaction from its debt: it is an expense or income again")
+    public TransactionResponse unlinkDebt(
+            @PathVariable UUID environmentId,
+            @PathVariable UUID transactionId,
+            @AuthenticationPrincipal Jwt jwt) {
+        User user = userService.getOrCreateUser(jwt);
+        return transactionService.unlinkDebt(environmentId, transactionId, user);
+    }
+
     @PutMapping("/{transactionId}/details")
     @Operation(summary = "Update a transaction name or amount")
     public TransactionResponse updateDetails(

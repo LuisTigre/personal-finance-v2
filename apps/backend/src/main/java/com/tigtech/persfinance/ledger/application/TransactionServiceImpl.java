@@ -19,6 +19,8 @@ import com.tigtech.persfinance.ledger.domain.TransactionType;
 import com.tigtech.persfinance.ledger.domain.TransactionStatus;
 import com.tigtech.persfinance.ledger.domain.Account;
 import com.tigtech.persfinance.ledger.domain.AccountType;
+import com.tigtech.persfinance.ledger.domain.AccountCategory;
+import com.tigtech.persfinance.ledger.api.CreateAccountRequest;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentRepository;
 import com.tigtech.persfinance.identity.infrastructure.EnvironmentMemberRepository;
 import com.tigtech.persfinance.identity.domain.User;
@@ -68,6 +70,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final InvoiceRepository invoiceRepository;
     private final MerchantDefaultCategory merchantDefaultCategory;
     private final TransactionSearchRepository transactionSearchRepository;
+    private final AccountService accountService;
 
     static final String BALANCE_ADJUSTMENT = "Balance adjustment";
 
@@ -479,6 +482,139 @@ public class TransactionServiceImpl implements TransactionService {
                     "That account already has a transaction with this merchant, amount, and time");
         }
         return toResponse(tx);
+    }
+
+    @Override
+    public TransactionResponse linkDebt(UUID environmentId, UUID transactionId, User user,
+                                        com.tigtech.persfinance.ledger.api.LinkDebtRequest request) {
+        requireWriteAccess(environmentId, user.getId());
+        Transaction tx = findInEnvironment(environmentId, transactionId);
+        if (request == null || (request.getDebtAccountId() == null
+                && (request.getNewDebtName() == null || request.getNewDebtName().isBlank()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pick a debt or name a new one");
+        }
+        if (tx.getParent() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Link the whole receipt, not one of its lines");
+        }
+        if (tx.getStatus() == TransactionStatus.DELETED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Transaction is deleted");
+        }
+        if (transactionRepository.countByParentId(tx.getId()) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A receipt with items can't pay a debt: remove its items first");
+        }
+        Account bank = tx.getAccount();
+        if (bank == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This transaction has no account");
+        }
+        // Linked to another debt already: move the link.
+        Account linked = linkedDebt(tx);
+        TransactionType original = linked == null ? tx.getType() : originalType(tx);
+        if (original != TransactionType.EXPENSE && original != TransactionType.INCOME) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only an expense or an income can be linked to a debt");
+        }
+
+        Account debt;
+        if (request.getDebtAccountId() != null) {
+            debt = accountRepository.findByIdAndActiveTrue(request.getDebtAccountId())
+                    .filter(a -> a.getEnvironment() != null && environmentId.equals(a.getEnvironment().getId()))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Debt not found"));
+            if (!isDebtAccount(debt)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That account is not a debt");
+            }
+        } else {
+            // Money borrowed from someone new: the debt starts at zero and this transaction sets it.
+            CreateAccountRequest create = new CreateAccountRequest();
+            create.setName(request.getNewDebtName().trim());
+            create.setCurrency(tx.getCurrency() != null ? tx.getCurrency() : bank.getCurrency());
+            create.setInitialBalance(BigDecimal.ZERO);
+            create.setAccountType(AccountType.LOAN);
+            create.setCategory(AccountCategory.LOANS);
+            create.setDebtTypeId(request.getDebtTypeId());
+            UUID id = accountService.createAccount(environmentId, user, create).getId();
+            debt = accountRepository.findById(id).orElseThrow();
+        }
+        if (debt.getId().equals(bank.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A debt can't be linked to itself");
+        }
+        if (tx.getCurrency() != null && debt.getCurrency() != null && !tx.getCurrency().equalsIgnoreCase(debt.getCurrency())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This debt is in " + debt.getCurrency() + " and the transaction in " + tx.getCurrency());
+        }
+        if (linked != null && linked.getId().equals(debt.getId())) {
+            return toResponse(tx);
+        }
+
+        // The bank balance stays as it is; the debt moves by the amount. As a transfer the
+        // transaction no longer counts as spending or income: paying back is not spending,
+        // borrowing is not earning.
+        applyBalanceImpact(tx, true);
+        tx.setType(TransactionType.TRANSFER);
+        tx.setFromAccount(original == TransactionType.EXPENSE ? bank : debt);
+        tx.setToAccount(original == TransactionType.EXPENSE ? debt : bank);
+        applyBalanceImpact(tx, false);
+        tx.setUpdatedBy(user);
+        return toResponse(transactionRepository.save(tx));
+    }
+
+    @Override
+    public TransactionResponse unlinkDebt(UUID environmentId, UUID transactionId, User user) {
+        requireWriteAccess(environmentId, user.getId());
+        Transaction tx = findInEnvironment(environmentId, transactionId);
+        if (linkedDebt(tx) == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This transaction is not linked to a debt");
+        }
+        TransactionType original = originalType(tx);
+        applyBalanceImpact(tx, true);
+        tx.setType(original);
+        tx.setFromAccount(null);
+        tx.setToAccount(null);
+        applyBalanceImpact(tx, false);
+        tx.setUpdatedBy(user);
+        try {
+            tx = transactionRepository.saveAndFlush(tx);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "That account already has a transaction with this merchant, amount, and time");
+        }
+        return toResponse(tx);
+    }
+
+    private Transaction findInEnvironment(UUID environmentId, UUID transactionId) {
+        Transaction tx = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+        if (!tx.getEnvironment().getId().equals(environmentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to environment");
+        }
+        return tx;
+    }
+
+    /**
+     * A debt link is a transfer that keeps its own account (the bank) on one side and a
+     * debt on the other. Plain transfers and card payments carry no account of their own.
+     */
+    static Account linkedDebt(Transaction tx) {
+        if (tx.getType() != TransactionType.TRANSFER || tx.getAccount() == null
+                || tx.getFromAccount() == null || tx.getToAccount() == null) {
+            return null;
+        }
+        UUID bankId = tx.getAccount().getId();
+        if (bankId.equals(tx.getFromAccount().getId()) && isDebtAccount(tx.getToAccount())) {
+            return tx.getToAccount();
+        }
+        if (bankId.equals(tx.getToAccount().getId()) && isDebtAccount(tx.getFromAccount())) {
+            return tx.getFromAccount();
+        }
+        return null;
+    }
+
+    /** Money left the bank: it was an expense. Money arrived: an income. */
+    private static TransactionType originalType(Transaction tx) {
+        return tx.getAccount().getId().equals(tx.getFromAccount().getId()) ? TransactionType.EXPENSE : TransactionType.INCOME;
+    }
+
+    private static boolean isDebtAccount(Account account) {
+        return account.getCategory() == AccountCategory.LOANS || account.getAccountType() == AccountType.LOAN;
     }
 
     @Override
