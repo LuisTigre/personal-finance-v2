@@ -27,6 +27,7 @@ public class CatalogAdminController {
     private final com.tigtech.persfinance.catalog.application.CatalogTaskService catalogTaskService;
     private final com.tigtech.persfinance.catalog.application.CatalogReportService catalogReportService;
     private final UserService userService;
+    private final com.tigtech.persfinance.catalog.application.CatalogOverviewService catalogOverviewService;
 
     @PutMapping("/stores/{storeId}/verification")
     @Operation(summary = "Verify a store", description = "Locks its badge, colours and logo for non-admins, or unlocks them")
@@ -57,5 +58,11 @@ public class CatalogAdminController {
                                                              @RequestBody ResolveReportRequest request,
                                                              @AuthenticationPrincipal Jwt jwt) {
         return catalogReportService.close(reportId, request.getStatus(), userService.getOrCreateUser(jwt));
+    }
+
+    @org.springframework.web.bind.annotation.GetMapping("/catalog-overview")
+    @Operation(summary = "Admin start page", description = "Stores, rules, banks and accounts per country, and waiting work. Counts only")
+    public CatalogOverviewResponse overview(@AuthenticationPrincipal Jwt jwt) {
+        return catalogOverviewService.overview(userService.getOrCreateUser(jwt));
     }
 }

@@ -31,4 +31,8 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     @Modifying
     @Query("UPDATE Account a SET a.debtType = null WHERE a.debtType.id = :debtTypeId")
     int clearDebtType(@Param("debtTypeId") UUID debtTypeId);
+
+    /** How many open accounts use each bank: [bankId, count]. Counts only, no account data. */
+    @Query("SELECT a.bank.id, COUNT(a) FROM Account a WHERE a.bank IS NOT NULL AND a.active = true GROUP BY a.bank.id")
+    java.util.List<Object[]> countByBank();
 }
