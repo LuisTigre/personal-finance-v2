@@ -25,6 +25,8 @@ import com.tigtech.persfinance.ledger.domain.Category;
 import com.tigtech.persfinance.ledger.domain.TransactionType;
 import com.tigtech.persfinance.ledger.infrastructure.AccountRepository;
 import com.tigtech.persfinance.ledger.infrastructure.CategoryRepository;
+import com.tigtech.persfinance.ledger.api.ReplaceTransactionItemsRequest;
+import com.tigtech.persfinance.ledger.application.TransactionService;
 import com.tigtech.persfinance.receipts.api.ConfirmReceiptItem;
 import com.tigtech.persfinance.receipts.api.ConfirmReceiptRequest;
 import com.tigtech.persfinance.receipts.application.ReceiptConfirmService;
@@ -57,6 +59,7 @@ class PriceComparisonIT {
     @Autowired private CatalogProductService productService;
     @Autowired private PriceComparisonService priceService;
     @Autowired private PlatformSettingsService settingsService;
+    @Autowired private TransactionService transactionService;
     @Autowired private StoreRepository storeRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private EnvironmentRepository environmentRepository;
@@ -164,6 +167,47 @@ class PriceComparisonIT {
         settingsService.update("price_comparison.others_window_days", 14, admin);
 
         assertThat(priceService.products(me.environment.getId(), me.user).get(0).getCheapestStoreName()).isEqualTo("Biedronka");
+    }
+
+    @Test
+    void editing_items_by_hand_keeps_the_product_links_true() {
+        buy(me, "Lidl", "3.99", 10);
+        UUID payment = buy(me, "Biedronka", "4.99", 1);
+        int unlinkedBefore = productService.unlinkedTexts(null, null, admin).size();
+
+        edit(payment, item("Bread", null, "4.99"));
+        ProductPriceResponse row = priceService.products(me.environment.getId(), me.user).get(0);
+        assertThat(row.getPurchases()).isEqualTo(1);
+        assertThat(row.getLastStoreName()).isEqualTo("Lidl");
+        assertThat(priceService.lines(me.environment.getId(), payment, me.user)).isEmpty();
+        assertThat(productService.unlinkedTexts(null, null, admin)).hasSize(unlinkedBefore);
+
+        edit(payment, item("Mlekovita mleko 1L", "on offer", "3.00"), item("Bread", null, "1.99"));
+        row = priceService.products(me.environment.getId(), me.user).get(0);
+        assertThat(row.getPurchases()).isEqualTo(2);
+        assertThat(row.getLastStoreName()).isEqualTo("Biedronka");
+        assertThat(row.getLastUnitPrice()).isEqualByComparingTo("3.00");
+        assertThat(row.getCheapestStoreName()).isEqualTo("Biedronka");
+        assertThat(productService.unlinkedTexts(null, null, admin)).hasSize(unlinkedBefore);
+
+        transactionService.clearTransactionItems(me.environment.getId(), payment);
+        assertThat(priceService.products(me.environment.getId(), me.user).get(0).getPurchases()).isEqualTo(1);
+    }
+
+    private void edit(UUID payment, ReplaceTransactionItemsRequest.ItemRequest... items) {
+        ReplaceTransactionItemsRequest request = new ReplaceTransactionItemsRequest();
+        request.setItems(List.of(items));
+        transactionService.replaceTransactionItems(me.environment.getId(), payment, request);
+    }
+
+    private ReplaceTransactionItemsRequest.ItemRequest item(String name, String note, String amount) {
+        ReplaceTransactionItemsRequest.ItemRequest item = new ReplaceTransactionItemsRequest.ItemRequest();
+        item.setName(name);
+        item.setNote(note);
+        item.setAmount(new BigDecimal(amount));
+        item.setQuantity(BigDecimal.ONE);
+        item.setCategoryId(me.groceries.getId());
+        return item;
     }
 
     @Test

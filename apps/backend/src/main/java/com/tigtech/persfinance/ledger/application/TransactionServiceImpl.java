@@ -31,7 +31,9 @@ import com.tigtech.persfinance.smartshop.application.StoreMerchantLink;
 import com.tigtech.persfinance.smartshop.domain.Store;
 import com.tigtech.persfinance.smartshop.infrastructure.InvoiceRepository;
 
+import com.tigtech.persfinance.shared.events.TransactionItemsChangedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -71,6 +73,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final MerchantDefaultCategory merchantDefaultCategory;
     private final TransactionSearchRepository transactionSearchRepository;
     private final AccountService accountService;
+    private final ApplicationEventPublisher eventPublisher;
 
     static final String BALANCE_ADJUSTMENT = "Balance adjustment";
 
@@ -357,6 +360,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         tx.setItemized(true);
         applyParentCategory(tx);
+        eventPublisher.publishEvent(new TransactionItemsChangedEvent(tx.getId()));
         return toResponse(tx);
     }
 
@@ -372,6 +376,7 @@ public class TransactionServiceImpl implements TransactionService {
         transactionRepository.deleteAllByParentId(tx.getId());
         tx.setItemized(false);
         tx = transactionRepository.save(tx);
+        eventPublisher.publishEvent(new TransactionItemsChangedEvent(tx.getId()));
         return toResponse(tx);
     }
 

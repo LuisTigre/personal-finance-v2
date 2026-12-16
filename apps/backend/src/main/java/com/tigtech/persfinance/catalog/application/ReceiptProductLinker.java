@@ -66,6 +66,19 @@ public class ReceiptProductLinker {
 
     /** Links the receipt's lines once the receipt is saved. */
     public void linkAfterSave(UUID paymentId) {
+        afterCommit(paymentId, true);
+    }
+
+    /**
+     * Links a payment's lines again once a person edited them by hand. Only texts already known at
+     * the store are used: what people type is never added to the admins' list of texts to link,
+     * and does not count as the text being seen on a receipt.
+     */
+    public void relinkAfterEdit(UUID paymentId) {
+        afterCommit(paymentId, false);
+    }
+
+    private void afterCommit(UUID paymentId, boolean fromReceipt) {
         if (paymentId == null) {
             return;
         }
@@ -73,24 +86,31 @@ public class ReceiptProductLinker {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    linkQuietly(paymentId);
+                    linkQuietly(paymentId, fromReceipt);
                 }
             });
         } else {
-            linkQuietly(paymentId);
+            linkQuietly(paymentId, fromReceipt);
         }
     }
 
-    private void linkQuietly(UUID paymentId) {
+    private void linkQuietly(UUID paymentId, boolean fromReceipt) {
         try {
-            ownTransaction.executeWithoutResult(status -> link(paymentId));
+            ownTransaction.executeWithoutResult(status -> link(paymentId, fromReceipt));
         } catch (RuntimeException e) {
             log.warn("Could not link receipt lines of payment {} to products: {}", paymentId, e.getMessage());
         }
     }
 
-    /** Replaces the payment's product links with what its lines say now. */
     void link(UUID paymentId) {
+        link(paymentId, true);
+    }
+
+    /**
+     * Replaces the payment's product links with what its lines say now. From a receipt, a text not
+     * seen before is kept for admins to link and every text's seen count goes up.
+     */
+    void link(UUID paymentId, boolean fromReceipt) {
         Invoice invoice = invoiceRepository.findFirstByTransactionId(paymentId).orElse(null);
         if (invoice == null || invoice.getStore() == null) {
             return;
@@ -103,15 +123,23 @@ public class ReceiptProductLinker {
             if (text == null) {
                 continue;
             }
-            ProductAlias alias = aliasRepository.findFirstByStore_IdAndRawReceiptTextIgnoreCase(store.getId(), text)
-                    .orElseGet(() -> ProductAlias.builder()
-                            .store(store)
-                            .rawReceiptText(text)
-                            .needsReview(true)
-                            .build());
-            alias.setSeenCount(alias.getSeenCount() + 1);
-            alias.setLastSeenAt(now);
-            alias = aliasRepository.saveAndFlush(alias);
+            ProductAlias known = aliasRepository.findFirstByStore_IdAndRawReceiptTextIgnoreCase(store.getId(), text).orElse(null);
+            ProductAlias alias;
+            if (fromReceipt) {
+                alias = known != null ? known : ProductAlias.builder()
+                        .store(store)
+                        .rawReceiptText(text)
+                        .needsReview(true)
+                        .build();
+                alias.setSeenCount(alias.getSeenCount() + 1);
+                alias.setLastSeenAt(now);
+                alias = aliasRepository.saveAndFlush(alias);
+            } else {
+                alias = known != null ? known : withoutNote(store, text);
+                if (alias == null) {
+                    continue;
+                }
+            }
             if (alias.getCatalogItem() != null) {
                 invoiceItemRepository.save(purchase(invoice, alias.getCatalogItem(), line));
             }
@@ -167,6 +195,16 @@ public class ReceiptProductLinker {
                 .quantity(line.getQuantity())
                 .transactionId(line.getId())
                 .build();
+    }
+
+    /** A hand-edited line is saved as "name - note"; the name alone may be a known text. */
+    private ProductAlias withoutNote(Store store, String text) {
+        int cut = text.lastIndexOf(" - ");
+        if (cut <= 0) {
+            return null;
+        }
+        return aliasRepository.findFirstByStore_IdAndRawReceiptTextIgnoreCase(store.getId(), text.substring(0, cut).trim())
+                .orElse(null);
     }
 
     /** The product text of a receipt line; discounts and blank lines have none. */
