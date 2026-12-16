@@ -4,6 +4,7 @@ import { fetchAccounts } from '../../api/accountService';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import { BankMark, findInstitution, useBankCatalog } from '../../lib/bankInstitutions';
 import type { AccountRecord } from '../../types/accounts';
+import { isMoneyAccount } from '../../lib/moneyAccounts';
 
 interface AccountPickerProps {
   onSelect: (account: { id: string; name: string; provider?: string }) => void;
@@ -11,9 +12,13 @@ interface AccountPickerProps {
   anchorRect?: DOMRect | null;
   selectedAccountId?: string;
   note?: string;
+  /** Sheet title on phones. */
+  title?: string;
+  /** An account not to offer, e.g. the other side of a transfer. */
+  excludeId?: string;
 }
 
-export function AccountPicker({ onSelect, onClose, anchorRect, selectedAccountId, note }: AccountPickerProps) {
+export function AccountPicker({ onSelect, onClose, anchorRect, selectedAccountId, note, title = 'Change account', excludeId }: AccountPickerProps) {
   const { currentEnvironmentId } = useEnvironment();
   const banks = useBankCatalog();
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
@@ -46,8 +51,9 @@ export function AccountPicker({ onSelect, onClose, anchorRect, selectedAccountId
   }, [onClose, isMobile]);
 
   const query = searchTerm.trim().toLowerCase();
+  // Only accounts money really moves through: never a debt or money owed to you.
   const filtered = accounts.filter((a) =>
-    !query || a.name.toLowerCase().includes(query)
+    isMoneyAccount(a) && a.id !== excludeId && (!query || a.name.toLowerCase().includes(query))
   );
 
   const listContent = (
@@ -123,7 +129,7 @@ export function AccountPicker({ onSelect, onClose, anchorRect, selectedAccountId
             <div className="w-9 h-1 rounded-full bg-white/20" />
           </div>
           <div className="flex items-center justify-between h-12 px-4 border-b border-white/5 shrink-0">
-            <span className="text-[13px] font-bold text-white">Change account</span>
+            <span className="text-[13px] font-bold text-white">{title}</span>
             <button
               type="button"
               onClick={onClose}

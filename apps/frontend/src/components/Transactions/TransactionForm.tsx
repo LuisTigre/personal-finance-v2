@@ -12,6 +12,9 @@ import type { Category } from '../../api/categoryService';
 import type { AccountRecord } from '../../types/accounts';
 import type { CreateTransactionPayload } from '../../api/transactionService';
 import { getCurrencySymbol } from '../../lib/currency';
+import { isMoneyAccount } from '../../lib/moneyAccounts';
+import { BankMark, findInstitution, useBankCatalog } from '../../lib/bankInstitutions';
+import { AccountPicker } from './AccountPicker';
 
 interface TransactionFormValue extends CreateTransactionPayload {
   accountName: string;
@@ -53,6 +56,7 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
   const [toAccountId, setToAccountId] = useState('');
 
   const categoryRef = useRef<HTMLDivElement>(null);
+  const [accountPicker, setAccountPicker] = useState<{ field: 'account' | 'from' | 'to'; anchor: DOMRect } | null>(null);
 
   const isIncome = transactionType === 'INCOME';
   const isTransfer = transactionType === 'TRANSFER';
@@ -117,12 +121,15 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
         const nextCategories = flattenCategoryOptions(categoryItems.filter((c) => c.type === typeFilter));
 
         setRawCategories(categoryItems);
-        setAccounts(accountItems);
+        // A transaction is recorded on a real account; a debt is linked afterwards.
+        const moneyAccounts = accountItems.filter(isMoneyAccount);
+        setAccounts(moneyAccounts);
         setCategories(nextCategories);
 
-        setAccountId((previous) => previous || accountItems[0]?.id || '');
-        setFromAccountId((previous) => previous || accountItems[0]?.id || '');
-        setToAccountId((previous) => previous || accountItems[1]?.id || accountItems[0]?.id || '');
+        const keep = (id: string) => (moneyAccounts.some((a) => a.id === id) ? id : '');
+        setAccountId((previous) => keep(previous) || moneyAccounts[0]?.id || '');
+        setFromAccountId((previous) => keep(previous) || moneyAccounts[0]?.id || '');
+        setToAccountId((previous) => keep(previous) || moneyAccounts[1]?.id || '');
 
         setCategory((previous) => previous || nextCategories[0] || null);
         setCategorySearch((previous) => previous || (nextCategories[0] ? getCategoryDisplayLabel(nextCategories[0]) : ''));
@@ -196,9 +203,6 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
     setCategorySearch(getCategoryDisplayLabel(next));
     setIsCategoryOpen(false);
   };
-
-  const accountOptionLabel = (item: AccountRecord) =>
-    `${item.name}${item.maskedNumber ? ` • ${item.maskedNumber}` : ''}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -356,22 +360,13 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
 
           {!isTransfer && (
             <div className="space-y-1.5">
-              <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">Account</label>
-              <select
-                value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                disabled={loadingOptions || accounts.length === 0}
-                className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white focus:outline-none focus:border-[#5b96f1] transition-all appearance-none outline-none"
-              >
-                {accounts.length === 0 && (
-                  <option value="">{loadingOptions ? 'Loading banks...' : 'No linked bank accounts'}</option>
-                )}
-                {accounts.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {accountOptionLabel(item)}
-                  </option>
-                ))}
-              </select>
+              <AccountField
+                label="Account"
+                account={accounts.find((a) => a.id === accountId)}
+                loading={loadingOptions}
+                empty={accounts.length === 0}
+                onOpen={(anchor) => setAccountPicker({ field: 'account', anchor })}
+              />
             </div>
           )}
         </div>
@@ -379,41 +374,23 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
         {isTransfer && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
             <div className="space-y-1.5">
-              <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">From account</label>
-              <select
-                value={fromAccountId}
-                onChange={(e) => setFromAccountId(e.target.value)}
-                disabled={loadingOptions || accounts.length === 0}
-                className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white focus:outline-none focus:border-[#5b96f1] transition-all appearance-none outline-none"
-              >
-                {accounts.length === 0 && (
-                  <option value="">{loadingOptions ? 'Loading banks...' : 'No linked bank accounts'}</option>
-                )}
-                {accounts.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {accountOptionLabel(item)}
-                  </option>
-                ))}
-              </select>
+              <AccountField
+                label="From account"
+                account={accounts.find((a) => a.id === fromAccountId)}
+                loading={loadingOptions}
+                empty={accounts.length === 0}
+                onOpen={(anchor) => setAccountPicker({ field: 'from', anchor })}
+              />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">To account</label>
-              <select
-                value={toAccountId}
-                onChange={(e) => setToAccountId(e.target.value)}
-                disabled={loadingOptions || accounts.length === 0}
-                className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-4 text-[16px] text-white focus:outline-none focus:border-[#5b96f1] transition-all appearance-none outline-none"
-              >
-                {accounts.length === 0 && (
-                  <option value="">{loadingOptions ? 'Loading banks...' : 'No linked bank accounts'}</option>
-                )}
-                {accounts.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {accountOptionLabel(item)}
-                  </option>
-                ))}
-              </select>
+              <AccountField
+                label="To account"
+                account={accounts.find((a) => a.id === toAccountId)}
+                loading={loadingOptions}
+                empty={accounts.length === 0}
+                onOpen={(anchor) => setAccountPicker({ field: 'to', anchor })}
+              />
             </div>
           </div>
         )}
@@ -514,6 +491,64 @@ export default function TransactionForm({ onSave, onCancel }: TransactionFormPro
           {isSubmitting ? 'Adding...' : isTransfer ? 'Add Transfer' : 'Add Transaction'}
         </button>
       </div>
-    </form>
+    {accountPicker && (
+          <AccountPicker
+            anchorRect={accountPicker.anchor}
+            title={accountPicker.field === 'from' ? 'From account' : accountPicker.field === 'to' ? 'To account' : 'Account'}
+            selectedAccountId={accountPicker.field === 'from' ? fromAccountId : accountPicker.field === 'to' ? toAccountId : accountId}
+            excludeId={accountPicker.field === 'from' ? toAccountId : accountPicker.field === 'to' ? fromAccountId : undefined}
+            onClose={() => setAccountPicker(null)}
+            onSelect={({ id }) => {
+              if (accountPicker.field === 'from') setFromAccountId(id);
+              else if (accountPicker.field === 'to') setToAccountId(id);
+              else setAccountId(id);
+              setAccountPicker(null);
+            }}
+          />
+        )}
+      </form>
+  );
+}
+
+/** An account choice in the form: the bank's logo and name; tapping opens the app's account picker. */
+function AccountField({ label, account, loading, empty, onOpen }: {
+  label: string;
+  account?: AccountRecord;
+  loading: boolean;
+  empty: boolean;
+  onOpen: (anchor: DOMRect) => void;
+}) {
+  const banks = useBankCatalog();
+  const institution = account ? findInstitution(banks, account.provider, account.bankId) : undefined;
+  return (
+    <>
+      <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1.5px]">{label}</label>
+      <button
+        type="button"
+        aria-label={label}
+        disabled={loading || empty}
+        onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
+        className="w-full h-12 bg-white/[0.03] border border-white/10 rounded-xl px-3 flex items-center gap-3 text-left text-[16px] text-white focus:outline-none focus:border-[#5b96f1] transition-all disabled:opacity-60"
+      >
+        {account ? (
+          <>
+            {institution ? (
+              <BankMark institutionId={institution.id} compact />
+            ) : (
+              <span className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[14px] text-[#486e9e]">account_balance</span>
+              </span>
+            )}
+            <span className="min-w-0 flex-1 truncate">
+              {account.name}
+              {account.maskedNumber && <span className="text-[#486e9e]"> ···· {account.maskedNumber}</span>}
+            </span>
+          </>
+        ) : (
+          <span className="flex-1 text-white/40">{loading ? 'Loading accounts…' : empty ? 'No bank accounts yet' : 'Choose an account'}</span>
+        )}
+        <span className="material-symbols-outlined text-[18px] text-[#486e9e] shrink-0">expand_more</span>
+      </button>
+    </>
   );
 }
