@@ -114,7 +114,10 @@ function CountryCard({ row, onOpenStores, onOpenBanks }: {
       <div className="flex items-center gap-3 mb-3">
         <span className="text-[26px] leading-none" aria-hidden>{flag(row.country)}</span>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold">{row.country ?? 'No country'}</div>
+          <div className="text-[14px] font-semibold truncate">
+            {row.country ? (row.name ?? row.country) : 'No country'}
+            {row.country && row.name && <span className="text-[#7d8590] font-normal"> {row.country}</span>}
+          </div>
           <div className="truncate text-[12px] text-[#7d8590]">{meta}</div>
         </div>
       </div>

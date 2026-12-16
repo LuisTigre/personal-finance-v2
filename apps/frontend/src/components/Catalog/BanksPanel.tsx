@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import WebLogo from '../WebLogo';
 import LinkField from './LinkField';
+import CountryField from './CountryField';
 import { reloadBankCatalog } from '../../lib/bankInstitutions';
 import { createAdminBank, listAdminBanks, updateAdminBank, verifyBank, type AdminBank, type AdminBankInput } from '../../api/catalogService';
 
@@ -185,14 +186,22 @@ function BankForm({ creating = false, title, hint, initial, submitLabel, onCance
         Name
         <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Banco BAI" aria-label="Bank name" className={INPUT} />
       </label>
+      <div className="flex flex-col gap-1 text-xs text-[#7d8590]">
+        Country
+        <CountryField
+          value={country}
+          label="Bank country"
+          onChange={(code, countryCurrency) => {
+            setCountry(code);
+            // A bank usually keeps its country's money: fill it in unless already typed.
+            if (countryCurrency && !currency) setCurrency(countryCurrency);
+          }}
+        />
+      </div>
       <div className="flex gap-2">
         <label className="flex flex-col gap-1 text-xs text-[#7d8590] flex-1 min-w-0">
           Acronym
           <input value={acronym} maxLength={5} onChange={(e) => setAcronym(e.target.value.slice(0, 5))} placeholder="From name" className={INPUT} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-[#7d8590] w-16">
-          Country
-          <input value={country} maxLength={2} onChange={(e) => setCountry(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2))} placeholder="AO" aria-label="Bank country" className={`${INPUT} text-center`} />
         </label>
         <label className="flex flex-col gap-1 text-xs text-[#7d8590] w-20">
           Currency

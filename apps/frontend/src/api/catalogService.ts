@@ -188,6 +188,8 @@ export async function createCatalogStore(store: {
 
 export interface CountryOverview {
   country: string | null;
+  /** English name; missing on older servers. */
+  name?: string | null;
   stores: number;
   storesWithLogo: number;
   storesVerified: number;
@@ -255,4 +257,99 @@ export async function createAdminBank(bank: AdminBankInput): Promise<AdminBank> 
 export async function updateAdminBank(bankId: string, patch: AdminBankInput): Promise<AdminBank> {
   const response = await api.patch<AdminBank>(`/api/v1/admin/banks/${bankId}`, patch);
   return response.data;
+}
+
+export interface AdminCountry {
+  code: string;
+  name: string;
+  currency?: string | null;
+  /** False: stores or banks use this code but no admin added the country yet. */
+  saved: boolean;
+  stores: number;
+  banks: number;
+}
+
+export async function listAdminCountries(): Promise<AdminCountry[]> {
+  const response = await api.get<AdminCountry[]>('/api/v1/admin/countries');
+  return response.data;
+}
+
+/** Admins only: name and currency are filled in from the code when left empty. */
+export async function addAdminCountry(country: { code: string; name?: string; currency?: string }): Promise<AdminCountry> {
+  const response = await api.post<AdminCountry>('/api/v1/admin/countries', country);
+  return response.data;
+}
+
+export async function updateAdminCountry(code: string, patch: { name?: string; currency?: string }): Promise<AdminCountry> {
+  const response = await api.patch<AdminCountry>(`/api/v1/admin/countries/${code}`, patch);
+  return response.data;
+}
+
+export type BaseUnit = 'KG' | 'L' | 'UNIT';
+
+export interface ReceiptText {
+  id: string;
+  storeId: string;
+  storeName: string;
+  text: string;
+}
+
+export interface ProductItem {
+  id: string;
+  brand: string;
+  packageSize?: string | null;
+  acronym?: string | null;
+  barcode?: string | null;
+  purchases: number;
+  receiptTexts: ReceiptText[];
+}
+
+export interface AdminProduct {
+  id: string;
+  externalId: string;
+  fullName: string;
+  acronym?: string | null;
+  country?: string | null;
+  baseUnit: BaseUnit;
+  essential: boolean;
+  logoUrl?: string | null;
+  primaryColor?: string | null;
+  items: ProductItem[];
+}
+
+export async function listAdminProducts(q: string, country?: string): Promise<AdminProduct[]> {
+  const params: Record<string, string> = {};
+  if (q.trim()) params.q = q.trim();
+  if (country) params.country = country;
+  const response = await api.get<AdminProduct[]>('/api/v1/admin/products', { params });
+  return response.data;
+}
+
+export async function createAdminProduct(product: { fullName: string; country?: string; baseUnit: BaseUnit; essential?: boolean }): Promise<AdminProduct> {
+  const response = await api.post<AdminProduct>('/api/v1/admin/products', product);
+  return response.data;
+}
+
+export async function updateAdminProduct(productId: string, patch: { fullName?: string; country?: string; baseUnit?: BaseUnit; essential?: boolean }): Promise<AdminProduct> {
+  const response = await api.patch<AdminProduct>(`/api/v1/admin/products/${productId}`, patch);
+  return response.data;
+}
+
+export async function addProductItem(productId: string, item: { brand: string; packageSize?: string; barcode?: string }): Promise<AdminProduct> {
+  const response = await api.post<AdminProduct>(`/api/v1/admin/products/${productId}/items`, item);
+  return response.data;
+}
+
+export async function updateProductItem(itemId: string, patch: { brand?: string; packageSize?: string; barcode?: string }): Promise<AdminProduct> {
+  const response = await api.patch<AdminProduct>(`/api/v1/admin/product-items/${itemId}`, patch);
+  return response.data;
+}
+
+export async function addReceiptText(itemId: string, storeId: string, text: string): Promise<AdminProduct> {
+  const response = await api.post<AdminProduct>(`/api/v1/admin/product-items/${itemId}/receipt-texts`, { storeId, text });
+  return response.data;
+}
+
+export async function deleteReceiptText(textId: string): Promise<void> {
+  await api.delete(`/api/v1/admin/receipt-texts/${textId}`);
 }

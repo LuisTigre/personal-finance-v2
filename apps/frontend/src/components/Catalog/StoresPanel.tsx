@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import WebLogo from '../WebLogo';
 import LinkField from './LinkField';
+import CountryField from './CountryField';
 import { confirmDialog } from '../Shared/confirmDialog';
 import {
   addMerchantPattern,
@@ -184,14 +185,14 @@ function NewStoreForm({ defaultCountry, onCancel, onCreated }: {
         Name
         <input autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Pingo Doce" className={INPUT} />
       </label>
+      <div className="flex flex-col gap-1 text-xs text-[#7d8590]">
+        Country
+        <CountryField value={country} allowAll onChange={(code) => setCountry(code)} />
+      </div>
       <div className="flex gap-2">
         <label className="flex flex-col gap-1 text-xs text-[#7d8590] flex-1 min-w-0">
           Acronym
           <input value={acronym} maxLength={5} onChange={(e) => setAcronym(e.target.value.slice(0, 5))} placeholder="From name" className={INPUT} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-[#7d8590] w-20">
-          Country
-          <input value={country} maxLength={2} onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))} placeholder="All" className={`${INPUT} text-center`} />
         </label>
         <label className="flex flex-col gap-1 text-xs text-[#7d8590] w-14">
           Colour

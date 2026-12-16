@@ -4,6 +4,8 @@ import LinkField from '../components/Catalog/LinkField';
 import StoresPanel from '../components/Catalog/StoresPanel';
 import BanksPanel from '../components/Catalog/BanksPanel';
 import OverviewPanel from '../components/Catalog/OverviewPanel';
+import ProductsPanel from '../components/Catalog/ProductsPanel';
+import CountriesPanel from '../components/Catalog/CountriesPanel';
 import { useIsPlatformAdmin } from '../contexts/AuthContext';
 import { updateBankAcronym, updateBankLogo, reloadBankCatalog } from '../lib/bankInstitutions';
 import {
@@ -49,7 +51,7 @@ export default function CatalogAdmin() {
   const [filter, setFilter] = useState<CatalogTaskType>('REPORTED');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [view, setView] = useState<'overview' | 'tasks' | 'stores' | 'banks'>('overview');
+  const [view, setView] = useState<'overview' | 'tasks' | 'stores' | 'banks' | 'products' | 'countries'>('overview');
   const [panelCountry, setPanelCountry] = useState('');
 
   const load = useCallback(() => {
@@ -98,17 +100,17 @@ export default function CatalogAdmin() {
       <div className="max-w-3xl mx-auto px-4 md:px-8 py-5 pb-28">
         <div className="hidden md:block mb-5">
           <h1 className="text-[22px] font-bold">Admin</h1>
-          <p className="text-[13px] text-[#7d8590]">Stores and banks shared by every user. What you add, change or verify here applies to everyone.</p>
+          <p className="text-[13px] text-[#7d8590]">Stores, banks, products and countries shared by every user. What you add, change or verify here applies to everyone.</p>
         </div>
-        <div role="tablist" className="flex mb-4 rounded-xl bg-white/5 p-1">
-          {([['overview', 'Overview'], ['tasks', 'To do'], ['stores', 'Stores'], ['banks', 'Banks']] as const).map(([value, label]) => (
+        <div role="tablist" className="flex mb-4 rounded-xl bg-white/5 p-1 overflow-x-auto">
+          {([['overview', 'Overview'], ['tasks', 'To do'], ['stores', 'Stores'], ['banks', 'Banks'], ['products', 'Products'], ['countries', 'Countries']] as const).map(([value, label]) => (
             <button
               key={value}
               type="button"
               role="tab"
               aria-selected={view === value}
               onClick={() => { setPanelCountry(''); setView(value); }}
-              className={`flex-1 h-9 rounded-lg text-[13px] font-semibold ${view === value ? 'bg-[#5b96f1]/20 text-white' : 'text-[#7d8590]'}`}
+              className={`flex-1 shrink-0 h-9 px-3 rounded-lg text-[13px] font-semibold whitespace-nowrap ${view === value ? 'bg-[#5b96f1]/20 text-white' : 'text-[#7d8590]'}`}
             >
               {label}
             </button>
@@ -120,7 +122,8 @@ export default function CatalogAdmin() {
             onOpenStores={(code) => { setPanelCountry(code); setView('stores'); }}
             onOpenBanks={(code) => { setPanelCountry(code); setView('banks'); }}
           />
-        ) : view === 'stores' ? <StoresPanel initialCountry={panelCountry} /> : view === 'banks' ? <BanksPanel initialCountry={panelCountry} /> : (
+        ) : view === 'stores' ? <StoresPanel initialCountry={panelCountry} /> : view === 'banks' ? <BanksPanel initialCountry={panelCountry} />
+          : view === 'products' ? <ProductsPanel /> : view === 'countries' ? <CountriesPanel /> : (
         <>
         <div className="flex items-center gap-2 mb-4 overflow-x-auto">
           {FILTERS.map((f) => (
