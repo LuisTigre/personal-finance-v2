@@ -121,6 +121,7 @@ export default function CatalogAdmin() {
         {view === 'overview' ? (
           <OverviewPanel
             onOpenTasks={(type) => { setFilter(type); setView('tasks'); }}
+            onOpenProducts={() => setView('products')}
             onOpenStores={(code) => { setPanelCountry(code); setView('stores'); }}
             onOpenBanks={(code) => { setPanelCountry(code); setView('banks'); }}
           />

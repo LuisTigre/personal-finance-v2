@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import CountryField from './CountryField';
+import ReceiptTextsToLink from './ReceiptTextsToLink';
 import { AddAction, CancelAction, EditAction, HiddenSubmit, PanelHeader, RemoveAction, SaveAction } from './AdminActions';
 import { confirmDialog } from '../Shared/confirmDialog';
 import { countryFlag } from '../../lib/adminCountries';
@@ -56,6 +57,7 @@ export default function ProductsPanel() {
 
   return (
     <div className="flex flex-col gap-4">
+      <ReceiptTextsToLink reload={reload} onLinked={replace} />
       <PanelHeader title="Products" action={!adding && <AddAction label="Add product" onClick={() => setAdding(true)} />} />
       {adding && (
         <ProductForm
@@ -317,6 +319,7 @@ function ItemCard({ item, onChanged }: { item: ProductItem; onChanged: (product:
             <div key={t.id} className="flex items-center gap-2 text-[12px]">
               <span className="shrink-0 text-[#7d8590]">{t.storeName}</span>
               <span className="flex-1 min-w-0 truncate font-mono text-[#c9d1d9]">{t.text}</span>
+              {!!t.seen && <span className="shrink-0 text-[#7d8590]">{t.seen}×</span>}
               <RemoveAction label={`Remove ${t.text}`} onClick={() => { if (!busy) void removeText(t.id, t.text); }} />
             </div>
           ))}

@@ -205,6 +205,8 @@ export interface CatalogOverview {
   totals: CountryOverview;
   countries: CountryOverview[];
   todo: Record<CatalogTaskType, number>;
+  /** Receipt texts seen on receipts that point at no product yet. */
+  receiptTextsToLink?: number;
 }
 
 /** Admins only: the catalogue per country and the waiting work. Counts only. */
@@ -292,6 +294,8 @@ export interface ReceiptText {
   storeId: string;
   storeName: string;
   text: string;
+  /** How many receipt lines printed it. */
+  seen?: number;
 }
 
 export interface ProductItem {
@@ -352,4 +356,31 @@ export async function addReceiptText(itemId: string, storeId: string, text: stri
 
 export async function deleteReceiptText(textId: string): Promise<void> {
   await api.delete(`/api/v1/admin/receipt-texts/${textId}`);
+}
+
+/** A store's receipt text no admin linked to a product yet. Text and counts only. */
+export interface UnlinkedReceiptText {
+  id: string;
+  storeId: string;
+  storeName: string;
+  storeCountry?: string | null;
+  text: string;
+  seen: number;
+  lastSeenAt?: string | null;
+}
+
+export async function listUnlinkedReceiptTexts(query = ''): Promise<UnlinkedReceiptText[]> {
+  const response = await api.get<UnlinkedReceiptText[]>('/api/v1/admin/receipt-texts/unlinked', { params: query.trim() ? { q: query.trim() } : {} });
+  return response.data;
+}
+
+/** Points a receipt text at a product item; earlier purchases with it are linked too. */
+export async function linkReceiptText(textId: string, itemId: string): Promise<{ product: AdminProduct; purchasesLinked: number }> {
+  const response = await api.post<{ product: AdminProduct; purchasesLinked: number }>(`/api/v1/admin/receipt-texts/${textId}/link`, { itemId });
+  return response.data;
+}
+
+/** Takes a receipt text that is not a product (a bag, a deposit) off the list. */
+export async function setAsideReceiptText(textId: string): Promise<void> {
+  await api.post(`/api/v1/admin/receipt-texts/${textId}/set-aside`);
 }

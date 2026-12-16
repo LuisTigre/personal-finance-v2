@@ -32,8 +32,9 @@ const TODO: Array<{ type: CatalogTaskType; label: string; color: string }> = [
  * The admin's start page: what is waiting, the whole catalogue, and each country with how
  * complete its stores and banks are, most users first.
  */
-export default function OverviewPanel({ onOpenTasks, onOpenStores, onOpenBanks }: {
+export default function OverviewPanel({ onOpenTasks, onOpenProducts, onOpenStores, onOpenBanks }: {
   onOpenTasks: (type: CatalogTaskType) => void;
+  onOpenProducts: () => void;
   onOpenStores: (country: string) => void;
   onOpenBanks: (country: string) => void;
 }) {
@@ -54,7 +55,7 @@ export default function OverviewPanel({ onOpenTasks, onOpenStores, onOpenBanks }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-4 gap-2">
         {TODO.map((item) => (
           <button
             key={item.type}
@@ -66,6 +67,10 @@ export default function OverviewPanel({ onOpenTasks, onOpenStores, onOpenBanks }
             <div className="text-[12px] text-[#7d8590] leading-tight">{item.label}</div>
           </button>
         ))}
+        <button type="button" onClick={onOpenProducts} className="rounded-xl border border-white/10 bg-[#0d1117] p-3 text-left">
+          <div className="text-[22px] font-bold" style={{ color: data.receiptTextsToLink ? '#a371f7' : '#7d8590' }}>{data.receiptTextsToLink ?? 0}</div>
+          <div className="text-[12px] text-[#7d8590] leading-tight">Texts to link</div>
+        </button>
       </div>
 
       <div className="rounded-xl border border-white/10 bg-[#0d1117] p-3">
