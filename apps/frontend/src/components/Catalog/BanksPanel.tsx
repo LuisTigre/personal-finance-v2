@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import WebLogo from '../WebLogo';
 import LinkField from './LinkField';
 import CountryField from './CountryField';
+import { AddAction, CancelAction, EditAction, HiddenSubmit, PanelHeader, SaveAction } from './AdminActions';
 import { reloadBankCatalog } from '../../lib/bankInstitutions';
 import { createAdminBank, listAdminBanks, updateAdminBank, verifyBank, type AdminBank, type AdminBankInput } from '../../api/catalogService';
 
@@ -60,7 +61,8 @@ export default function BanksPanel({ initialCountry = '' }: { initialCountry?: s
 
   return (
     <div className="flex flex-col gap-4">
-      {adding ? (
+      <PanelHeader title="Banks" count={banks?.length} action={!adding && <AddAction label="Add bank" onClick={() => setAdding(true)} />} />
+      {adding && (
         <BankForm
           creating
           title="New bank"
@@ -76,15 +78,6 @@ export default function BanksPanel({ initialCountry = '' }: { initialCountry?: s
             refresh();
           }}
         />
-      ) : (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="h-11 rounded-xl border border-dashed border-[#5b96f1]/50 text-[13px] font-semibold text-[#5b96f1] flex items-center justify-center gap-1.5"
-        >
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          New bank
-        </button>
       )}
       {countries.length > 0 && (
         <div className="flex items-center gap-2 overflow-x-auto -mx-1 px-1">
@@ -150,7 +143,11 @@ function BankForm({ creating = false, title, hint, initial, submitLabel, onCance
   };
 
   async function save() {
-    if (!name.trim() || country.length !== 2) return;
+    if (busy) return;
+    if (!name.trim() || country.length !== 2) {
+      setError(!name.trim() ? 'Type the bank name.' : 'Pick the bank country.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -178,9 +175,8 @@ function BankForm({ creating = false, title, hint, initial, submitLabel, onCance
           <div className="text-[14px] font-semibold">{title}</div>
           <div className="text-[12px] text-[#7d8590]">{hint}</div>
         </div>
-        <button type="button" aria-label="Cancel" onClick={onCancel} className="shrink-0 w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white">
-          <span className="material-symbols-outlined text-[18px]">close</span>
-        </button>
+        <SaveAction label={submitLabel} onClick={() => { void save(); }} />
+        <CancelAction onClick={onCancel} />
       </div>
       <label className="flex flex-col gap-1 text-xs text-[#7d8590]">
         Name
@@ -223,9 +219,7 @@ function BankForm({ creating = false, title, hint, initial, submitLabel, onCance
         <LinkField value={logo} onChange={setLogo} />
       </div>
       {error && <p className="text-xs text-red-400">{error}</p>}
-      <button type="submit" disabled={busy || !name.trim() || country.length !== 2} className="h-10 rounded-lg bg-[#5b96f1] text-[13px] font-semibold text-white disabled:opacity-40">
-        {busy ? 'Saving...' : submitLabel}
-      </button>
+      <HiddenSubmit />
     </form>
   );
 }
@@ -266,7 +260,7 @@ function BankRow({ item, onChanged }: { item: AdminBank; onChanged: () => void }
           logoUrl: bank.logoUrl ?? '',
           primaryColor: bank.primaryColor ?? '',
         }}
-        submitLabel="Save"
+        submitLabel="Save bank"
         onCancel={() => setEditing(false)}
         onSubmit={async (input) => {
           await updateAdminBank(bank.id, input);
@@ -288,15 +282,7 @@ function BankRow({ item, onChanged }: { item: AdminBank; onChanged: () => void }
           </div>
           <div className="truncate text-[12px] text-[#7d8590]">{meta}</div>
         </div>
-        <button
-          type="button"
-          aria-label={`Edit ${bank.fullName}`}
-          title="Edit"
-          onClick={() => setEditing(true)}
-          className="shrink-0 w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white"
-        >
-          <span className="material-symbols-outlined text-[18px]">edit</span>
-        </button>
+        <EditAction editing={false} editLabel={`Edit ${bank.fullName}`} onClick={() => setEditing(true)} />
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button

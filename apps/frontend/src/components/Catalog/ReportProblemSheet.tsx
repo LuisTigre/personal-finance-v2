@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { reportCatalogProblem, type CatalogReportReason, type CatalogTargetType } from '../../api/catalogService';
 import LinkField from './LinkField';
+import { CancelAction } from './AdminActions';
 
 const REASONS: Array<{ value: CatalogReportReason; label: string }> = [
   { value: 'WRONG_LOGO', label: 'Wrong logo' },
@@ -46,9 +47,7 @@ export default function ReportProblemSheet({ targetType, targetId, name, merchan
             <p className="text-[15px] font-semibold">Report a problem</p>
             <p className="text-xs text-[#7d8590]">{name}{merchantRaw && merchantRaw !== name ? ` · ${merchantRaw}` : ''}</p>
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white">
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
+          <CancelAction label="Close" onClick={onClose} />
         </div>
 
         {sent ? (

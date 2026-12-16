@@ -6,6 +6,8 @@ import BanksPanel from '../components/Catalog/BanksPanel';
 import OverviewPanel from '../components/Catalog/OverviewPanel';
 import ProductsPanel from '../components/Catalog/ProductsPanel';
 import CountriesPanel from '../components/Catalog/CountriesPanel';
+import { CancelAction, EditAction } from '../components/Catalog/AdminActions';
+import RoundAction from '../components/Shared/RoundAction';
 import { useIsPlatformAdmin } from '../contexts/AuthContext';
 import { updateBankAcronym, updateBankLogo, reloadBankCatalog } from '../lib/bankInstitutions';
 import {
@@ -137,15 +139,11 @@ export default function CatalogAdmin() {
               {f.label} <span className="text-[#7d8590]">{data?.counts?.[f.value] ?? 0}</span>
             </button>
           ))}
-          <button
-            type="button"
-            aria-label="Refresh"
-            title="Refresh"
-            onClick={() => { void load(); }}
-            className="ml-auto shrink-0 w-9 h-9 rounded-full border border-white/10 flex items-center justify-center text-[#7d8590] hover:text-white"
-          >
-            <span className={`material-symbols-outlined text-[18px] ${loading ? 'animate-spin' : ''}`}>refresh</span>
-          </button>
+          <div className="ml-auto shrink-0">
+            <RoundAction label="Refresh" onClick={() => { void load(); }}>
+              <span className={`material-symbols-outlined text-[16px] leading-none ${loading ? 'animate-spin' : ''}`}>refresh</span>
+            </RoundAction>
+          </div>
         </div>
         {error && <p className="text-sm text-red-400 mb-3">{error}</p>}
         {data && tasks.length === 0 && (
@@ -199,6 +197,7 @@ function TaskRow({ task, onChanged }: { task: CatalogTask; onChanged: () => void
   }
 
   async function save() {
+    if (busy) return;
     const ok = await run('save', async () => {
       if (isStore) {
         await updateCatalogStore(task.targetId, {
@@ -251,27 +250,8 @@ function TaskRow({ task, onChanged }: { task: CatalogTask; onChanged: () => void
           </div>
           <div className="truncate text-[12px] text-[#7d8590]">{meta}</div>
         </div>
-        <button
-          type="button"
-          aria-label={editing ? 'Save' : 'Edit'}
-          title={editing ? 'Save' : 'Edit'}
-          disabled={busy === 'save'}
-          onClick={() => { if (editing) void save(); else startEdit(); }}
-          className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center ${editing ? 'bg-[#5b96f1]/15 text-[#5b96f1]' : 'bg-white/5 text-[#7d8590] hover:text-white'}`}
-        >
-          <span className="material-symbols-outlined text-[18px]">{editing ? 'check' : 'edit'}</span>
-        </button>
-        {editing && (
-          <button
-            type="button"
-            aria-label="Cancel"
-            title="Cancel"
-            onClick={() => setEditing(false)}
-            className="shrink-0 w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white"
-          >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
-        )}
+        <EditAction editing={editing} editLabel="Edit" onClick={() => { if (editing) void save(); else startEdit(); }} />
+        {editing && <CancelAction onClick={() => setEditing(false)} />}
       </div>
 
       {task.reports.length > 0 && (

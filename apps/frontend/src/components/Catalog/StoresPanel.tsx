@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import WebLogo from '../WebLogo';
 import LinkField from './LinkField';
 import CountryField from './CountryField';
+import RoundAction, { RoundIcon } from '../Shared/RoundAction';
+import { AddAction, CancelAction, HiddenSubmit, PanelHeader, SaveAction } from './AdminActions';
 import { confirmDialog } from '../Shared/confirmDialog';
 import {
   addMerchantPattern,
@@ -74,21 +76,13 @@ export default function StoresPanel({ initialCountry = '' }: { initialCountry?: 
   return (
     <div className="flex flex-col gap-4">
       <TestBox />
-      {adding ? (
+      <PanelHeader title="Stores" action={!adding && <AddAction label="Add store" onClick={() => setAdding(true)} />} />
+      {adding && (
         <NewStoreForm
           defaultCountry={country && country !== '-' ? country : ''}
           onCancel={() => setAdding(false)}
           onCreated={(created) => { setAdding(false); setQuery(''); setCountry(created.store.country ?? '-'); setOpenId(created.store.id); refresh(); }}
         />
-      ) : (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="h-11 rounded-xl border border-dashed border-[#5b96f1]/50 text-[13px] font-semibold text-[#5b96f1] flex items-center justify-center gap-1.5"
-        >
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          New store
-        </button>
       )}
       {countries.length > 0 && (
         <div className="flex items-center gap-2 overflow-x-auto -mx-1 px-1" aria-label="Country">
@@ -148,7 +142,8 @@ function NewStoreForm({ defaultCountry, onCancel, onCreated }: {
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    if (!name.trim()) return;
+    if (busy) return;
+    if (!name.trim()) { setError('Type the store name.'); return; }
     setBusy(true);
     setError(null);
     try {
@@ -177,9 +172,8 @@ function NewStoreForm({ defaultCountry, onCancel, onCreated }: {
           <div className="text-[14px] font-semibold">New store</div>
           <div className="text-[12px] text-[#7d8590]">Starts verified. Payments that match it arrive with its name and logo.</div>
         </div>
-        <button type="button" aria-label="Cancel" onClick={onCancel} className="shrink-0 w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white">
-          <span className="material-symbols-outlined text-[18px]">close</span>
-        </button>
+        <SaveAction label="Add store" onClick={() => { void save(); }} />
+        <CancelAction onClick={onCancel} />
       </div>
       <label className="flex flex-col gap-1 text-xs text-[#7d8590]">
         Name
@@ -209,9 +203,7 @@ function NewStoreForm({ defaultCountry, onCancel, onCreated }: {
         <span className="text-[11px]">Bank text with these words goes to this store{country ? ` in ${country}` : ''}.</span>
       </label>
       {error && <p className="text-xs text-red-400">{error}</p>}
-      <button type="submit" disabled={busy || !name.trim()} className="h-10 rounded-lg bg-[#5b96f1] text-[13px] font-semibold text-white disabled:opacity-40">
-        {busy ? 'Adding...' : 'Add store'}
-      </button>
+      <HiddenSubmit />
     </form>
   );
 }
@@ -224,7 +216,7 @@ function TestBox() {
   const [busy, setBusy] = useState(false);
 
   async function test() {
-    if (!text.trim()) return;
+    if (busy || !text.trim()) return;
     setBusy(true);
     setError(null);
     try {
@@ -243,9 +235,12 @@ function TestBox() {
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void test(); }}>
         <input value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} placeholder="ZABKA Z7180 K.1" aria-label="Bank text" className={`${INPUT} flex-1`} />
         <input value={country} maxLength={2} onChange={(e) => { setCountry(e.target.value.toUpperCase().slice(0, 2)); setResult(null); }} placeholder="PL" aria-label="Country" className={`${INPUT} w-14 text-center`} />
-        <button type="submit" disabled={busy || !text.trim()} className="shrink-0 h-10 px-3 rounded-lg bg-[#5b96f1] text-[13px] font-semibold text-white disabled:opacity-40">
-          {busy ? '...' : 'Test'}
-        </button>
+        <div className="self-center">
+          <RoundAction label="Test" onClick={() => { void test(); }}>
+            <RoundIcon name="arrow_forward" />
+          </RoundAction>
+        </div>
+        <HiddenSubmit />
       </form>
       {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
       {result && (
@@ -308,7 +303,7 @@ function StoreRow({ item, open, onToggle, onChanged, onMerged }: {
   }
 
   async function addRule() {
-    if (!pattern.trim()) return;
+    if (busy || pattern.trim().length < 2) return;
     const ok = await run('add', () => addMerchantPattern(store.id, pattern.trim(), country));
     if (ok) { setPattern(''); setCountry(''); }
   }
@@ -369,9 +364,8 @@ function StoreRow({ item, open, onToggle, onChanged, onMerged }: {
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void addRule(); }}>
               <input value={pattern} maxLength={120} onChange={(e) => setPattern(e.target.value)} placeholder="e.g. ZABKA" aria-label="New rule" className={`${INPUT} flex-1`} />
               <input value={country} maxLength={2} onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))} placeholder="All" aria-label="Rule country" className={`${INPUT} w-14 text-center`} />
-              <button type="submit" disabled={busy === 'add' || pattern.trim().length < 2} className="shrink-0 h-10 px-3 rounded-lg border border-[#5b96f1]/40 text-[13px] font-semibold text-[#5b96f1] disabled:opacity-40">
-                Add
-              </button>
+              <div className="self-center"><AddAction label="Add rule" onClick={() => { void addRule(); }} /></div>
+              <HiddenSubmit />
             </form>
           </section>
 
@@ -426,9 +420,7 @@ function MergePicker({ exclude, busy, onPick, onCancel }: {
     <div className="rounded-lg border border-white/10 p-2">
       <div className="flex items-center gap-2 mb-2">
         <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="The store that stays" aria-label="Store to merge into" className={`${INPUT} flex-1`} />
-        <button type="button" aria-label="Cancel merge" onClick={onCancel} className="shrink-0 w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white">
-          <span className="material-symbols-outlined text-[18px]">close</span>
-        </button>
+        <CancelAction label="Cancel merge" onClick={onCancel} />
       </div>
       <div className="flex flex-col">
         {found.map(({ store, payments }) => (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import CountryField from './CountryField';
+import { AddAction, CancelAction, EditAction, HiddenSubmit, PanelHeader, RemoveAction, SaveAction } from './AdminActions';
 import { confirmDialog } from '../Shared/confirmDialog';
 import { countryFlag } from '../../lib/adminCountries';
 import {
@@ -55,16 +56,12 @@ export default function ProductsPanel() {
 
   return (
     <div className="flex flex-col gap-4">
-      {adding ? (
+      <PanelHeader title="Products" action={!adding && <AddAction label="Add product" onClick={() => setAdding(true)} />} />
+      {adding && (
         <ProductForm
           onCancel={() => setAdding(false)}
           onSaved={(created) => { setAdding(false); setQuery(''); setOpenId(created.id); refresh(); }}
         />
-      ) : (
-        <button type="button" onClick={() => setAdding(true)} className="h-11 rounded-xl border border-dashed border-[#5b96f1]/50 text-[13px] font-semibold text-[#5b96f1] flex items-center justify-center gap-1.5">
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          New product
-        </button>
       )}
       <div className="relative">
         <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-[#7d8590]">search</span>
@@ -100,7 +97,8 @@ function ProductForm({ product, onCancel, onSaved }: {
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    if (!name.trim()) return;
+    if (busy) return;
+    if (!name.trim()) { setError('Type the product name.'); return; }
     setBusy(true);
     setError(null);
     try {
@@ -126,13 +124,12 @@ function ProductForm({ product, onCancel, onSaved }: {
           <div className="text-[14px] font-semibold">{product ? `Edit ${product.fullName}` : 'New product'}</div>
           <div className="text-[12px] text-[#7d8590]">A product groups brands and sizes, e.g. Milk.</div>
         </div>
-        <button type="button" aria-label="Cancel" onClick={onCancel} className="shrink-0 w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white">
-          <span className="material-symbols-outlined text-[18px]">close</span>
-        </button>
+        <SaveAction label={product ? 'Save product' : 'Add product'} onClick={() => { void save(); }} />
+        <CancelAction onClick={onCancel} />
       </div>
       <label className="flex flex-col gap-1 text-xs text-[#7d8590]">
         Name
-        <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Milk" aria-label="Product name" className={INPUT} />
+        <input autoFocus={!product} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Milk" aria-label="Product name" className={INPUT} />
       </label>
       <div className="flex flex-col gap-1 text-xs text-[#7d8590]">
         Country
@@ -160,9 +157,7 @@ function ProductForm({ product, onCancel, onSaved }: {
         Everyday need (milk, bread, water...)
       </label>
       {error && <p className="text-xs text-red-400">{error}</p>}
-      <button type="submit" disabled={busy || !name.trim()} className="h-10 rounded-lg bg-[#5b96f1] text-[13px] font-semibold text-white disabled:opacity-40">
-        {busy ? 'Saving...' : product ? 'Save' : 'Add product'}
-      </button>
+      <HiddenSubmit />
     </form>
   );
 }
@@ -185,7 +180,7 @@ function ProductRow({ product, open, onToggle, onChanged }: {
     `${product.items.length} brand${product.items.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
 
   async function addItem() {
-    if (!brand.trim()) return;
+    if (busy || !brand.trim()) return;
     setBusy(true);
     setError(null);
     try {
@@ -215,26 +210,25 @@ function ProductRow({ product, open, onToggle, onChanged }: {
           </div>
           <span className="material-symbols-outlined text-[20px] text-[#7d8590]">{open ? 'expand_less' : 'expand_more'}</span>
         </button>
-        <button type="button" aria-label={`Edit ${product.fullName}`} onClick={() => setEditing(true)} className="shrink-0 w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white">
-          <span className="material-symbols-outlined text-[18px]">edit</span>
-        </button>
+        <EditAction editing={false} editLabel={`Edit ${product.fullName}`} onClick={() => setEditing(true)} />
       </div>
 
       {open && (
         <div className="mt-3 flex flex-col gap-3">
           {product.items.map((item) => <ItemCard key={item.id} item={item} onChanged={onChanged} />)}
           <form className="rounded-lg border border-dashed border-white/15 p-2.5 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void addItem(); }}>
-            <div className="text-[12px] font-semibold text-[#c9d1d9]">Add a brand and size</div>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 text-[12px] font-semibold text-[#c9d1d9]">Add a brand and size</div>
+              <AddAction label="Add brand" onClick={() => { void addItem(); }} />
+            </div>
             <div className="flex gap-2">
               <input value={brand} maxLength={120} onChange={(e) => setBrand(e.target.value)} placeholder="Mlekovita" aria-label="Brand" className={`${INPUT} flex-1`} />
               <input value={size} maxLength={64} onChange={(e) => setSize(e.target.value)} placeholder="1 L" aria-label="Size" className={`${INPUT} w-20`} />
             </div>
             <div className="flex gap-2">
               <input value={barcode} inputMode="numeric" maxLength={14} onChange={(e) => setBarcode(e.target.value.replace(/\D/g, ''))} placeholder="Barcode (optional)" aria-label="Barcode" className={`${INPUT} flex-1`} />
-              <button type="submit" disabled={busy || !brand.trim()} className="shrink-0 h-10 px-3 rounded-lg border border-[#5b96f1]/40 text-[13px] font-semibold text-[#5b96f1] disabled:opacity-40">
-                Add
-              </button>
             </div>
+            <HiddenSubmit />
             {error && <p className="text-xs text-red-400">{error}</p>}
           </form>
         </div>
@@ -271,6 +265,7 @@ function ItemCard({ item, onChanged }: { item: ProductItem; onChanged: (product:
   }
 
   async function save() {
+    if (busy) return;
     const ok = await run('save', () => updateProductItem(item.id, {
       brand: brand.trim() !== item.brand ? brand.trim() : undefined,
       packageSize: size !== (item.packageSize ?? '') ? size : undefined,
@@ -280,7 +275,7 @@ function ItemCard({ item, onChanged }: { item: ProductItem; onChanged: (product:
   }
 
   async function addText() {
-    if (!store || !text.trim()) return;
+    if (busy || !store || !text.trim()) return;
     const ok = await run('text', () => addReceiptText(item.id, store.id, text.trim()));
     if (ok) setText('');
   }
@@ -301,29 +296,18 @@ function ItemCard({ item, onChanged }: { item: ProductItem; onChanged: (product:
           <div className="truncate text-[13px] font-semibold">{item.brand}</div>
           <div className="truncate text-[12px] text-[#7d8590]">{meta}</div>
         </div>
-        <button
-          type="button"
-          aria-label={editing ? 'Save' : `Edit ${item.brand}`}
-          disabled={busy === 'save'}
-          onClick={() => { if (editing) void save(); else setEditing(true); }}
-          className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${editing ? 'bg-[#5b96f1]/15 text-[#5b96f1]' : 'bg-white/5 text-[#7d8590] hover:text-white'}`}
-        >
-          <span className="material-symbols-outlined text-[16px]">{editing ? 'check' : 'edit'}</span>
-        </button>
-        {editing && (
-          <button type="button" aria-label="Cancel" onClick={() => { setEditing(false); setBrand(item.brand); setSize(item.packageSize ?? ''); setBarcode(item.barcode ?? ''); }} className="shrink-0 w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white">
-            <span className="material-symbols-outlined text-[16px]">close</span>
-          </button>
-        )}
+        <EditAction editing={editing} editLabel={`Edit ${item.brand}`} saveLabel="Save brand" onClick={() => { if (editing) void save(); else setEditing(true); }} />
+        {editing && <CancelAction onClick={() => { setEditing(false); setBrand(item.brand); setSize(item.packageSize ?? ''); setBarcode(item.barcode ?? ''); }} />}
       </div>
       {editing && (
-        <div className="mt-2 flex flex-col gap-2">
+        <form className="mt-2 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <div className="flex gap-2">
             <input value={brand} maxLength={120} onChange={(e) => setBrand(e.target.value)} aria-label="Edit brand" className={`${INPUT} flex-1`} />
             <input value={size} maxLength={64} onChange={(e) => setSize(e.target.value)} aria-label="Edit size" className={`${INPUT} w-20`} />
           </div>
           <input value={barcode} inputMode="numeric" maxLength={14} onChange={(e) => setBarcode(e.target.value.replace(/\D/g, ''))} placeholder="Barcode" aria-label="Edit barcode" className={INPUT} />
-        </div>
+          <HiddenSubmit />
+        </form>
       )}
 
       <div className="mt-2 text-[12px] text-[#7d8590]">On receipts</div>
@@ -333,9 +317,7 @@ function ItemCard({ item, onChanged }: { item: ProductItem; onChanged: (product:
             <div key={t.id} className="flex items-center gap-2 text-[12px]">
               <span className="shrink-0 text-[#7d8590]">{t.storeName}</span>
               <span className="flex-1 min-w-0 truncate font-mono text-[#c9d1d9]">{t.text}</span>
-              <button type="button" aria-label={`Remove ${t.text}`} disabled={busy === `del:${t.id}`} onClick={() => { void removeText(t.id, t.text); }} className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[#7d8590] hover:text-white">
-                <span className="material-symbols-outlined text-[16px]">close</span>
-              </button>
+              <RemoveAction label={`Remove ${t.text}`} onClick={() => { if (!busy) void removeText(t.id, t.text); }} />
             </div>
           ))}
         </div>
@@ -344,10 +326,9 @@ function ItemCard({ item, onChanged }: { item: ProductItem; onChanged: (product:
         <StorePicker value={store} onChange={setStore} />
         <div className="flex gap-2">
           <input value={text} maxLength={512} onChange={(e) => setText(e.target.value)} placeholder="Text as printed on the receipt" aria-label="Receipt text" className={`${INPUT} flex-1 font-mono text-[13px]`} />
-          <button type="submit" disabled={!store || !text.trim() || busy === 'text'} className="shrink-0 h-10 px-3 rounded-lg border border-[#5b96f1]/40 text-[13px] font-semibold text-[#5b96f1] disabled:opacity-40">
-            Add
-          </button>
+          <div className="self-center"><AddAction label="Add receipt text" onClick={() => { void addText(); }} /></div>
         </div>
+        <HiddenSubmit />
       </form>
       {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
     </div>
