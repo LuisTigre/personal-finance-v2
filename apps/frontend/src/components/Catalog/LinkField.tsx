@@ -4,7 +4,7 @@ import { textFromClipboardEvent } from '../../lib/clipboardText';
 
 /**
  * A read-only link with paste and copy icons, as in Edit Merchant. Paste replaces the link.
- * It opens for typing only when the clipboard can't be read.
+ * It opens for typing only when the clipboard can't be read. The bin clears it; the form's ✓ saves.
  */
 export default function LinkField({ value, onChange, placeholder = 'No logo link' }: {
   value: string;
@@ -39,6 +39,7 @@ export default function LinkField({ value, onChange, placeholder = 'No logo link
           value={value}
           buttonClassName="h-10 rounded-lg border border-white/10 text-white hover:border-[#5b96f1]/50"
           onPaste={(text) => { setError(null); onChange(text); }}
+          onRemove={() => { setError(null); onChange(''); }}
           onError={(message) => {
             setTyping(true);
             setError(message);

@@ -6,6 +6,7 @@ import { verifyBank } from '../../api/catalogService';
 import { textFromClipboardEvent } from '../../lib/clipboardText';
 import LinkClipboardButtons from '../Shared/LinkClipboardButtons';
 import ReportProblemSheet from '../Catalog/ReportProblemSheet';
+import { confirmDialog } from '../Shared/confirmDialog';
 
 interface BankLogoFieldProps {
   institution: BankInstitution;
@@ -125,6 +126,13 @@ export default function BankLogoField({
             onError(message);
           }}
           onPaste={onApply}
+          onRemove={() => {
+            void confirmDialog({
+              title: `Remove the ${institution.displayName} logo?`,
+              message: `Every ${institution.displayName} account shows its badge instead.`,
+              confirmLabel: 'Remove',
+            }).then((ok) => { if (ok) onApply(''); });
+          }}
         />
       </div>
       {error && <p className="text-xs text-red-400">{error}</p>}

@@ -194,6 +194,10 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
                 setSaveError(null);
                 if (logoInputRef.current) logoInputRef.current.value = next;
               }}
+              onRemove={() => {
+                setLogo('');
+                setSaveError(null);
+              }}
             />
           </div>
         </div>

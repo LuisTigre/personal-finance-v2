@@ -7,6 +7,10 @@ interface LinkClipboardButtonsProps {
   /** Called with the clipboard text; it replaces whatever the field held. */
   onPaste: (text: string) => void;
   onError: (message: string) => void;
+  /** Shows a bin that clears the link, when there is one. */
+  onRemove?: () => void;
+  /** Name for the bin, e.g. "Remove logo". */
+  removeLabel?: string;
   /** Class and style for each square button, to match the field next to it. */
   buttonClassName?: string;
   buttonStyle?: CSSProperties;
@@ -14,9 +18,9 @@ interface LinkClipboardButtonsProps {
 
 /**
  * Paste and Copy as two icon buttons, small enough to sit next to a read-only link on a phone.
- * Paste replaces the field's text; it never adds to it.
+ * Paste replaces the field's text; it never adds to it. With onRemove, a bin clears the link.
  */
-export default function LinkClipboardButtons({ value, onPaste, onError, buttonClassName, buttonStyle }: LinkClipboardButtonsProps) {
+export default function LinkClipboardButtons({ value, onPaste, onError, onRemove, removeLabel = 'Remove logo', buttonClassName, buttonStyle }: LinkClipboardButtonsProps) {
   const [copied, setCopied] = useState(false);
   const style: CSSProperties = {
     flex: '0 0 auto',
@@ -72,6 +76,18 @@ export default function LinkClipboardButtons({ value, onPaste, onError, buttonCl
           {copied ? 'check' : 'content_copy'}
         </span>
       </button>
+      {onRemove && value.trim() && (
+        <button
+          type="button"
+          aria-label={removeLabel}
+          title={removeLabel}
+          className={buttonClassName}
+          style={{ ...style, color: '#f85149' }}
+          onClick={onRemove}
+        >
+          <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 20 }}>delete</span>
+        </button>
+      )}
     </>
   );
 }
