@@ -37,6 +37,7 @@ public class DbInitConfig {
                 ensureMerchantPatterns(conn);
                 ensureCountries(conn);
                 ensureReceiptProductLinks(conn);
+                ensurePlatformSettings(conn);
 
                 // Accounts store their type and category as text. A table once created by Hibernate
                 // may carry a check that lists only the old values; drop it so "owed to me" accounts
@@ -321,6 +322,19 @@ public class DbInitConfig {
             System.out.println("countries table ensured.");
         } catch (Exception e) {
             System.out.println("Note: Could not ensure countries: " + e.getMessage());
+        }
+    }
+
+    private static void ensurePlatformSettings(Connection conn) {
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("CREATE TABLE IF NOT EXISTS platform_settings ("
+                    + "setting_key VARCHAR(80) PRIMARY KEY, "
+                    + "setting_value VARCHAR(255) NOT NULL, "
+                    + "updated_by UUID REFERENCES users(id) ON DELETE SET NULL, "
+                    + "updated_at TIMESTAMP NOT NULL DEFAULT NOW())");
+            System.out.println("platform_settings table ensured.");
+        } catch (Exception e) {
+            System.out.println("Note: Could not ensure platform_settings: " + e.getMessage());
         }
     }
 

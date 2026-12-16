@@ -29,22 +29,22 @@ import java.util.stream.Collectors;
  * <p>Prices come from receipt lines linked to the product catalogue, per unit (line amount over
  * quantity), and are only compared within one currency. A store's price is the lower of what this
  * workspace paid there last and what other workspaces typically paid there. Other workspaces'
- * purchases are never shown one by one: only their median over the last 90 days, and only when at
- * least {@value #MIN_OTHER_WORKSPACES} other workspaces bought the product at that store.
+ * purchases are never shown one by one: only their median over a recent window (90 days by
+ * default), and only when enough other workspaces (3 by default, never fewer than 2) bought the
+ * product at that store. Admins change both in {@link PlatformSettingsService}.
  */
 @Service
 @RequiredArgsConstructor
 public class PriceComparisonService {
 
-    static final int MIN_OTHER_WORKSPACES = 3;
     private static final Duration OWN_HISTORY = Duration.ofDays(365);
-    private static final Duration OTHERS_HISTORY = Duration.ofDays(90);
     private static final BigDecimal NOTICEABLE = new BigDecimal("0.01");
 
     private final EnvironmentMemberRepository environmentMemberRepository;
     private final CatalogItemRepository catalogItemRepository;
     private final StoreRepository storeRepository;
     private final EntityManager entityManager;
+    private final PlatformSettingsService settings;
 
     /** The products this workspace bought in the last year, best saving first. */
     @Transactional(readOnly = true)
@@ -129,7 +129,7 @@ public class PriceComparisonService {
                 yourLast.putIfAbsent(p.storeId(), p);
             }
         }
-        Map<UUID, BigDecimal> others = othersTypical(prices.others.getOrDefault(itemId, List.of()), currency);
+        Map<UUID, BigDecimal> others = othersTypical(prices.others.getOrDefault(itemId, List.of()), currency, prices.minOtherWorkspaces);
         Set<UUID> storeIds = new LinkedHashSet<>(yourLast.keySet());
         storeIds.addAll(others.keySet());
         List<ProductPriceResponse.StorePrice> rows = new ArrayList<>();
@@ -156,14 +156,14 @@ public class PriceComparisonService {
     }
 
     /** Per store: the median price of other workspaces, only where enough of them bought it. */
-    private static Map<UUID, BigDecimal> othersTypical(List<Purchase> purchases, String currency) {
+    private static Map<UUID, BigDecimal> othersTypical(List<Purchase> purchases, String currency, int minWorkspaces) {
         Map<UUID, List<Purchase>> byStore = purchases.stream()
                 .filter(p -> p.currency().equals(currency))
                 .collect(Collectors.groupingBy(Purchase::storeId));
         Map<UUID, BigDecimal> typical = new HashMap<>();
         byStore.forEach((storeId, rows) -> {
             long workspaces = rows.stream().map(Purchase::environmentId).distinct().count();
-            if (workspaces >= MIN_OTHER_WORKSPACES) {
+            if (workspaces >= minWorkspaces) {
                 typical.put(storeId, median(rows.stream().map(Purchase::unitPrice).sorted().toList()));
             }
         });
@@ -180,6 +180,7 @@ public class PriceComparisonService {
     private Prices load(UUID environmentId, UUID paymentId) {
         Instant now = Instant.now();
         Prices prices = new Prices();
+        prices.minOtherWorkspaces = settings.intValue(PlatformSettingsService.Setting.PRICE_MIN_OTHER_WORKSPACES);
         List<Purchase> own = purchases(" and inv.environmentId = :env", Map.of("env", environmentId), now.minus(OWN_HISTORY), null);
         for (Purchase p : own) {
             prices.own.computeIfAbsent(p.itemId(), id -> new ArrayList<>()).add(p);
@@ -194,7 +195,7 @@ public class PriceComparisonService {
         if (itemIds.isEmpty()) {
             return prices;
         }
-        for (Purchase p : purchases(" and inv.environmentId <> :env", Map.of("env", environmentId), now.minus(OTHERS_HISTORY), itemIds)) {
+        for (Purchase p : purchases(" and inv.environmentId <> :env", Map.of("env", environmentId), now.minus(Duration.ofDays(settings.intValue(PlatformSettingsService.Setting.PRICE_OTHERS_WINDOW_DAYS))), itemIds)) {
             prices.others.computeIfAbsent(p.itemId(), id -> new ArrayList<>()).add(p);
         }
         catalogItemRepository.findAllById(itemIds).forEach(item -> prices.items.put(item.getId(), item));
@@ -260,6 +261,8 @@ public class PriceComparisonService {
                             BigDecimal unitPrice, Instant date, String currency) {}
 
     private static final class Prices {
+        /** How many other workspaces must have bought an item at a store before their median shows. */
+        int minOtherWorkspaces;
         /** This workspace's purchases per item, newest first. */
         final Map<UUID, List<Purchase>> own = new LinkedHashMap<>();
         /** Other workspaces' recent purchases per item. Never returned one by one. */

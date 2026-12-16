@@ -6,6 +6,7 @@ import com.tigtech.persfinance.catalog.api.ProductPriceResponse;
 import com.tigtech.persfinance.catalog.api.ProductRequest;
 import com.tigtech.persfinance.catalog.api.ReceiptTextRequest;
 import com.tigtech.persfinance.catalog.application.CatalogProductService;
+import com.tigtech.persfinance.catalog.application.PlatformSettingsService;
 import com.tigtech.persfinance.catalog.application.PriceComparisonService;
 import com.tigtech.persfinance.identity.domain.Environment;
 import com.tigtech.persfinance.identity.domain.EnvironmentMember;
@@ -55,6 +56,7 @@ class PriceComparisonIT {
     @Autowired private ReceiptConfirmService receiptConfirmService;
     @Autowired private CatalogProductService productService;
     @Autowired private PriceComparisonService priceService;
+    @Autowired private PlatformSettingsService settingsService;
     @Autowired private StoreRepository storeRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private EnvironmentRepository environmentRepository;
@@ -127,6 +129,41 @@ class PriceComparisonIT {
         ProductPriceResponse.StorePrice kaufland = row.getStores().get(0);
         assertThat(kaufland.getYourUnitPrice()).isNull();
         assertThat(kaufland.getOthersUnitPrice()).isEqualByComparingTo("3.49");
+    }
+
+    @Test
+    void an_admin_can_lower_the_threshold_but_never_below_two() {
+        buy(me, "Biedronka", "4.99", 1);
+        buy(shopper(), "Auchan", "1.99", 3);
+        buy(shopper(), "Auchan", "2.19", 3);
+        String key = "price_comparison.min_other_workspaces";
+
+        assertThat(priceService.products(me.environment.getId(), me.user).get(0).getCheapestStoreName()).isEqualTo("Biedronka");
+
+        assertThat(settingsService.update(key, 2, admin).getValue()).isEqualTo(2);
+        ProductPriceResponse row = priceService.products(me.environment.getId(), me.user).get(0);
+        assertThat(row.getCheapestStoreName()).isEqualTo("Auchan");
+        assertThat(row.getCheapestUnitPrice()).isEqualByComparingTo("2.09");
+
+        ResponseStatusException tooLow = assertThrows(ResponseStatusException.class, () -> settingsService.update(key, 1, admin));
+        assertThat(tooLow.getStatusCode().value()).isEqualTo(400);
+        ResponseStatusException notAdmin = assertThrows(ResponseStatusException.class, () -> settingsService.update(key, 5, me.user));
+        assertThat(notAdmin.getStatusCode().value()).isEqualTo(403);
+        assertThat(settingsService.list(admin)).filteredOn(s -> s.getKey().equals(key)).singleElement()
+                .satisfies(s -> assertThat(s.getValue()).isEqualTo(2));
+    }
+
+    @Test
+    void others_older_than_the_window_do_not_count() {
+        buy(me, "Biedronka", "4.99", 1);
+        for (String price : List.of("3.49", "3.59", "3.29")) {
+            buy(shopper(), "Kaufland", price, 20);
+        }
+        assertThat(priceService.products(me.environment.getId(), me.user).get(0).getCheapestStoreName()).isEqualTo("Kaufland");
+
+        settingsService.update("price_comparison.others_window_days", 14, admin);
+
+        assertThat(priceService.products(me.environment.getId(), me.user).get(0).getCheapestStoreName()).isEqualTo("Biedronka");
     }
 
     @Test
