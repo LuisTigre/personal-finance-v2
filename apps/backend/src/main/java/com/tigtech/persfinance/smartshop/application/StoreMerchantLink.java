@@ -184,6 +184,45 @@ public class StoreMerchantLink {
         invoiceRepository.save(invoice);
     }
 
+    /**
+     * The store a payment can be linked to the moment it arrives: one an admin vouches for, by a
+     * rule or by verifying the store. Stores and spellings any user created are left out, so one
+     * user's rename never renames another user's payments. Creates nothing.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Store> trusted(String merchantName, String country) {
+        if (merchantName == null || merchantName.isBlank()) {
+            return Optional.empty();
+        }
+        String raw = clip(merchantName.trim(), STORE_NAME_MAX);
+        String code = countryCode(country);
+        Optional<Store> byRule = patternMatch(raw, code);
+        if (byRule.isPresent()) {
+            return byRule;
+        }
+        return preview(raw, code).filter(Store::isVerified);
+    }
+
+    /** Links a payment to a store already found, e.g. by {@link #trusted}. */
+    @Transactional
+    public void link(UUID environmentId, UUID transactionId, Store store) {
+        if (environmentId == null || transactionId == null || store == null) {
+            return;
+        }
+        Invoice invoice = invoiceRepository.findFirstByTransactionId(transactionId)
+                .orElseGet(() -> Invoice.builder()
+                        .environmentId(environmentId)
+                        .transactionId(transactionId)
+                        .build());
+        invoice.setStore(store);
+        invoiceRepository.save(invoice);
+    }
+
+    /** The name payments linked to this store show. */
+    public static String labelOf(Store store) {
+        return label(store);
+    }
+
     /** The store this merchant text resolves to, without creating one. Admins use it to test rules. */
     @Transactional(readOnly = true)
     public Optional<Store> preview(String merchantName, String country) {

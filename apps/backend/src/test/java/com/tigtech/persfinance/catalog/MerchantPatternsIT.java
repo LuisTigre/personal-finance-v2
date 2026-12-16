@@ -189,6 +189,49 @@ class MerchantPatternsIT {
     }
 
     @Test
+    void a_notification_that_matches_a_rule_arrives_already_linked() {
+        Store zabka = store("Żabka");
+        storeService.addPattern(zabka.getId(), pattern("ZABKA", null), admin);
+        Instant when = Instant.parse("2026-12-03T10:00:00Z");
+
+        TransactionResponse tx = expense("ZABKA Z7180 K.1", checking, when);
+
+        assertThat(tx.getMerchant()).isEqualTo("Żabka");
+        assertThat(tx.getMerchantRaw()).isEqualTo("ZABKA Z7180 K.1");
+        assertThat(tx.getStoreId()).isEqualTo(zabka.getId());
+        assertThat(expense("ZABKA Z7180 K.1", checking, when).getId()).isEqualTo(tx.getId());
+        assertThat(transactionRepository.findAllByEnvironmentIdAndParentIsNull(environment.getId())).hasSize(1);
+    }
+
+    @Test
+    void a_notification_links_to_a_verified_store_but_not_to_one_only_a_user_named() {
+        Store biedronka = store("Biedronka");
+        Store kiosk = store("Kiosk Ruch");
+        biedronka.setVerified(true);
+        storeRepository.save(biedronka);
+
+        TransactionResponse verified = expense("BIEDRONKA 4411 WARSZAWA", checking, Instant.now());
+        TransactionResponse unverified = expense("KIOSK RUCH 0042", checking, Instant.now());
+
+        assertThat(verified.getMerchant()).isEqualTo("Biedronka");
+        assertThat(verified.getStoreId()).isEqualTo(biedronka.getId());
+        assertThat(unverified.getMerchant()).isEqualTo("KIOSK RUCH 0042");
+        assertThat(unverified.getStoreId()).isNull();
+        assertThat(storeRepository.findById(kiosk.getId())).isPresent();
+    }
+
+    @Test
+    void a_notification_with_no_trusted_store_creates_no_store() {
+        long stores = storeRepository.count();
+
+        TransactionResponse tx = expense("PIEKARNIA NOWA 12", checking, Instant.now());
+
+        assertThat(tx.getMerchant()).isEqualTo("PIEKARNIA NOWA 12");
+        assertThat(tx.getStoreId()).isNull();
+        assertThat(storeRepository.count()).isEqualTo(stores);
+    }
+
+    @Test
     void a_store_cannot_merge_into_itself_and_only_admins_merge() {
         Store zabka = store("Zabka");
         Store other = store("Other");

@@ -887,24 +887,18 @@ public class TransactionServiceImpl implements TransactionService {
             return toResponse(existing);
         }
 
-        Transaction tx = Transaction.builder()
-                .environment(env)
-                .createdBy(user)
-                .updatedBy(user)
-                .type(TransactionType.EXPENSE)
-                .status(TransactionStatus.POSTED)
-                .amount(request.getAmount())
-            .currency(resolveAndValidateCurrency(request.getCurrency(), account.getCurrency()))
-                .transactionDate(request.getTransactionDate())
-                .category(category)
-                .description(request.getDescription())
-                .merchant(request.getMerchant())
-                .account(account)
-                .clientRef(request.getClientRef())
-                .build();
+        // A store an admin vouches for gets its name now; the bank's text stays as the original,
+        // so the same notification sent again still finds this payment.
+        com.tigtech.persfinance.smartshop.domain.Store store =
+                storeMerchantLink.trusted(request.getMerchant(), bankCountry(account)).orElse(null);
+        Category chosen = category;
+        if (store != null && chosen == null) {
+            chosen = merchantDefaultCategory.forMerchant(env.getId(), StoreMerchantLink.labelOf(store));
+        }
 
+        Transaction tx;
         try {
-            tx = idempotentParentWriter.insertPostedParentAndAdjustBalance(tx);
+            tx = idempotentParentWriter.insertPostedParentAndAdjustBalance(newExpense(env, user, chosen, request, account, store));
         } catch (DataIntegrityViolationException ex) {
             Transaction raced = expenseIdempotency.findExistingParent(
                     env.getId(),
@@ -917,9 +911,44 @@ public class TransactionServiceImpl implements TransactionService {
             if (raced != null) {
                 return toResponse(raced);
             }
-            throw ex;
+            if (store == null) {
+                throw ex;
+            }
+            // Another payment at the same second, for the same amount, already shows this store's
+            // name. Keep the bank's text on this one instead of losing it.
+            store = null;
+            tx = idempotentParentWriter.insertPostedParentAndAdjustBalance(newExpense(env, user, category, request, account, null));
+        }
+        if (store != null) {
+            storeMerchantLink.link(env.getId(), tx.getId(), store);
         }
         return toResponse(tx);
+    }
+
+    private Transaction newExpense(Environment env, User user, Category category, CreateTransactionRequest request,
+                                   Account account, com.tigtech.persfinance.smartshop.domain.Store store) {
+        String bankText = request.getMerchant() == null ? null : request.getMerchant().trim();
+        boolean linked = store != null && bankText != null && !bankText.isEmpty();
+        return Transaction.builder()
+                .environment(env)
+                .createdBy(user)
+                .updatedBy(user)
+                .type(TransactionType.EXPENSE)
+                .status(TransactionStatus.POSTED)
+                .amount(request.getAmount())
+                .currency(resolveAndValidateCurrency(request.getCurrency(), account.getCurrency()))
+                .transactionDate(request.getTransactionDate())
+                .category(category)
+                .description(request.getDescription())
+                .merchant(linked ? StoreMerchantLink.labelOf(store) : request.getMerchant())
+                .merchantRaw(linked ? (bankText.length() > 255 ? bankText.substring(0, 255) : bankText) : null)
+                .account(account)
+                .clientRef(request.getClientRef())
+                .build();
+    }
+
+    private static String bankCountry(Account account) {
+        return account == null || account.getBank() == null ? null : account.getBank().getCountry();
     }
 
     private TransactionResponse createIncome(Environment env, User user, Category category, CreateTransactionRequest request) {
