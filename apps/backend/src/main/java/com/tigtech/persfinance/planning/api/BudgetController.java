@@ -1,6 +1,7 @@
 package com.tigtech.persfinance.planning.api;
 
 import com.tigtech.persfinance.identity.domain.User;
+import com.tigtech.persfinance.identity.application.EnvironmentAccess;
 import com.tigtech.persfinance.identity.application.UserService;
 import com.tigtech.persfinance.planning.application.BudgetPeriodSummaryResponse;
 import com.tigtech.persfinance.planning.application.BudgetService;
@@ -27,6 +28,7 @@ public class BudgetController {
 
     private final BudgetService budgetService;
     private final UserService userService;
+    private final EnvironmentAccess environmentAccess;
 
     @PostMapping("/definitions")
     @ResponseStatus(HttpStatus.CREATED)
@@ -35,6 +37,7 @@ public class BudgetController {
             @PathVariable UUID environmentId,
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CreateBudgetDefinitionRequest request) {
+        environmentAccess.requireWrite(environmentId, userService.getOrCreateUser(jwt));
         return budgetService.createBudgetDefinition(environmentId, request);
     }
 
@@ -43,6 +46,7 @@ public class BudgetController {
     public List<BudgetDefinitionResponse> listBudgetDefinitions(
             @PathVariable UUID environmentId,
             @AuthenticationPrincipal Jwt jwt) {
+        environmentAccess.requireRead(environmentId, userService.getOrCreateUser(jwt));
         return budgetService.listBudgetDefinitions(environmentId);
     }
 
@@ -53,6 +57,7 @@ public class BudgetController {
             @PathVariable UUID id,
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody UpdateBudgetDefinitionRequest request) {
+        environmentAccess.requireWrite(environmentId, userService.getOrCreateUser(jwt));
         return budgetService.updateBudgetDefinition(environmentId, id, request);
     }
 
@@ -63,6 +68,7 @@ public class BudgetController {
             @PathVariable UUID environmentId,
             @PathVariable UUID id,
             @AuthenticationPrincipal Jwt jwt) {
+        environmentAccess.requireWrite(environmentId, userService.getOrCreateUser(jwt));
         budgetService.deactivateBudgetDefinition(environmentId, id);
     }
 
@@ -71,6 +77,7 @@ public class BudgetController {
     public List<BudgetPeriodSummaryResponse> getBudgetSummary(
             @PathVariable UUID environmentId,
             @AuthenticationPrincipal Jwt jwt) {
+        environmentAccess.requireRead(environmentId, userService.getOrCreateUser(jwt));
         return budgetService.getBudgetSummary(environmentId);
     }
 }

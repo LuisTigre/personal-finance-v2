@@ -1,6 +1,7 @@
 package com.tigtech.persfinance.analytics.api;
 import com.tigtech.persfinance.analytics.application.DashboardService;
 
+import com.tigtech.persfinance.identity.application.EnvironmentAccess;
 import com.tigtech.persfinance.identity.application.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -25,6 +26,7 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
     private final UserService userService;
+    private final EnvironmentAccess environmentAccess;
 
     @GetMapping("/overview")
     @Operation(summary = "Get dashboard overview")
@@ -33,7 +35,8 @@ public class DashboardController {
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        
+        environmentAccess.requireRead(environmentId, userService.getOrCreateUser(jwt));
+
         LocalDate endDate = (to != null) ? to : LocalDate.now();
         LocalDate startDate = (from != null) ? from : LocalDate.now().with(TemporalAdjusters.firstDayOfMonth());
 
@@ -42,7 +45,9 @@ public class DashboardController {
 
     @GetMapping("/budgets")
     @Operation(summary = "Get budgets dashboard summary")
-    public ResponseEntity<DashboardBudgetsResponse> getBudgetsDashboard(@PathVariable UUID environmentId) {
+    public ResponseEntity<DashboardBudgetsResponse> getBudgetsDashboard(@PathVariable UUID environmentId,
+                                                                    @AuthenticationPrincipal Jwt jwt) {
+        environmentAccess.requireRead(environmentId, userService.getOrCreateUser(jwt));
         return ResponseEntity.ok(dashboardService.getBudgetsDashboard(environmentId));
     }
 
@@ -50,8 +55,10 @@ public class DashboardController {
     @Operation(summary = "Get analytics data (spending/income charts)")
     public ResponseEntity<DashboardAnalyticsResponse> getAnalytics(
             @PathVariable UUID environmentId,
+            @AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        environmentAccess.requireRead(environmentId, userService.getOrCreateUser(jwt));
 
         LocalDate endDate = (to != null) ? to : LocalDate.now();
         LocalDate startDate = (from != null) ? from : LocalDate.now().minusMonths(3);
