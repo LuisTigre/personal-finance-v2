@@ -12,6 +12,8 @@ export interface BankInstitution {
   brandRgb: { r: number; g: number; b: number };
   logoFile?: string;
   bg: string;
+  /** Verified by an admin: only an admin changes its badge and logo. */
+  verified?: boolean;
 }
 
 interface BankResponse {
@@ -22,6 +24,7 @@ interface BankResponse {
   primaryColor?: string | null;
   secondaryColor?: string | null;
   logoUrl?: string | null;
+  verified?: boolean;
 }
 
 let catalog: BankInstitution[] = [];
@@ -51,6 +54,7 @@ export function toInstitution(bank: BankResponse): BankInstitution {
     brandRgb: hexToRgb(color),
     logoFile: bank.logoUrl || undefined,
     bg: bank.secondaryColor || '#ffffff',
+    verified: Boolean(bank.verified),
   };
 }
 
@@ -61,6 +65,13 @@ export function reloadBankCatalog(): Promise<BankInstitution[]> {
     window.dispatchEvent(new Event('banks:updated'));
     return list;
   });
+}
+
+/** After an admin verifies or unverifies a bank, so every screen sees the lock. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function markBankVerified(bankId: string, verified: boolean) {
+  const bank = catalog.find((b) => b.bankId === bankId);
+  if (bank) upsertCatalog({ ...bank, verified });
 }
 
 function upsertCatalog(updated: BankInstitution) {

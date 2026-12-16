@@ -63,6 +63,11 @@ export interface Transaction {
   merchantPrimaryColor?: string;
   merchantSecondaryColor?: string;
   merchantDisplay?: string;
+  /** Merchant exactly as the bank or receipt gave it. */
+  merchantRaw?: string;
+  storeId?: string;
+  /** The store was verified by an admin: its badge, colours and logo are locked. */
+  merchantVerified?: boolean;
 }
 
 export interface TransactionGroup {

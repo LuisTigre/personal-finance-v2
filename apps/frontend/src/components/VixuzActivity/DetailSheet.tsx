@@ -31,6 +31,8 @@ import EditIcon from '../Shared/EditIcon';
 import { DebtPicker } from '../Transactions/DebtPicker';
 import type { DebtChoice } from '../../api/transactionService';
 import DebtLinkNote from './DebtLinkNote';
+import { useIsPlatformAdmin } from '../../contexts/AuthContext';
+import { verifyStore } from '../../api/catalogService';
 
 export interface DetailData {
   /** Unique per opened row: `tx:<id>` or `item:<parentId>:<id>`. */
@@ -57,6 +59,12 @@ export interface DetailData {
   merchantLogoUrl?: string;
   merchantPrimaryColor?: string;
   merchantSecondaryColor?: string;
+  /** Merchant exactly as the bank or receipt gave it, kept when the name is changed. */
+  merchantRaw?: string;
+  /** Store in the shared catalogue, needed to verify it. */
+  storeId?: string;
+  /** Verified by an admin: only an admin changes its badge, colours and logo. */
+  merchantVerified?: boolean;
   tagIds: string[];
   goalId?: string;
   /** Name shown in the name editor (transaction description or item name). */
@@ -76,7 +84,8 @@ export interface DetailEditors {
   onTags: (tagIds: string[]) => Promise<void>;
   onCategory: (label: string, emoji: string, cls: string, categoryId?: string) => Promise<void>;
   onDetails: (patch: { description?: string; amount?: number }) => Promise<void>;
-  onMerchant: (name: string, acronym: string, logoUrl: string, primaryColor: string, secondaryColor: string) => Promise<void>;
+  /** Left-out (undefined) badge, logo and colours stay as they are on the store. */
+  onMerchant: (name: string, acronym?: string, logoUrl?: string, primaryColor?: string, secondaryColor?: string) => Promise<void>;
   onNotes: (notes: string) => Promise<void>;
   onGoal: (goalId: string | undefined) => void;
   onAccount: (account: { id: string; name: string; provider?: string }) => Promise<void>;
@@ -147,8 +156,14 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
   const [merchantOpen, setMerchantOpen] = useState(false);
   const [merchantAnchor, setMerchantAnchor] = useState<DOMRect | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isAdmin = useIsPlatformAdmin();
+  // Set after an admin verifies or unverifies here, until the list reloads.
+  const [verifiedNow, setVerifiedNow] = useState<boolean | null>(null);
 
   if (!data) return null;
+  const merchantVerified = verifiedNow ?? Boolean(data.merchantVerified);
+  const merchantLocked = merchantVerified && !isAdmin;
+  const original = data.merchantRaw && data.merchantRaw.trim().toLowerCase() !== data.title.trim().toLowerCase() ? data.merchantRaw : undefined;
   const tile = merchantTile(data.merchant, data.account, data.merchantAcronym, {
     primary: data.merchantPrimaryColor,
     secondary: data.merchantSecondaryColor,
@@ -217,6 +232,9 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
           <div className="hero-main">
             <div className="sheet-title">{data.title}</div>
             <div className="hero-meta">{[data.meta, data.date].filter(Boolean).join(' · ')}</div>
+            {original && !data.transfer && (
+              <div className="hero-meta" title="Name as the bank or receipt gave it" style={{ opacity: 0.75 }}>Original: {original}</div>
+            )}
           </div>
           <div className="sheet-actions">
             <button
@@ -420,7 +438,14 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
           fg={tile.fg}
           anchor={merchantAnchor}
           onClose={() => setMerchantOpen(false)}
-          onSave={editors.onMerchant}
+          original={original}
+          locked={merchantLocked}
+          onSave={merchantLocked ? (name) => editors.onMerchant(name) : editors.onMerchant}
+          verified={merchantVerified}
+          onVerify={isAdmin && data.storeId ? async (next) => {
+            await verifyStore(data.storeId!, next);
+            setVerifiedNow(next);
+          } : undefined}
         />
       )}
       {picker?.kind === 'category' && (

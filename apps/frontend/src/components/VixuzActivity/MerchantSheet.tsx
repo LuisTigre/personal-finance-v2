@@ -31,9 +31,17 @@ interface MerchantSheetProps {
   logoUrl?: string;
   /** Element that opened it; on desktop the editor is placed next to it. */
   anchor?: DOMRect | null;
+  /** Merchant as the bank or receipt gave it, shown read-only. */
+  original?: string;
+  /** Verified store and the user is not an admin: only the name can change here. */
+  locked?: boolean;
+  /** The store is verified by an admin. */
+  verified?: boolean;
+  /** Admins only: verifies (locks) or unverifies the store for every user. */
+  onVerify?: (verified: boolean) => Promise<void>;
 }
 
-export default function MerchantSheet({ name: initialName, initial, bg, fg, onClose, onSave, anchor, logoUrl: initialLogo = '' }: MerchantSheetProps) {
+export default function MerchantSheet({ name: initialName, initial, bg, fg, onClose, onSave, anchor, logoUrl: initialLogo = '', original, locked = false, verified = false, onVerify }: MerchantSheetProps) {
   const popover = Boolean(anchor) && window.matchMedia('(min-width: 768px)').matches;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -62,6 +70,7 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
   const [primary, setPrimary] = useState(primaryStart);
   const [secondary, setSecondary] = useState(fgHex.toLowerCase() === '#ffffff' ? primaryStart : fgHex);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const [verifying, setVerifying] = useState(false);
 
   const label = display || name.charAt(0).toUpperCase() || '?';
 
@@ -88,7 +97,7 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
           </div>
           <div>
             <div className="merchant-preview-name">{name}</div>
-            <div className="merchant-preview-sub">Preview</div>
+            <div className="merchant-preview-sub">{verified ? 'Verified merchant' : 'Preview'}</div>
           </div>
         </div>
         <div className="sheet-sep" style={{ marginBottom: 14 }} />
@@ -96,6 +105,17 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
           <div className="merchant-field-label">Name <span style={{ color: 'var(--red)', fontSize: 9 }}>*</span></div>
           <input className="merchant-field-input" type="text" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
+        {original && (
+          <div className="merchant-field-row">
+            <div className="merchant-field-label">Original name <span style={{ color: 'var(--text-dim)', fontSize: 9, fontWeight: 400 }}>from the bank or receipt</span></div>
+            <div className="merchant-field-input" style={{ color: 'var(--text-dim)', userSelect: 'text' }}>{original}</div>
+          </div>
+        )}
+        {locked ? (
+          <div style={{ padding: '4px 16px 12px', fontSize: 12, color: 'var(--text-dim)' }}>
+            This merchant is verified. Its badge, colors, and logo are set by an admin.
+          </div>
+        ) : (<>
         <div className="merchant-field-row">
           <div className="merchant-field-label">Acronym <span style={{ color: 'var(--text-dim)', fontSize: 9, fontWeight: 400 }}>optional &middot; max 5 letters</span></div>
           <input
@@ -166,6 +186,29 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
             </button>
           </div>
         </div>
+        </>)}
+        {onVerify && (
+          <div className="merchant-field-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div className="merchant-field-label" style={{ marginBottom: 0 }}>
+              {verified ? 'Verified · locked for users' : 'Not verified · users can change it'}
+            </div>
+            <button
+              type="button"
+              className="merchant-field-input"
+              style={{ flex: '0 0 auto', width: 'auto', cursor: 'pointer' }}
+              disabled={verifying}
+              onClick={() => {
+                setVerifying(true);
+                setSaveError(null);
+                void onVerify(!verified)
+                  .catch(() => setSaveError('Could not change verification.'))
+                  .finally(() => setVerifying(false));
+              }}
+            >
+              {verifying ? 'Saving...' : verified ? 'Unverify' : 'Verify'}
+            </button>
+          </div>
+        )}
         {saveError && (
           <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--red)', marginBottom: 8 }}>{saveError}</div>
         )}
@@ -198,7 +241,7 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
           {saving ? 'Saving...' : 'Save changes'}
         </button>
         <div style={{ textAlign: 'center', fontSize: 10, color: 'var(--text-dim)', marginTop: 8 }}>
-          The name, acronym, logo link, and colors are saved on the store.
+          {locked ? 'Only the name can be changed here.' : 'The name, acronym, logo link, and colors are saved on the store.'}
         </div>
         <div className="sheet-bottom-pad" />
       </div>

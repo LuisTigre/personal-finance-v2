@@ -22,6 +22,12 @@ export interface ApiTransactionResponse {
   merchantLogoUrl?: string | null;
   merchantPrimaryColor?: string | null;
   merchantSecondaryColor?: string | null;
+  /** Merchant exactly as the bank or receipt gave it. Null on older transactions. */
+  merchantRaw?: string | null;
+  /** Store in the shared catalogue this transaction is linked to. */
+  storeId?: string | null;
+  /** True when an admin verified the store: badge, colours and logo are locked. */
+  merchantVerified?: boolean;
   isReviewed: boolean;
   itemized: boolean;
   itemCount: number;

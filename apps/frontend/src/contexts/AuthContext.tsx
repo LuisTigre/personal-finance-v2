@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthToken(accessToken);
     setToken(accessToken);
     const res = await api.get('/api/me');
-    const { id, firstName, lastName, email, photoUrl, environments } = res.data;
+    const { id, firstName, lastName, email, photoUrl, environments, platformRole } = res.data;
     setUser({
       id,
       email,
@@ -44,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       displayName: firstName || email,
       profilePictureUrl: photoUrl,
       environments,
+      platformRole: platformRole || 'USER',
     });
   };
 
@@ -115,6 +116,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** True for platform admins, who verify the shared bank and store catalogue. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useIsPlatformAdmin() {
+  const { user } = useAuth();
+  return user?.platformRole === 'ADMIN';
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {

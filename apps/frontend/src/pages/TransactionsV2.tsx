@@ -422,6 +422,9 @@ export default function TransactionsV2() {
       merchantLogoUrl: tx.merchantLogoUrl,
       merchantPrimaryColor: tx.merchantPrimaryColor,
       merchantSecondaryColor: tx.merchantSecondaryColor,
+      merchantRaw: tx.merchantRaw,
+      storeId: tx.storeId,
+      merchantVerified: tx.merchantVerified,
       tagIds: tx.tagIds || [],
       goalId: tx.goalId,
       name: tx.description || '',
@@ -459,6 +462,9 @@ export default function TransactionsV2() {
       merchantLogoUrl: parent.merchantLogoUrl,
       merchantPrimaryColor: parent.merchantPrimaryColor,
       merchantSecondaryColor: parent.merchantSecondaryColor,
+      merchantRaw: parent.merchantRaw,
+      storeId: parent.storeId,
+      merchantVerified: parent.merchantVerified,
       tagIds: item.tagIds ?? [],
       goalId: parent.goalId,
       name: item.name,
@@ -506,10 +512,14 @@ export default function TransactionsV2() {
       const merchantLogoUrl = saved.merchantLogoUrl?.trim() || undefined;
       const merchantPrimaryColor = saved.merchantPrimaryColor?.trim() || undefined;
       const merchantSecondaryColor = saved.merchantSecondaryColor?.trim() || undefined;
-      updateTransaction(id, { merchant, merchantAcronym, merchantLogoUrl, merchantPrimaryColor, merchantSecondaryColor });
+      const merchantRaw = saved.merchantRaw?.trim() || undefined;
+      const storeId = saved.storeId || undefined;
+      const merchantVerified = Boolean(saved.merchantVerified);
+      const store = { merchantRaw, storeId, merchantVerified };
+      updateTransaction(id, { merchant, merchantAcronym, merchantLogoUrl, merchantPrimaryColor, merchantSecondaryColor, ...store });
       patchDetail(target.kind === 'tx'
-        ? { merchant, merchantAcronym, merchantLogoUrl, merchantPrimaryColor, merchantSecondaryColor, title: merchant }
-        : { merchant, merchantAcronym, merchantLogoUrl, merchantPrimaryColor, merchantSecondaryColor });
+        ? { merchant, merchantAcronym, merchantLogoUrl, merchantPrimaryColor, merchantSecondaryColor, ...store, title: merchant }
+        : { merchant, merchantAcronym, merchantLogoUrl, merchantPrimaryColor, merchantSecondaryColor, ...store });
     },
     async onDetails(patch) {
       if (!target || !currentEnvironmentId) return;

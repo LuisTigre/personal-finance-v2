@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import WebLogo from '../WebLogo';
-import { displayAcronym, type BankInstitution } from '../../lib/bankInstitutions';
+import { displayAcronym, markBankVerified, type BankInstitution } from '../../lib/bankInstitutions';
+import { useIsPlatformAdmin } from '../../contexts/AuthContext';
+import { verifyBank } from '../../api/catalogService';
 import { readClipboardLink, textFromClipboardEvent } from '../../lib/clipboardText';
 
 interface BankLogoFieldProps {
@@ -19,23 +22,67 @@ export default function BankLogoField({
   onApply,
   onError,
 }: BankLogoFieldProps) {
+  const isAdmin = useIsPlatformAdmin();
+  const [verifiedNow, setVerifiedNow] = useState<boolean | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const verified = verifiedNow ?? Boolean(institution.verified);
+  const locked = verified && !isAdmin;
+  const preview = (
+    <div
+      className="shrink-0 w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden"
+      style={{ color: institution.brandColor }}
+    >
+      <WebLogo
+        src={value}
+        fallback={displayAcronym(institution.displayName, institution.badge)}
+        style={{ height: 32, width: 'auto' }}
+      />
+    </div>
+  );
+
+  if (locked) {
+    return (
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs text-[#486e9e] font-medium">Bank logo</label>
+        <div className="flex items-center gap-2">
+          {preview}
+          <p className="text-[11px] text-[#4e617d]">
+            Verified bank. The logo is set by an admin for every {institution.displayName} account.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-xs text-[#486e9e] font-medium">Bank logo</label>
+      <div className="flex items-center justify-between gap-2">
+        <label className="text-xs text-[#486e9e] font-medium">Bank logo</label>
+        {isAdmin && (
+          <button
+            type="button"
+            disabled={verifying}
+            onClick={() => {
+              setVerifying(true);
+              void verifyBank(institution.bankId, !verified)
+                .then(() => {
+                  setVerifiedNow(!verified);
+                  markBankVerified(institution.bankId, !verified);
+                })
+                .catch(() => onError('Could not change verification.'))
+                .finally(() => setVerifying(false));
+            }}
+            className="rounded-md border border-white/10 px-2 py-1 text-[11px] text-white hover:border-[#5b96f1]/50"
+          >
+            {verifying ? 'Saving...' : verified ? 'Verified · Unverify' : 'Verify'}
+          </button>
+        )}
+      </div>
       <p className="text-[11px] text-[#4e617d] -mt-0.5">
         Shared by every {institution.displayName} account. Paste an image address.
       </p>
       <div className="flex items-center gap-2">
-        <div
-          className="shrink-0 w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden"
-          style={{ color: institution.brandColor }}
-        >
-          <WebLogo
-            src={value}
-            fallback={displayAcronym(institution.displayName, institution.badge)}
-            style={{ height: 32, width: 'auto' }}
-          />
-        </div>
+        {preview}
         <input
           type="text"
           value={value}

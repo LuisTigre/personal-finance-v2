@@ -46,6 +46,9 @@ function toDetail(tx: Transaction, all: Transaction[], fallbackCurrency: string)
     merchantLogoUrl: tx.merchantLogoUrl,
     merchantPrimaryColor: tx.merchantPrimaryColor,
     merchantSecondaryColor: tx.merchantSecondaryColor,
+    merchantRaw: tx.merchantRaw,
+    storeId: tx.storeId,
+    merchantVerified: tx.merchantVerified,
     tagIds: tx.tagIds || [],
     goalId: tx.goalId,
     name: tx.description || '',
@@ -96,6 +99,9 @@ export default function TxDetailSheet({ txId, level = 1, onClose }: { txId: stri
         merchantLogoUrl: saved.merchantLogoUrl?.trim() || undefined,
         merchantPrimaryColor: saved.merchantPrimaryColor?.trim() || undefined,
         merchantSecondaryColor: saved.merchantSecondaryColor?.trim() || undefined,
+        merchantRaw: saved.merchantRaw?.trim() || undefined,
+        storeId: saved.storeId || undefined,
+        merchantVerified: Boolean(saved.merchantVerified),
       });
     },
     async onDetails(patch) {
