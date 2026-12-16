@@ -1,7 +1,7 @@
 /**
  * TransactionsV2 — Vixuz Activity page.
  *
- * Route: /transactions-v2
+ * Route: /transactions
  *
  * Design source of truth: public/mockup.html (same markup and classes, CSS in
  * components/VixuzActivity/activity.css). Data: TransactionsContext (real API),

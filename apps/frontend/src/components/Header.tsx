@@ -6,7 +6,6 @@ import PanelDivider from './PanelDivider';
 import FilterMenu from './Transactions/FilterMenu';
 import SectionHeader from './SectionHeader';
 import ProfileMenu from './Vixuz/ProfileMenu';
-import TransactionMoreMenu from './Transactions/TransactionMoreMenu';
 import RoundAction, { RoundIcon } from './Shared/RoundAction';
 import EditIcon from './Shared/EditIcon';
 
@@ -58,27 +57,16 @@ export default function Header() {
     onAddTransaction, 
     onAddFilter,
     onSearch,
-    onSplitTransaction,
     onScanReceipt,
-    onDeleteTransaction,
-    handleRecurringClick,
-    handleReviewClick,
-    isReviewed,
     onEditRecurring,
     onRemoveRecurring,
     onAddRecurring,
     recurringHeaderTitle,
-    isSplitMenuOpen,
-    isRecurringMenuOpen,
-    isMoreMenuOpen,
   } = useHeaderActions();
   
   const {
     setOnOpenFilterMenu,
     setOnSearch,
-    setIsSplitMenuOpen,
-    setIsMoreMenuOpen,
-    setIsRecurringMenuOpen
   } = useHeaderSetters();
 
   const { isCollapsed, toggleSidebar } = useSidebar();
@@ -90,9 +78,6 @@ export default function Header() {
   const [searchQuery, setSearchQuery] = useState('');
   const filterBtnRef = useRef<HTMLDivElement>(null);
   const addBtnRef = useRef<HTMLDivElement>(null);
-  const splitBtnRef = useRef<HTMLButtonElement>(null);
-  const recurringBtnRef = useRef<HTMLButtonElement>(null);
-  const moreBtnRef = useRef<HTMLButtonElement>(null);
 
   // Register commands to open menu/search from other components
   useEffect(() => {
@@ -125,8 +110,7 @@ export default function Header() {
   };
 
   const path = location.pathname;
-  const isTransactions = path === '/transactions' || path.startsWith('/transactions/');
-  const isActivity     = path.startsWith('/transactions-v2');
+  const isActivity     = path === '/transactions' || path.startsWith('/transactions/');
   const isGoals        = path === '/goals' || path.startsWith('/goals/');
   const isCashFlow     = path === '/cashflow';
   const isAccounts     = path === '/accounts';
@@ -134,7 +118,7 @@ export default function Header() {
   const isRecurring    = path === '/recurrings';
   const isSettings     = path === '/settings';
   const isDashboard    = path === '/';
-  const isSplitPage    = isTransactions || isActivity || isGoals || isAccounts || isCategories || isRecurring;
+  const isSplitPage    = isActivity || isGoals || isAccounts || isCategories || isRecurring;
 
   const cashflowPeriodOrder = ['ytd', '1m', '3m', '1y', 'all'] as const;
   const compareOrder = ['previous-period', 'previous-year'] as const;
@@ -323,8 +307,8 @@ export default function Header() {
               />
             )}
 
-            {/* Transactions Header (Left Side tools); /transactions-v2 registers the same handlers */}
-            {(isTransactions || isActivity) && (
+            {/* Transactions header (left side tools); the Activity page registers the handlers */}
+            {isActivity && (
               <SectionHeader 
                 title="All transactions"
                 actions={
@@ -474,90 +458,6 @@ export default function Header() {
 
               {isActivity && <SectionHeader title="Transaction detail" showBorder={false} />}
 
-              {/* Transactions Header (Right Side tools) */}
-              {isTransactions && (
-                <SectionHeader 
-                  title="Regular transaction"
-                  actions={
-                    <div className="flex items-center gap-2">
-                        {isReviewed === false && (
-                          <button 
-                            onClick={() => handleReviewClick?.()}
-                            className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm"
-                          >
-                             <span className="material-symbols-outlined text-[16px]">verified</span>
-                             <span>Review</span>
-                          </button>
-                        )}
-                        <div className="relative">
-                          <button 
-                            ref={splitBtnRef}
-                            onClick={() => {
-                              setIsSplitMenuOpen(!isSplitMenuOpen);
-                              setIsRecurringMenuOpen(false);
-                              setIsMoreMenuOpen(false);
-                            }}
-                            className={`flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm ${isSplitMenuOpen ? 'text-white border-[#5b96f1]/30 bg-[#5b96f1]/5' : ''}`}
-                          >
-                            <span className="material-symbols-outlined text-[16px]">call_split</span>
-                            <span>Split</span>
-                          </button>
-                          {isSplitMenuOpen && (
-                            <TransactionMoreMenu 
-                              type="split" 
-                              onClose={() => setIsSplitMenuOpen(false)}
-                              anchorRect={splitBtnRef.current?.getBoundingClientRect() ?? null}
-                              onCustomSplit={() => onSplitTransaction?.('custom')}
-                              onUploadReceipt={() => onScanReceipt?.()}
-                            />
-                          )}
-                        </div>
-
-                        {/* Recurring Action Trigger */}
-                        <div className="relative">
-                          <button 
-                            ref={recurringBtnRef}
-                            data-recurring-trigger="true"
-                            onClick={() => {
-                              setIsSplitMenuOpen(false);
-                              setIsMoreMenuOpen(false);
-                              const anchorRect = recurringBtnRef.current?.getBoundingClientRect() ?? null;
-                              handleRecurringClick?.(anchorRect);
-                              window.dispatchEvent(new CustomEvent('pf:open-recurring', { detail: { anchorRect } }));
-                            }}
-                            className="flex items-center gap-2 px-3 h-8 rounded-lg bg-[#0a1425] border border-white/5 app-text-data !text-[#8a94a6] hover:text-white transition-all shadow-sm"
-                          >
-                            <span className="material-symbols-outlined text-[16px]">cached</span>
-                            <span>Recurring</span>
-                          </button>
-                        </div>
-
-                        <div className="relative">
-                           <button 
-                             ref={moreBtnRef}
-                             onClick={() => {
-                               setIsMoreMenuOpen(!isMoreMenuOpen);
-                               setIsSplitMenuOpen(false);
-                               setIsRecurringMenuOpen(false);
-                             }}
-                             className={`w-8 h-8 rounded-lg bg-[#0a1425] border border-white/5 flex items-center justify-center text-[#8a94a6] hover:text-white transition-all shadow-sm ${isMoreMenuOpen ? 'text-white border-[#5b96f1]/30 bg-[#5b96f1]/5' : ''}`}
-                           >
-                             <span className="material-symbols-outlined text-[18px]">more_horiz</span>
-                           </button>
-                           {isMoreMenuOpen && (
-                             <TransactionMoreMenu 
-                               type="more" 
-                               onClose={() => setIsMoreMenuOpen(false)}
-                               anchorRect={moreBtnRef.current?.getBoundingClientRect() ?? null}
-                               onDelete={onDeleteTransaction}
-                             />
-                           )}
-                        </div>
-                    </div>
-                  }
-                  showBorder={false}
-                />
-              )}
 
             </div>
           )}

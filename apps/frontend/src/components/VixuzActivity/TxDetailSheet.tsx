@@ -1,5 +1,5 @@
 /**
- * The transaction detail sheet of /transactions-v2, for any page: given a
+ * The transaction detail sheet of /transactions, for any page: given a
  * transaction id it shows the same sheet (tags, goal, category, account,
  * merchant, notes) and saves edits the same way. Used on top of another sheet,
  * e.g. a transaction opened from a goal's or a category's sheet.
@@ -53,7 +53,7 @@ function toDetail(tx: Transaction, all: Transaction[], fallbackCurrency: string)
     goalId: tx.goalId,
     name: tx.description || '',
     notes: tx.description || '',
-    // As on /transactions-v2: the title is the merchant, the description is the note.
+    // As on /transactions: the title is the merchant, the description is the note.
     nameEditable: false,
     // An itemized total is the sum of its lines.
     amountEditable: !tx.isItemized,
@@ -115,7 +115,7 @@ export default function TxDetailSheet({ txId, level = 1, onClose }: { txId: stri
       });
     },
     onGoal(goalId) {
-      // Goal links live in the app only (no API), as on /transactions-v2.
+      // Goal links live in the app only (no API), as on /transactions.
       void updateTransaction(id, { goalId });
     },
     async onAccount({ id: accountId, name, provider }) {

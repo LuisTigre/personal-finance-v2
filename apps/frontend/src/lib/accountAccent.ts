@@ -124,7 +124,7 @@ export async function extractDominantAccentColor(src: string): Promise<RgbColor 
   });
 }
 
-/** Chip styles used for the account chip on /transactions and /transactions-v2. */
+/** Chip styles used for the account chip on /transactions. */
 export function accountChipStyle(accent: RgbColor) {
   return {
     borderColor: rgbToRgba(accent, 0.42),

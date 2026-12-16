@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useEnvironment } from '../contexts/EnvironmentContext';
@@ -137,7 +137,6 @@ function SectionHeader({ label, isOpen, onToggle }: { label: string; isOpen: boo
 
 
 export default function Sidebar() {
-  const { pathname } = useLocation();
   const { isCollapsed } = useSidebar();
   const { currentEnvironmentId } = useEnvironment();
   const { onSearch } = useHeaderActions();
@@ -220,7 +219,7 @@ export default function Sidebar() {
             className={({ isActive }) =>
               `flex items-center rounded-lg transition-all
                ${isCollapsed ? 'justify-center w-10 h-10 p-0 mx-auto' : 'gap-3 px-3 py-[10px] w-full app-text-title'}
-               ${isActive || (to === '/transactions' && pathname.startsWith('/transactions-v2')) ? 'bg-[#5b96f1] !text-black' : '!text-[#8a94a6] hover:text-white hover:bg-white/[0.05]'}`
+               ${isActive ? 'bg-[#5b96f1] !text-black' : '!text-[#8a94a6] hover:text-white hover:bg-white/[0.05]'}`
             }
           >
             {icon}

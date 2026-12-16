@@ -5,7 +5,7 @@ export type NavTab = 'home' | 'activity' | 'categs' | 'accounts' | 'goals' | 're
 
 const TAB_ROUTES: Record<NavTab, string> = {
   home:     '/',
-  activity: '/transactions-v2',
+  activity: '/transactions',
   categs:   '/categories',
   accounts: '/accounts',
   goals:    '/goals',
@@ -15,7 +15,7 @@ const TAB_ROUTES: Record<NavTab, string> = {
 
 function tabFromPath(pathname: string): NavTab {
   if (pathname === '/' || pathname === '') return 'home';
-  if (pathname.startsWith('/transactions-v2')) return 'activity';
+  if (pathname === '/transactions' || pathname.startsWith('/transactions/')) return 'activity';
   if (pathname.startsWith('/categories')) return 'categs';
   if (pathname.startsWith('/accounts')) return 'accounts';
   if (pathname.startsWith('/goals')) return 'goals';

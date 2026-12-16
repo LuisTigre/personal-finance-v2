@@ -11,7 +11,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   const pageTitle = useMemo(() => {
     const path = location.pathname;
-    if (path === '/transactions' || path.startsWith('/transactions/') || path.startsWith('/transactions-v2')) return 'Transactions';
+    if (path === '/transactions' || path.startsWith('/transactions/')) return 'Transactions';
     // A goal opened in its sheet is /goals/<id>: still the Goals page.
     if (path.startsWith('/goals/')) return 'Goals';
     switch (path) {
@@ -42,7 +42,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   // Add (+) action registered by the current page, if any
   const addAction = useMemo(() => {
-    if (location.pathname.startsWith('/transactions-v2')) return onAddTransaction;
+    if (location.pathname.startsWith('/transactions/')) return onAddTransaction;
     if (location.pathname.startsWith('/goals/')) return onAddGoal;
     switch (location.pathname) {
       case '/transactions': return onAddTransaction;

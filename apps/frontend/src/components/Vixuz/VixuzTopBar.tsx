@@ -23,7 +23,7 @@ const IconPlus = () => (
 // Activity's content is a centred column of at most 390px with 6px inner padding, so on wider
 // screens the header follows that column's edges.
 const sidePadding = (path: string) =>
-  path.startsWith('/transactions-v2') ? 'max(6px, calc((100% - 390px) / 2 + 6px))' : '10px';
+  path === '/transactions' || path.startsWith('/transactions/') ? 'max(6px, calc((100% - 390px) / 2 + 6px))' : '10px';
 
 export default function VixuzTopBar({ title, onAdd, addLabel = 'Add' }: VixuzTopBarProps) {
   const { pathname } = useLocation();

@@ -1,9 +1,8 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { HeaderActionsProvider } from './contexts/HeaderActionsContext'
 import { EnvironmentProvider } from './contexts/EnvironmentContext'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
-import Transactions from './pages/Transactions'
 import TransactionsV2 from './pages/TransactionsV2'
 import MockupReference from './pages/MockupReference'
 import Goals from './pages/Goals'
@@ -44,8 +43,9 @@ function App() {
                             <Layout>
                               <Routes>
                                 <Route path="/" element={<Dashboard />} />
-                                <Route path="/transactions/:id?" element={<Transactions />} />
-                                <Route path="/transactions-v2/:id?" element={<TransactionsV2 />} />
+                                <Route path="/transactions/:id?" element={<TransactionsV2 />} />
+                                {/* The Activity page used to live here; old links and bookmarks still land on it. */}
+                                <Route path="/transactions-v2/*" element={<Navigate to="/transactions" replace />} />
                                 <Route path="/mockup-reference" element={<MockupReference />} />
                                 <Route path="/goals/:id?" element={<Goals />} />
                                 <Route path="/cashflow" element={<CashFlow />} />
