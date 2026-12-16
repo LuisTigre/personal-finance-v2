@@ -29,4 +29,11 @@ public class InvoiceItem {
 
     @Column(name = "paid_price", nullable = false, precision = 38, scale = 2)
     private BigDecimal paidPrice;
+
+    /** The receipt line (a child transaction) this purchase came from. */
+    @Column(name = "transaction_id")
+    private UUID transactionId;
+
+    @Column(precision = 38, scale = 3)
+    private BigDecimal quantity;
 }

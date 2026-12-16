@@ -42,4 +42,13 @@ public class ProductAlias {
     @Column(name = "needs_review", nullable = false)
     @Builder.Default
     private boolean needsReview = false;
+
+    /** How many receipt lines printed this text. Counts only. */
+    @Column(name = "seen_count", nullable = false)
+    @org.hibernate.annotations.ColumnDefault("0")
+    @Builder.Default
+    private int seenCount = 0;
+
+    @Column(name = "last_seen_at")
+    private java.time.Instant lastSeenAt;
 }

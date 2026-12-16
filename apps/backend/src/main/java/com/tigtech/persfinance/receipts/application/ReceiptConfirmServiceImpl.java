@@ -18,6 +18,7 @@ import com.tigtech.persfinance.identity.domain.EnvironmentRole;
 import com.tigtech.persfinance.identity.domain.EnvironmentMember;
 import com.tigtech.persfinance.ledger.application.MerchantDefaultCategory;
 import com.tigtech.persfinance.smartshop.application.StoreMerchantLink;
+import com.tigtech.persfinance.catalog.application.ReceiptProductLinker;
 
 import com.tigtech.persfinance.receipts.api.ConfirmReceiptDiscount;
 import com.tigtech.persfinance.receipts.api.ConfirmReceiptItem;
@@ -49,6 +50,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
     private final IdempotentParentWriter idempotentParentWriter;
     private final StoreMerchantLink storeMerchantLink;
     private final MerchantDefaultCategory merchantDefaultCategory;
+    private final ReceiptProductLinker receiptProductLinker;
 
     @Override
     @Transactional
@@ -178,6 +180,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         saveReceiptChildren(tx, user, account, payableLines, discounts);
         applyParentCategory(tx);
         storeMerchantLink.associate(environmentId, tx.getId(), tx.getMerchant(), accountCountry(account));
+        receiptProductLinker.linkAfterSave(tx.getId());
 
         return ConfirmReceiptResponse.builder()
                 .transactionId(tx.getId())
@@ -242,6 +245,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         applyParentCategory(tx);
         movePostedBalance(tx, previousAccount, previousAmount, account, request.getTotalAmount());
         storeMerchantLink.associate(tx.getEnvironment().getId(), tx.getId(), tx.getMerchant(), accountCountry(account));
+        receiptProductLinker.linkAfterSave(tx.getId());
 
         return ConfirmReceiptResponse.builder()
                 .transactionId(tx.getId())

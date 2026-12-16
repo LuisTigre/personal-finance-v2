@@ -34,6 +34,7 @@ public class CatalogOverviewService {
     private final AccountRepository accountRepository;
     private final CatalogTaskService catalogTaskService;
     private final com.tigtech.persfinance.catalog.infrastructure.CountryRepository countryRepository;
+    private final com.tigtech.persfinance.smartshop.infrastructure.ProductAliasRepository productAliasRepository;
 
     @Transactional(readOnly = true)
     public CatalogOverviewResponse overview(User admin) {
@@ -86,6 +87,7 @@ public class CatalogOverviewService {
                 .totals(totals)
                 .countries(countries)
                 .todo(catalogTaskService.tasks(admin).getCounts())
+                .receiptTextsToLink(productAliasRepository.countUnlinked())
                 .build();
     }
 

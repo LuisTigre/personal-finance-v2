@@ -76,6 +76,28 @@ public class CatalogProductController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/receipt-texts/unlinked")
+    @Operation(summary = "Receipt texts to link", description = "Texts seen on receipts that point at no product yet, most seen first")
+    public List<UnlinkedReceiptTextResponse> unlinkedReceiptTexts(@RequestParam(required = false) String q,
+                                                                  @RequestParam(required = false) String country,
+                                                                  @AuthenticationPrincipal Jwt jwt) {
+        return productService.unlinkedTexts(q, country, userService.getOrCreateUser(jwt));
+    }
+
+    @PostMapping("/receipt-texts/{textId}/link")
+    @Operation(summary = "Link a receipt text", description = "Points it at a product item and links the purchases already made with it")
+    public ReceiptTextLinkResponse linkReceiptText(@PathVariable UUID textId, @RequestBody LinkReceiptTextRequest request,
+                                                   @AuthenticationPrincipal Jwt jwt) {
+        return productService.linkReceiptText(textId, request == null ? null : request.getItemId(), userService.getOrCreateUser(jwt));
+    }
+
+    @PostMapping("/receipt-texts/{textId}/set-aside")
+    @Operation(summary = "Not a product", description = "Takes a receipt text (a bag, a deposit) off the list to link")
+    public ResponseEntity<Void> setAsideReceiptText(@PathVariable UUID textId, @AuthenticationPrincipal Jwt jwt) {
+        productService.setAsideReceiptText(textId, userService.getOrCreateUser(jwt));
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/countries")
     @Operation(summary = "Countries", description = "Added countries, then codes only seen on stores or banks")
     public List<CountryResponse> countries(@AuthenticationPrincipal Jwt jwt) {

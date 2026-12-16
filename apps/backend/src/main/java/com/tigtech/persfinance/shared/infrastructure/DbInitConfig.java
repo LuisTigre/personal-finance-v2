@@ -36,6 +36,7 @@ public class DbInitConfig {
                 ensureCatalogReports(conn);
                 ensureMerchantPatterns(conn);
                 ensureCountries(conn);
+                ensureReceiptProductLinks(conn);
 
                 // Accounts store their type and category as text. A table once created by Hibernate
                 // may carry a check that lists only the old values; drop it so "owed to me" accounts
@@ -289,6 +290,20 @@ public class DbInitConfig {
             System.out.println("merchant_patterns table ensured.");
         } catch (Exception e) {
             System.out.println("Note: Could not ensure merchant patterns: " + e.getMessage());
+        }
+    }
+
+    /** V41: receipt lines link to the product catalogue. Nullable or defaulted columns only. */
+    private static void ensureReceiptProductLinks(Connection conn) {
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS transaction_id UUID");
+            stmt.execute("ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS quantity NUMERIC(38, 3)");
+            stmt.execute("CREATE INDEX IF NOT EXISTS idx_invoice_items_transaction_id ON invoice_items (transaction_id)");
+            stmt.execute("ALTER TABLE product_aliases ADD COLUMN IF NOT EXISTS seen_count INTEGER NOT NULL DEFAULT 0");
+            stmt.execute("ALTER TABLE product_aliases ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ");
+            System.out.println("receipt product link columns ensured.");
+        } catch (Exception e) {
+            System.out.println("Note: Could not add receipt product link columns: " + e.getMessage());
         }
     }
 

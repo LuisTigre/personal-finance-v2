@@ -15,4 +15,6 @@ public class CatalogOverviewResponse {
     private List<CountryOverviewResponse> countries;
     /** Waiting work, as on the to-do list: REPORTED, MISSING_LOGO, REVIEW_LOGO. */
     private Map<String, Integer> todo;
+    /** Receipt texts seen on receipts that point at no product yet. */
+    private long receiptTextsToLink;
 }

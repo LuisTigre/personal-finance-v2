@@ -3,7 +3,9 @@ package com.tigtech.persfinance.catalog.application;
 import com.tigtech.persfinance.catalog.api.ProductAdminResponse;
 import com.tigtech.persfinance.catalog.api.ProductItemRequest;
 import com.tigtech.persfinance.catalog.api.ProductRequest;
+import com.tigtech.persfinance.catalog.api.ReceiptTextLinkResponse;
 import com.tigtech.persfinance.catalog.api.ReceiptTextRequest;
+import com.tigtech.persfinance.catalog.api.UnlinkedReceiptTextResponse;
 import com.tigtech.persfinance.identity.application.PlatformAdmins;
 import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.shared.domain.Acronyms;
@@ -43,6 +45,7 @@ public class CatalogProductService {
     private final ProductAliasRepository aliasRepository;
     private final InvoiceItemRepository invoiceItemRepository;
     private final StoreRepository storeRepository;
+    private final ReceiptProductLinker receiptProductLinker;
 
     @Transactional(readOnly = true)
     public List<ProductAdminResponse> list(String query, String country, User admin) {
@@ -144,26 +147,88 @@ public class CatalogProductService {
         }
         Store store = storeRepository.findById(request.getStoreId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Store not found"));
-        String text = text(request.getText(), 512, "Receipt text");
-        aliasRepository.findByStore_IdAndRawReceiptText(store.getId(), text).ifPresent(existing -> {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This store's receipt text already points at "
-                    + (existing.getCatalogItem() == null ? "another line" : label(existing.getCatalogItem())));
-        });
-        aliasRepository.save(ProductAlias.builder()
-                .store(store)
-                .rawReceiptText(text)
-                .catalogItem(item)
-                .needsReview(false)
-                .build());
+        String text = ReceiptProductLinker.normalize(text(request.getText(), 512, "Receipt text"));
+        // A text already seen on receipts but not linked yet is linked now, not added twice.
+        ProductAlias alias = aliasRepository.findFirstByStore_IdAndRawReceiptTextIgnoreCase(store.getId(), text)
+                .orElseGet(() -> ProductAlias.builder().store(store).rawReceiptText(text).build());
+        if (alias.getCatalogItem() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This store's receipt text already points at " + label(alias.getCatalogItem()));
+        }
+        linkText(alias, item);
         return single(item.getCanonicalProduct());
     }
 
     @Transactional
     public void deleteReceiptText(UUID aliasId, User admin) {
         platformAdmins.requireAdmin(admin);
-        ProductAlias alias = aliasRepository.findById(aliasId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Receipt text not found"));
+        ProductAlias alias = alias(aliasId);
+        // Purchases linked through this text are no longer this product's.
+        receiptProductLinker.unlinkPast(alias);
         aliasRepository.delete(alias);
+    }
+
+    /** Receipt texts seen on receipts that no admin linked to a product yet, most seen first. */
+    @Transactional(readOnly = true)
+    public List<UnlinkedReceiptTextResponse> unlinkedTexts(String query, String country, User admin) {
+        platformAdmins.requireAdmin(admin);
+        String needle = query == null || query.isBlank() ? null : "%" + query.trim().toUpperCase(Locale.ROOT) + "%";
+        String code = country == null || country.isBlank() ? null : country(country);
+        return aliasRepository.findUnlinked(needle, code, org.springframework.data.domain.PageRequest.of(0, 100)).stream()
+                .map(alias -> UnlinkedReceiptTextResponse.builder()
+                        .id(alias.getId())
+                        .storeId(alias.getStore().getId())
+                        .storeName(alias.getStore().getFullName())
+                        .storeCountry(alias.getStore().getCountry())
+                        .text(alias.getRawReceiptText())
+                        .seen(alias.getSeenCount())
+                        .lastSeenAt(alias.getLastSeenAt())
+                        .build())
+                .toList();
+    }
+
+    /** Links a receipt text to a product item, and the purchases already made with it. */
+    @Transactional
+    public ReceiptTextLinkResponse linkReceiptText(UUID aliasId, UUID itemId, User admin) {
+        platformAdmins.requireAdmin(admin);
+        ProductAlias alias = alias(aliasId);
+        if (itemId == null) {
+            throw bad("Pick the product this text is");
+        }
+        CatalogItem item = item(itemId);
+        if (alias.getCatalogItem() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This receipt text already points at " + label(alias.getCatalogItem()));
+        }
+        int linked = linkText(alias, item);
+        return ReceiptTextLinkResponse.builder()
+                .product(single(item.getCanonicalProduct()))
+                .purchasesLinked(linked)
+                .build();
+    }
+
+    /** Sets a receipt text aside as not a product (a bag, a deposit), so it leaves the list. */
+    @Transactional
+    public void setAsideReceiptText(UUID aliasId, User admin) {
+        platformAdmins.requireAdmin(admin);
+        ProductAlias alias = alias(aliasId);
+        if (alias.getCatalogItem() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This receipt text points at a product");
+        }
+        alias.setNeedsReview(false);
+        aliasRepository.save(alias);
+    }
+
+    private int linkText(ProductAlias alias, CatalogItem item) {
+        alias.setCatalogItem(item);
+        alias.setNeedsReview(false);
+        ProductAlias saved = aliasRepository.saveAndFlush(alias);
+        return receiptProductLinker.linkPast(saved);
+    }
+
+    private ProductAlias alias(UUID id) {
+        return aliasRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Receipt text not found"));
     }
 
     private ProductAdminResponse single(CanonicalProduct product) {
@@ -239,6 +304,7 @@ public class CatalogProductService {
                                         .storeId(alias.getStore().getId())
                                         .storeName(alias.getStore().getFullName())
                                         .text(alias.getRawReceiptText())
+                                        .seen(alias.getSeenCount())
                                         .build())
                                 .toList())
                         .build())

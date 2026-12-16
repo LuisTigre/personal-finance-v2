@@ -44,5 +44,7 @@ public class ProductAdminResponse {
         private UUID storeId;
         private String storeName;
         private String text;
+        /** How many receipt lines printed it. Counts only. */
+        private int seen;
     }
 }
