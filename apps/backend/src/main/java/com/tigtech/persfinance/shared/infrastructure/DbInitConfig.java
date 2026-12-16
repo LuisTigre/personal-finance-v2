@@ -35,6 +35,7 @@ public class DbInitConfig {
                 ensureMerchantCatalog(conn);
                 ensureCatalogReports(conn);
                 ensureMerchantPatterns(conn);
+                ensureCountries(conn);
 
                 // Accounts store their type and category as text. A table once created by Hibernate
                 // may carry a check that lists only the old values; drop it so "owed to me" accounts
@@ -288,6 +289,23 @@ public class DbInitConfig {
             System.out.println("merchant_patterns table ensured.");
         } catch (Exception e) {
             System.out.println("Note: Could not ensure merchant patterns: " + e.getMessage());
+        }
+    }
+
+    private static void ensureCountries(Connection conn) {
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS countries (
+                        code VARCHAR(2) PRIMARY KEY,
+                        name VARCHAR(80) NOT NULL,
+                        currency VARCHAR(3),
+                        created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+                        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+                    )
+                    """);
+            System.out.println("countries table ensured.");
+        } catch (Exception e) {
+            System.out.println("Note: Could not ensure countries: " + e.getMessage());
         }
     }
 

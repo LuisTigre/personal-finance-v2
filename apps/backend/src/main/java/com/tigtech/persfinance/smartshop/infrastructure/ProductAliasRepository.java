@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface ProductAliasRepository extends JpaRepository<ProductAlias, UUID> {
     Optional<ProductAlias> findByStore_IdAndRawReceiptText(UUID storeId, String rawReceiptText);
+
+    java.util.List<ProductAlias> findAllByCatalogItem_IdIn(java.util.Collection<UUID> catalogItemIds);
 }

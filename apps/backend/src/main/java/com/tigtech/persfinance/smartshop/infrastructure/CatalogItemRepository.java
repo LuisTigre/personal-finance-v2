@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface CatalogItemRepository extends JpaRepository<CatalogItem, UUID> {
     Optional<CatalogItem> findByBrandAndPackageSize(String brand, String packageSize);
+
+    java.util.List<CatalogItem> findAllByCanonicalProduct_IdIn(java.util.Collection<UUID> productIds);
 }

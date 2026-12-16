@@ -33,6 +33,7 @@ public class CatalogOverviewService {
     private final InvoiceRepository invoiceRepository;
     private final AccountRepository accountRepository;
     private final CatalogTaskService catalogTaskService;
+    private final com.tigtech.persfinance.catalog.infrastructure.CountryRepository countryRepository;
 
     @Transactional(readOnly = true)
     public CatalogOverviewResponse overview(User admin) {
@@ -69,6 +70,13 @@ public class CatalogOverviewService {
             }
         }
 
+        Map<String, String> names = new HashMap<>();
+        countryRepository.findAll().forEach(c -> names.put(c.getCode(), c.getName()));
+        for (CountryOverviewResponse row : byCountry.values()) {
+            if (row.getCountry() != null) {
+                row.setName(names.getOrDefault(row.getCountry(), CountryService.suggestedName(row.getCountry())));
+            }
+        }
         List<CountryOverviewResponse> countries = new ArrayList<>(byCountry.values());
         countries.sort(Comparator.comparing((CountryOverviewResponse r) -> r.getCountry() == null)
                 .thenComparing(CountryOverviewResponse::getAccounts, Comparator.reverseOrder())

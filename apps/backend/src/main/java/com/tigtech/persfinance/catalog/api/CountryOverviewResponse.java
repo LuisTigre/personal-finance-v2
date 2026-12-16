@@ -6,6 +6,8 @@ import lombok.Data;
 @Data
 public class CountryOverviewResponse {
     private String country;
+    /** English name, from the admin's country list or the code. */
+    private String name;
     private long stores;
     private long storesWithLogo;
     private long storesVerified;
