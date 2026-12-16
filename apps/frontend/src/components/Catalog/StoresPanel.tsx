@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
 import WebLogo from '../WebLogo';
+import LinkField from './LinkField';
 import { confirmDialog } from '../Shared/confirmDialog';
 import {
   addMerchantPattern,
+  createCatalogStore,
+  getStoreCountries,
   deleteMerchantPattern,
   mergeCatalogStore,
   searchCatalogStores,
   testMerchantText,
   type CatalogStore,
   type MerchantPreview,
+  type StoreCountry,
   type StoreAdmin,
 } from '../../api/catalogService';
 
@@ -44,22 +48,62 @@ export default function StoresPanel() {
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [country, setCountry] = useState('');
+  const [countries, setCountries] = useState<StoreCountry[]>([]);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     let live = true;
     const timer = window.setTimeout(() => {
-      searchCatalogStores(query)
+      searchCatalogStores(query, country)
         .then((found) => { if (live) { setStores(found); setError(null); } })
         .catch(() => { if (live) setError('Could not load the stores.'); });
     }, 250);
     return () => { live = false; window.clearTimeout(timer); };
-  }, [query, reload]);
+  }, [query, country, reload]);
+
+  useEffect(() => {
+    let live = true;
+    getStoreCountries().then((next) => { if (live) setCountries(next); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [reload]);
 
   const refresh = () => setReload((n) => n + 1);
 
   return (
     <div className="flex flex-col gap-4">
       <TestBox />
+      {adding ? (
+        <NewStoreForm
+          defaultCountry={country && country !== '-' ? country : ''}
+          onCancel={() => setAdding(false)}
+          onCreated={(created) => { setAdding(false); setQuery(''); setCountry(created.store.country ?? '-'); setOpenId(created.store.id); refresh(); }}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="h-11 rounded-xl border border-dashed border-[#5b96f1]/50 text-[13px] font-semibold text-[#5b96f1] flex items-center justify-center gap-1.5"
+        >
+          <span className="material-symbols-outlined text-[18px]">add</span>
+          New store
+        </button>
+      )}
+      {countries.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto -mx-1 px-1" aria-label="Country">
+          {[{ country: '', label: 'All' }, ...countries.map((c) => ({ country: c.country ?? '-', label: c.country ?? 'No country', stores: c.stores }))].map((chip) => (
+            <button
+              key={chip.country || 'all'}
+              type="button"
+              aria-pressed={country === chip.country}
+              onClick={() => setCountry(chip.country)}
+              className={`shrink-0 h-8 px-3 rounded-full border text-[12px] ${country === chip.country ? 'border-[#5b96f1] bg-[#5b96f1]/15 text-white' : 'border-white/10 text-[#c9d1d9]'}`}
+            >
+              {chip.label}{'stores' in chip && <span className="text-[#7d8590]"> {chip.stores}</span>}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="relative">
         <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-[#7d8590]">search</span>
         <input
@@ -85,6 +129,89 @@ export default function StoresPanel() {
         ))}
       </div>
     </div>
+  );
+}
+
+function NewStoreForm({ defaultCountry, onCancel, onCreated }: {
+  defaultCountry: string;
+  onCancel: () => void;
+  onCreated: (created: StoreAdmin) => void;
+}) {
+  const [name, setName] = useState('');
+  const [acronym, setAcronym] = useState('');
+  const [country, setCountry] = useState(defaultCountry);
+  const [color, setColor] = useState('#30363d');
+  const [logo, setLogo] = useState('');
+  const [rule, setRule] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    if (!name.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onCreated(await createCatalogStore({
+        fullName: name.trim(),
+        acronym: acronym.trim() || undefined,
+        country: country.trim() || undefined,
+        logoUrl: logo.trim() || undefined,
+        primaryColor: color !== '#30363d' ? color : undefined,
+        patterns: rule.trim() ? [rule.trim()] : undefined,
+      }));
+    } catch (e) {
+      setError(errorText(e, 'Could not add the store.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const preview: CatalogStore = { id: 'new', fullName: name || '?', acronym: acronym || undefined, primaryColor: color, logoUrl: logo || undefined, verified: true };
+
+  return (
+    <form className="rounded-xl border border-[#5b96f1]/40 bg-[#0d1117] p-3 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <div className="flex items-center gap-3">
+        <StoreTile store={preview} />
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-semibold">New store</div>
+          <div className="text-[12px] text-[#7d8590]">Starts verified. Payments that match it arrive with its name and logo.</div>
+        </div>
+        <button type="button" aria-label="Cancel" onClick={onCancel} className="shrink-0 w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white">
+          <span className="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <label className="flex flex-col gap-1 text-xs text-[#7d8590]">
+        Name
+        <input autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Pingo Doce" className={INPUT} />
+      </label>
+      <div className="flex gap-2">
+        <label className="flex flex-col gap-1 text-xs text-[#7d8590] flex-1 min-w-0">
+          Acronym
+          <input value={acronym} maxLength={5} onChange={(e) => setAcronym(e.target.value.slice(0, 5))} placeholder="From name" className={INPUT} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-[#7d8590] w-20">
+          Country
+          <input value={country} maxLength={2} onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))} placeholder="All" className={`${INPUT} text-center`} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-[#7d8590] w-14">
+          Colour
+          <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Colour" className="h-10 w-full rounded-lg bg-white/5 border border-white/10 p-1" />
+        </label>
+      </div>
+      <div className="flex flex-col gap-1 text-xs text-[#7d8590]">
+        Logo link
+        <LinkField value={logo} onChange={setLogo} />
+      </div>
+      <label className="flex flex-col gap-1 text-xs text-[#7d8590]">
+        Rule (optional)
+        <input value={rule} maxLength={120} onChange={(e) => setRule(e.target.value)} placeholder="Bank text, e.g. PINGO DOCE" className={INPUT} />
+        <span className="text-[11px]">Bank text with these words goes to this store{country ? ` in ${country}` : ''}.</span>
+      </label>
+      {error && <p className="text-xs text-red-400">{error}</p>}
+      <button type="submit" disabled={busy || !name.trim()} className="h-10 rounded-lg bg-[#5b96f1] text-[13px] font-semibold text-white disabled:opacity-40">
+        {busy ? 'Adding...' : 'Add store'}
+      </button>
+    </form>
   );
 }
 

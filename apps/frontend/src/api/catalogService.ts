@@ -126,8 +126,11 @@ export interface MerchantPreview {
 }
 
 /** Admins only: stores by name, bank spelling or rule, most used first (at most 50). */
-export async function searchCatalogStores(q: string): Promise<StoreAdmin[]> {
-  const response = await api.get<StoreAdmin[]>('/api/v1/admin/stores', { params: q.trim() ? { q: q.trim() } : {} });
+export async function searchCatalogStores(q: string, country?: string): Promise<StoreAdmin[]> {
+  const params: Record<string, string> = {};
+  if (q.trim()) params.q = q.trim();
+  if (country) params.country = country;
+  const response = await api.get<StoreAdmin[]>('/api/v1/admin/stores', { params });
   return response.data;
 }
 
@@ -155,5 +158,30 @@ export async function testMerchantText(text: string, country?: string): Promise<
 /** Admins only: moves everything from one store to another and removes the first. */
 export async function mergeCatalogStore(storeId: string, intoStoreId: string): Promise<StoreAdmin> {
   const response = await api.post<StoreAdmin>(`/api/v1/admin/stores/${storeId}/merge`, { intoStoreId });
+  return response.data;
+}
+
+export interface StoreCountry {
+  /** Null: stores with no country. */
+  country: string | null;
+  stores: number;
+}
+
+/** Admins only: each country and how many stores it has. */
+export async function getStoreCountries(): Promise<StoreCountry[]> {
+  const response = await api.get<StoreCountry[]>('/api/v1/admin/store-countries');
+  return response.data;
+}
+
+/** Admins only: adds a store before any payment uses it. It starts verified. */
+export async function createCatalogStore(store: {
+  fullName: string;
+  acronym?: string;
+  country?: string;
+  logoUrl?: string;
+  primaryColor?: string;
+  patterns?: string[];
+}): Promise<StoreAdmin> {
+  const response = await api.post<StoreAdmin>('/api/v1/admin/stores', store);
   return response.data;
 }
