@@ -2,6 +2,7 @@ package com.tigtech.persfinance.ledger.api;
 import com.tigtech.persfinance.ledger.domain.Transaction;
 
 import com.tigtech.persfinance.identity.domain.User;
+import com.tigtech.persfinance.ledger.application.TransactionAccess;
 import com.tigtech.persfinance.ledger.application.TransactionService;
 import com.tigtech.persfinance.identity.application.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,6 +28,7 @@ public class TransactionController {
 
     private final TransactionService transactionService;
     private final UserService userService;
+    private final TransactionAccess transactionAccess;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -52,6 +54,7 @@ public class TransactionController {
             @RequestParam(required = false, defaultValue = "POSTED") String status,
             @RequestParam(required = false, defaultValue = "transaction") String view) {
         User user = userService.getOrCreateUser(jwt);
+        transactionAccess.requireRead(environmentId, user);
         return transactionService.listTransactions(environmentId, accountId, from, to, type, q, status, view);
     }
 
@@ -63,6 +66,7 @@ public class TransactionController {
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) String merchant) {
         User user = userService.getOrCreateUser(jwt);
+        transactionAccess.requireRead(environmentId, user);
         return transactionService.getTransactionHistory(environmentId, categoryId, merchant);
     }
 
@@ -72,7 +76,7 @@ public class TransactionController {
             @PathVariable UUID environmentId,
             @PathVariable UUID transactionId,
             @AuthenticationPrincipal Jwt jwt) {
-        userService.getOrCreateUser(jwt);
+        transactionAccess.requireRead(environmentId, userService.getOrCreateUser(jwt));
         return transactionService.getSimilarByPurchasedItems(environmentId, transactionId);
     }
 
@@ -82,7 +86,8 @@ public class TransactionController {
             @PathVariable UUID environmentId,
             @PathVariable UUID transactionId,
             @AuthenticationPrincipal Jwt jwt) {
-        // Validation of environmentId inside the service
+        // The service checks the transaction belongs to this workspace; here, that the caller is a member.
+        transactionAccess.requireRead(environmentId, userService.getOrCreateUser(jwt));
         return transactionService.getTransactionDetails(environmentId, transactionId);
     }
 
@@ -92,6 +97,7 @@ public class TransactionController {
             @PathVariable UUID environmentId,
             @PathVariable UUID transactionId,
             @AuthenticationPrincipal Jwt jwt) {
+        transactionAccess.requireWrite(environmentId, userService.getOrCreateUser(jwt));
         return transactionService.softDeleteTransaction(environmentId, transactionId);
     }
 
@@ -102,6 +108,7 @@ public class TransactionController {
             @PathVariable UUID transactionId,
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody ReplaceTransactionItemsRequest request) {
+        transactionAccess.requireWrite(environmentId, userService.getOrCreateUser(jwt));
         return transactionService.replaceTransactionItems(environmentId, transactionId, request);
     }
 
@@ -111,6 +118,7 @@ public class TransactionController {
             @PathVariable UUID environmentId,
             @PathVariable UUID transactionId,
             @AuthenticationPrincipal Jwt jwt) {
+        transactionAccess.requireWrite(environmentId, userService.getOrCreateUser(jwt));
         return transactionService.clearTransactionItems(environmentId, transactionId);
     }
 
