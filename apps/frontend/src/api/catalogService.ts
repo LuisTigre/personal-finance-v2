@@ -384,3 +384,26 @@ export async function linkReceiptText(textId: string, itemId: string): Promise<{
 export async function setAsideReceiptText(textId: string): Promise<void> {
   await api.post(`/api/v1/admin/receipt-texts/${textId}/set-aside`);
 }
+
+/** Admins only: a value changed without a deploy, kept within its range. */
+export interface PlatformSetting {
+  key: string;
+  label: string;
+  description: string;
+  value: number;
+  defaultValue: number;
+  min: number;
+  max: number;
+  /** Null while the default is in use. */
+  updatedAt: string | null;
+}
+
+export async function listPlatformSettings(): Promise<PlatformSetting[]> {
+  const response = await api.get<PlatformSetting[]>('/api/v1/admin/settings');
+  return response.data;
+}
+
+export async function updatePlatformSetting(key: string, value: number): Promise<PlatformSetting> {
+  const response = await api.patch<PlatformSetting>(`/api/v1/admin/settings/${encodeURIComponent(key)}`, { value });
+  return response.data;
+}
