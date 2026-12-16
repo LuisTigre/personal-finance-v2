@@ -420,3 +420,29 @@ export async function linkOldPaymentsToStores(): Promise<PaymentStoreBackfill> {
   const response = await api.post<PaymentStoreBackfill>('/api/v1/admin/stores/link-old-payments');
   return response.data;
 }
+
+export type StoreImportStatus = 'READY' | 'CREATED' | 'EXISTS' | 'DUPLICATE' | 'INVALID';
+
+export interface StoreImportRow {
+  line: number;
+  name: string;
+  country?: string;
+  rules: string[];
+  status: StoreImportStatus;
+  message?: string;
+  storeId?: string;
+}
+
+export interface StoreImportResult {
+  dryRun: boolean;
+  ready: number;
+  skipped: number;
+  invalid: number;
+  rows: StoreImportRow[];
+}
+
+/** Checks (dryRun) or adds a pasted list of stores, one per line. */
+export async function importCatalogStores(text: string, dryRun: boolean): Promise<StoreImportResult> {
+  const response = await api.post<StoreImportResult>('/api/v1/admin/stores/import', { text, dryRun });
+  return response.data;
+}

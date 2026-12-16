@@ -9,6 +9,7 @@ import {
   addMerchantPattern,
   createCatalogStore,
   getStoreCountries,
+  importCatalogStores,
   linkOldPaymentsToStores,
   deleteMerchantPattern,
   mergeCatalogStore,
@@ -18,6 +19,8 @@ import {
   type MerchantPreview,
   type StoreCountry,
   type StoreAdmin,
+  type StoreImportResult,
+  type StoreImportStatus,
 } from '../../api/catalogService';
 
 const INPUT = 'h-10 bg-white/5 border border-white/10 rounded-lg px-2.5 text-sm text-white placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 min-w-0';
@@ -55,6 +58,7 @@ export default function StoresPanel({ initialCountry = '' }: { initialCountry?: 
   const [country, setCountry] = useState(initialCountry);
   const [countries, setCountries] = useState<StoreCountry[]>([]);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -107,8 +111,11 @@ export default function StoresPanel({ initialCountry = '' }: { initialCountry?: 
       <TestBox />
       <PanelHeader
         title="Stores"
-        action={!adding && (
+        action={!adding && !importing && (
           <div className="flex items-center gap-2">
+            <RoundAction label="Import stores" onClick={() => setImporting(true)}>
+              <RoundIcon name="upload_file" />
+            </RoundAction>
             <RoundAction label="Link old payments" onClick={() => { void linkOld(); }}>
               <RoundIcon name={linking ? 'progress_activity' : 'link'} />
             </RoundAction>
@@ -117,6 +124,12 @@ export default function StoresPanel({ initialCountry = '' }: { initialCountry?: 
         )}
       />
       {linkNotice && <p className="-mt-2 text-[12px] text-[#7d8590]" role="status">{linkNotice}</p>}
+      {importing && (
+        <ImportStoresForm
+          onClose={() => setImporting(false)}
+          onImported={() => { setQuery(''); refresh(); }}
+        />
+      )}
       {adding && (
         <NewStoreForm
           defaultCountry={country && country !== '-' ? country : ''}
@@ -243,6 +256,145 @@ function NewStoreForm({ defaultCountry, onCancel, onCreated }: {
         <span className="text-[11px]">Bank text with these words goes to this store{country ? ` in ${country}` : ''}.</span>
       </label>
       {error && <p className="text-xs text-red-400">{error}</p>}
+      <HiddenSubmit />
+    </form>
+  );
+}
+
+const IMPORT_EXAMPLE = `name; country; rules; badge; colour; logo
+Pingo Doce; PT; PINGO DOCE|PD LISBOA; PD; #1b8a3a
+Kero; AO; KERO|HIPER KERO`;
+
+const STATUS_LOOK: Record<StoreImportStatus, { label: string; icon: string; color: string }> = {
+  READY: { label: 'New', icon: 'add_circle', color: '#5b96f1' },
+  CREATED: { label: 'Added', icon: 'check_circle', color: '#3fb950' },
+  EXISTS: { label: 'Already there', icon: 'remove_circle', color: '#7d8590' },
+  DUPLICATE: { label: 'Repeated', icon: 'content_copy', color: '#7d8590' },
+  INVALID: { label: 'Fix', icon: 'error', color: '#f85149' },
+};
+
+/**
+ * Admins paste or pick a list of stores (one per line), check it first, then add every new store
+ * in one go. Lines that are already in the catalog or have a mistake are shown and skipped.
+ */
+function ImportStoresForm({ onClose, onImported }: { onClose: () => void; onImported: () => void }) {
+  const [text, setText] = useState('');
+  const [checked, setChecked] = useState<StoreImportResult | null>(null);
+  const [done, setDone] = useState<StoreImportResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const result = done ?? checked;
+
+  function changeText(next: string) {
+    setText(next);
+    setChecked(null);
+    setDone(null);
+    setError(null);
+  }
+
+  async function readFile(file: File | undefined) {
+    if (!file) return;
+    if (file.size > 512 * 1024) { setError('This file is too big. Keep it under 500 stores.'); return; }
+    changeText(await file.text());
+  }
+
+  async function save() {
+    if (busy) return;
+    if (done) { onClose(); return; }
+    if (!text.trim()) { setError('Paste a list of stores or pick a file.'); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      if (!checked) {
+        setChecked(await importCatalogStores(text, true));
+        return;
+      }
+      if (checked.ready === 0) { setError('Nothing new to add. Fix the lines marked Fix, or close.'); return; }
+      const ok = await confirmDialog({
+        title: `Add ${plural(checked.ready, 'store')}?`,
+        message: 'They start verified, with their rules. Lines that are already there, repeated or need a fix are skipped.',
+        confirmLabel: 'Add',
+        danger: false,
+      });
+      if (!ok) return;
+      const imported = await importCatalogStores(text, false);
+      setDone(imported);
+      if (imported.ready > 0) onImported();
+    } catch (e) {
+      setError(errorText(e, 'Could not read this list.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const step = done ? 'Done' : checked ? `Add ${plural(checked.ready, 'store')}` : 'Check list';
+  const summary = result && (done
+    ? `Added ${plural(result.ready, 'store')}.`
+    : `${plural(result.ready, 'new store')} ready to add.`)
+    + (result && result.skipped ? ` ${result.skipped} already there or repeated.` : '')
+    + (result && result.invalid ? ` ${result.invalid} to fix.` : '');
+
+  return (
+    <form className="rounded-xl border border-[#5b96f1]/40 bg-[#0d1117] p-3 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <div className="flex items-center gap-3">
+        <div className="shrink-0 w-11 h-11 rounded-xl bg-white/5 flex items-center justify-center">
+          <span className="material-symbols-outlined text-[22px] text-[#5b96f1]">upload_file</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-semibold">Import stores</div>
+          <div className="text-[12px] text-[#7d8590]">{busy ? 'Working…' : step}</div>
+        </div>
+        <SaveAction label={step} onClick={() => { void save(); }} />
+        {!done && <CancelAction onClick={onClose} />}
+      </div>
+      {!done && (
+        <>
+          <p className="text-[12px] text-[#7d8590]">
+            One store per line: name; country; rules (split with |); badge; colour; logo link. Only the name is needed.
+            A first line starting with “name” and lines starting with # are skipped.
+          </p>
+          <textarea
+            autoFocus
+            value={text}
+            onChange={(e) => changeText(e.target.value)}
+            placeholder={IMPORT_EXAMPLE}
+            aria-label="Stores to import"
+            rows={6}
+            spellCheck={false}
+            className="bg-white/5 border border-white/10 rounded-lg px-2.5 py-2 text-[13px] font-mono text-white placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 resize-y"
+          />
+          <label className="self-start inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-white/10 text-[12px] text-[#c9d1d9] cursor-pointer">
+            <span className="material-symbols-outlined text-[16px]">attach_file</span>
+            Pick a CSV file
+            <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" className="sr-only" onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+        </>
+      )}
+      {error && <p className="text-xs text-red-400">{error}</p>}
+      {result && (
+        <div className="flex flex-col gap-2">
+          <p className="text-[13px] text-[#c9d1d9]" role="status">{summary}</p>
+          <ul className="flex flex-col divide-y divide-white/5 rounded-lg border border-white/10 max-h-80 overflow-y-auto">
+            {result.rows.map((row) => {
+              const look = STATUS_LOOK[row.status];
+              return (
+                <li key={row.line} className="flex items-start gap-2 px-2.5 py-2">
+                  <span className="material-symbols-outlined text-[18px] mt-0.5" style={{ color: look.color }}>{look.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="truncate text-[13px] font-semibold">{row.name || '(no name)'}</span>
+                      {row.country && <span className="text-[12px] text-[#7d8590]">{row.country}</span>}
+                    </div>
+                    {row.rules.length > 0 && <div className="truncate text-[12px] text-[#7d8590]">Rules: {row.rules.join(', ')}</div>}
+                    {row.message && <div className="text-[12px]" style={{ color: row.status === 'INVALID' ? '#f85149' : '#7d8590' }}>{row.message}</div>}
+                  </div>
+                  <span className="shrink-0 text-[11px] text-[#7d8590]">Line {row.line} · <span style={{ color: look.color }}>{look.label}</span></span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       <HiddenSubmit />
     </form>
   );
