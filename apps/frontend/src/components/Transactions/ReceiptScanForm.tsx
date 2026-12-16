@@ -937,7 +937,7 @@ export default function ReceiptScanForm({
           AI scanning can take a while. If it takes more than 5 seconds we'll move it to the background so you can keep working — you can find it again from the Automation page.
         </div>
 
-        {backgroundStatus === 'processing' && (
+        {backgroundStatus === 'processing' && !autoProcess && (
           <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-4 py-3 text-[12px] font-semibold text-[#fcd34d]">
             Background processing is ongoing for {initialFileName || 'your receipt'}. You can close this and continue using the app.
           </div>
