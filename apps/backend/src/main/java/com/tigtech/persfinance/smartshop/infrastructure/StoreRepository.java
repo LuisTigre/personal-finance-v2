@@ -10,4 +10,6 @@ public interface StoreRepository extends JpaRepository<Store, UUID> {
     Optional<Store> findByExternalId(String externalId);
 
     Optional<Store> findFirstByFullNameIgnoreCase(String fullName);
+
+    java.util.List<Store> findTop50ByFullNameContainingIgnoreCaseOrderByFullNameAsc(String text);
 }

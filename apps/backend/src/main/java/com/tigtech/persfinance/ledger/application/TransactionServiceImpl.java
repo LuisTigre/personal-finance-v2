@@ -710,6 +710,13 @@ public class TransactionServiceImpl implements TransactionService {
         }
     }
 
+    /** Country of the bank the money moved through, so store rules for that country win. */
+    private static String bankCountry(Transaction tx) {
+        Account account = tx.getAccount() != null ? tx.getAccount()
+                : tx.getFromAccount() != null ? tx.getFromAccount() : tx.getToAccount();
+        return account == null || account.getBank() == null ? null : account.getBank().getCountry();
+    }
+
     private static boolean hasBalanceAccount(Transaction tx) {
         if (tx.getType() == TransactionType.TRANSFER) {
             return tx.getFromAccount() != null || tx.getToAccount() != null;
@@ -719,8 +726,10 @@ public class TransactionServiceImpl implements TransactionService {
 
     private void renameMerchant(Transaction tx, User user, String raw, String acronym, String logoUrl,
                                  String primaryColor, String secondaryColor) {
+        Transaction owner = tx.getParent() != null ? tx.getParent() : tx;
+        String country = bankCountry(owner);
         String name = storeMerchantLink.canonicalize(raw.trim(), acronym, logoUrl, primaryColor, secondaryColor,
-                user != null && user.isPlatformAdmin());
+                user != null && user.isPlatformAdmin(), country);
         if (name == null || name.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Merchant name is required");
         }
@@ -742,7 +751,7 @@ public class TransactionServiceImpl implements TransactionService {
             child.setUpdatedBy(user);
             transactionRepository.save(child);
         }
-        storeMerchantLink.associate(root.getEnvironment().getId(), root.getId(), name);
+        storeMerchantLink.associate(root.getEnvironment().getId(), root.getId(), name, country);
         if (root.getCategory() == null) {
             applyParentCategory(root);
         }

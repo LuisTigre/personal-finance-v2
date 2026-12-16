@@ -298,7 +298,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
               AND t.transactionDate = :transactionDate
               AND t.amount = :amount
               AND t.merchant IS NOT NULL
-              AND LOWER(TRIM(t.merchant)) = LOWER(TRIM(:merchant))
+              AND (LOWER(TRIM(t.merchant)) = LOWER(TRIM(:merchant))
+                   OR LOWER(TRIM(t.merchantRaw)) = LOWER(TRIM(:merchant)))
             ORDER BY t.createdAt ASC
             """)
     List<Transaction> findParentIdempotencyMatches(

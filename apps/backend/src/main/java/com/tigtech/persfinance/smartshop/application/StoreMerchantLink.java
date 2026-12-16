@@ -1,6 +1,7 @@
 package com.tigtech.persfinance.smartshop.application;
 
 import com.tigtech.persfinance.smartshop.domain.Invoice;
+import com.tigtech.persfinance.smartshop.domain.MerchantPattern;
 import com.tigtech.persfinance.smartshop.domain.Store;
 import com.tigtech.persfinance.smartshop.domain.StoreAlias;
 import com.tigtech.persfinance.smartshop.infrastructure.InvoiceRepository;
@@ -34,6 +35,7 @@ public class StoreMerchantLink {
     private final StoreRepository storeRepository;
     private final StoreAliasRepository storeAliasRepository;
     private final InvoiceRepository invoiceRepository;
+    private final com.tigtech.persfinance.smartshop.infrastructure.MerchantPatternRepository merchantPatternRepository;
 
     /** Clean name of the matched or newly created store. Blank input comes back blank. */
     @Transactional
@@ -77,10 +79,20 @@ public class StoreMerchantLink {
     @Transactional
     public String canonicalize(String merchantName, String acronym, String logoUrl, String primaryColor,
                                String secondaryColor, boolean admin) {
+        return canonicalize(merchantName, acronym, logoUrl, primaryColor, secondaryColor, admin, null);
+    }
+
+    /**
+     * @param country two-letter country of the payment's bank, if known. Rules and stores of
+     *                that country are preferred, and a new store is created in it.
+     */
+    @Transactional
+    public String canonicalize(String merchantName, String acronym, String logoUrl, String primaryColor,
+                               String secondaryColor, boolean admin, String country) {
         if (merchantName == null || merchantName.isBlank()) {
             return merchantName == null ? null : "";
         }
-        Store store = recognize(merchantName);
+        Store store = recognize(merchantName, country);
         if (store.isVerified() && !admin) {
             refuseChangesToVerified(store, acronym, logoUrl, primaryColor, secondaryColor);
             return label(store);
@@ -154,10 +166,15 @@ public class StoreMerchantLink {
 
     @Transactional
     public void associate(UUID environmentId, UUID transactionId, String merchantName) {
+        associate(environmentId, transactionId, merchantName, null);
+    }
+
+    @Transactional
+    public void associate(UUID environmentId, UUID transactionId, String merchantName, String country) {
         if (environmentId == null || transactionId == null || merchantName == null || merchantName.isBlank()) {
             return;
         }
-        Store store = recognize(merchantName);
+        Store store = recognize(merchantName, country);
         Invoice invoice = invoiceRepository.findFirstByTransactionId(transactionId)
                 .orElseGet(() -> Invoice.builder()
                         .environmentId(environmentId)
@@ -167,16 +184,40 @@ public class StoreMerchantLink {
         invoiceRepository.save(invoice);
     }
 
-    private Store recognize(String merchantName) {
+    /** The store this merchant text resolves to, without creating one. Admins use it to test rules. */
+    @Transactional(readOnly = true)
+    public Optional<Store> preview(String merchantName, String country) {
+        if (merchantName == null || merchantName.isBlank()) {
+            return Optional.empty();
+        }
         String raw = clip(merchantName.trim(), STORE_NAME_MAX);
         String extracted = StoreNameMatch.clean(raw);
         String cleaned = extracted.isEmpty() ? raw : extracted;
         String display = clip(StoreNameMatch.displayForm(cleaned), STORE_NAME_MAX);
-        Store store = exact(cleaned)
+        String code = countryCode(country);
+        return patternMatch(raw, code)
+                .or(() -> exact(raw))
+                .or(() -> exact(cleaned))
+                .or(() -> exact(display))
+                .or(() -> tokenMatch(cleaned, code));
+    }
+
+    /**
+     * Order: admin rules on the text as the bank sent it, then the exact name or a known
+     * alias, then a store name inside the cleaned text, and only then a new store.
+     */
+    private Store recognize(String merchantName, String country) {
+        String raw = clip(merchantName.trim(), STORE_NAME_MAX);
+        String extracted = StoreNameMatch.clean(raw);
+        String cleaned = extracted.isEmpty() ? raw : extracted;
+        String display = clip(StoreNameMatch.displayForm(cleaned), STORE_NAME_MAX);
+        String code = countryCode(country);
+        Store store = patternMatch(raw, code)
+                .or(() -> exact(cleaned))
                 .or(() -> exact(display))
                 .or(() -> exact(raw))
-                .or(() -> tokenMatch(cleaned))
-                .orElseGet(() -> create(display));
+                .or(() -> tokenMatch(cleaned, code))
+                .orElseGet(() -> create(display, code));
         rememberAlias(store, raw);
         if (!cleaned.equalsIgnoreCase(raw)) {
             rememberAlias(store, clip(cleaned, STORE_NAME_MAX));
@@ -195,13 +236,44 @@ public class StoreMerchantLink {
         return storeAliasRepository.findFirstByRawNameIgnoreCase(name.trim()).map(StoreAlias::getStore);
     }
 
-    private Optional<Store> tokenMatch(String cleaned) {
+    /**
+     * Admin rules: the rule's words at the start of the merchant text or as whole words in it.
+     * Rules for the payment's country come first, then longer rules, then higher priority.
+     */
+    private Optional<Store> patternMatch(String raw, String country) {
+        String hay = StoreNameMatch.normalize(raw);
+        if (hay.isEmpty()) {
+            return Optional.empty();
+        }
+        MerchantPattern best = null;
+        int bestScore = -1;
+        for (MerchantPattern rule : merchantPatternRepository.findAll()) {
+            if (rule.getCountry() != null && country != null && !rule.getCountry().equalsIgnoreCase(country)) {
+                continue;
+            }
+            String needle = StoreNameMatch.normalize(rule.getPattern());
+            if (needle.isEmpty() || !(hay.equals(needle) || hay.startsWith(needle + " ") || (" " + hay + " ").contains(" " + needle + " "))) {
+                continue;
+            }
+            boolean countryMatch = rule.getCountry() != null && rule.getCountry().equalsIgnoreCase(country);
+            int score = (countryMatch ? 1_000_000 : 0) + needle.length() * 1_000 + Math.max(0, Math.min(999, rule.getPriority()));
+            if (score > bestScore) {
+                best = rule;
+                bestScore = score;
+            }
+        }
+        return Optional.ofNullable(best).map(MerchantPattern::getStore);
+    }
+
+    private Optional<Store> tokenMatch(String cleaned, String country) {
         Store best = null;
         int bestLength = 0;
         for (Store store : storeRepository.findAll()) {
             if (StoreNameMatch.mentions(cleaned, store.getFullName())) {
                 int length = StoreNameMatch.normalize(store.getFullName()).length();
-                if (length > bestLength) {
+                boolean betterCountry = best != null && length == bestLength && country != null
+                        && country.equalsIgnoreCase(store.getCountry()) && !country.equalsIgnoreCase(best.getCountry());
+                if (length > bestLength || betterCountry) {
                     best = store;
                     bestLength = length;
                 }
@@ -220,12 +292,21 @@ public class StoreMerchantLink {
         return Optional.ofNullable(best);
     }
 
-    private Store create(String displayName) {
+    private Store create(String displayName, String country) {
         return storeRepository.save(Store.builder()
                 .externalId(uniqueExternalId(slug(displayName)))
                 .fullName(displayName)
                 .acronym(Acronyms.fromName(displayName))
+                .country(country)
                 .build());
+    }
+
+    private static String countryCode(String country) {
+        if (country == null) {
+            return null;
+        }
+        String code = country.trim().toUpperCase(Locale.ROOT);
+        return code.matches("[A-Z]{2}") ? code : null;
     }
 
     private void rememberAlias(Store store, String raw) {

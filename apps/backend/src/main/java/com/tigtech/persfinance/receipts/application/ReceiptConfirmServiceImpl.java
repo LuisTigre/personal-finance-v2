@@ -56,7 +56,8 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         String originalMerchant = request.getMerchant() == null || request.getMerchant().isBlank()
                 ? null : clipRaw(request.getMerchant().trim());
         if (request.getMerchant() != null && !request.getMerchant().isBlank()) {
-            request.setMerchant(storeMerchantLink.canonicalize(request.getMerchant()));
+            request.setMerchant(storeMerchantLink.canonicalize(request.getMerchant(), null, null, null, null,
+                    false, accountCountry(request.getAccountId())));
         }
 
         // Products and deposits stay positive. Discounts are a separate deduction.
@@ -117,14 +118,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         }
 
         if (request.getExistingTransactionId() == null) {
-            Transaction match = expenseIdempotency.findExistingParent(
-                    environmentId,
-                    request.getClientRef(),
-                    account.getId(),
-                    TransactionType.EXPENSE,
-                    request.getMerchant(),
-                    request.getTotalAmount(),
-                    request.getTransactionDate());
+            Transaction match = findExistingExpense(environmentId, request, account, originalMerchant);
             if (match != null) {
                 if (match.getStatus() == TransactionStatus.DELETED) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -170,14 +164,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         try {
             tx = idempotentParentWriter.insertPostedParentAndAdjustBalance(tx);
         } catch (DataIntegrityViolationException ex) {
-            Transaction raced = expenseIdempotency.findExistingParent(
-                    environmentId,
-                    request.getClientRef(),
-                    account.getId(),
-                    TransactionType.EXPENSE,
-                    request.getMerchant(),
-                    request.getTotalAmount(),
-                    request.getTransactionDate());
+            Transaction raced = findExistingExpense(environmentId, request, account, originalMerchant);
             if (raced == null) {
                 throw ex;
             }
@@ -190,7 +177,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         }
         saveReceiptChildren(tx, user, account, payableLines, discounts);
         applyParentCategory(tx);
-        storeMerchantLink.associate(environmentId, tx.getId(), tx.getMerchant());
+        storeMerchantLink.associate(environmentId, tx.getId(), tx.getMerchant(), accountCountry(account));
 
         return ConfirmReceiptResponse.builder()
                 .transactionId(tx.getId())
@@ -254,7 +241,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         saveReceiptChildren(tx, user, tx.getType() == TransactionType.TRANSFER ? tx.getAccount() : account, payableLines, discounts);
         applyParentCategory(tx);
         movePostedBalance(tx, previousAccount, previousAmount, account, request.getTotalAmount());
-        storeMerchantLink.associate(tx.getEnvironment().getId(), tx.getId(), tx.getMerchant());
+        storeMerchantLink.associate(tx.getEnvironment().getId(), tx.getId(), tx.getMerchant(), accountCountry(account));
 
         return ConfirmReceiptResponse.builder()
                 .transactionId(tx.getId())
@@ -434,5 +421,40 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
 
     private static String clipRaw(String value) {
         return value.length() > 255 ? value.substring(0, 255) : value;
+    }
+
+    private String accountCountry(UUID accountId) {
+        return accountId == null ? null : accountRepository.findById(accountId).map(ReceiptConfirmServiceImpl::accountCountry).orElse(null);
+    }
+
+    private static String accountCountry(com.tigtech.persfinance.ledger.domain.Account account) {
+        return account == null || account.getBank() == null ? null : account.getBank().getCountry();
+    }
+
+    /**
+     * The payment this receipt belongs to. A bank notification keeps the merchant as the bank sent
+     * it ("ZABKA Z7180 K.2") while the receipt gets the store name ("Zabka"), so both are tried.
+     */
+    private Transaction findExistingExpense(UUID environmentId, ConfirmReceiptRequest request, Account account,
+                                            String originalMerchant) {
+        Transaction match = expenseIdempotency.findExistingParent(
+                environmentId,
+                request.getClientRef(),
+                account.getId(),
+                TransactionType.EXPENSE,
+                request.getMerchant(),
+                request.getTotalAmount(),
+                request.getTransactionDate());
+        if (match == null && originalMerchant != null && !originalMerchant.equalsIgnoreCase(request.getMerchant())) {
+            match = expenseIdempotency.findExistingParent(
+                    environmentId,
+                    request.getClientRef(),
+                    account.getId(),
+                    TransactionType.EXPENSE,
+                    originalMerchant,
+                    request.getTotalAmount(),
+                    request.getTransactionDate());
+        }
+        return match;
     }
 }

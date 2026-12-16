@@ -9,6 +9,14 @@ import java.util.regex.Pattern;
 final class StoreNameMatch {
 
     private static final Pattern QUOTED = Pattern.compile("[\"“”«»']([^\"“”«»']+)[\"“”«»']");
+    /**
+     * A store or terminal code in a card statement: "Z7180", "K.1", "#12", "NR.5", "4411".
+     * Up to three letters, then a digit; a plain number needs three digits so "Studio 54" stays.
+     */
+    private static final Pattern STORE_CODE = Pattern.compile("(?i)^(?:[#№]?\\d{3,}|[a-z]{1,3}[.#\\-/]?\\d[\\w.\\-/]*|#\\d+)$");
+    /** Company forms at the end of a name: "sp. z o.o.", "S.A.", "GmbH", "Ltd". */
+    private static final Pattern LEGAL_FORM = Pattern.compile(
+            "(?i)[\\s,]+(?:sp\\.?\\s*z\\.?\\s*o\\.?\\s*o\\.?|sp\\.?\\s*[jk]\\.?|s\\.?\\s*a\\.?|gmbh|ltd\\.?|inc\\.?|llc|s\\.?r\\.?o\\.?|lda\\.?)\\s*$");
 
     private StoreNameMatch() {
     }
@@ -27,7 +35,7 @@ final class StoreNameMatch {
         }
         String quoted = longestQuotedName(trimmed);
         String base = quoted != null ? quoted : trimmed;
-        base = stripTrailingNoise(base);
+        base = stripTrailingNoise(cutAtStoreCode(base));
         if (base.isEmpty()) {
             base = stripTrailingNoise(trimmed.replaceAll("[\"“”«»']", " "));
         }
@@ -84,6 +92,41 @@ final class StoreNameMatch {
             return true;
         }
         return needle.length() >= 4 && (" " + hay + " ").contains(" " + needle + " ");
+    }
+
+    /**
+     * Card statements put the brand first and the store code after it: "ZABKA Z7180 K.1",
+     * "SHELL 1234 WARSZAWA". Keeps the words before the first code when they hold at least
+     * three letters, so a name that starts with a number ("7-Eleven") is left alone.
+     */
+    static String cutAtStoreCode(String value) {
+        if (value == null) {
+            return "";
+        }
+        String[] words = value.trim().split("\\s+");
+        StringBuilder kept = new StringBuilder();
+        for (String word : words) {
+            if (STORE_CODE.matcher(word).matches() && letters(kept) >= 3) {
+                break;
+            }
+            if (kept.length() > 0) kept.append(' ');
+            kept.append(word);
+        }
+        String result = kept.toString();
+        String previous;
+        do {
+            previous = result;
+            result = LEGAL_FORM.matcher(result).replaceFirst("").trim();
+        } while (!result.equals(previous) && letters(result) >= 3);
+        return letters(result) >= 3 ? result : previous;
+    }
+
+    private static int letters(CharSequence value) {
+        int count = 0;
+        for (int i = 0; i < value.length(); i++) {
+            if (Character.isLetter(value.charAt(i))) count++;
+        }
+        return count;
     }
 
     private static String longestQuotedName(String value) {

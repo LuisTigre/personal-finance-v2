@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface StoreAliasRepository extends JpaRepository<StoreAlias, UUID> {
     Optional<StoreAlias> findFirstByRawNameIgnoreCase(String rawName);
+
+    java.util.List<StoreAlias> findAllByStoreIdOrderByRawNameAsc(java.util.UUID storeId);
 }

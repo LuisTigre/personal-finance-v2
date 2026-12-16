@@ -34,6 +34,7 @@ public class DbInitConfig {
                 ensureRecurringItems(conn);
                 ensureMerchantCatalog(conn);
                 ensureCatalogReports(conn);
+                ensureMerchantPatterns(conn);
 
                 // Accounts store their type and category as text. A table once created by Hibernate
                 // may carry a check that lists only the old values; drop it so "owed to me" accounts
@@ -266,6 +267,27 @@ public class DbInitConfig {
             System.out.println("catalog_reports table and catalogue updated_at columns ensured.");
         } catch (Exception e) {
             System.out.println("Note: Could not ensure catalog reports: " + e.getMessage());
+        }
+    }
+
+    private static void ensureMerchantPatterns(Connection conn) {
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS merchant_patterns (
+                        id UUID PRIMARY KEY,
+                        store_id UUID NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+                        pattern VARCHAR(120) NOT NULL,
+                        country VARCHAR(2),
+                        priority INT NOT NULL DEFAULT 0,
+                        created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+                        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+                    )
+                    """);
+            stmt.execute("CREATE INDEX IF NOT EXISTS ix_merchant_patterns_store ON merchant_patterns (store_id)");
+            stmt.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_merchant_patterns_rule ON merchant_patterns (LOWER(pattern), COALESCE(country, ''))");
+            System.out.println("merchant_patterns table ensured.");
+        } catch (Exception e) {
+            System.out.println("Note: Could not ensure merchant patterns: " + e.getMessage());
         }
     }
 
