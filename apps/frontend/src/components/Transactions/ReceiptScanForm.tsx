@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AccountRecord } from '../../types/accounts';
+import { isMoneyAccount } from '../../lib/moneyAccounts';
+import AccountField from './AccountField';
+import { AccountPicker } from './AccountPicker';
 import { useBackgroundReceiptScan } from '../../contexts/BackgroundReceiptScanContext';
 import { fetchAccounts } from '../../api/accountService';
 import categoryService from '../../api/categoryService';
@@ -275,6 +278,7 @@ export default function ReceiptScanForm({
   const [transactionDate, setTransactionDate] = useState(localCalendarDay);
   const [totalAmount, setTotalAmount] = useState('0.00');
   const [accountId, setAccountId] = useState('');
+  const [accountPickerAnchor, setAccountPickerAnchor] = useState<DOMRect | null>(null);
   const [items, setItems] = useState<EditableItem[]>([]);
   const [receiptObjectKey, setReceiptObjectKey] = useState<string | null>(null);
   const [taxIncluded, setTaxIncluded] = useState<number | null>(null);
@@ -317,9 +321,12 @@ export default function ReceiptScanForm({
         }
 
         const flatCategories = flattenCategoryOptions(categoryTree);
-        setAccounts(accountItems);
+        // A receipt is paid from a real money account: never a debt or money owed to you.
+        const moneyAccounts = accountItems.filter(isMoneyAccount);
+        setAccounts(moneyAccounts);
         setCategories(flatCategories);
-        setAccountId((previous) => previous || accountItems[0]?.id || '');
+        const keep = (id: string) => (moneyAccounts.some((a) => a.id === id) ? id : '');
+        setAccountId((previous) => keep(previous) || moneyAccounts[0]?.id || '');
       } catch (loadError) {
         if (!mounted) {
           return;
@@ -895,6 +902,20 @@ export default function ReceiptScanForm({
     </div>
   ) : null;
 
+  // The app's account picker, as in Add transaction: money accounts only, with their bank logos.
+  const accountPicker = accountPickerAnchor && (
+    <AccountPicker
+      anchorRect={accountPickerAnchor}
+      title="Wallet"
+      selectedAccountId={accountId}
+      onClose={() => setAccountPickerAnchor(null)}
+      onSelect={({ id }) => {
+        setAccountId(id);
+        setAccountPickerAnchor(null);
+      }}
+    />
+  );
+
   if (step === 'saved') {
     return (
       <div className="space-y-4">
@@ -940,6 +961,7 @@ export default function ReceiptScanForm({
   if (step === 'upload') {
     return (
       <div className="space-y-5">
+        {accountPicker}
         <div className="rounded-xl border border-[#5b96f1]/35 bg-[#5b96f1]/10 px-4 py-3 text-[13px] font-semibold text-[#9ec4ff]">
           AI scanning can take a while. If it takes more than 5 seconds we'll move it to the background so you can keep working — you can find it again from the Automation page.
         </div>
@@ -969,21 +991,13 @@ export default function ReceiptScanForm({
           <>
           <div className="grid gap-3 md:grid-cols-[220px_1fr] md:items-end">
             <div>
-              <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">
-                Wallet To Deduct
-              </label>
-              <select
-                value={accountId}
-                onChange={(event) => setAccountId(event.target.value)}
-                className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
-              >
-                <option value="">Select account</option>
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.name} ({account.currency})
-                  </option>
-                ))}
-              </select>
+<AccountField
+                label="Wallet To Deduct"
+                account={accounts.find((a) => a.id === accountId)}
+                loading={loadingOptions}
+                empty={accounts.length === 0}
+                onOpen={setAccountPickerAnchor}
+              />
             </div>
             <p className="text-[12px] text-white/55 md:text-right">
               Support for JPEG, PNG and PDF receipts.
@@ -1056,6 +1070,7 @@ export default function ReceiptScanForm({
 
   return (
     <div className="space-y-4">
+      {accountPicker}
       {receiptObjectKey && (
         <div className="rounded-xl border border-[#10b981]/30 bg-[#10b981]/10 px-4 py-3 space-y-3">
           <p className="text-[13px] font-semibold text-[#86efac]">Receipt uploaded.</p>
@@ -1072,19 +1087,13 @@ export default function ReceiptScanForm({
       )}
       <div className="grid gap-3 md:grid-cols-3">
         <div>
-          <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Wallet</label>
-          <select
-            value={accountId}
-            onChange={(event) => setAccountId(event.target.value)}
-            className="mt-1 w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-[#5b96f1]"
-          >
-            <option value="">Select account</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name} ({account.currency})
-              </option>
-            ))}
-          </select>
+<AccountField
+            label="Wallet"
+            account={accounts.find((a) => a.id === accountId)}
+            loading={loadingOptions}
+            empty={accounts.length === 0}
+            onOpen={setAccountPickerAnchor}
+          />
         </div>
         <div>
           <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">Purchase date</label>
