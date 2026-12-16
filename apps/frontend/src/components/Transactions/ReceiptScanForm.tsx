@@ -51,6 +51,8 @@ interface ReceiptScanFormProps {
   initialDraft?: ReceiptAiDraftResponse;
   initialFileName?: string;
   initialFile?: File;
+  /** Start reading initialFile as soon as an account is known, without a Process tap. */
+  autoProcess?: boolean;
   initialAccountId?: string;
   existingTransactionId?: string;
   backgroundStatus?: 'idle' | 'processing' | 'done' | 'error';
@@ -211,6 +213,7 @@ export default function ReceiptScanForm({
   initialDraft,
   initialFileName,
   initialFile,
+  autoProcess = false,
   initialAccountId,
   existingTransactionId,
   backgroundStatus = 'idle',
@@ -488,6 +491,19 @@ export default function ReceiptScanForm({
       setError(null);
     }
   }, [initialFile]);
+
+  // A photo picked from Add from receipt is read straight away; the wallet can still be changed on review.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoProcess || autoStarted.current || !selectedFile || selectedFile !== initialFile) return;
+    if (loadingOptions || !accountId || backgroundStatus !== 'idle' || !onProcessInBackground) return;
+    autoStarted.current = true;
+    if (selectedFile.size > 10 * 1024 * 1024) {
+      setError('File is larger than 10MB. Please upload a smaller file.');
+      return;
+    }
+    onProcessInBackground(selectedFile, accountId);
+  }, [autoProcess, selectedFile, initialFile, loadingOptions, accountId, backgroundStatus, onProcessInBackground]);
 
   useEffect(() => {
     if (!initialDraft || registeredRef.current) {
@@ -934,6 +950,16 @@ export default function ReceiptScanForm({
         )}
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
+          {uploading ? (
+            <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#081224]/75 px-4 py-3">
+              <span className="material-symbols-outlined text-[22px] text-[#8fb8ff]">receipt_long</span>
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-white">Reading your receipt</p>
+                <p className="text-[12px] text-white/55 truncate">{selectedFile?.name || initialFileName || 'Receipt'}</p>
+              </div>
+            </div>
+          ) : (
+          <>
           <div className="grid gap-3 md:grid-cols-[220px_1fr] md:items-end">
             <div>
               <label className="text-[10px] font-extrabold text-[#486e9e] uppercase tracking-[1px]">
@@ -978,6 +1004,8 @@ export default function ReceiptScanForm({
               )}
             </div>
           </div>
+          </>
+          )}
 
           <div className="flex gap-3">
             <button

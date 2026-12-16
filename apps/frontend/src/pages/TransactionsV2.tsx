@@ -200,6 +200,18 @@ export default function TransactionsV2() {
    * list, ordered by when they were saved. Leaving the page or refreshing clears it.
    */
   const [freshReceiptIds, setFreshReceiptIds] = useState<string[]>([]);
+  /**
+   * Add from receipt opens the phone's own camera / files chooser straight away; the pop-up only
+   * opens once a photo or file is picked, already reading it.
+   */
+  const receiptPicker = useRef<HTMLInputElement>(null);
+  const receiptPickerTarget = useRef<string | null>(null);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const pickReceipt = useCallback((txId: string | null) => {
+    receiptPickerTarget.current = txId;
+    // Called right inside the tap, so the browser lets the chooser open.
+    receiptPicker.current?.click();
+  }, []);
   const listRef = useRef<HTMLDivElement>(null);
   const { state: scan, start: startScan, reset: resetScan, notifyMinimized } = useBackgroundReceiptScan();
   const scanStatusRef = useRef(scan.status);
@@ -219,13 +231,13 @@ export default function TransactionsV2() {
   useEffect(() => {
     setOnAddFilter((f) => setFilters((prev) => (prev.some((x) => x.label === f.label) ? prev : [...prev, f as ActiveFilter])));
     setOnSearch((q) => setSearch(q));
-    setOnScanReceipt(() => { setMenu(null); setReceipt({ open: true, txId: null }); });
+    setOnScanReceipt(() => { setMenu(null); pickReceipt(null); });
     return () => {
       setOnAddFilter(undefined);
       setOnSearch(undefined);
       setOnScanReceipt(undefined);
     };
-  }, [setOnAddFilter, setOnSearch, setOnScanReceipt]);
+  }, [setOnAddFilter, setOnSearch, setOnScanReceipt, pickReceipt]);
 
   useEffect(() => { scanStatusRef.current = scan.status; }, [scan.status]);
 
@@ -724,7 +736,7 @@ export default function TransactionsV2() {
 
   function openReceipt(txId: string | null) {
     setMenu(null);
-    setReceipt({ open: true, txId });
+    pickReceipt(txId);
   }
 
   /** Detail sheet's Upload receipt: the sheet closes, the receipt pop-up attaches to that transaction. */
@@ -738,6 +750,7 @@ export default function TransactionsV2() {
     // Closing a finished background scan discards its draft (otherwise it would reopen).
     if (scan.status === 'done') resetScan();
     setReceipt({ open: false, txId: null });
+    setReceiptFile(null);
   }
 
   // Last row clicked for selection: Shift+click selects from here.
@@ -1030,6 +1043,23 @@ export default function TransactionsV2() {
         </TransactionModal>
       )}
 
+      <input
+        ref={receiptPicker}
+        type="file"
+        accept="image/*,application/pdf"
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
+        data-testid="receipt-picker"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (!file) return;
+          setReceiptFile(file);
+          setReceipt({ open: true, txId: receiptPickerTarget.current });
+        }}
+      />
+
       {currentEnvironmentId && (
         <TransactionModal isOpen={receiptOpen} onClose={closeReceipt} title="Scan Receipt" size="wide" mobileMode="sheet">
           <ReceiptScanForm
@@ -1037,6 +1067,8 @@ export default function TransactionsV2() {
             existingTransactionId={receipt.txId ?? undefined}
             initialDraft={scan.status === 'done' ? scan.draft : undefined}
             initialFileName={scan.fileName}
+            initialFile={scan.status === 'done' ? undefined : receiptFile ?? undefined}
+            autoProcess
             initialAccountId={(receipt.txId ? allTx.find((tx) => tx.id === receipt.txId)?.accountId : undefined) || scan.defaultAccountId}
             backgroundStatus={scan.status}
             backgroundError={scan.error}
@@ -1049,6 +1081,7 @@ export default function TransactionsV2() {
               }
               resetScan();
               setReceipt({ open: false, txId: null });
+              setReceiptFile(null);
               await reloadTransactions();
               listRef.current?.scrollTo({ top: 0 });
               finish(attachedToTransaction ? 'Receipt added' : 'Transaction added from receipt');
