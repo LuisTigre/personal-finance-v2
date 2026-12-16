@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AccountRecord } from '../../types/accounts';
+import { useBackgroundReceiptScan } from '../../contexts/BackgroundReceiptScanContext';
 import { fetchAccounts } from '../../api/accountService';
 import categoryService from '../../api/categoryService';
 import {
@@ -219,6 +220,12 @@ export default function ReceiptScanForm({
   backgroundStatus = 'idle',
   backgroundError,
 }: ReceiptScanFormProps) {
+  // While this form is on screen the background-scan toast steps aside instead of covering it.
+  const { setFormOpen } = useBackgroundReceiptScan();
+  useEffect(() => {
+    setFormOpen(true);
+    return () => setFormOpen(false);
+  }, [setFormOpen]);
   const [step, setStep] = useState<Step>('upload');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);

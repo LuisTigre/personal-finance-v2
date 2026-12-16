@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useBackgroundReceiptScan } from '../contexts/BackgroundReceiptScanContext';
 
 export default function BackgroundScanToast() {
-  const { state, reset } = useBackgroundReceiptScan();
+  const { state, reset, formOpen } = useBackgroundReceiptScan();
   const [dismissed, setDismissed] = useState(false);
   const navigate = useNavigate();
 
@@ -22,7 +22,8 @@ export default function BackgroundScanToast() {
     }
   }, [state.status]);
 
-  if (state.status === 'idle' || dismissed) {
+  // The receipt form shows the same progress and review, and the toast would cover it.
+  if (state.status === 'idle' || dismissed || formOpen) {
     return null;
   }
 
@@ -39,7 +40,8 @@ export default function BackgroundScanToast() {
   const actionLabel = isDone ? 'Review' : 'Open';
 
   return (
-    <div className="fixed bottom-4 right-4 z-[100] max-w-xs">
+    // On a phone it sits above the bottom navigation instead of over it.
+    <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+60px)] md:bottom-4 right-4 z-[100] max-w-xs">
       <div className={`rounded-full border pl-3 pr-1 py-1 shadow-lg backdrop-blur-md flex items-center gap-2 text-[11px] ${
         isError
           ? 'bg-red-500/15 border-red-500/30 text-red-100'

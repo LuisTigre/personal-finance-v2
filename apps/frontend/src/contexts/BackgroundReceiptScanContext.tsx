@@ -24,6 +24,10 @@ type BackgroundReceiptScanContextValue = {
   start: (file: File, accountId: string) => void;
   reset: () => void;
   notifyMinimized: () => void;
+  /** True while a receipt form is on screen: it shows the scan itself, so the toast steps aside. */
+  formOpen: boolean;
+  /** The receipt form reports when it opens and closes. */
+  setFormOpen: (open: boolean) => void;
   // Per-event listener for notifications (toast). Returns an unsubscribe.
   subscribeNotifications: (listener: (notification: Notification) => void) => () => void;
 };
@@ -33,6 +37,7 @@ const BackgroundReceiptScanContext = createContext<BackgroundReceiptScanContextV
 export function BackgroundReceiptScanProvider({ children }: { children: ReactNode }) {
   const { currentEnvironmentId } = useEnvironment();
   const [state, setState] = useState<BackgroundReceiptScanState>({ status: 'idle' });
+  const [formOpen, setFormOpen] = useState(false);
   const [listeners] = useState<Set<(n: Notification) => void>>(() => new Set());
 
   const emit = useCallback((notification: Notification) => {
@@ -115,8 +120,10 @@ export function BackgroundReceiptScanProvider({ children }: { children: ReactNod
     start,
     reset,
     notifyMinimized,
+    formOpen,
+    setFormOpen,
     subscribeNotifications,
-  }), [state, start, reset, notifyMinimized, subscribeNotifications]);
+  }), [state, start, reset, notifyMinimized, formOpen, subscribeNotifications]);
 
   return (
     <BackgroundReceiptScanContext.Provider value={value}>
