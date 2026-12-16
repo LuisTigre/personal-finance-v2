@@ -31,6 +31,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         return 'Automation';
       case '/settings':
         return 'Settings';
+      case '/prices':
+        return 'Prices';
       case '/admin/catalog':
         return 'Admin';
       default:

@@ -85,6 +85,15 @@ export const NAV_ITEMS = [
     ),
   },
   {
+    to: '/prices', label: 'Prices', end: false,
+    icon: (
+      <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
+        <path d="M7 7h.01" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
+      </svg>
+    ),
+  },
+  {
     to: '/automation', label: 'Automation', end: false,
     icon: (
       <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="1 1 24 24">

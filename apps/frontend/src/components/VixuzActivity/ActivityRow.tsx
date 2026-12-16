@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Transaction } from '../../data/transactions';
 import type { ApiTransactionItemResponse } from '../../api/transactionService';
 import { getTransactionDetails } from '../../api/transactionService';
+import { getReceiptPrices, type LinePrice } from '../../api/priceService';
 import { useTags } from '../../contexts/TagsContext';
 import { acronymSize, badgeCount, chipClass, chipLabel, dateLong, merchantTile, money, plainAmount, qtyLabel, txName } from './format';
 import WebLogo from '../WebLogo';
@@ -67,6 +68,8 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
   const [open, setOpen] = useState(Boolean(defaultOpen && isBundle));
   const [items, setItems] = useState<ApiTransactionItemResponse[] | null>(null);
   const [itemsError, setItemsError] = useState(false);
+  /** Receipt lines that are cheaper at another store, by line id. */
+  const [cheaper, setCheaper] = useState<Record<string, LinePrice>>({});
 
   const { getTagById } = useTags();
   const rowTags = (tx.tagIds || []).map((id) => getTagById(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
@@ -89,6 +92,10 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
     try {
       const res = await getTransactionDetails(environmentId, tx.id);
       setItems(res.items);
+      // Where each line is cheaper; a missing answer just shows no hint.
+      getReceiptPrices(environmentId, tx.id)
+        .then((lines) => setCheaper(Object.fromEntries(lines.filter((l) => l.saving).map((l) => [l.lineId, l]))))
+        .catch(() => undefined);
     } catch {
       setItemsError(true);
     }
@@ -212,6 +219,11 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
             <div key={item.id} className={`sub-row${activeItemId === item.id ? ' active' : ''}${searchHit ? (searchHit.has(item.id) ? ' search-hit' : ' search-dim') : ''}`} onClick={() => onOpenItem({ item, parent: tx })}>
               <div className="sub-name">{item.name}</div>
               <div className="sub-qty">{qtyLabel(item.quantity, item.unitPrice)}</div>
+              {cheaper[item.id] && (
+                <span className="sub-save" title={`${plainAmount(cheaper[item.id].saving ?? 0)} cheaper at ${cheaper[item.id].cheapestStoreName}`}>
+                  {cheaper[item.id].cheapestStoreName} −{plainAmount(cheaper[item.id].saving ?? 0)}
+                </span>
+              )}
               <span className={`chip ${chipClass(item.categoryName ?? undefined)} sub-chip`}>{chipLabel(item.categoryName ?? undefined)}</span>
               <div className="sub-amount">{plainAmount(item.amount)}</div>
             </div>
