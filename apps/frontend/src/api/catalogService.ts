@@ -407,3 +407,16 @@ export async function updatePlatformSetting(key: string, value: number): Promise
   const response = await api.patch<PlatformSetting>(`/api/v1/admin/settings/${encodeURIComponent(key)}`, { value });
   return response.data;
 }
+
+/** Admins only: counts from linking old payments to stores. */
+export interface PaymentStoreBackfill {
+  checked: number;
+  linked: number;
+  renamed: number;
+  stores: number;
+}
+
+export async function linkOldPaymentsToStores(): Promise<PaymentStoreBackfill> {
+  const response = await api.post<PaymentStoreBackfill>('/api/v1/admin/stores/link-old-payments');
+  return response.data;
+}

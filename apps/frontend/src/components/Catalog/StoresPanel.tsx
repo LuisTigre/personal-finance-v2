@@ -9,6 +9,7 @@ import {
   addMerchantPattern,
   createCatalogStore,
   getStoreCountries,
+  linkOldPaymentsToStores,
   deleteMerchantPattern,
   mergeCatalogStore,
   searchCatalogStores,
@@ -73,10 +74,49 @@ export default function StoresPanel({ initialCountry = '' }: { initialCountry?: 
 
   const refresh = () => setReload((n) => n + 1);
 
+  const [linking, setLinking] = useState(false);
+  const [linkNotice, setLinkNotice] = useState<string | null>(null);
+
+  /** Payments that came in before their store had a rule or was verified get linked now. */
+  async function linkOld() {
+    if (linking) return;
+    const ok = await confirmDialog({
+      title: 'Link old payments to stores?',
+      message: 'Payments with no store yet whose bank text matches a rule or a verified store are linked to it and show its name, like new payments. The bank text is kept. Payments that already have a store are not changed.',
+      confirmLabel: 'Link',
+      danger: false,
+    });
+    if (!ok) return;
+    setLinking(true);
+    setLinkNotice(null);
+    try {
+      const result = await linkOldPaymentsToStores();
+      setLinkNotice(result.linked === 0
+        ? `No old payments to link (${result.checked} without a store checked).`
+        : `Linked ${result.linked} old payment${result.linked === 1 ? '' : 's'} to ${result.stores} store${result.stores === 1 ? '' : 's'}. ${result.checked - result.linked} still have no store.`);
+      refresh();
+    } catch {
+      setLinkNotice('Could not link old payments.');
+    } finally {
+      setLinking(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <TestBox />
-      <PanelHeader title="Stores" action={!adding && <AddAction label="Add store" onClick={() => setAdding(true)} />} />
+      <PanelHeader
+        title="Stores"
+        action={!adding && (
+          <div className="flex items-center gap-2">
+            <RoundAction label="Link old payments" onClick={() => { void linkOld(); }}>
+              <RoundIcon name={linking ? 'progress_activity' : 'link'} />
+            </RoundAction>
+            <AddAction label="Add store" onClick={() => setAdding(true)} />
+          </div>
+        )}
+      />
+      {linkNotice && <p className="-mt-2 text-[12px] text-[#7d8590]" role="status">{linkNotice}</p>}
       {adding && (
         <NewStoreForm
           defaultCountry={country && country !== '-' ? country : ''}
