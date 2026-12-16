@@ -1,0 +1,323 @@
+import { useEffect, useState } from 'react';
+import WebLogo from '../WebLogo';
+import { confirmDialog } from '../Shared/confirmDialog';
+import {
+  addMerchantPattern,
+  deleteMerchantPattern,
+  mergeCatalogStore,
+  searchCatalogStores,
+  testMerchantText,
+  type CatalogStore,
+  type MerchantPreview,
+  type StoreAdmin,
+} from '../../api/catalogService';
+
+const INPUT = 'h-10 bg-white/5 border border-white/10 rounded-lg px-2.5 text-sm text-white placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 min-w-0';
+
+function errorText(e: unknown, fallback: string): string {
+  return (e as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+function StoreTile({ store, size = 44 }: { store: CatalogStore; size?: number }) {
+  const text = (store.acronym || store.fullName.charAt(0) || '?').slice(0, 5);
+  return (
+    <div
+      className="shrink-0 rounded-xl flex items-center justify-center overflow-hidden text-[13px] font-bold"
+      style={{ width: size, height: size, background: store.logoUrl ? 'transparent' : (store.primaryColor || '#30363d'), color: store.secondaryColor || '#fff' }}
+    >
+      <WebLogo src={store.logoUrl} fallback={text} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+    </div>
+  );
+}
+
+/**
+ * Admins find a store, see the bank spellings that point at it, add rules that send bank text to
+ * it (e.g. "ZABKA" in PL), test a bank text, and fold a duplicate store into the right one.
+ */
+export default function StoresPanel() {
+  const [query, setQuery] = useState('');
+  const [stores, setStores] = useState<StoreAdmin[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    const timer = window.setTimeout(() => {
+      searchCatalogStores(query)
+        .then((found) => { if (live) { setStores(found); setError(null); } })
+        .catch(() => { if (live) setError('Could not load the stores.'); });
+    }, 250);
+    return () => { live = false; window.clearTimeout(timer); };
+  }, [query, reload]);
+
+  const refresh = () => setReload((n) => n + 1);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <TestBox />
+      <div className="relative">
+        <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-[#7d8590]">search</span>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Find a store, bank text or rule"
+          aria-label="Find a store"
+          className={`${INPUT} w-full pl-9`}
+        />
+      </div>
+      {error && <p className="text-sm text-red-400">{error}</p>}
+      {stores && stores.length === 0 && <p className="py-8 text-center text-sm text-[#7d8590]">No store found.</p>}
+      <div className="flex flex-col gap-3">
+        {stores?.map((item) => (
+          <StoreRow
+            key={item.store.id}
+            item={item}
+            open={openId === item.store.id}
+            onToggle={() => setOpenId(openId === item.store.id ? null : item.store.id)}
+            onChanged={refresh}
+            onMerged={() => { setOpenId(null); refresh(); }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TestBox() {
+  const [text, setText] = useState('');
+  const [country, setCountry] = useState('');
+  const [result, setResult] = useState<MerchantPreview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function test() {
+    if (!text.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setResult(await testMerchantText(text, country));
+    } catch (e) {
+      setError(errorText(e, 'Could not test this text.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#0d1117] p-3">
+      <div className="text-[13px] font-semibold mb-0.5">Test a bank text</div>
+      <p className="text-[12px] text-[#7d8590] mb-2">See which store a payment with this text goes to.</p>
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void test(); }}>
+        <input value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} placeholder="ZABKA Z7180 K.1" aria-label="Bank text" className={`${INPUT} flex-1`} />
+        <input value={country} maxLength={2} onChange={(e) => { setCountry(e.target.value.toUpperCase().slice(0, 2)); setResult(null); }} placeholder="PL" aria-label="Country" className={`${INPUT} w-14 text-center`} />
+        <button type="submit" disabled={busy || !text.trim()} className="shrink-0 h-10 px-3 rounded-lg bg-[#5b96f1] text-[13px] font-semibold text-white disabled:opacity-40">
+          {busy ? '...' : 'Test'}
+        </button>
+      </form>
+      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      {result && (
+        <div className="mt-3 flex items-center gap-2 text-[13px]">
+          <span className="material-symbols-outlined text-[18px] text-[#7d8590]">arrow_forward</span>
+          {result.store ? (
+            <>
+              <StoreTile store={result.store} size={28} />
+              <span className="font-semibold truncate">{result.store.fullName}</span>
+              {result.store.country && <span className="text-[#7d8590]">{result.store.country}</span>}
+            </>
+          ) : (
+            <span className="text-[#c9d1d9] min-w-0">
+              New store <span className="font-semibold text-white">{result.newStoreName}</span>
+              <span className="block text-[12px] text-[#7d8590]">No store or rule matches. Add a rule to a store below to send it there.</span>
+            </span>
+          )}
+        </div>
+      )}
+      {result && result.cleaned && result.cleaned !== result.text && (
+        <p className="mt-1 text-[12px] text-[#7d8590]">Read as: {result.cleaned}</p>
+      )}
+    </div>
+  );
+}
+
+function StoreRow({ item, open, onToggle, onChanged, onMerged }: {
+  item: StoreAdmin;
+  open: boolean;
+  onToggle: () => void;
+  onChanged: () => void;
+  onMerged: () => void;
+}) {
+  const { store } = item;
+  const [pattern, setPattern] = useState('');
+  const [country, setCountry] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [merging, setMerging] = useState(false);
+
+  const meta = [
+    store.country || undefined,
+    plural(item.payments, 'payment'),
+    item.patterns.length ? plural(item.patterns.length, 'rule') : undefined,
+  ].filter(Boolean).join(' · ');
+
+  async function run(label: string, action: () => Promise<unknown>, after: () => void = onChanged) {
+    setBusy(label);
+    setError(null);
+    try {
+      await action();
+      after();
+      return true;
+    } catch (e) {
+      setError(errorText(e, 'Could not save.'));
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function addRule() {
+    if (!pattern.trim()) return;
+    const ok = await run('add', () => addMerchantPattern(store.id, pattern.trim(), country));
+    if (ok) { setPattern(''); setCountry(''); }
+  }
+
+  async function removeRule(id: string, text: string) {
+    if (!(await confirmDialog({ title: `Remove the rule "${text}"?`, message: 'Payments already linked keep their store.', confirmLabel: 'Remove' }))) return;
+    await run(`del:${id}`, () => deleteMerchantPattern(id));
+  }
+
+  async function mergeInto(target: CatalogStore) {
+    const ok = await confirmDialog({
+      title: `Merge "${store.fullName}" into "${target.fullName}"?`,
+      message: `Its ${plural(item.payments, 'payment')}, bank spellings, rules and prices move to ${target.fullName}, and ${store.fullName} is removed. This can't be undone.`,
+      confirmLabel: 'Merge',
+    });
+    if (!ok) return;
+    await run('merge', () => mergeCatalogStore(store.id, target.id), onMerged);
+  }
+
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#0d1117] p-3">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center gap-3 text-left">
+        <StoreTile store={store} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-[14px] font-semibold">{store.fullName}</span>
+            {store.verified && <span className="material-symbols-outlined text-[16px] text-[#3fb950]" title="Verified">verified</span>}
+          </div>
+          <div className="truncate text-[12px] text-[#7d8590]">{meta}</div>
+        </div>
+        <span className="material-symbols-outlined text-[20px] text-[#7d8590]">{open ? 'expand_less' : 'expand_more'}</span>
+      </button>
+
+      {open && (
+        <div className="mt-3 flex flex-col gap-4">
+          <section>
+            <div className="text-[12px] font-semibold text-[#c9d1d9] mb-1">Rules</div>
+            <p className="text-[12px] text-[#7d8590] mb-2">Bank text that starts with or contains these words goes to this store.</p>
+            {item.patterns.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-2">
+                {item.patterns.map((rule) => (
+                  <span key={rule.id} className="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full bg-white/5 border border-white/10 text-[12px]">
+                    {rule.pattern}
+                    <span className="text-[#7d8590]">{rule.country || 'All'}</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove rule ${rule.pattern}`}
+                      disabled={busy === `del:${rule.id}`}
+                      onClick={() => { void removeRule(rule.id, rule.pattern); }}
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-[#7d8590] hover:text-white"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">close</span>
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void addRule(); }}>
+              <input value={pattern} maxLength={120} onChange={(e) => setPattern(e.target.value)} placeholder="e.g. ZABKA" aria-label="New rule" className={`${INPUT} flex-1`} />
+              <input value={country} maxLength={2} onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))} placeholder="All" aria-label="Rule country" className={`${INPUT} w-14 text-center`} />
+              <button type="submit" disabled={busy === 'add' || pattern.trim().length < 2} className="shrink-0 h-10 px-3 rounded-lg border border-[#5b96f1]/40 text-[13px] font-semibold text-[#5b96f1] disabled:opacity-40">
+                Add
+              </button>
+            </form>
+          </section>
+
+          {item.aliases.length > 0 && (
+            <section>
+              <div className="text-[12px] font-semibold text-[#c9d1d9] mb-1">Bank spellings</div>
+              <div className="flex flex-wrap gap-1.5">
+                {item.aliases.map((alias) => (
+                  <span key={alias} className="px-2 py-1 rounded-md bg-white/[0.03] border border-white/5 text-[12px] text-[#c9d1d9] break-all">{alias}</span>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section>
+            {merging ? (
+              <MergePicker exclude={store.id} busy={busy === 'merge'} onPick={(target) => { void mergeInto(target); }} onCancel={() => setMerging(false)} />
+            ) : (
+              <button type="button" onClick={() => setMerging(true)} className="h-8 px-3 rounded-full border border-white/10 text-[12px] text-[#c9d1d9]">
+                Merge into another store
+              </button>
+            )}
+          </section>
+
+          {error && <p className="text-xs text-red-400">{error}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MergePicker({ exclude, busy, onPick, onCancel }: {
+  exclude: string;
+  busy: boolean;
+  onPick: (store: CatalogStore) => void;
+  onCancel: () => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<StoreAdmin[]>([]);
+
+  useEffect(() => {
+    let live = true;
+    const timer = window.setTimeout(() => {
+      searchCatalogStores(query)
+        .then((next) => { if (live) setFound(next.filter((s) => s.store.id !== exclude).slice(0, 8)); })
+        .catch(() => { if (live) setFound([]); });
+    }, 250);
+    return () => { live = false; window.clearTimeout(timer); };
+  }, [query, exclude]);
+
+  return (
+    <div className="rounded-lg border border-white/10 p-2">
+      <div className="flex items-center gap-2 mb-2">
+        <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="The store that stays" aria-label="Store to merge into" className={`${INPUT} flex-1`} />
+        <button type="button" aria-label="Cancel merge" onClick={onCancel} className="shrink-0 w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-[#7d8590] hover:text-white">
+          <span className="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div className="flex flex-col">
+        {found.map(({ store, payments }) => (
+          <button
+            key={store.id}
+            type="button"
+            disabled={busy}
+            onClick={() => onPick(store)}
+            className="flex items-center gap-2 px-1.5 py-1.5 rounded-lg text-left hover:bg-white/5 disabled:opacity-40"
+          >
+            <StoreTile store={store} size={28} />
+            <span className="truncate text-[13px] flex-1">{store.fullName}</span>
+            <span className="text-[12px] text-[#7d8590] shrink-0">{[store.country, plural(payments, 'payment')].filter(Boolean).join(' · ')}</span>
+          </button>
+        ))}
+        {found.length === 0 && <p className="px-1.5 py-2 text-[12px] text-[#7d8590]">No other store found.</p>}
+      </div>
+    </div>
+  );
+}

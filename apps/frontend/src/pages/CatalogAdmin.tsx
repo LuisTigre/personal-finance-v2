@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import WebLogo from '../components/WebLogo';
 import LinkField from '../components/Catalog/LinkField';
+import StoresPanel from '../components/Catalog/StoresPanel';
 import { useIsPlatformAdmin } from '../contexts/AuthContext';
 import { updateBankAcronym, updateBankLogo, reloadBankCatalog } from '../lib/bankInstitutions';
 import {
@@ -46,6 +47,7 @@ export default function CatalogAdmin() {
   const [filter, setFilter] = useState<CatalogTaskType>('REPORTED');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [view, setView] = useState<'tasks' | 'stores'>('tasks');
 
   const load = useCallback(() => {
     setLoading(true);
@@ -95,6 +97,22 @@ export default function CatalogAdmin() {
           <h1 className="text-[22px] font-bold">Catalogue</h1>
           <p className="text-[13px] text-[#7d8590]">Banks and stores shared by every user. Changes and verifications here apply to everyone.</p>
         </div>
+        <div role="tablist" className="flex mb-4 rounded-xl bg-white/5 p-1">
+          {([['tasks', 'To do'], ['stores', 'Stores']] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={view === value}
+              onClick={() => setView(value)}
+              className={`flex-1 h-9 rounded-lg text-[13px] font-semibold ${view === value ? 'bg-[#5b96f1]/20 text-white' : 'text-[#7d8590]'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {view === 'stores' ? <StoresPanel /> : (
+        <>
         <div className="flex items-center gap-2 mb-4 overflow-x-auto">
           {FILTERS.map((f) => (
             <button
@@ -126,6 +144,8 @@ export default function CatalogAdmin() {
             <TaskRow key={`${task.type}:${task.targetType}:${task.targetId}`} task={task} onChanged={() => { void load(); }} />
           ))}
         </div>
+        </>
+        )}
       </div>
     </div>
   );

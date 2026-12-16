@@ -87,3 +87,73 @@ export async function updateCatalogStore(storeId: string, patch: {
   const response = await api.patch(`/api/v1/admin/stores/${storeId}`, patch);
   return response.data;
 }
+
+export interface CatalogStore {
+  id: string;
+  externalId?: string;
+  fullName: string;
+  acronym?: string | null;
+  country?: string | null;
+  primaryColor?: string | null;
+  secondaryColor?: string | null;
+  logoUrl?: string | null;
+  verified: boolean;
+}
+
+export interface MerchantPattern {
+  id: string;
+  storeId: string;
+  pattern: string;
+  /** Two-letter country, or null for every country. */
+  country?: string | null;
+  priority: number;
+  createdAt: string;
+}
+
+export interface StoreAdmin {
+  store: CatalogStore;
+  payments: number;
+  /** Bank spellings that already point at this store. */
+  aliases: string[];
+  patterns: MerchantPattern[];
+}
+
+export interface MerchantPreview {
+  text: string;
+  cleaned: string;
+  store?: CatalogStore | null;
+  newStoreName?: string | null;
+}
+
+/** Admins only: stores by name, bank spelling or rule, most used first (at most 50). */
+export async function searchCatalogStores(q: string): Promise<StoreAdmin[]> {
+  const response = await api.get<StoreAdmin[]>('/api/v1/admin/stores', { params: q.trim() ? { q: q.trim() } : {} });
+  return response.data;
+}
+
+/** Admins only: merchant text with these words goes to this store. Country empty = every country. */
+export async function addMerchantPattern(storeId: string, pattern: string, country?: string): Promise<MerchantPattern> {
+  const response = await api.post<MerchantPattern>(`/api/v1/admin/stores/${storeId}/patterns`, {
+    pattern,
+    country: country?.trim() || undefined,
+  });
+  return response.data;
+}
+
+export async function deleteMerchantPattern(patternId: string): Promise<void> {
+  await api.delete(`/api/v1/admin/merchant-patterns/${patternId}`);
+}
+
+/** Admins only: which store a bank text would land on. Changes nothing. */
+export async function testMerchantText(text: string, country?: string): Promise<MerchantPreview> {
+  const response = await api.get<MerchantPreview>('/api/v1/admin/merchant-patterns/test', {
+    params: { text, ...(country?.trim() ? { country: country.trim() } : {}) },
+  });
+  return response.data;
+}
+
+/** Admins only: moves everything from one store to another and removes the first. */
+export async function mergeCatalogStore(storeId: string, intoStoreId: string): Promise<StoreAdmin> {
+  const response = await api.post<StoreAdmin>(`/api/v1/admin/stores/${storeId}/merge`, { intoStoreId });
+  return response.data;
+}
