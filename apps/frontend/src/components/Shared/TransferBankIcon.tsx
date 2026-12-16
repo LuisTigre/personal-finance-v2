@@ -23,12 +23,12 @@ function BankTile({ side, className }: { side: Side; className: string }) {
     <span
       className={`absolute flex items-center justify-center overflow-hidden rounded-[7px] font-extrabold leading-none ${className}`}
       style={{
-        background: logo ? '#fff' : institution?.brandColor || '#334155',
+        // A logo fills the tile as it is (no white frame); without one, the brand colour.
+        background: logo ? 'transparent' : institution?.brandColor || '#334155',
         color: '#fff',
         fontSize: letters.length > 2 ? 8 : 11,
         // A ring in the page colour keeps the front tile readable where they overlap.
-        boxShadow: '0 0 0 2px var(--bg, #0d1117)',
-        padding: logo ? 2 : 0,
+        boxShadow: '0 0 0 1.5px var(--bg, #0d1117)',
       }}
       title={institution?.displayName || side.name}
     >

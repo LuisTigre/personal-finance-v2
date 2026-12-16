@@ -94,12 +94,11 @@ export function AccountPicker({ onSelect, onClose, anchorRect, selectedAccountId
                     <span className="material-symbols-outlined text-[14px] text-[#486e9e]">account_balance</span>
                   </div>
                 )}
-                <div className="flex flex-col min-w-0 flex-1">
-                  <span className="text-[13px] font-semibold text-white truncate">{a.name}</span>
-                  {a.maskedNumber && (
-                    <span className="text-[10px] text-[#486e9e]">···· {a.maskedNumber}</span>
-                  )}
-                </div>
+                {/* One line per account: the number sits at the right, so no row grows taller. */}
+                <span className="min-w-0 flex-1 text-[13px] font-semibold text-white truncate">{a.name}</span>
+                {a.maskedNumber && (
+                  <span className="shrink-0 text-[12px] font-medium text-[#7d8590] tabular-nums whitespace-nowrap">•••• {a.maskedNumber}</span>
+                )}
                 {isSelected && (
                   <span className="material-symbols-outlined text-[15px] text-[#7fb2ff] shrink-0">check_circle</span>
                 )}

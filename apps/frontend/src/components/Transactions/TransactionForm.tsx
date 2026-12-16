@@ -541,7 +541,7 @@ function AccountField({ label, account, loading, empty, onOpen }: {
             )}
             <span className="min-w-0 flex-1 truncate">
               {account.name}
-              {account.maskedNumber && <span className="text-[#486e9e]"> ···· {account.maskedNumber}</span>}
+              {account.maskedNumber && <span className="text-[#7d8590] tabular-nums"> •••• {account.maskedNumber}</span>}
             </span>
           </>
         ) : (
