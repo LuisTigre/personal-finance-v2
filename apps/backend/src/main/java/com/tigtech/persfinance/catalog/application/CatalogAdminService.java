@@ -37,6 +37,51 @@ public class CatalogAdminService {
     }
 
 
+    /** Admins only: fixes a store's name, badge, colours, logo or country for every user. */
+    @Transactional
+    public StoreCatalogResponse updateStore(UUID storeId, com.tigtech.persfinance.catalog.api.UpdateStoreRequest request, User admin) {
+        platformAdmins.requireAdmin(admin);
+        Store store = storeRepository.findById(storeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Store not found"));
+        if (request == null) {
+            return toResponse(store);
+        }
+        try {
+            if (request.getFullName() != null) {
+                String name = request.getFullName().trim();
+                if (name.isEmpty() || name.length() > 120) {
+                    throw new IllegalArgumentException("Name must be 1 to 120 characters");
+                }
+                store.setFullName(name);
+            }
+            if (request.getAcronym() != null) {
+                store.setAcronym(com.tigtech.persfinance.shared.domain.Acronyms.normalize(request.getAcronym()));
+            }
+            if (request.getLogoUrl() != null) {
+                store.setLogoUrl(com.tigtech.persfinance.shared.domain.LogoUrls.normalize(request.getLogoUrl()));
+            }
+            String primary = com.tigtech.persfinance.shared.domain.BrandColors.normalize(request.getPrimaryColor());
+            if (primary != null) {
+                store.setPrimaryColor(primary);
+            }
+            String secondary = com.tigtech.persfinance.shared.domain.BrandColors.normalize(request.getSecondaryColor());
+            if (secondary != null) {
+                store.setSecondaryColor(secondary);
+            }
+            if (request.getCountry() != null) {
+                String country = request.getCountry().trim().toUpperCase(java.util.Locale.ROOT);
+                if (!country.isEmpty() && !country.matches("[A-Z]{2}")) {
+                    throw new IllegalArgumentException("Country must be a two-letter code, e.g. PL");
+                }
+                store.setCountry(country.isEmpty() ? null : country);
+            }
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+        store.setUpdatedAt(Instant.now());
+        return toResponse(storeRepository.save(store));
+    }
+
     static StoreCatalogResponse toResponse(Store store) {
         return StoreCatalogResponse.builder()
                 .id(store.getId())

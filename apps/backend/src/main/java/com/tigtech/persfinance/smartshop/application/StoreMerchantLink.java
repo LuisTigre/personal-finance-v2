@@ -105,6 +105,7 @@ public class StoreMerchantLink {
             changed = true;
         }
         if (changed) {
+            store.setUpdatedAt(java.time.Instant.now());
             storeRepository.save(store);
         }
         return label(store);

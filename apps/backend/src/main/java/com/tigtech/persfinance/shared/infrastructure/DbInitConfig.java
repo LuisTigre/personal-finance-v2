@@ -33,6 +33,7 @@ public class DbInitConfig {
                 ensureDebtTypes(conn);
                 ensureRecurringItems(conn);
                 ensureMerchantCatalog(conn);
+                ensureCatalogReports(conn);
 
                 // Accounts store their type and category as text. A table once created by Hibernate
                 // may carry a check that lists only the old values; drop it so "owed to me" accounts
@@ -236,6 +237,35 @@ public class DbInitConfig {
             System.out.println("platform_role, verified catalogue and transactions.merchant_raw columns ensured.");
         } catch (Exception e) {
             System.out.println("Note: Could not ensure merchant catalogue columns: " + e.getMessage());
+        }
+    }
+
+    /** Reports on catalogue entries and when each entry last changed (V38). Adds only. */
+    private static void ensureCatalogReports(Connection conn) {
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS catalog_reports (
+                        id UUID PRIMARY KEY,
+                        target_type VARCHAR(10) NOT NULL,
+                        target_id UUID NOT NULL,
+                        reason VARCHAR(20) NOT NULL,
+                        comment VARCHAR(500),
+                        suggested_logo_url VARCHAR(512),
+                        merchant_raw VARCHAR(255),
+                        reported_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        status VARCHAR(10) NOT NULL DEFAULT 'OPEN',
+                        resolved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+                        resolved_at TIMESTAMP,
+                        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+                    )
+                    """);
+            stmt.execute("CREATE INDEX IF NOT EXISTS ix_catalog_reports_status ON catalog_reports (status, created_at)");
+            stmt.execute("CREATE INDEX IF NOT EXISTS ix_catalog_reports_target ON catalog_reports (target_type, target_id, status)");
+            stmt.execute("ALTER TABLE stores ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP");
+            stmt.execute("ALTER TABLE banks ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP");
+            System.out.println("catalog_reports table and catalogue updated_at columns ensured.");
+        } catch (Exception e) {
+            System.out.println("Note: Could not ensure catalog reports: " + e.getMessage());
         }
     }
 

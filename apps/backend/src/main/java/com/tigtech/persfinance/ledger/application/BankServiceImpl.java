@@ -51,6 +51,7 @@ public class BankServiceImpl implements BankService {
             bank.setLogoUrl(logoUrl(request.getLogoUrl()));
         }
         if (request != null && (request.getAcronym() != null || request.getLogoUrl() != null)) {
+            bank.setUpdatedAt(java.time.Instant.now());
             bank = bankRepository.save(bank);
         }
         return toResponse(bank);

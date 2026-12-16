@@ -54,4 +54,8 @@ public class Store {
 
     @Column(name = "verified_at")
     private java.time.Instant verifiedAt;
+
+    /** When the name, badge, colours or logo last changed. Admins review recent changes first. */
+    @Column(name = "updated_at")
+    private java.time.Instant updatedAt;
 }
