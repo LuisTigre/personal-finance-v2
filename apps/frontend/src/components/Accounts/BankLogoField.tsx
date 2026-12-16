@@ -5,6 +5,7 @@ import { useIsPlatformAdmin } from '../../contexts/AuthContext';
 import { verifyBank } from '../../api/catalogService';
 import { textFromClipboardEvent } from '../../lib/clipboardText';
 import LinkClipboardButtons from '../Shared/LinkClipboardButtons';
+import ReportProblemSheet from '../Catalog/ReportProblemSheet';
 
 interface BankLogoFieldProps {
   institution: BankInstitution;
@@ -28,6 +29,7 @@ export default function BankLogoField({
   const [verifying, setVerifying] = useState(false);
   // The link is read-only; it opens for typing only when the clipboard can't be read.
   const [typeLogo, setTypeLogo] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const verified = verifiedNow ?? Boolean(institution.verified);
   const locked = verified && !isAdmin;
   const preview = (
@@ -49,10 +51,21 @@ export default function BankLogoField({
         <label className="text-xs text-[#486e9e] font-medium">Bank logo</label>
         <div className="flex items-center gap-2">
           {preview}
-          <p className="text-[11px] text-[#4e617d]">
+          <div className="text-[11px] text-[#4e617d]">
             Verified bank. The logo is set by an admin for every {institution.displayName} account.
-          </p>
+            <button type="button" onClick={() => setReporting(true)} className="block mt-1 text-[12px] font-semibold text-[#5b96f1]">
+              Report a problem
+            </button>
+          </div>
         </div>
+        {reporting && (
+          <ReportProblemSheet
+            targetType="BANK"
+            targetId={institution.bankId}
+            name={institution.displayName}
+            onClose={() => setReporting(false)}
+          />
+        )}
       </div>
     );
   }

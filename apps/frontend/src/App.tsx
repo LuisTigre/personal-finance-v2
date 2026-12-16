@@ -12,6 +12,7 @@ import Accounts from './pages/Accounts'
 import Categories from './pages/Categories'
 import Recurring from './pages/Recurring'
 import Settings from './pages/Settings'
+import CatalogAdmin from './pages/CatalogAdmin'
 import Automation from './pages/Automation'
 
 import { SidebarProvider } from './contexts/SidebarContext'
@@ -52,6 +53,7 @@ function App() {
                                 <Route path="/recurrings" element={<Recurring />} />
                                 <Route path="/automation" element={<Automation />} />
                                 <Route path="/settings" element={<Settings />} />
+                                <Route path="/admin/catalog" element={<CatalogAdmin />} />
                               </Routes>
                               <BackgroundScanToast />
                             </Layout>

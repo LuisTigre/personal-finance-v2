@@ -440,6 +440,7 @@ export default function DetailSheet({ data, editors, onClose, inline = false, on
           onClose={() => setMerchantOpen(false)}
           original={original}
           locked={merchantLocked}
+          storeId={data.storeId}
           onSave={merchantLocked ? (name) => editors.onMerchant(name) : editors.onMerchant}
           verified={merchantVerified}
           onVerify={isAdmin && data.storeId ? async (next) => {

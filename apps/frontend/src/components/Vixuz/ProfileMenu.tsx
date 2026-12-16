@@ -7,7 +7,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth, useIsPlatformAdmin } from '../../contexts/AuthContext';
 import { useEnvironment } from '../../contexts/EnvironmentContext';
 import { useTheme } from '../../hooks/useTheme';
 
@@ -23,6 +23,7 @@ const IconSettings = () => svg(<><circle cx="12" cy="12" r="3"/><path d="M19.4 1
 const IconAutomation = () => svg(<><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></>);
 const IconMoon = () => svg(<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>);
 const IconSun = () => svg(<><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></>);
+const IconCatalog = () => svg(<><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></>);
 const IconSignOut = () => svg(<><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></>);
 const IconCaret = () => svg(<polyline points="15 18 9 12 15 6"/>, 12, 2.5);
 const IconCheck = () => svg(<polyline points="20 6 9 17 4 12"/>, 13, 2.5);
@@ -46,6 +47,7 @@ export default function ProfileMenu({ variant = 'mobile' }: { variant?: 'mobile'
   const { user, logout } = useAuth();
   const { currentEnvironment, environments, setCurrentEnvironmentId } = useEnvironment();
   const navigate = useNavigate();
+  const isAdmin = useIsPlatformAdmin();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
   const [open, setOpen] = useState(false);
@@ -217,6 +219,7 @@ export default function ProfileMenu({ variant = 'mobile' }: { variant?: 'mobile'
 )}
             <MenuItem icon={<IconSettings />} label="Settings" onClick={() => go('/settings')} />
             <MenuItem icon={<IconAutomation />} label="Automation" onClick={() => go('/automation')} />
+            {isAdmin && <MenuItem icon={<IconCatalog />} label="Catalogue" onClick={() => go('/admin/catalog')} />}
             <button
               onClick={toggleTheme}
               role="switch"

@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import WebLogo from '../WebLogo';
 import { textFromClipboardEvent } from '../../lib/clipboardText';
 import LinkClipboardButtons from '../Shared/LinkClipboardButtons';
+import ReportProblemSheet from '../Catalog/ReportProblemSheet';
 
 const POPOVER_WIDTH = 360;
 
@@ -40,9 +41,11 @@ interface MerchantSheetProps {
   verified?: boolean;
   /** Admins only: verifies (locks) or unverifies the store for every user. */
   onVerify?: (verified: boolean) => Promise<void>;
+  /** Store in the shared catalogue; with it a locked merchant can be reported to an admin. */
+  storeId?: string;
 }
 
-export default function MerchantSheet({ name: initialName, initial, bg, fg, onClose, onSave, anchor, logoUrl: initialLogo = '', original, locked = false, verified = false, onVerify }: MerchantSheetProps) {
+export default function MerchantSheet({ name: initialName, initial, bg, fg, onClose, onSave, anchor, logoUrl: initialLogo = '', original, locked = false, verified = false, onVerify, storeId }: MerchantSheetProps) {
   const popover = Boolean(anchor) && window.matchMedia('(min-width: 768px)').matches;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -73,6 +76,7 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [verifying, setVerifying] = useState(false);
   const [typeLogo, setTypeLogo] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   const label = display || name.charAt(0).toUpperCase() || '?';
 
@@ -116,6 +120,15 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
         {locked ? (
           <div style={{ padding: '4px 16px 12px', fontSize: 12, color: 'var(--text-dim)' }}>
             This merchant is verified. Its badge, colors, and logo are set by an admin.
+            {storeId && (
+              <button
+                type="button"
+                onClick={() => setReporting(true)}
+                style={{ display: 'block', marginTop: 8, color: 'var(--accent)', fontSize: 13, fontWeight: 600, background: 'none', border: 0, padding: 0, cursor: 'pointer' }}
+              >
+                Report a problem
+              </button>
+            )}
           </div>
         ) : (<>
         <div className="merchant-field-row">
@@ -243,6 +256,15 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
         </div>
         <div className="sheet-bottom-pad" />
       </div>
+      {reporting && storeId && (
+        <ReportProblemSheet
+          targetType="STORE"
+          targetId={storeId}
+          name={initialName}
+          merchantRaw={original}
+          onClose={() => setReporting(false)}
+        />
+      )}
     </div>
   );
 }
