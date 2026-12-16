@@ -13,17 +13,16 @@ interface LinkClipboardButtonsProps {
 }
 
 /**
- * Paste link and Copy link buttons next to a read-only link on a phone.
+ * Paste and Copy as two icon buttons, small enough to sit next to a read-only link on a phone.
  * Paste replaces the field's text; it never adds to it.
  */
 export default function LinkClipboardButtons({ value, onPaste, onError, buttonClassName, buttonStyle }: LinkClipboardButtonsProps) {
   const [copied, setCopied] = useState(false);
   const style: CSSProperties = {
     flex: '0 0 auto',
-    width: 'auto',
-    padding: '0 10px',
-    whiteSpace: 'nowrap',
-    fontSize: 12,
+    width: 44,
+    minWidth: 44,
+    padding: 0,
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -49,12 +48,12 @@ export default function LinkClipboardButtons({ value, onPaste, onError, buttonCl
           });
         }}
       >
-        Paste link
+        <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 20 }}>content_paste</span>
       </button>
       <button
         type="button"
         aria-label="Copy link"
-        title="Copy link"
+        title={copied ? 'Copied' : 'Copy link'}
         className={buttonClassName}
         style={{ ...style, opacity: value.trim() ? 1 : 0.4 }}
         disabled={!value.trim()}
@@ -69,7 +68,9 @@ export default function LinkClipboardButtons({ value, onPaste, onError, buttonCl
           });
         }}
       >
-        {copied ? 'Copied' : 'Copy link'}
+        <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 20, color: copied ? '#3fb950' : undefined }}>
+          {copied ? 'check' : 'content_copy'}
+        </span>
       </button>
     </>
   );

@@ -82,7 +82,7 @@ export default function BankLogoField({
         )}
       </div>
       <p className="text-[11px] text-[#4e617d] -mt-0.5">
-        Shared by every {institution.displayName} account. Copy an image address, then tap Paste link.
+        Shared by every {institution.displayName} account. Copy an image address, then tap the paste button.
       </p>
       <div className="flex items-center gap-2">
         {preview}
