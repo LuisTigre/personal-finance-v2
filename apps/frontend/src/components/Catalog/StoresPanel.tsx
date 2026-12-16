@@ -42,13 +42,13 @@ function StoreTile({ store, size = 44 }: { store: CatalogStore; size?: number })
  * Admins find a store, see the bank spellings that point at it, add rules that send bank text to
  * it (e.g. "ZABKA" in PL), test a bank text, and fold a duplicate store into the right one.
  */
-export default function StoresPanel() {
+export default function StoresPanel({ initialCountry = '' }: { initialCountry?: string }) {
   const [query, setQuery] = useState('');
   const [stores, setStores] = useState<StoreAdmin[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState(initialCountry);
   const [countries, setCountries] = useState<StoreCountry[]>([]);
   const [adding, setAdding] = useState(false);
 

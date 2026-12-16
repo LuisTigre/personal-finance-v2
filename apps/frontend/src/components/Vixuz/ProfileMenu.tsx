@@ -219,7 +219,7 @@ export default function ProfileMenu({ variant = 'mobile' }: { variant?: 'mobile'
 )}
             <MenuItem icon={<IconSettings />} label="Settings" onClick={() => go('/settings')} />
             <MenuItem icon={<IconAutomation />} label="Automation" onClick={() => go('/automation')} />
-            {isAdmin && <MenuItem icon={<IconCatalog />} label="Catalogue" onClick={() => go('/admin/catalog')} />}
+            {isAdmin && <MenuItem icon={<IconCatalog />} label="Admin" onClick={() => go('/admin/catalog')} />}
             <button
               onClick={toggleTheme}
               role="switch"

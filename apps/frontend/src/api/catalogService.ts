@@ -185,3 +185,74 @@ export async function createCatalogStore(store: {
   const response = await api.post<StoreAdmin>('/api/v1/admin/stores', store);
   return response.data;
 }
+
+export interface CountryOverview {
+  country: string | null;
+  stores: number;
+  storesWithLogo: number;
+  storesVerified: number;
+  rules: number;
+  payments: number;
+  banks: number;
+  banksWithLogo: number;
+  banksVerified: number;
+  accounts: number;
+}
+
+export interface CatalogOverview {
+  totals: CountryOverview;
+  countries: CountryOverview[];
+  todo: Record<CatalogTaskType, number>;
+}
+
+/** Admins only: the catalogue per country and the waiting work. Counts only. */
+export async function getCatalogOverview(): Promise<CatalogOverview> {
+  const response = await api.get<CatalogOverview>('/api/v1/admin/catalog-overview');
+  return response.data;
+}
+
+export interface AdminBank {
+  bank: {
+    id: string;
+    externalId: string;
+    fullName: string;
+    acronym?: string | null;
+    swiftBic?: string | null;
+    country: string;
+    defaultCurrency?: string | null;
+    primaryColor?: string | null;
+    secondaryColor?: string | null;
+    logoUrl?: string | null;
+    verified: boolean;
+  };
+  /** Open accounts that use this bank. */
+  accounts: number;
+}
+
+export interface AdminBankInput {
+  fullName?: string;
+  acronym?: string;
+  country?: string;
+  defaultCurrency?: string;
+  swiftBic?: string;
+  logoUrl?: string;
+  primaryColor?: string;
+}
+
+/** Admins only: every bank with how many accounts use it. */
+export async function listAdminBanks(): Promise<AdminBank[]> {
+  const response = await api.get<AdminBank[]>('/api/v1/admin/banks');
+  return response.data;
+}
+
+/** Admins only: adds a bank. It starts verified. */
+export async function createAdminBank(bank: AdminBankInput): Promise<AdminBank> {
+  const response = await api.post<AdminBank>('/api/v1/admin/banks', bank);
+  return response.data;
+}
+
+/** Admins only: fixes a bank for every user. Undefined fields stay; blank clears. */
+export async function updateAdminBank(bankId: string, patch: AdminBankInput): Promise<AdminBank> {
+  const response = await api.patch<AdminBank>(`/api/v1/admin/banks/${bankId}`, patch);
+  return response.data;
+}

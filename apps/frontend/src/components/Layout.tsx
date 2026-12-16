@@ -32,7 +32,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       case '/settings':
         return 'Settings';
       case '/admin/catalog':
-        return 'Catalogue';
+        return 'Admin';
       default:
         return 'Personal Finance';
     }
