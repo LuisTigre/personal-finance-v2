@@ -30,3 +30,30 @@ export function readClipboardLink(): Promise<{ text: string } | { error: string 
     })
     .catch(() => ({ error: UNAVAILABLE }));
 }
+
+/**
+ * Copies text to the clipboard without throwing. Falls back to a hidden text area where the
+ * Clipboard API is missing or refused (older phones, pages not in focus).
+ */
+export function copyTextToClipboard(text: string): Promise<boolean> {
+  const fallback = () => {
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      area.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(area);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+  const writeText = navigator.clipboard?.writeText;
+  if (!writeText) return Promise.resolve(fallback());
+  return writeText.call(navigator.clipboard, text).then(() => true).catch(() => fallback());
+}

@@ -3,7 +3,8 @@ import WebLogo from '../WebLogo';
 import { displayAcronym, markBankVerified, type BankInstitution } from '../../lib/bankInstitutions';
 import { useIsPlatformAdmin } from '../../contexts/AuthContext';
 import { verifyBank } from '../../api/catalogService';
-import { readClipboardLink, textFromClipboardEvent } from '../../lib/clipboardText';
+import { textFromClipboardEvent } from '../../lib/clipboardText';
+import LinkClipboardButtons from '../Shared/LinkClipboardButtons';
 
 interface BankLogoFieldProps {
   institution: BankInstitution;
@@ -25,6 +26,8 @@ export default function BankLogoField({
   const isAdmin = useIsPlatformAdmin();
   const [verifiedNow, setVerifiedNow] = useState<boolean | null>(null);
   const [verifying, setVerifying] = useState(false);
+  // The link is read-only; it opens for typing only when the clipboard can't be read.
+  const [typeLogo, setTypeLogo] = useState(false);
   const verified = verifiedNow ?? Boolean(institution.verified);
   const locked = verified && !isAdmin;
   const preview = (
@@ -79,7 +82,7 @@ export default function BankLogoField({
         )}
       </div>
       <p className="text-[11px] text-[#4e617d] -mt-0.5">
-        Shared by every {institution.displayName} account. Paste an image address.
+        Shared by every {institution.displayName} account. Copy an image address, then tap Paste link.
       </p>
       <div className="flex items-center gap-2">
         {preview}
@@ -94,24 +97,22 @@ export default function BankLogoField({
             onApply(text);
           }}
           onBlur={() => onApply(value)}
-          placeholder="Direct image link, not a Google page"
-          className="min-w-0 flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2.5 text-white text-sm placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors"
+          // Select all on focus, so a paste from the keyboard menu replaces the old link.
+          onFocus={(e) => e.currentTarget.select()}
+          readOnly={!typeLogo}
+          title={value || undefined}
+          placeholder="No logo link"
+          className={`min-w-0 flex-1 bg-white/5 border border-white/10 rounded-lg px-2.5 py-2.5 text-xs placeholder:text-[#4e617d] focus:outline-none focus:border-[#5b96f1]/50 transition-colors ${typeLogo ? 'text-white' : 'text-[#7d8590]'}`}
         />
-        <button
-          type="button"
-          onClick={() => {
-            void readClipboardLink().then((result) => {
-              if ('error' in result) {
-                onError('Paste into the field, or type the image address.');
-                return;
-              }
-              onApply(result.text);
-            });
+        <LinkClipboardButtons
+          value={value}
+          buttonClassName="h-10 rounded-lg border border-white/10 text-white hover:border-[#5b96f1]/50"
+          onError={(message) => {
+            setTypeLogo(true);
+            onError(message);
           }}
-          className="shrink-0 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-white hover:border-[#5b96f1]/50"
-        >
-          Paste link
-        </button>
+          onPaste={onApply}
+        />
       </div>
       {error && <p className="text-xs text-red-400">{error}</p>}
     </div>

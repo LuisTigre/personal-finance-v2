@@ -8,7 +8,8 @@
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import WebLogo from '../WebLogo';
-import { readClipboardLink, textFromClipboardEvent } from '../../lib/clipboardText';
+import { textFromClipboardEvent } from '../../lib/clipboardText';
+import LinkClipboardButtons from '../Shared/LinkClipboardButtons';
 
 const POPOVER_WIDTH = 360;
 
@@ -71,6 +72,7 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
   const [secondary, setSecondary] = useState(fgHex.toLowerCase() === '#ffffff' ? primaryStart : fgHex);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [verifying, setVerifying] = useState(false);
+  const [typeLogo, setTypeLogo] = useState(false);
 
   const label = display || name.charAt(0).toUpperCase() || '?';
 
@@ -150,8 +152,10 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
               type="text"
               maxLength={512}
               value={logo}
+              // Read-only: Paste link and Copy link do the work. It opens for typing only when
+              // the clipboard can't be read, so the link can still be pasted by hand.
+              readOnly={!typeLogo}
               onChange={(e) => setLogo(e.target.value.slice(0, 512))}
-              onInput={(e) => setLogo(e.currentTarget.value.slice(0, 512))}
               onPaste={(e) => {
                 const text = textFromClipboardEvent(e);
                 if (!text) return;
@@ -159,31 +163,25 @@ export default function MerchantSheet({ name: initialName, initial, bg, fg, onCl
                 setLogo(text.slice(0, 512));
                 setSaveError(null);
               }}
-              placeholder="Paste an image link"
-              style={{ flex: 1, minWidth: 0 }}
+              onFocus={(e) => e.currentTarget.select()}
+              placeholder="No logo link"
+              title={logo || undefined}
+              style={{ flex: 1, minWidth: 0, fontSize: 12, color: typeLogo ? undefined : 'var(--text-dim)', padding: '8px 10px' }}
             />
-            <button
-              type="button"
-              className="merchant-field-input"
-              style={{ flex: '0 0 auto', width: 'auto', cursor: 'pointer' }}
-              onClick={() => {
-                // Start the clipboard read on this call stack. An async onClick
-                // that awaits first drops the user gesture and readText() fails.
-                void readClipboardLink().then((result) => {
-                  if ('error' in result) {
-                    logoInputRef.current?.focus();
-                    setSaveError(result.error);
-                    return;
-                  }
-                  const next = result.text.slice(0, 512);
-                  setLogo(next);
-                  setSaveError(null);
-                  if (logoInputRef.current) logoInputRef.current.value = next;
-                });
+            <LinkClipboardButtons
+              value={logo}
+              buttonClassName="merchant-field-input"
+              onError={(message) => {
+                setTypeLogo(true);
+                setSaveError(message);
+                window.setTimeout(() => logoInputRef.current?.focus(), 0);
               }}
-            >
-              Paste link
-            </button>
+              onPaste={(next) => {
+                setLogo(next);
+                setSaveError(null);
+                if (logoInputRef.current) logoInputRef.current.value = next;
+              }}
+            />
           </div>
         </div>
         </>)}
