@@ -1,6 +1,8 @@
 package com.tigtech.persfinance.catalog;
 
 import com.tigtech.persfinance.catalog.api.CreateMerchantPatternRequest;
+import com.tigtech.persfinance.catalog.api.CreateStoreRequest;
+import com.tigtech.persfinance.catalog.api.StoreCountryResponse;
 import com.tigtech.persfinance.catalog.api.MerchantPreviewResponse;
 import com.tigtech.persfinance.catalog.api.MergeStoreRequest;
 import com.tigtech.persfinance.catalog.api.StoreAdminResponse;
@@ -33,6 +35,7 @@ import com.tigtech.persfinance.smartshop.infrastructure.StoreRepository;
 import com.tigtech.persfinance.support.TestDatabase;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
@@ -232,6 +235,57 @@ class MerchantPatternsIT {
     }
 
     @Test
+    void an_admin_adds_a_store_ahead_of_payments_and_the_first_payment_arrives_linked() {
+        StoreAdminResponse created = storeService.create(newStore("Pingo Doce", "PT", "PINGO DOCE"), admin);
+        Account lisbon = account("Lisbon", bank("pt-bank", "PT"));
+
+        TransactionResponse tx = expense("PINGO DOCE LISBOA 123", lisbon, Instant.now());
+
+        assertThat(created.getStore().isVerified()).isTrue();
+        assertThat(created.getStore().getCountry()).isEqualTo("PT");
+        assertThat(created.getStore().getAcronym()).isNotBlank();
+        assertThat(created.getPatterns()).extracting(p -> p.getCountry()).containsExactly("PT");
+        assertThat(tx.getMerchant()).isEqualTo("Pingo Doce");
+        assertThat(tx.getStoreId()).isEqualTo(created.getStore().getId());
+    }
+
+    @Test
+    void a_store_is_not_added_twice_in_the_same_country_and_only_admins_add_stores() {
+        storeService.create(newStore("Shoprite", "AO", null), admin);
+
+        assertStatus(() -> storeService.create(newStore("SHOPRITE", "AO", null), admin), 409);
+        assertThat(storeService.create(newStore("Shoprite", "PT", null), admin).getStore().getCountry()).isEqualTo("PT");
+        assertStatus(() -> storeService.create(newStore("Kero", "AO", null), user), 403);
+        assertStatus(() -> storeService.create(newStore("Kero", "Angola", null), admin), 400);
+        assertStatus(() -> storeService.create(newStore(" ", "AO", null), admin), 400);
+    }
+
+    @Test
+    void a_store_whose_rule_already_exists_is_not_added_at_all() {
+        storeService.create(newStore("Kero", "AO", "KERO"), admin);
+        long stores = storeRepository.count();
+
+        assertStatus(() -> storeService.create(newStore("Kero Gika", "AO", "KERO"), admin), 409);
+        assertThat(storeRepository.count()).isEqualTo(stores);
+    }
+
+    @Test
+    void stores_can_be_listed_by_country() {
+        storeService.create(newStore("Kero", "AO", null), admin);
+        storeService.create(newStore("Shoprite", "AO", null), admin);
+        storeService.create(newStore("Continente", "PT", null), admin);
+        store("No Country Shop");
+
+        assertThat(storeService.search("", "AO", admin)).extracting(d -> d.getStore().getFullName())
+                .containsExactlyInAnyOrder("Kero", "Shoprite");
+        assertThat(storeService.search("", "-", admin)).extracting(d -> d.getStore().getFullName())
+                .containsExactly("No Country Shop");
+        assertThat(storeService.countries(admin)).extracting(StoreCountryResponse::getCountry, StoreCountryResponse::getStores)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("AO", 2L), org.assertj.core.groups.Tuple.tuple("PT", 1L),
+                        org.assertj.core.groups.Tuple.tuple(null, 1L));
+    }
+
+    @Test
     void a_store_cannot_merge_into_itself_and_only_admins_merge() {
         Store zabka = store("Zabka");
         Store other = store("Other");
@@ -267,6 +321,14 @@ class MerchantPatternsIT {
         CreateMerchantPatternRequest request = new CreateMerchantPatternRequest();
         request.setPattern(text);
         request.setCountry(country);
+        return request;
+    }
+
+    private static CreateStoreRequest newStore(String name, String country, String rule) {
+        CreateStoreRequest request = new CreateStoreRequest();
+        request.setFullName(name);
+        request.setCountry(country);
+        request.setPatterns(rule == null ? null : List.of(rule));
         return request;
     }
 

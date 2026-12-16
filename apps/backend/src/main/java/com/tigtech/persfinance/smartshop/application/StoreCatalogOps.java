@@ -44,6 +44,82 @@ public class StoreCatalogOps {
 
     @Transactional(readOnly = true)
     public List<StoreDetail> search(String query) {
+        return search(query, null);
+    }
+
+    /** New store fields from an admin. Rules are optional; country null means every country. */
+    public record NewStore(String fullName, String acronym, String country, String logoUrl,
+                           String primaryColor, String secondaryColor, List<String> patterns) {}
+
+    /**
+     * An admin adds a store before any payment uses it, e.g. the best-known shops of a country.
+     * It starts verified, so payments that match it or its rules arrive linked to it.
+     */
+    @Transactional
+    public StoreDetail create(NewStore request, UUID adminId) {
+        if (request == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Store details are required");
+        }
+        String name = request.fullName() == null ? "" : request.fullName().trim().replaceAll("\\s+", " ");
+        if (name.isEmpty() || name.length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name must be 1 to 120 characters");
+        }
+        String country = countryOrNull(request.country());
+        String normalized = StoreNameMatch.normalize(name);
+        for (Store other : storeRepository.findAll()) {
+            if (StoreNameMatch.normalize(other.getFullName()).equals(normalized)
+                    && Objects.equals(other.getCountry(), country)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "A store with this name already exists" + (country == null ? "" : " in " + country));
+            }
+        }
+        Store store;
+        try {
+            java.time.Instant now = java.time.Instant.now();
+            store = Store.builder()
+                    .externalId(storeMerchantLink.newExternalId(name))
+                    .fullName(name)
+                    .acronym(request.acronym() == null || request.acronym().isBlank()
+                            ? com.tigtech.persfinance.shared.domain.Acronyms.fromName(name)
+                            : com.tigtech.persfinance.shared.domain.Acronyms.normalize(request.acronym()))
+                    .country(country)
+                    .logoUrl(request.logoUrl() == null || request.logoUrl().isBlank() ? null
+                            : com.tigtech.persfinance.shared.domain.LogoUrls.normalize(request.logoUrl()))
+                    .primaryColor(com.tigtech.persfinance.shared.domain.BrandColors.normalize(request.primaryColor()))
+                    .secondaryColor(com.tigtech.persfinance.shared.domain.BrandColors.normalize(request.secondaryColor()))
+                    .verified(true)
+                    .verifiedBy(adminId)
+                    .verifiedAt(now)
+                    .updatedAt(now)
+                    .build();
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+        store = storeRepository.save(store);
+        if (request.patterns() != null) {
+            for (String rule : request.patterns()) {
+                if (rule != null && !rule.isBlank()) {
+                    addPattern(store.getId(), rule, country, 0, adminId);
+                }
+            }
+        }
+        return detail(store.getId());
+    }
+
+    private static String countryOrNull(String country) {
+        if (country == null || country.isBlank()) {
+            return null;
+        }
+        String code = country.trim().toUpperCase(Locale.ROOT);
+        if (!code.matches("[A-Z]{2}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Country must be a two-letter code, e.g. PT");
+        }
+        return code;
+    }
+
+    /** Stores in one country only, when country is given; "-" lists stores with no country. */
+    @Transactional(readOnly = true)
+    public List<StoreDetail> search(String query, String country) {
         Map<UUID, Long> usage = usage();
         Map<UUID, List<String>> aliases = new HashMap<>();
         for (StoreAlias alias : storeAliasRepository.findAll()) {
@@ -62,6 +138,11 @@ public class StoreCatalogOps {
                     || storeAliases.stream().anyMatch(a -> StoreNameMatch.normalize(a).contains(needle))
                     || patterns.getOrDefault(store.getId(), List.of()).stream()
                         .anyMatch(p -> StoreNameMatch.normalize(p.getPattern()).contains(needle));
+            if (matches && country != null && !country.isBlank()) {
+                matches = "-".equals(country.trim())
+                        ? store.getCountry() == null
+                        : country.trim().equalsIgnoreCase(store.getCountry());
+            }
             if (matches) {
                 found.add(new StoreDetail(store, usage.getOrDefault(store.getId(), 0L),
                         sorted(storeAliases), sortedRules(patterns.getOrDefault(store.getId(), List.of()))));
@@ -70,6 +151,16 @@ public class StoreCatalogOps {
         found.sort(Comparator.comparingLong(StoreDetail::payments).reversed()
                 .thenComparing(d -> d.store().getFullName() == null ? "" : d.store().getFullName(), String.CASE_INSENSITIVE_ORDER));
         return found.size() > 50 ? new ArrayList<>(found.subList(0, 50)) : found;
+    }
+
+    /** Countries that have stores, with how many: [code or null, count]. */
+    @Transactional(readOnly = true)
+    public Map<String, Long> countries() {
+        Map<String, Long> counts = new TreeMap<>(Comparator.nullsLast(Comparator.naturalOrder()));
+        for (Store store : storeRepository.findAll()) {
+            counts.merge(store.getCountry(), 1L, Long::sum);
+        }
+        return counts;
     }
 
     @Transactional(readOnly = true)

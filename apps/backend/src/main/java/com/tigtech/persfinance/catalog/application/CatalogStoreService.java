@@ -20,8 +20,27 @@ public class CatalogStoreService {
     private final StoreCatalogOps storeCatalogOps;
 
     public List<StoreAdminResponse> search(String query, User admin) {
+        return search(query, null, admin);
+    }
+
+    public List<StoreAdminResponse> search(String query, String country, User admin) {
         platformAdmins.requireAdmin(admin);
-        return storeCatalogOps.search(query).stream().map(CatalogStoreService::toResponse).toList();
+        return storeCatalogOps.search(query, country).stream().map(CatalogStoreService::toResponse).toList();
+    }
+
+    public StoreAdminResponse create(CreateStoreRequest request, User admin) {
+        platformAdmins.requireAdmin(admin);
+        CreateStoreRequest body = request == null ? new CreateStoreRequest() : request;
+        return toResponse(storeCatalogOps.create(new StoreCatalogOps.NewStore(body.getFullName(), body.getAcronym(),
+                body.getCountry(), body.getLogoUrl(), body.getPrimaryColor(), body.getSecondaryColor(),
+                body.getPatterns()), admin.getId()));
+    }
+
+    public List<StoreCountryResponse> countries(User admin) {
+        platformAdmins.requireAdmin(admin);
+        return storeCatalogOps.countries().entrySet().stream()
+                .map(e -> new StoreCountryResponse(e.getKey(), e.getValue()))
+                .toList();
     }
 
     public StoreAdminResponse detail(UUID storeId, User admin) {

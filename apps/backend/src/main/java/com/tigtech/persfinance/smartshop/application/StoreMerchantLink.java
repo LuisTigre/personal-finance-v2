@@ -218,6 +218,12 @@ public class StoreMerchantLink {
         invoiceRepository.save(invoice);
     }
 
+    /** A free external id for a new store with this name, e.g. "pingo-doce" or "pingo-doce-2". */
+    @Transactional(readOnly = true)
+    public String newExternalId(String name) {
+        return uniqueExternalId(slug(name));
+    }
+
     /** The name payments linked to this store show. */
     public static String labelOf(Store store) {
         return label(store);

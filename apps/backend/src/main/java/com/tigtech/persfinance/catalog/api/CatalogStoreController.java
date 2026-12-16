@@ -25,9 +25,25 @@ public class CatalogStoreController {
     private final UserService userService;
 
     @GetMapping("/stores")
-    @Operation(summary = "Find stores", description = "By name, bank spelling or rule; most used first, at most 50")
-    public List<StoreAdminResponse> search(@RequestParam(required = false) String q, @AuthenticationPrincipal Jwt jwt) {
-        return catalogStoreService.search(q, userService.getOrCreateUser(jwt));
+    @Operation(summary = "Find stores", description = "By name, bank spelling or rule, optionally in one country "
+            + "(\"-\" for no country); most used first, at most 50")
+    public List<StoreAdminResponse> search(@RequestParam(required = false) String q,
+                                           @RequestParam(required = false) String country,
+                                           @AuthenticationPrincipal Jwt jwt) {
+        return catalogStoreService.search(q, country, userService.getOrCreateUser(jwt));
+    }
+
+    @PostMapping("/stores")
+    @Operation(summary = "Add a store", description = "Starts verified, with optional rules, so payments arrive linked to it")
+    public ResponseEntity<StoreAdminResponse> create(@RequestBody CreateStoreRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(catalogStoreService.create(request, userService.getOrCreateUser(jwt)));
+    }
+
+    @GetMapping("/store-countries")
+    @Operation(summary = "Countries with stores", description = "Each country and how many stores it has")
+    public List<StoreCountryResponse> countries(@AuthenticationPrincipal Jwt jwt) {
+        return catalogStoreService.countries(userService.getOrCreateUser(jwt));
     }
 
     @GetMapping("/stores/{storeId}")
