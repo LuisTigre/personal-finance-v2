@@ -48,6 +48,9 @@ class ReceiptConfirmServiceImplIT {
     private ReceiptConfirmService receiptConfirmService;
 
     @Autowired
+    private javax.sql.DataSource dataSource;
+
+    @Autowired
     private TransactionService transactionService;
 
     @Autowired
@@ -75,12 +78,8 @@ class ReceiptConfirmServiceImplIT {
 
     @BeforeEach
     void setup() {
-        transactionRepository.deleteAll();
-        accountRepository.deleteAll();
-        categoryRepository.deleteAll();
-        environmentMemberRepository.deleteAll();
-        environmentRepository.deleteAll();
-        userRepository.deleteAll();
+        // Other test classes leave rows (budgets, invoices) that point at these tables.
+        com.tigtech.persfinance.support.TestDatabase.wipe(dataSource);
 
         user = userRepository.save(User.builder()
                 .displayName("Receipt Owner")

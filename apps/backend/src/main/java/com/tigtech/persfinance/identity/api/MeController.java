@@ -67,6 +67,7 @@ public class MeController {
             response.setPhotoUrl(user.getProfilePictureUrl());
             response.setActive(user.getStatus() == UserStatus.ACTIVE);
             response.setRole(roles.isEmpty() ? "ROLE_USER" : roles.get(0));
+            response.setPlatformRole(user.getPlatformRole() == null ? "USER" : user.getPlatformRole().name());
 
             // 3. Populate Environments
             List<UserResponse.EnvironmentInfo> envs = memberships.stream()

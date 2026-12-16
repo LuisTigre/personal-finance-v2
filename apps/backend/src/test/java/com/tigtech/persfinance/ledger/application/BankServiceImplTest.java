@@ -18,7 +18,7 @@ import static org.mockito.Mockito.when;
 class BankServiceImplTest {
 
     private final BankRepository banks = mock(BankRepository.class);
-    private final BankServiceImpl service = new BankServiceImpl(banks);
+    private final BankServiceImpl service = new BankServiceImpl(banks, mock(com.tigtech.persfinance.identity.application.PlatformAdmins.class));
 
     @Test
     void listReturnsTheStoredFields() {

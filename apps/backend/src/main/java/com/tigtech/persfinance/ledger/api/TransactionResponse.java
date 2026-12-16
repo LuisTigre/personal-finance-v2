@@ -36,6 +36,12 @@ public class TransactionResponse {
     private String merchantSecondaryColor;
     /** Store logo image link. Empty means the tile shows the acronym or first letter. */
     private String merchantLogoUrl;
+    /** Merchant as the bank or receipt first gave it. Null for transactions created before it was kept. */
+    private String merchantRaw;
+    /** Store in the shared catalogue this transaction is linked to, if any. */
+    private UUID storeId;
+    /** True when an admin verified the store: its badge, colours and logo are locked. */
+    private boolean merchantVerified;
     private String receiptObjectKey;
     private UUID clientRef;
     @com.fasterxml.jackson.annotation.JsonProperty("isReviewed")

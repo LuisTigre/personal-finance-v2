@@ -15,6 +15,8 @@ public class UserResponse {
     private String photoUrl;
     private String role;
     private boolean active;
+    /** USER or ADMIN, across the platform. Separate from each environment's role. */
+    private String platformRole;
     
     private List<EnvironmentInfo> environments;
 

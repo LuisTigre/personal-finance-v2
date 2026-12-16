@@ -18,4 +18,6 @@ public class BankResponse {
     private String primaryColor;
     private String secondaryColor;
     private String logoUrl;
+    /** True when an admin verified the bank: its badge and logo are locked. */
+    private boolean verified;
 }

@@ -59,7 +59,6 @@ public class BankController {
             @PathVariable UUID bankId,
             @RequestBody UpdateBankRequest request,
             @AuthenticationPrincipal Jwt jwt) {
-        userService.getOrCreateUser(jwt);
-        return bankService.updateBank(bankId, request);
+        return bankService.updateBank(bankId, request, userService.getOrCreateUser(jwt));
     }
 }

@@ -44,4 +44,17 @@ public class Bank {
 
     @Column(name = "logo_url", length = 512)
     private String logoUrl;
+
+    /** Checked by an admin. A verified name, badge, colours and logo can only be changed by an admin. */
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Builder.Default
+    private boolean verified = false;
+
+    /** Admin who verified it. */
+    @Column(name = "verified_by")
+    private UUID verifiedBy;
+
+    @Column(name = "verified_at")
+    private java.time.Instant verifiedAt;
 }

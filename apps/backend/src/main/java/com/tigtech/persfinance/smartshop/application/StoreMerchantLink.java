@@ -66,10 +66,25 @@ public class StoreMerchantLink {
      */
     @Transactional
     public String canonicalize(String merchantName, String acronym, String logoUrl, String primaryColor, String secondaryColor) {
+        return canonicalize(merchantName, acronym, logoUrl, primaryColor, secondaryColor, false);
+    }
+
+    /**
+     * @param admin true when the caller is a platform admin. A verified store's badge, colours and
+     *              logo stay as they are for everyone else: sending the same values is fine, sending
+     *              different ones is refused with 403.
+     */
+    @Transactional
+    public String canonicalize(String merchantName, String acronym, String logoUrl, String primaryColor,
+                               String secondaryColor, boolean admin) {
         if (merchantName == null || merchantName.isBlank()) {
             return merchantName == null ? null : "";
         }
         Store store = recognize(merchantName);
+        if (store.isVerified() && !admin) {
+            refuseChangesToVerified(store, acronym, logoUrl, primaryColor, secondaryColor);
+            return label(store);
+        }
         boolean changed = false;
         if (acronym != null) {
             store.setAcronym(Acronyms.normalize(acronym));
@@ -93,6 +108,31 @@ public class StoreMerchantLink {
             storeRepository.save(store);
         }
         return label(store);
+    }
+
+    private static void refuseChangesToVerified(Store store, String acronym, String logoUrl,
+                                                String primaryColor, String secondaryColor) {
+        boolean differs = (acronym != null && !java.util.Objects.equals(Acronyms.normalize(acronym), store.getAcronym()))
+                || (logoUrl != null && !java.util.Objects.equals(logoUrl(logoUrl), store.getLogoUrl()))
+                || differentColor(color(primaryColor), store.getPrimaryColor())
+                || differentColor(color(secondaryColor), store.getSecondaryColor());
+        if (differs) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This merchant is verified. Only an admin can change its badge, colours or logo.");
+        }
+    }
+
+    private static boolean differentColor(String sent, String current) {
+        return sent != null && !sent.equalsIgnoreCase(current == null ? "" : current);
+    }
+
+    /** Store a transaction is linked to through its invoice, if any. */
+    @Transactional(readOnly = true)
+    public Optional<Store> linkedStore(UUID transactionId) {
+        if (transactionId == null) {
+            return Optional.empty();
+        }
+        return invoiceRepository.findFirstByTransactionId(transactionId).map(Invoice::getStore);
     }
 
     private static String logoUrl(String raw) {

@@ -1,5 +1,6 @@
 package com.tigtech.persfinance.ledger.application;
 
+import com.tigtech.persfinance.identity.domain.User;
 import com.tigtech.persfinance.ledger.api.BankResponse;
 import com.tigtech.persfinance.ledger.api.UpdateBankRequest;
 import com.tigtech.persfinance.ledger.domain.Bank;
@@ -19,6 +20,7 @@ import java.util.UUID;
 public class BankServiceImpl implements BankService {
 
     private final BankRepository bankRepository;
+    private final com.tigtech.persfinance.identity.application.PlatformAdmins platformAdmins;
 
     @Override
     public List<BankResponse> listBanks() {
@@ -35,9 +37,13 @@ public class BankServiceImpl implements BankService {
     }
 
     @Override
-    public BankResponse updateBank(UUID bankId, UpdateBankRequest request) {
+    public BankResponse updateBank(UUID bankId, UpdateBankRequest request, User user) {
         Bank bank = bankRepository.findById(bankId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bank not found"));
+        if (bank.isVerified() && (user == null || !user.isPlatformAdmin()) && changes(bank, request)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This bank is verified. Only an admin can change its badge or logo.");
+        }
         if (request != null && request.getAcronym() != null) {
             bank.setAcronym(Acronyms.normalize(request.getAcronym()));
         }
@@ -51,10 +57,32 @@ public class BankServiceImpl implements BankService {
     }
 
     @Override
+    public BankResponse setVerified(UUID bankId, boolean verified, User admin) {
+        platformAdmins.requireAdmin(admin);
+        Bank bank = bankRepository.findById(bankId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bank not found"));
+        bank.setVerified(verified);
+        bank.setVerifiedBy(verified ? admin.getId() : null);
+        bank.setVerifiedAt(verified ? java.time.Instant.now() : null);
+        return toResponse(bankRepository.save(bank));
+    }
+
+    @Override
     public BankResponse getBankByExternalId(String externalId) {
         return bankRepository.findByExternalId(externalId)
                 .map(BankServiceImpl::toResponse)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bank not found"));
+    }
+
+    private static boolean changes(Bank bank, UpdateBankRequest request) {
+        if (request == null) {
+            return false;
+        }
+        boolean acronym = request.getAcronym() != null
+                && !java.util.Objects.equals(Acronyms.normalize(request.getAcronym()), bank.getAcronym());
+        boolean logo = request.getLogoUrl() != null
+                && !java.util.Objects.equals(logoUrl(request.getLogoUrl()), bank.getLogoUrl());
+        return acronym || logo;
     }
 
     private static String logoUrl(String raw) {
@@ -77,6 +105,7 @@ public class BankServiceImpl implements BankService {
                 .primaryColor(bank.getPrimaryColor())
                 .secondaryColor(bank.getSecondaryColor())
                 .logoUrl(bank.getLogoUrl())
+                .verified(bank.isVerified())
                 .build();
     }
 }

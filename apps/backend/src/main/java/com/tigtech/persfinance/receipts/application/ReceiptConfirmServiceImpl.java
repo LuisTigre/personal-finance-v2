@@ -53,6 +53,8 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
     @Override
     @Transactional
     public ConfirmReceiptResponse confirm(UUID environmentId, User user, ConfirmReceiptRequest request) {
+        String originalMerchant = request.getMerchant() == null || request.getMerchant().isBlank()
+                ? null : clipRaw(request.getMerchant().trim());
         if (request.getMerchant() != null && !request.getMerchant().isBlank()) {
             request.setMerchant(storeMerchantLink.canonicalize(request.getMerchant()));
         }
@@ -133,7 +135,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         }
 
         if (request.getExistingTransactionId() != null) {
-            return itemizeExistingTransaction(user, request, account, payableLines, discounts);
+            return itemizeExistingTransaction(user, request, account, payableLines, discounts, originalMerchant);
         }
 
         fillMissingCategories(environmentId, request.getMerchant(), payableLines, discounts);
@@ -148,6 +150,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
                 .currency(request.getCurrency())
                 .transactionDate(request.getTransactionDate())
                 .merchant(request.getMerchant())
+                .merchantRaw(originalMerchant)
                 .description(request.getDescription())
                 .isItemized(true)
                 .account(account)
@@ -183,7 +186,7 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
                         "A matching transaction exists and is deleted");
             }
             request.setExistingTransactionId(raced.getId());
-            return itemizeExistingTransaction(user, request, account, payableLines, discounts);
+            return itemizeExistingTransaction(user, request, account, payableLines, discounts, originalMerchant);
         }
         saveReceiptChildren(tx, user, account, payableLines, discounts);
         applyParentCategory(tx);
@@ -200,7 +203,8 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
             ConfirmReceiptRequest request,
             Account account,
             List<ConfirmReceiptItem> payableLines,
-            List<ConfirmReceiptDiscount> discounts) {
+            List<ConfirmReceiptDiscount> discounts,
+            String originalMerchant) {
         Transaction tx = transactionRepository.findById(request.getExistingTransactionId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
 
@@ -218,6 +222,11 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
 
         tx.setAmount(request.getTotalAmount());
         tx.setTransactionDate(request.getTransactionDate());
+        if (tx.getMerchantRaw() == null) {
+            // The bank's name for this payment, if it had one, is the original; else the receipt's.
+            String before = tx.getMerchant() == null || tx.getMerchant().isBlank() ? null : clipRaw(tx.getMerchant().trim());
+            tx.setMerchantRaw(before != null ? before : originalMerchant);
+        }
         tx.setMerchant(request.getMerchant());
         tx.setDescription(request.getDescription());
         tx.setItemized(true);
@@ -421,5 +430,9 @@ public class ReceiptConfirmServiceImpl implements ReceiptConfirmService {
         if (member.getRole() == EnvironmentRole.READ) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Insufficient permissions (READ only)");
         }
+    }
+
+    private static String clipRaw(String value) {
+        return value.length() > 255 ? value.substring(0, 255) : value;
     }
 }

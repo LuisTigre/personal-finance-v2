@@ -48,10 +48,22 @@ public class User {
     @Column(name = "last_seen_at")
     private LocalDateTime lastSeenAt;
 
+    /** USER for everyone; ADMIN may verify and edit the shared bank and store catalogue. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "platform_role", nullable = false, length = 16)
+    @org.hibernate.annotations.ColumnDefault("'USER'")
+    @Builder.Default
+    private PlatformRole platformRole = PlatformRole.USER;
+
+    public boolean isPlatformAdmin() {
+        return platformRole == PlatformRole.ADMIN;
+    }
+
     @PrePersist
     public void prePersist() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (status == null) status = UserStatus.ACTIVE;
+        if (platformRole == null) platformRole = PlatformRole.USER;
         updatedAt = LocalDateTime.now();
     }
 

@@ -719,7 +719,8 @@ public class TransactionServiceImpl implements TransactionService {
 
     private void renameMerchant(Transaction tx, User user, String raw, String acronym, String logoUrl,
                                  String primaryColor, String secondaryColor) {
-        String name = storeMerchantLink.canonicalize(raw.trim(), acronym, logoUrl, primaryColor, secondaryColor);
+        String name = storeMerchantLink.canonicalize(raw.trim(), acronym, logoUrl, primaryColor, secondaryColor,
+                user != null && user.isPlatformAdmin());
         if (name == null || name.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Merchant name is required");
         }
@@ -727,6 +728,7 @@ public class TransactionServiceImpl implements TransactionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Merchant name is too long");
         }
         Transaction root = tx.getParent() != null ? tx.getParent() : tx;
+        keepOriginalMerchant(root);
         root.setMerchant(name);
         root.setUpdatedBy(user);
         try {
@@ -744,6 +746,22 @@ public class TransactionServiceImpl implements TransactionService {
         if (root.getCategory() == null) {
             applyParentCategory(root);
         }
+    }
+
+    /**
+     * Rows from before merchant_raw existed have no original kept. If such a row was never linked to
+     * a store, nobody renamed it yet, so its merchant is still what the bank sent: keep it before the
+     * rename replaces it. A row already linked was renamed before, so its first name is unknown.
+     */
+    private void keepOriginalMerchant(Transaction root) {
+        if (root.getMerchantRaw() != null || root.getMerchant() == null || root.getMerchant().isBlank()) {
+            return;
+        }
+        if (root.getId() != null && storeMerchantLink.linkedStore(root.getId()).isPresent()) {
+            return;
+        }
+        String original = root.getMerchant().trim();
+        root.setMerchantRaw(original.length() > 255 ? original.substring(0, 255) : original);
     }
 
     private void applyParentCategory(Transaction tx) {
@@ -1106,6 +1124,9 @@ public class TransactionServiceImpl implements TransactionService {
                 .merchantPrimaryColor(store == null ? null : present(store.getPrimaryColor()))
                 .merchantSecondaryColor(store == null ? null : present(store.getSecondaryColor()))
                 .merchantLogoUrl(store == null ? null : present(store.getLogoUrl()))
+                .merchantRaw(t.getParent() != null ? t.getParent().getMerchantRaw() : t.getMerchantRaw())
+                .storeId(store == null ? null : store.getId())
+                .merchantVerified(store != null && store.isVerified())
                 .receiptObjectKey(t.getReceiptObjectKey())
                 .clientRef(t.getClientRef())
                 .isReviewed(t.isReviewed())

@@ -72,6 +72,13 @@ public class Transaction {
     @Column(length = 120)
     private String merchant;
 
+    /**
+     * Merchant exactly as the bank, the notification or the receipt gave it, e.g. "ZABKA Z7180 K.1".
+     * Written once when the transaction is created and never changed by a rename.
+     */
+    @Column(name = "merchant_raw", length = 255)
+    private String merchantRaw;
+
     @Column(name = "receipt_object_key", length = 500)
     private String receiptObjectKey;
 
@@ -143,6 +150,9 @@ public class Transaction {
         if (createdAt == null) createdAt = Instant.now();
         if (updatedAt == null) updatedAt = Instant.now();
         if (status == null) status = TransactionStatus.POSTED;
+        if (merchantRaw == null && merchant != null && !merchant.isBlank()) {
+            merchantRaw = merchant.trim().length() > 255 ? merchant.trim().substring(0, 255) : merchant.trim();
+        }
     }
 
     @PreUpdate

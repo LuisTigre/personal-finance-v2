@@ -11,7 +11,9 @@ import java.sql.Statement;
 @Configuration
 public class DbInitConfig {
 
+    /** Runs before the other startup runners, so they see every column it adds. */
     @Bean
+    @org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
     public CommandLineRunner initDatabase(DataSource dataSource) {
         return args -> {
             try (Connection conn = dataSource.getConnection();
@@ -30,6 +32,7 @@ public class DbInitConfig {
 
                 ensureDebtTypes(conn);
                 ensureRecurringItems(conn);
+                ensureMerchantCatalog(conn);
 
                 // Accounts store their type and category as text. A table once created by Hibernate
                 // may carry a check that lists only the old values; drop it so "owed to me" accounts
@@ -214,6 +217,25 @@ public class DbInitConfig {
             System.out.println("recurring_items table and transactions.recurring_item_id column ensured.");
         } catch (Exception e) {
             System.out.println("Note: Could not ensure recurring items: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Platform admin role, verified banks and stores, and the original merchant name on each
+     * transaction (V37). Columns only, with defaults; no existing value changes.
+     */
+    private static void ensureMerchantCatalog(Connection conn) {
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS platform_role VARCHAR(16) NOT NULL DEFAULT 'USER'");
+            for (String table : new String[]{"stores", "banks"}) {
+                stmt.execute("ALTER TABLE " + table + " ADD COLUMN IF NOT EXISTS verified BOOLEAN NOT NULL DEFAULT FALSE");
+                stmt.execute("ALTER TABLE " + table + " ADD COLUMN IF NOT EXISTS verified_by UUID REFERENCES users(id) ON DELETE SET NULL");
+                stmt.execute("ALTER TABLE " + table + " ADD COLUMN IF NOT EXISTS verified_at TIMESTAMP");
+            }
+            stmt.execute("ALTER TABLE transactions ADD COLUMN IF NOT EXISTS merchant_raw VARCHAR(255)");
+            System.out.println("platform_role, verified catalogue and transactions.merchant_raw columns ensured.");
+        } catch (Exception e) {
+            System.out.println("Note: Could not ensure merchant catalogue columns: " + e.getMessage());
         }
     }
 
