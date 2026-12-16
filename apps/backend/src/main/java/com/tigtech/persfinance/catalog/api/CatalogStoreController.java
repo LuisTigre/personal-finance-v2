@@ -1,6 +1,7 @@
 package com.tigtech.persfinance.catalog.api;
 
 import com.tigtech.persfinance.catalog.application.CatalogStoreService;
+import com.tigtech.persfinance.catalog.application.PaymentStoreBackfill;
 import com.tigtech.persfinance.identity.application.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -23,6 +24,7 @@ public class CatalogStoreController {
 
     private final CatalogStoreService catalogStoreService;
     private final UserService userService;
+    private final PaymentStoreBackfill paymentStoreBackfill;
 
     @GetMapping("/stores")
     @Operation(summary = "Find stores", description = "By name, bank spelling or rule, optionally in one country "
@@ -38,6 +40,13 @@ public class CatalogStoreController {
     public ResponseEntity<StoreAdminResponse> create(@RequestBody CreateStoreRequest request, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
                 .body(catalogStoreService.create(request, userService.getOrCreateUser(jwt)));
+    }
+
+    @PostMapping("/stores/link-old-payments")
+    @Operation(summary = "Link old payments to stores", description = "Payments with no store yet whose bank text matches a rule "
+            + "or a verified store are linked to it, as new payments are; counts only")
+    public PaymentStoreBackfillResponse linkOldPayments(@AuthenticationPrincipal Jwt jwt) {
+        return paymentStoreBackfill.run(userService.getOrCreateUser(jwt));
     }
 
     @GetMapping("/store-countries")
