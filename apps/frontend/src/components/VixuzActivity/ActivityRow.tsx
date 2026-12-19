@@ -208,10 +208,10 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
             <div className={`tx-amount ${credit ? 'credit' : 'debit'}`}>
               {credit ? '+' : ''}{money(amount, currency)}
             </div>
-            {/* Every row keeps the chevron's place so amounts stay in one column, as in a notification list. */}
-            <span className={`tx-expand${open ? ' open' : ''}`} aria-hidden={!isBundle}>{isBundle && <Chevron />}</span>
+            {/* Every row keeps these places so amounts stay in one column. */}
+            <span className="bundle-count" aria-label={isBundle ? `${tx.itemCount} items` : undefined}>{isBundle ? badgeCount(tx.itemCount ?? 0) : ''}</span>
           </div>
-          {isBundle && <span className="bundle-count" aria-label={`${tx.itemCount} items`}>{badgeCount(tx.itemCount ?? 0)}</span>}
+          <span className={`tx-expand${open ? ' open' : ''}`} aria-hidden={!isBundle}>{isBundle && <Chevron />}</span>
         </div>
         {!tx.isReviewed && <div className="tx-dot" />}
       </div>
