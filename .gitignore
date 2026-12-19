@@ -29,6 +29,10 @@ apps/frontend/.env.*.local
 .env.production
 apps/frontend/.next/
 
+# VPS release files written on the server, never committed.
+deploy/backend.env
+deploy/release.env
+
 # Backend (Java/Maven/Spring)
 apps/backend/target/
 apps/backend/.mvn/wrapper/maven-wrapper.jar
