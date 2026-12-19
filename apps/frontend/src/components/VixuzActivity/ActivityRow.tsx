@@ -204,14 +204,13 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
           {rowTags.length > 1 && <span className="tx-tag-more">+{rowTags.length - 1}</span>}
         </div>
         <div className="tx-end">
-          <div className="tx-end-top">
-            <div className={`tx-amount ${credit ? 'credit' : 'debit'}`}>
-              {credit ? '+' : ''}{money(amount, currency)}
-            </div>
-            {/* Every row keeps these places so amounts stay in one column. */}
-            <span className="bundle-count" aria-label={isBundle ? `${tx.itemCount} items` : undefined}>{isBundle ? badgeCount(tx.itemCount ?? 0) : ''}</span>
+          <div className={`tx-amount ${credit ? 'credit' : 'debit'}`}>
+            {credit ? '+' : ''}{money(amount, currency)}
           </div>
-          <span className={`tx-expand${open ? ' open' : ''}`} aria-hidden={!isBundle}>{isBundle && <Chevron />}</span>
+          {/* Item count just above the chevron. Every row keeps this place so amounts stay in one column. */}
+          <span className={`tx-expand${open ? ' open' : ''}`} aria-hidden={!isBundle} aria-label={isBundle ? `${tx.itemCount} items` : undefined}>
+            {isBundle && <><span className="bundle-count">{badgeCount(tx.itemCount ?? 0)}</span><Chevron /></>}
+          </span>
         </div>
         {!tx.isReviewed && <div className="tx-dot" />}
       </div>
