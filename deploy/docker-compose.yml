@@ -1,0 +1,32 @@
+# Production backend on the VPS. Started by deploy/deploy.sh, normally from GitHub Actions.
+# The frontend stays on Vercel. Caddy on the shared edge network proxies api.zloty.win here.
+# See docs/vps-deploy.md.
+name: personalfinance
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  backend:
+    image: ${BACKEND_IMAGE:?BACKEND_IMAGE is not set}
+    restart: unless-stopped
+    env_file:
+      # raw: values are taken as they are, so a "$" in a password is safe.
+      - path: ./backend.env
+        format: raw
+    environment:
+      # Matches Dockerfile.prod (EXPOSE 8080) and server.port=${PORT:8080}.
+      - PORT=8080
+    mem_limit: 1g
+    networks:
+      edge:
+        aliases:
+          - pf-backend
+    logging: *logging
+
+networks:
+  edge:
+    external: true
