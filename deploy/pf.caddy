@@ -1,0 +1,6 @@
+# Copied to /opt/edge/sites/pf.caddy. Miss Laura's Caddy imports that folder.
+# The backend listens on 8080 inside the container (PORT=8080).
+api.zloty.win {
+	encode zstd gzip
+	reverse_proxy pf-backend:8080
+}
