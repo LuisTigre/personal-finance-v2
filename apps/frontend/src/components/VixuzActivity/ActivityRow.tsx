@@ -1,7 +1,7 @@
 /**
  * One transaction row, same markup and classes as the mockup's .tx-row.
- * Itemized transactions behave as the mockup's bundles: chevron, count badge,
- * and a .sub-list loaded from the API (transaction details) when first opened.
+ * Itemized transactions are bundles: a count pill with a chevron on the right (like a grouped
+ * phone notification), and a .sub-list loaded from the API (transaction details) when first opened.
  * Desktop (≥768px) shows the same row as columns: merchant · account · category · tags · amount.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -60,7 +60,7 @@ const TAG_MAX_CHARS = 14;
 const isUncategorized = (category?: string) => !category || /uncategori[sz]ed/i.test(category);
 
 const Chevron = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
 );
 
 export default function ActivityRow({ tx, environmentId, selected, selectMode, onOpen, onOpenItem, onToggleSelect, onSelectGesture, itemPatches, leaving, active, activeItemId, onCategoryClick, showPurchaseDate, searchItemIds, defaultOpen, onOpenChange }: ActivityRowProps) {
@@ -165,7 +165,6 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
             }}
           />
         </div>
-        <div className={`tx-chevron${isBundle ? ' bundle' : ''}${open ? ' open' : ''}`}>{isBundle && <Chevron />}</div>
         <div className="tx-icon">
           {isAccountTransfer(tx) && !debt ? (
             // A transfer has no merchant: show the bank it left and the bank it went to.
@@ -178,7 +177,6 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
               <WebLogo src={tx.merchantLogoUrl} fallback={isBalanceAdjustment(tx) ? '⚖️' : tile.initial} />
             </span>
           )}
-          {isBundle && <div className="bundle-badge">{badgeCount(tx.itemCount ?? 0)}</div>}
         </div>
         <div className="tx-info">
           <div className="tx-name">{!tx.isReviewed && <span className="tx-review" title="To review" />}{name}</div>
@@ -205,8 +203,15 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
           ))}
           {rowTags.length > 1 && <span className="tx-tag-more">+{rowTags.length - 1}</span>}
         </div>
-        <div className={`tx-amount ${credit ? 'credit' : 'debit'}`}>
-          {credit ? '+' : ''}{money(amount, currency)}
+        <div className="tx-end">
+          <div className="tx-end-top">
+            <div className={`tx-amount ${credit ? 'credit' : 'debit'}`}>
+              {credit ? '+' : ''}{money(amount, currency)}
+            </div>
+            {/* Every row keeps the chevron's place so amounts stay in one column, as in a notification list. */}
+            <span className={`tx-expand${open ? ' open' : ''}`} aria-hidden={!isBundle}>{isBundle && <Chevron />}</span>
+          </div>
+          {isBundle && <span className="bundle-count" aria-label={`${tx.itemCount} items`}>{badgeCount(tx.itemCount ?? 0)}</span>}
         </div>
         {!tx.isReviewed && <div className="tx-dot" />}
       </div>
