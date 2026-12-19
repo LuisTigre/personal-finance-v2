@@ -57,7 +57,7 @@ with the full path to this folder:
       "command": "node",
       "args": ["/full/path/to/personal-finance-v2/apps/mcp-server/dist/index.js"],
       "env": {
-        "PF_API_URL": "https://backend-latest-w3m0.onrender.com",
+        "PF_API_URL": "https://api.zloty.win",
         "PF_EMAIL": "you@example.com",
         "PF_PASSWORD": "your app password",
         "PF_ENVIRONMENT": "",
@@ -75,7 +75,7 @@ The password stays on your computer, in that config file.
 
 ```bash
 claude mcp add personal-finance \
-  -e PF_API_URL=https://backend-latest-w3m0.onrender.com \
+  -e PF_API_URL=https://api.zloty.win \
   -e PF_EMAIL=you@example.com -e PF_PASSWORD='your app password' \
   -- node /full/path/to/apps/mcp-server/dist/index.js
 ```
