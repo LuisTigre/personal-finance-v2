@@ -1,5 +1,6 @@
 package com.tigtech.persfinance.shared.infrastructure.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -19,6 +20,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -38,10 +40,12 @@ public class SecurityConfig {
     }
 
     @Bean
-    CorsConfigurationSource corsConfigurationSource() {
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${CORS_ORIGINS:}") String corsOrigins
+    ) {
         CorsConfiguration configuration = new CorsConfiguration();
         // Allow local frontend dev servers even when Vite picks a fallback port.
-        configuration.setAllowedOriginPatterns(List.of(
+        List<String> allowedOrigins = new ArrayList<>(List.of(
                 "http://localhost:*", "https://localhost:*",
                 "http://127.0.0.1:*", "https://127.0.0.1:*",
                 "http://192.168.8.157:*", "https://192.168.8.157:*",
@@ -49,6 +53,17 @@ public class SecurityConfig {
                 "https://*.vercel.app",
                 "https://personal-finance-v2-eosin.vercel.app"
         ));
+        // Production origins, for example the Vercel app and https://zloty.win.
+        // Comma-separated. Empty keeps the defaults above.
+        if (corsOrigins != null && !corsOrigins.isBlank()) {
+            for (String origin : corsOrigins.split(",")) {
+                String trimmed = origin.trim();
+                if (!trimmed.isEmpty() && !allowedOrigins.contains(trimmed)) {
+                    allowedOrigins.add(trimmed);
+                }
+            }
+        }
+        configuration.setAllowedOriginPatterns(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
