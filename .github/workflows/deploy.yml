@@ -1,4 +1,4 @@
-name: Build and Deploy to Render
+name: Build and Deploy
 
 on:
   push:
@@ -13,6 +13,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      backend_image: ${{ steps.images.outputs.backend }}
 
     steps:
       - name: Checkout code
@@ -28,9 +30,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Lowercase repo name
+      - name: Image names
+        id: images
         run: |
-          echo "IMAGE_NAME=${GITHUB_REPOSITORY,,}" >> $GITHUB_ENV
+          image_name="${GITHUB_REPOSITORY,,}"
+          echo "IMAGE_NAME=${image_name}" >> "$GITHUB_ENV"
+          echo "backend=${REGISTRY}/${image_name}/backend:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
       # 1. Build and Push Backend
       - name: Build and push Backend
@@ -39,7 +44,9 @@ jobs:
           context: ./apps/backend
           file: ./apps/backend/Dockerfile.prod
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:latest
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:latest
+            ${{ steps.images.outputs.backend }}
           cache-from: type=gha
           cache-to: type=inline
 
@@ -53,6 +60,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=inline
 
+  # Kept until a VPS deploy has been verified once.
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
@@ -60,3 +68,85 @@ jobs:
       - name: Deploy Backend to Render
         run: |
           curl -X GET "${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}"
+
+  deploy-vps:
+    needs: build-and-push
+    if: vars.VPS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check settings
+        env:
+          BACKEND_ENV: ${{ secrets.BACKEND_ENV }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          missing=0
+          for name in BACKEND_ENV VPS_HOST VPS_KNOWN_HOSTS VPS_SSH_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set. See docs/vps-deploy.md."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Deploy to the VPS
+        env:
+          BACKEND_ENV: ${{ secrets.BACKEND_ENV }}
+          BACKEND_IMAGE: ${{ needs.build-and-push.outputs.backend_image }}
+          REGISTRY_TOKEN: ${{ github.token }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh release
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+
+          cp deploy/docker-compose.yml deploy/deploy.sh deploy/pf.caddy release/
+          chmod 755 release/deploy.sh
+          chmod 644 release/pf.caddy release/docker-compose.yml
+          printf '%s\n' "$BACKEND_ENV" | tr -d '\r' > release/backend.env
+          echo "BACKEND_IMAGE=$BACKEND_IMAGE" > release/release.env
+
+          target="deploy@$VPS_HOST"
+          dir="/opt/personalfinance/releases/${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          options=(-o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=30)
+
+          tar -C release -cf - . | ssh "${options[@]}" "$target" "mkdir -p '$dir' && tar -C '$dir' -xf -"
+          printf '%s' "$REGISTRY_TOKEN" |
+            ssh "${options[@]}" "$target" "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+          status=0
+          ssh "${options[@]}" "$target" "bash '$dir/deploy.sh' '$dir'" || status=$?
+          if [ "$status" -eq 0 ]; then
+            ssh "${options[@]}" "$target" "install -m 644 '$dir/pf.caddy' /opt/edge/sites/pf.caddy"
+            ssh "${options[@]}" "$target" 'caddy="$(docker ps --filter status=running --format "{{.Names}}" | awk "/caddy/ { print; exit }")"
+              if [ -z "$caddy" ]; then
+                echo "No running Caddy container found." >&2
+                exit 1
+              fi
+              docker exec "$caddy" caddy reload --config /etc/caddy/Caddyfile'
+          fi
+          ssh "${options[@]}" "$target" "docker logout ghcr.io" || true
+          exit "$status"
+
+      - name: Check the public address
+        run: |
+          # The first certificate can take a minute or two.
+          curl -fsS --retry 20 --retry-delay 10 --retry-all-errors --max-time 15 \
+            -o /dev/null "https://api.zloty.win/actuator/health"
+          echo "Live at https://api.zloty.win" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove credentials
+        if: always()
+        run: rm -rf ~/.ssh/id_ed25519 release
