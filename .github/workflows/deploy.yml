@@ -4,6 +4,12 @@ on:
   push:
     branches: [ "main" ]
 
+# One production deploy at a time. A later run waits instead of racing the
+# Compose project, the current symlink, or a rollback.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 env:
   REGISTRY: ghcr.io
 

@@ -15,7 +15,8 @@ The production image listens on port **8080** (`Dockerfile.prod` exposes 8080 an
 A merge to `main` still builds the images and still calls the Render deploy hook.
 The VPS deploy runs only when the repository variable `VPS_ENABLED` is `true`.
 Leave that variable unset until the GitHub secrets exist and a first VPS deploy
-can be checked.
+can be checked. Overlapping runs wait in the `deploy-production` concurrency
+group so two deploys cannot start or roll back the same Compose project at once.
 
 ## First setup
 
