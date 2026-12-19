@@ -207,9 +207,13 @@ export default function ActivityRow({ tx, environmentId, selected, selectMode, o
           <div className={`tx-amount ${credit ? 'credit' : 'debit'}`}>
             {credit ? '+' : ''}{money(amount, currency)}
           </div>
-          {/* Item count just above the chevron. Every row keeps this place so amounts stay in one column. */}
-          <span className={`tx-expand${open ? ' open' : ''}`} aria-hidden={!isBundle} aria-label={isBundle ? `${tx.itemCount} items` : undefined}>
-            {isBundle && <><span className="bundle-count">{badgeCount(tx.itemCount ?? 0)}</span><Chevron /></>}
+          {/* Item count and chevron in one round button, like a grouped phone notification. Every row keeps this place. */}
+          <span className="tx-expand-slot">
+            {isBundle && (
+              <span className={`tx-expand${open ? ' open' : ''}`} aria-label={`${tx.itemCount} items, ${open ? 'collapse' : 'expand'}`}>
+                <span className="bundle-count">{badgeCount(tx.itemCount ?? 0)}</span><Chevron />
+              </span>
+            )}
           </span>
         </div>
         {!tx.isReviewed && <div className="tx-dot" />}
