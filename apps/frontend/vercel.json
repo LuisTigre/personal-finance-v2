@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://backend-latest-w3m0.onrender.com/api/:path*"
+      "destination": "https://api.zloty.win/api/:path*"
     },
     {
       "source": "/(.*)",

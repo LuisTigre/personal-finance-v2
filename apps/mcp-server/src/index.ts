@@ -3,7 +3,7 @@
  * Personal Finance V2 MCP server (stdio). Claude Desktop or Claude Code starts
  * it as a local process. Settings come from environment variables:
  *
- *   PF_API_URL              backend URL, e.g. https://backend-latest-w3m0.onrender.com
+ *   PF_API_URL              backend URL, e.g. https://api.zloty.win
  *   PF_EMAIL, PF_PASSWORD   the app login
  *   PF_ENVIRONMENT          optional default environment name
  *   PF_TIMEZONE             optional, default Europe/Warsaw
